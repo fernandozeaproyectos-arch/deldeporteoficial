@@ -189,7 +189,8 @@ async function runGeneration(limit = 6) {
     if (!article) continue;
     const baseSlug = slugify(article.title);
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
-    const image = pick(CATEGORY_IMAGES[category] ?? CATEGORY_IMAGES["futbol"]!);
+    const realImage = await findRealNewsImage(article.image_query || article.title);
+    const image = realImage ?? pick(CATEGORY_IMAGES[category] ?? CATEGORY_IMAGES["futbol"]!);
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
       title: article.title.slice(0, 180),
