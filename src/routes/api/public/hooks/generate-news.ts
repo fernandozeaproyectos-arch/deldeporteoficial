@@ -84,6 +84,7 @@ interface GeneratedArticle {
   title: string;
   excerpt: string;
   content: string;
+  image_query: string;
 }
 
 async function generateOne(category: string, topic: string): Promise<GeneratedArticle | null> {
@@ -103,7 +104,8 @@ Devuelve EXCLUSIVAMENTE un JSON válido con este formato exacto (sin markdown, s
 {
   "title": "Titular impactante de máximo 90 caracteres",
   "excerpt": "Bajada o resumen de 1-2 frases, máximo 200 caracteres",
-  "content": "Cuerpo del artículo en español, entre 350 y 600 palabras, con 4-6 párrafos separados por dos saltos de línea (\\n\\n). Lenguaje periodístico profesional, datos concretos cuando sean conocidos públicamente, análisis y contexto. NO incluyas titulares dentro del cuerpo."
+  "content": "Cuerpo del artículo en español, entre 350 y 600 palabras, con 4-6 párrafos separados por dos saltos de línea (\\n\\n). Lenguaje periodístico profesional, datos concretos cuando sean conocidos públicamente, análisis y contexto. NO incluyas titulares dentro del cuerpo.",
+  "image_query": "2 a 5 palabras EN INGLÉS para buscar una foto real de prensa que ilustre la noticia (nombres propios de equipos, jugadores, competición). Ejemplos: 'PSG Champions League trophy', 'Lionel Messi Argentina', 'Max Verstappen Red Bull'."
 }`;
 
   try {
@@ -138,6 +140,33 @@ Devuelve EXCLUSIVAMENTE un JSON válido con este formato exacto (sin markdown, s
   }
 }
 
+// Busca una foto de prensa real y reciente vía GDELT (cobertura mundial de noticias).
+async function findRealNewsImage(query: string): Promise<string | null> {
+  try {
+    const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(
+      query,
+    )}&mode=ImageCollageInfo&format=json&maxrecords=25&timespan=14d&sort=DateDesc`;
+    const res = await fetch(url, { headers: { "User-Agent": "DelDeporteBot/1.0" } });
+    if (!res.ok) return null;
+    const text = await res.text();
+    let data: { images?: Array<{ url?: string }> } = {};
+    try {
+      data = JSON.parse(text);
+    } catch {
+      return null;
+    }
+    const candidates = (data.images ?? [])
+      .map((i) => i.url)
+      .filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u))
+      .filter((u) => /\.(jpg|jpeg|png|webp)(\?|$)/i.test(u));
+    if (!candidates.length) return null;
+    return candidates[Math.floor(Math.random() * Math.min(candidates.length, 8))]!;
+  } catch (e) {
+    console.error("findRealNewsImage failed", e);
+    return null;
+  }
+}
+
 async function runGeneration(limit = 6) {
   const created: string[] = [];
   const categories = Object.keys(TOPICS);
@@ -160,7 +189,8 @@ async function runGeneration(limit = 6) {
     if (!article) continue;
     const baseSlug = slugify(article.title);
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
-    const image = pick(CATEGORY_IMAGES[category] ?? CATEGORY_IMAGES["futbol"]!);
+    const realImage = await findRealNewsImage(article.image_query || article.title);
+    const image = realImage ?? pick(CATEGORY_IMAGES[category] ?? CATEGORY_IMAGES["futbol"]!);
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
       title: article.title.slice(0, 180),
