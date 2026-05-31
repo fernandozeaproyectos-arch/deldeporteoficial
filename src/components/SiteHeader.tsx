@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { CATEGORIES } from "@/lib/categories";
+import logo from "@/assets/logo-deldeporte.webp";
 
 export function SiteHeader() {
   return (
@@ -16,11 +17,13 @@ export function SiteHeader() {
         </div>
       </div>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-4">
-        <Link to="/" className="group flex items-baseline gap-1">
-          <span className="font-display text-3xl leading-none tracking-tight text-foreground">
-            DEL<span className="text-primary">DEPORTE</span>
-          </span>
-          <span className="text-xs font-bold uppercase tracking-[0.3em] text-muted-foreground">.com</span>
+        <Link to="/" className="group flex items-center">
+          <img
+            src={logo}
+            alt="DelDeporte.com"
+            className="h-10 w-auto md:h-12"
+            loading="eager"
+          />
         </Link>
         <nav className="hidden md:flex items-center gap-1">
           {CATEGORIES.map((c) => (
