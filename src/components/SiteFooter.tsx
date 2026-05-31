@@ -1,16 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { CATEGORIES } from "@/lib/categories";
+import logo from "@/assets/logo-deldeporte.webp";
 
 export function SiteFooter() {
   return (
     <footer className="mt-20 border-t border-border bg-card">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-3">
         <div>
-          <div className="font-display text-2xl">
-            DEL<span className="text-primary">DEPORTE</span>
-            <span className="ml-1 text-xs font-bold uppercase tracking-[0.3em] text-muted-foreground">.com</span>
-          </div>
-          <p className="mt-3 max-w-sm text-sm text-muted-foreground">
+          <img src={logo} alt="DelDeporte.com" className="h-12 w-auto" />
+          <p className="mt-4 max-w-sm text-sm text-muted-foreground">
             Portal de noticias deportivas con cobertura 24/7 del Mundial 2026, la Champions League,
             el fútbol global y la Fórmula 1.
           </p>
