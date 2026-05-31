@@ -14,7 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      articles: {
+        Row: {
+          author: string
+          category: Database["public"]["Enums"]["article_category"]
+          content: string
+          created_at: string
+          excerpt: string
+          featured: boolean
+          id: string
+          image_url: string | null
+          published_at: string
+          slug: string
+          title: string
+        }
+        Insert: {
+          author?: string
+          category: Database["public"]["Enums"]["article_category"]
+          content: string
+          created_at?: string
+          excerpt: string
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          published_at?: string
+          slug: string
+          title: string
+        }
+        Update: {
+          author?: string
+          category?: Database["public"]["Enums"]["article_category"]
+          content?: string
+          created_at?: string
+          excerpt?: string
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          published_at?: string
+          slug?: string
+          title?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +64,12 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      article_category:
+        | "mundial-2026"
+        | "champions"
+        | "futbol"
+        | "formula-1"
+        | "historias"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +196,14 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      article_category: [
+        "mundial-2026",
+        "champions",
+        "futbol",
+        "formula-1",
+        "historias",
+      ],
+    },
   },
 } as const
