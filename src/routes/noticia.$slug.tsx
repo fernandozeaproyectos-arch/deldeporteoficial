@@ -105,7 +105,7 @@ function ArticlePage() {
           </figure>
         )}
 
-        <div className="prose prose-invert max-w-none">
+        <div className="prose max-w-none">
           {article.content.split(/\n\n+/).map((p, i) => (
             <p key={i} className="mb-5 text-lg leading-relaxed text-foreground/90">
               {p}
