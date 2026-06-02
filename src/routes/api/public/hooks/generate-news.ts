@@ -244,11 +244,15 @@ export async function findRealNewsImage(query: string): Promise<string | null> {
   return null;
 }
 
-async function runGeneration(limit = 6) {
+async function runGeneration(limit = 8) {
   const created: string[] = [];
   const categories = Object.keys(TOPICS);
   const plan: Array<{ category: string; topic: string }> = [];
-  // Bias toward Mundial 2026 and Champions
+  // Ensure every category gets at least one fresh article per run
+  for (const cat of categories) {
+    plan.push({ category: cat, topic: pick(TOPICS[cat]!) });
+  }
+  // Then bias remaining slots toward Mundial 2026 and Champions
   const weighted = [
     "mundial-2026", "mundial-2026", "mundial-2026",
     "champions", "champions",
@@ -256,7 +260,8 @@ async function runGeneration(limit = 6) {
     "formula-1",
     "historias",
   ];
-  for (let i = 0; i < limit; i++) {
+  const remaining = Math.max(0, limit - categories.length);
+  for (let i = 0; i < remaining; i++) {
     const cat = weighted[Math.floor(Math.random() * weighted.length)] ?? pick(categories);
     plan.push({ category: cat, topic: pick(TOPICS[cat]!) });
   }
