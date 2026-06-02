@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as NoticiaSlugRouteImport } from './routes/noticia.$slug'
 import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
+import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,12 @@ const CategoriaSlugRoute = CategoriaSlugRouteImport.update({
   path: '/categoria/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksRefreshImagesRoute =
+  ApiPublicHooksRefreshImagesRouteImport.update({
+    id: '/api/public/hooks/refresh-images',
+    path: '/api/public/hooks/refresh-images',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksGenerateNewsRoute =
   ApiPublicHooksGenerateNewsRouteImport.update({
     id: '/api/public/hooks/generate-news',
@@ -41,12 +48,14 @@ export interface FileRoutesByFullPath {
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
+  '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
+  '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -54,6 +63,7 @@ export interface FileRoutesById {
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
+  '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -62,18 +72,21 @@ export interface FileRouteTypes {
     | '/categoria/$slug'
     | '/noticia/$slug'
     | '/api/public/hooks/generate-news'
+    | '/api/public/hooks/refresh-images'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/categoria/$slug'
     | '/noticia/$slug'
     | '/api/public/hooks/generate-news'
+    | '/api/public/hooks/refresh-images'
   id:
     | '__root__'
     | '/'
     | '/categoria/$slug'
     | '/noticia/$slug'
     | '/api/public/hooks/generate-news'
+    | '/api/public/hooks/refresh-images'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -81,6 +94,7 @@ export interface RootRouteChildren {
   CategoriaSlugRoute: typeof CategoriaSlugRoute
   NoticiaSlugRoute: typeof NoticiaSlugRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
+  ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -106,6 +120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriaSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/refresh-images': {
+      id: '/api/public/hooks/refresh-images'
+      path: '/api/public/hooks/refresh-images'
+      fullPath: '/api/public/hooks/refresh-images'
+      preLoaderRoute: typeof ApiPublicHooksRefreshImagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/generate-news': {
       id: '/api/public/hooks/generate-news'
       path: '/api/public/hooks/generate-news'
@@ -121,7 +142,18 @@ const rootRouteChildren: RootRouteChildren = {
   CategoriaSlugRoute: CategoriaSlugRoute,
   NoticiaSlugRoute: NoticiaSlugRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
+  ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
