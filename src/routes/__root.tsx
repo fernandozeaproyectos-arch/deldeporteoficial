@@ -86,6 +86,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "author", content: "DelDeporte.com" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:title", content: "DelDeporte.com — Noticias deportivas, Mundial 2026, Champions y F1" },
+      { name: "twitter:title", content: "DelDeporte.com — Noticias deportivas, Mundial 2026, Champions y F1" },
+      { name: "description", content: "Más que resultados:  tendencias, voces y análisis." },
+      { property: "og:description", content: "Más que resultados:  tendencias, voces y análisis." },
+      { name: "twitter:description", content: "Más que resultados:  tendencias, voces y análisis." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1km9DVxOWKRRCIsW4vYYNfsM4oR2/social-images/social-1780428646837-Proyecto-nuevo-19.webp" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1km9DVxOWKRRCIsW4vYYNfsM4oR2/social-images/social-1780428646837-Proyecto-nuevo-19.webp" },
     ],
     links: [
       {
