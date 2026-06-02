@@ -140,31 +140,75 @@ Devuelve EXCLUSIVAMENTE un JSON válido con este formato exacto (sin markdown, s
   }
 }
 
-// Busca una foto de prensa real y reciente vía GDELT (cobertura mundial de noticias).
-async function findRealNewsImage(query: string): Promise<string | null> {
+// Busca una foto real (prensa / Wikimedia / Openverse / GDELT) basada en la consulta.
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T | null> {
   try {
-    const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(
-      query,
-    )}&mode=ImageCollageInfo&format=json&maxrecords=25&timespan=14d&sort=DateDesc`;
-    const res = await fetch(url, { headers: { "User-Agent": "DelDeporteBot/1.0" } });
+    const res = await fetch(url, init);
     if (!res.ok) return null;
-    const text = await res.text();
-    let data: { images?: Array<{ url?: string }> } = {};
-    try {
-      data = JSON.parse(text);
-    } catch {
-      return null;
-    }
-    const candidates = (data.images ?? [])
-      .map((i) => i.url)
-      .filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u))
-      .filter((u) => /\.(jpg|jpeg|png|webp)(\?|$)/i.test(u));
-    if (!candidates.length) return null;
-    return candidates[Math.floor(Math.random() * Math.min(candidates.length, 8))]!;
-  } catch (e) {
-    console.error("findRealNewsImage failed", e);
+    return (await res.json()) as T;
+  } catch {
     return null;
   }
+}
+
+async function searchWikimedia(query: string): Promise<string | null> {
+  // Wikimedia Commons: muy buena cobertura de jugadores, clubes y estadios.
+  const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10&gsrsearch=${encodeURIComponent(
+    query,
+  )}&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1280`;
+  const data = await fetchJson<{
+    query?: { pages?: Record<string, { imageinfo?: Array<{ thumburl?: string; url?: string; mime?: string; width?: number }> }> };
+  }>(url, { headers: { "User-Agent": "DelDeporteBot/1.0 (contact@deldeporte.com)" } });
+  const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+  const urls = pages
+    .map((p) => p.imageinfo?.[0])
+    .filter((i): i is NonNullable<typeof i> => !!i)
+    .filter((i) => (i.mime ? /image\/(jpeg|png|webp)/.test(i.mime) : true))
+    .filter((i) => (i.width ? i.width >= 600 : true))
+    .map((i) => i.thumburl || i.url)
+    .filter((u): u is string => !!u);
+  if (!urls.length) return null;
+  return urls[Math.floor(Math.random() * Math.min(urls.length, 5))]!;
+}
+
+async function searchOpenverse(query: string): Promise<string | null> {
+  const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(
+    query,
+  )}&page_size=20&mature=false`;
+  const data = await fetchJson<{ results?: Array<{ url?: string; thumbnail?: string }> }>(url, {
+    headers: { "User-Agent": "DelDeporteBot/1.0" },
+  });
+  const urls = (data?.results ?? [])
+    .map((r) => r.url || r.thumbnail)
+    .filter((u): u is string => typeof u === "string" && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(u));
+  if (!urls.length) return null;
+  return urls[Math.floor(Math.random() * Math.min(urls.length, 8))]!;
+}
+
+async function searchGdelt(query: string): Promise<string | null> {
+  const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(
+    query,
+  )}&mode=ImageCollageInfo&format=json&maxrecords=25&timespan=14d&sort=DateDesc`;
+  const data = await fetchJson<{ images?: Array<{ url?: string }> }>(url, {
+    headers: { "User-Agent": "DelDeporteBot/1.0" },
+  });
+  const urls = (data?.images ?? [])
+    .map((i) => i.url)
+    .filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u))
+    .filter((u) => /\.(jpg|jpeg|png|webp)(\?|$)/i.test(u));
+  if (!urls.length) return null;
+  return urls[Math.floor(Math.random() * Math.min(urls.length, 8))]!;
+}
+
+export async function findRealNewsImage(query: string): Promise<string | null> {
+  // Encadenamos varias fuentes: prensa reciente → Wikimedia → Openverse.
+  const gdelt = await searchGdelt(query);
+  if (gdelt) return gdelt;
+  const wiki = await searchWikimedia(query);
+  if (wiki) return wiki;
+  const ov = await searchOpenverse(query);
+  if (ov) return ov;
+  return null;
 }
 
 async function runGeneration(limit = 6) {
