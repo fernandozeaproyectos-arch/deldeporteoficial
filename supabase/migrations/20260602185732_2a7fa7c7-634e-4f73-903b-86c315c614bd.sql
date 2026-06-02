@@ -1,0 +1,5 @@
+UPDATE public.articles SET image_url = 'https://www.thesun.co.uk/wp-content/uploads/2026/05/GM_21_05_UCL-BLOG_OP_4e9051.jpg?quality=90&strip=all&w=1920&h=1080&crop=1' WHERE id = 'c1544a3e-45cf-43d6-8741-02a61ea9a76d';
+UPDATE public.articles SET image_url = 'https://www.prensafutbol.cl/wp-content/uploads/2026/05/image-2-1024x676.png' WHERE id = 'fea1532f-14c3-4812-9e24-4b329e74ca18';
+UPDATE public.articles SET image_url = 'https://img.theweek.in/content/dam/week/en/archive/magazine/theweek/sports/images/2026/5/30/48-The-Metlife-Stadium-in-New-Jersey.jpg' WHERE id = 'cdb4c9d5-3080-42a0-a3ca-490f7069cbf8';
+UPDATE public.articles SET image_url = 'https://hch.tv/wp-content/uploads/2026/05/PSG-es-campeon-de-la-Champions-League-2026-3.jpg' WHERE id = '01a0ca8a-5f1d-422a-a49b-236b55e1f9fd';
+UPDATE public.articles SET image_url = 'https://images.firstpost.com/uploads/2026/05/fifa-world-cup-2026-05-9ffe31c973044f46a28ceede5ba9f3d1-1200x675.jpg' WHERE id = 'b4794f25-34a3-48d1-ae68-2537858e395b';
