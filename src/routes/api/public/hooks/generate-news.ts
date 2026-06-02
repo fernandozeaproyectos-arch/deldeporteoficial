@@ -185,29 +185,62 @@ async function searchOpenverse(query: string): Promise<string | null> {
   return urls[Math.floor(Math.random() * Math.min(urls.length, 8))]!;
 }
 
-async function searchGdelt(query: string): Promise<string | null> {
-  const url = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(
+// Bing Image Search HTML scrape — devuelve URLs de fotos REALES y RECIENTES.
+// age-lt10080 = últimos 7 días | age-lt43200 = últimos 30 días.
+async function searchBing(query: string, age: "week" | "month"): Promise<string[]> {
+  const ageFilter = age === "week" ? "age-lt10080" : "age-lt43200";
+  const url = `https://www.bing.com/images/search?q=${encodeURIComponent(
     query,
-  )}&mode=ImageCollageInfo&format=json&maxrecords=25&timespan=14d&sort=DateDesc`;
-  const data = await fetchJson<{ images?: Array<{ url?: string }> }>(url, {
-    headers: { "User-Agent": "DelDeporteBot/1.0" },
-  });
-  const urls = (data?.images ?? [])
-    .map((i) => i.url)
-    .filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u))
-    .filter((u) => /\.(jpg|jpeg|png|webp)(\?|$)/i.test(u));
-  if (!urls.length) return null;
-  return urls[Math.floor(Math.random() * Math.min(urls.length, 8))]!;
+  )}&form=HDRSC2&first=1&qft=+filterui:${ageFilter}+filterui:photo-photo+filterui:imagesize-large`;
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml",
+        "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+      },
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+    // Decodifica `mediaurl=...` (URL real de la imagen original).
+    const raw = [...html.matchAll(/mediaurl=([^&"]+)/g)].map((m) => {
+      try {
+        return decodeURIComponent(m[1]!);
+      } catch {
+        return m[1]!;
+      }
+    });
+    const seen = new Set<string>();
+    const urls: string[] = [];
+    for (const u of raw) {
+      if (!/^https?:\/\//.test(u)) continue;
+      if (!/\.(jpe?g|png|webp)(\?|$)/i.test(u)) continue;
+      if (seen.has(u)) continue;
+      seen.add(u);
+      urls.push(u);
+      if (urls.length >= 15) break;
+    }
+    return urls;
+  } catch {
+    return [];
+  }
 }
 
 export async function findRealNewsImage(query: string): Promise<string | null> {
-  // Encadenamos varias fuentes: prensa reciente → Wikimedia → Openverse.
-  const gdelt = await searchGdelt(query);
-  if (gdelt) return gdelt;
+  // Prioridad: fotos reales recientes (semana → mes). Wikimedia solo como último recurso.
+  const week = await searchBing(query, "week");
+  if (week.length) return week[Math.floor(Math.random() * Math.min(week.length, 6))]!;
+
+  const month = await searchBing(query, "month");
+  if (month.length) return month[Math.floor(Math.random() * Math.min(month.length, 6))]!;
+
   const wiki = await searchWikimedia(query);
   if (wiki) return wiki;
+
   const ov = await searchOpenverse(query);
   if (ov) return ov;
+
   return null;
 }
 
