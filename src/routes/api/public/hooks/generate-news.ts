@@ -140,107 +140,137 @@ Devuelve EXCLUSIVAMENTE un JSON válido con este formato exacto (sin markdown, s
   }
 }
 
-// Busca una foto real (prensa / Wikimedia / Openverse / GDELT) basada en la consulta.
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T | null> {
+// =====================================================================
+// IMÁGENES REALES Y RELEVANTES POR NOTICIA
+// Estrategia: buscamos en Bing News RSS artículos REALES sobre el tema,
+// abrimos cada artículo y extraemos su `og:image` (la foto de portada
+// que el medio eligió para esa misma noticia). Eso garantiza que la foto
+// coincida con el contenido. Wikimedia queda como último fallback.
+// =====================================================================
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+// Dominios/URLs claramente NO útiles como portada.
+const BAD_HOST = /(myprivacy|consent|cookie|doubleclick|googletagmanager|youtube\.com\/img\/desktop|sb\.scorecardresearch|gstatic|google\.com\/logos|chartbeat|krxd|adsystem|amazon-adsystem|facebook\.com\/tr|paypal|gravatar|wp-content\/themes\/.+\/logo|favicon|sprite|placeholder|default[-_]?image)/i;
+const BROWSER_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
+async function bingNewsLinks(query: string): Promise<string[]> {
+  const url = `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss`;
   try {
-    const res = await fetch(url, init);
+    const res = await fetch(url, {
+      headers: { "User-Agent": BROWSER_UA, "Accept-Language": "es-ES,es;q=0.9,en;q=0.8" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
+    return items
+      .map((m) => decodeEntities(m[1]!.match(/<link>([^<]+)<\/link>/)?.[1] ?? ""))
+      .filter((u) => /^https?:\/\//.test(u));
+  } catch {
+    return [];
+  }
+}
+
+async function extractOgImage(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url, {
+      redirect: "follow",
+      headers: {
+        "User-Agent": BROWSER_UA,
+        Accept: "text/html,application/xhtml+xml",
+        "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
     if (!res.ok) return null;
-    return (await res.json()) as T;
+    const finalHost = new URL(res.url).hostname;
+    if (/consent|privacy|cookie/i.test(finalHost)) return null;
+    const html = (await res.text()).slice(0, 200_000); // suficiente para <head>
+    const candidates: string[] = [];
+    const patterns = [
+      /<meta[^>]+property=["']og:image:secure_url["'][^>]+content=["']([^"']+)["']/i,
+      /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+      /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
+      /<meta[^>]+name=["']twitter:image:src["'][^>]+content=["']([^"']+)["']/i,
+      /<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i,
+    ];
+    for (const re of patterns) {
+      const m = html.match(re);
+      if (m?.[1]) candidates.push(decodeEntities(m[1]));
+    }
+    for (let c of candidates) {
+      if (c.startsWith("//")) c = "https:" + c;
+      if (c.startsWith("/")) c = new URL(c, res.url).toString();
+      if (!/^https?:\/\//.test(c)) continue;
+      if (BAD_HOST.test(c)) continue;
+      // Excluir SVG/GIF (suelen ser logos) y data URIs.
+      if (/\.(svg|gif)(\?|$)/i.test(c)) continue;
+      if (c.startsWith("data:")) continue;
+      return c;
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
 async function searchWikimedia(query: string): Promise<string | null> {
-  // Wikimedia Commons: muy buena cobertura de jugadores, clubes y estadios.
   const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=10&gsrsearch=${encodeURIComponent(
     query,
   )}&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1280`;
-  const data = await fetchJson<{
-    query?: { pages?: Record<string, { imageinfo?: Array<{ thumburl?: string; url?: string; mime?: string; width?: number }> }> };
-  }>(url, { headers: { "User-Agent": "DelDeporteBot/1.0 (contact@deldeporte.com)" } });
-  const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
-  const urls = pages
-    .map((p) => p.imageinfo?.[0])
-    .filter((i): i is NonNullable<typeof i> => !!i)
-    .filter((i) => (i.mime ? /image\/(jpeg|png|webp)/.test(i.mime) : true))
-    .filter((i) => (i.width ? i.width >= 600 : true))
-    .map((i) => i.thumburl || i.url)
-    .filter((u): u is string => !!u);
-  if (!urls.length) return null;
-  return urls[Math.floor(Math.random() * Math.min(urls.length, 5))]!;
-}
-
-async function searchOpenverse(query: string): Promise<string | null> {
-  const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(
-    query,
-  )}&page_size=20&mature=false`;
-  const data = await fetchJson<{ results?: Array<{ url?: string; thumbnail?: string }> }>(url, {
-    headers: { "User-Agent": "DelDeporteBot/1.0" },
-  });
-  const urls = (data?.results ?? [])
-    .map((r) => r.url || r.thumbnail)
-    .filter((u): u is string => typeof u === "string" && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(u));
-  if (!urls.length) return null;
-  return urls[Math.floor(Math.random() * Math.min(urls.length, 8))]!;
-}
-
-// Bing Image Search HTML scrape — devuelve URLs de fotos REALES y RECIENTES.
-// age-lt10080 = últimos 7 días | age-lt43200 = últimos 30 días.
-async function searchBing(query: string, age: "week" | "month"): Promise<string[]> {
-  const ageFilter = age === "week" ? "age-lt10080" : "age-lt43200";
-  const url = `https://www.bing.com/images/search?q=${encodeURIComponent(
-    query,
-  )}&form=HDRSC2&first=1&qft=+filterui:${ageFilter}+filterui:photo-photo+filterui:imagesize-large`;
   try {
     const res = await fetch(url, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml",
-        "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
-      },
+      headers: { "User-Agent": "DelDeporteBot/1.0 (contact@deldeporte.com)" },
+      signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return [];
-    const html = await res.text();
-    // Decodifica `mediaurl=...` (URL real de la imagen original).
-    const raw = [...html.matchAll(/mediaurl=([^&"]+)/g)].map((m) => {
-      try {
-        return decodeURIComponent(m[1]!);
-      } catch {
-        return m[1]!;
-      }
-    });
-    const seen = new Set<string>();
-    const urls: string[] = [];
-    for (const u of raw) {
-      if (!/^https?:\/\//.test(u)) continue;
-      if (!/\.(jpe?g|png|webp)(\?|$)/i.test(u)) continue;
-      if (seen.has(u)) continue;
-      seen.add(u);
-      urls.push(u);
-      if (urls.length >= 15) break;
-    }
-    return urls;
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      query?: {
+        pages?: Record<
+          string,
+          { imageinfo?: Array<{ thumburl?: string; url?: string; mime?: string; width?: number }> }
+        >;
+      };
+    };
+    const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+    const urls = pages
+      .map((p) => p.imageinfo?.[0])
+      .filter((i): i is NonNullable<typeof i> => !!i)
+      .filter((i) => (i.mime ? /image\/(jpeg|png|webp)/.test(i.mime) : true))
+      .filter((i) => (i.width ? i.width >= 600 : true))
+      .map((i) => i.thumburl || i.url)
+      .filter((u): u is string => !!u);
+    if (!urls.length) return null;
+    return urls[0]!;
   } catch {
-    return [];
+    return null;
   }
 }
 
+// Encuentra una imagen real y relevante para `query`.
+// Prueba varias queries (la principal y variantes), abre los primeros
+// artículos de Bing News y devuelve el primer og:image válido.
 export async function findRealNewsImage(query: string): Promise<string | null> {
-  // Prioridad: fotos reales recientes (semana → mes). Wikimedia solo como último recurso.
-  const week = await searchBing(query, "week");
-  if (week.length) return week[Math.floor(Math.random() * Math.min(week.length, 6))]!;
-
-  const month = await searchBing(query, "month");
-  if (month.length) return month[Math.floor(Math.random() * Math.min(month.length, 6))]!;
-
+  const queries = [query, `${query} 2026`, `${query} foto`];
+  for (const q of queries) {
+    const links = await bingNewsLinks(q);
+    for (const link of links.slice(0, 6)) {
+      const img = await extractOgImage(link);
+      if (img) return img;
+    }
+  }
   const wiki = await searchWikimedia(query);
   if (wiki) return wiki;
-
-  const ov = await searchOpenverse(query);
-  if (ov) return ov;
-
   return null;
 }
 
