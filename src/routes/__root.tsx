@@ -77,17 +77,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DelDeporte.com — Noticias deportivas, Mundial 2026, Champions y F1" },
+      { title: "DelDeporte.com — Mundial 2026, fútbol y F1" },
       {
         name: "description",
         content:
-          "Portal de noticias deportivas con cobertura 24/7 del Mundial 2026, la Champions League, fútbol mundial y Fórmula 1.",
+          "Portal de noticias deportivas con cobertura 24/7 del Mundial 2026, fútbol mundial y Fórmula 1.",
       },
       { name: "author", content: "DelDeporte.com" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:title", content: "DelDeporte.com — Noticias deportivas, Mundial 2026, Champions y F1" },
-      { name: "twitter:title", content: "DelDeporte.com — Noticias deportivas, Mundial 2026, Champions y F1" },
+      { property: "og:title", content: "DelDeporte.com — Mundial 2026, fútbol y F1" },
+      { name: "twitter:title", content: "DelDeporte.com — Mundial 2026, fútbol y F1" },
       { name: "description", content: "Más que resultados:  tendencias, voces y análisis." },
       { property: "og:description", content: "Más que resultados:  tendencias, voces y análisis." },
       { name: "twitter:description", content: "Más que resultados:  tendencias, voces y análisis." },

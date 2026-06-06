@@ -13,7 +13,7 @@ const LIVE_TABS: Record<string, "mundial-2026" | "futbol" | "formula-1"> = {
   "formula-1": "formula-1",
 };
 
-const VALID = ["mundial-2026", "champions", "futbol", "formula-1", "historias"] as const;
+const VALID = ["mundial-2026", "futbol", "formula-1", "historias"] as const;
 
 const catQuery = (slug: CategorySlug) =>
   queryOptions({

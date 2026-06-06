@@ -1,6 +1,5 @@
 export type CategorySlug =
   | "mundial-2026"
-  | "champions"
   | "futbol"
   | "formula-1"
   | "historias";
@@ -20,13 +19,6 @@ export const CATEGORIES: CategoryMeta[] = [
     short: "Mundial",
     description: "Todo el camino rumbo a la Copa del Mundo de Estados Unidos, México y Canadá.",
     accent: "gold",
-  },
-  {
-    slug: "champions",
-    name: "Champions League",
-    short: "Champions",
-    description: "La élite de Europa, partido a partido.",
-    accent: "blue",
   },
   {
     slug: "futbol",

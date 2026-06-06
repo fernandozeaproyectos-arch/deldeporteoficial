@@ -9,8 +9,8 @@ export function SiteFooter() {
         <div>
           <img src={logo} alt="DelDeporte.com" className="h-12 w-auto" />
           <p className="mt-4 max-w-sm text-sm text-muted-foreground">
-            Portal de noticias deportivas con cobertura 24/7 del Mundial 2026, la Champions League,
-            el fútbol global y la Fórmula 1.
+            Portal de noticias deportivas con cobertura 24/7 del Mundial 2026, el fútbol global
+            y la Fórmula 1.
           </p>
         </div>
         <div>

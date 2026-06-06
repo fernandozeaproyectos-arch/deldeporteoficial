@@ -16,16 +16,16 @@ const feedQuery = queryOptions({
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DelDeporte.com — Noticias deportivas, Mundial 2026, Champions y F1" },
+      { title: "DelDeporte.com — Mundial 2026, fútbol y F1" },
       {
         name: "description",
         content:
-          "Portal de noticias deportivas con cobertura 24/7 del Mundial 2026, la Champions League, fútbol mundial y Fórmula 1. Actualizado cada pocas horas.",
+          "Portal de noticias deportivas con cobertura 24/7 del Mundial 2026, fútbol mundial y Fórmula 1. Actualizado cada pocas horas.",
       },
       { property: "og:title", content: "DelDeporte.com — Tu portal deportivo" },
       {
         property: "og:description",
-        content: "Cobertura completa del Mundial 2026, Champions League, fútbol global y Fórmula 1.",
+        content: "Cobertura completa del Mundial 2026, fútbol global y Fórmula 1.",
       },
     ],
   }),
@@ -40,7 +40,6 @@ function Home() {
   const hero = articles[0];
   const sub = articles.slice(1, 5);
   const mundial = articles.filter((a) => a.category === "mundial-2026").slice(0, 6);
-  const champions = articles.filter((a) => a.category === "champions").slice(0, 4);
   const futbol = articles.filter((a) => a.category === "futbol").slice(0, 4);
   const f1 = articles.filter((a) => a.category === "formula-1").slice(0, 3);
   const historias = articles.filter((a) => a.category === "historias").slice(0, 3);
@@ -74,17 +73,6 @@ function Home() {
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {mundial.map((a, i) => (
                 <ArticleCard key={a.id} article={a} size={i === 0 ? "lg" : "md"} />
-              ))}
-            </div>
-          </SectionBlock>
-        )}
-
-        {/* Champions */}
-        {champions.length > 0 && (
-          <SectionBlock title="UEFA Champions League" slug="champions">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {champions.map((a) => (
-                <ArticleCard key={a.id} article={a} size="md" />
               ))}
             </div>
           </SectionBlock>
