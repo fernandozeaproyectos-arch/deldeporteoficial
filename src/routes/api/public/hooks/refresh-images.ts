@@ -1,15 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { findRealNewsImage } from "./generate-news";
-
-// Limpia el título para usarlo como query de búsqueda de noticias.
-function titleToQuery(title: string): string {
-  return title
-    .replace(/[¡!¿?"'""''«»:]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 120);
-}
+import {
+  findRealNewsImage,
+  needsArticleImageRefresh,
+  sanitizeArticleImageUrl,
+  titleToImageQuery,
+} from "@/lib/news-images.server";
 
 async function refreshAll(onlyMissing: boolean) {
   const { data: rows, error } = await supabaseAdmin
@@ -19,10 +15,22 @@ async function refreshAll(onlyMissing: boolean) {
   const updated: string[] = [];
   const failed: string[] = [];
   for (const r of rows ?? []) {
-    if (onlyMissing && r.image_url) continue;
-    const q = titleToQuery(r.title);
+    const current = sanitizeArticleImageUrl(r.image_url);
+    if (onlyMissing && current) continue;
+    if (!onlyMissing && current && !needsArticleImageRefresh(r.image_url)) continue;
+
+    const q = titleToImageQuery(r.title, r.category);
     const img = await findRealNewsImage(q);
     if (!img) {
+      if (current !== null) {
+        const { error: uerr } = await supabaseAdmin
+          .from("articles")
+          .update({ image_url: null })
+          .eq("id", r.id);
+        if (!uerr) updated.push(r.id);
+        else failed.push(r.id);
+        continue;
+      }
       failed.push(r.id);
       continue;
     }
