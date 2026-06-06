@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CategorySlug } from "./categories";
+import { sanitizeArticleImageUrl } from "./news-images.server";
 
 export interface ArticleRow {
   id: string;
@@ -15,12 +16,20 @@ export interface ArticleRow {
   published_at: string;
 }
 
+function sanitizeRow(row: any): ArticleRow {
+  return {
+    ...row,
+    image_url: sanitizeArticleImageUrl(row.image_url),
+  } as ArticleRow;
+}
+
 export const listArticles = createServerFn({ method: "GET" })
   .inputValidator((d: { category?: CategorySlug; limit?: number }) => d)
   .handler(async ({ data }) => {
     let q = supabaseAdmin
       .from("articles")
       .select("*")
+      .neq("category", "champions")
       .order("published_at", { ascending: false })
       .limit(data.limit ?? 30);
     if (data.category) q = q.eq("category", data.category);
@@ -29,7 +38,7 @@ export const listArticles = createServerFn({ method: "GET" })
       console.error("listArticles error", error);
       return { articles: [] as ArticleRow[] };
     }
-    return { articles: (rows ?? []) as ArticleRow[] };
+    return { articles: (rows ?? []).map(sanitizeRow) };
   });
 
 export const getArticleBySlug = createServerFn({ method: "GET" })
@@ -39,23 +48,25 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
       .from("articles")
       .select("*")
       .eq("slug", data.slug)
+      .neq("category", "champions")
       .maybeSingle();
     if (error) {
       console.error("getArticleBySlug error", error);
       return { article: null as ArticleRow | null };
     }
-    return { article: (row ?? null) as ArticleRow | null };
+    return { article: row ? sanitizeRow(row) : null };
   });
 
 export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () => {
   const { data: rows, error } = await supabaseAdmin
     .from("articles")
     .select("*")
+    .neq("category", "champions")
     .order("published_at", { ascending: false })
     .limit(40);
   if (error) {
     console.error("getHomeFeed error", error);
     return { articles: [] as ArticleRow[] };
   }
-  return { articles: (rows ?? []) as ArticleRow[] };
+  return { articles: (rows ?? []).map(sanitizeRow) };
 });
