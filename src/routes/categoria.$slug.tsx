@@ -5,6 +5,13 @@ import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
+import { LiveScores } from "@/components/LiveScores";
+
+const LIVE_TABS: Record<string, "mundial-2026" | "futbol" | "formula-1"> = {
+  "mundial-2026": "mundial-2026",
+  futbol: "futbol",
+  "formula-1": "formula-1",
+};
 
 const VALID = ["mundial-2026", "champions", "futbol", "formula-1", "historias"] as const;
 
@@ -60,6 +67,7 @@ function CategoryPage() {
   const articles = data.articles;
   const featured = articles[0];
   const rest = articles.slice(1);
+  const liveTab = LIVE_TABS[slug];
 
   return (
     <div className="min-h-screen">
@@ -70,6 +78,12 @@ function CategoryPage() {
           <h1 className="mt-1 font-display text-5xl md:text-6xl">{cat?.name}</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">{cat?.description}</p>
         </header>
+
+        {liveTab && (
+          <div className="mt-8">
+            <LiveScores variant="full" tabs={[liveTab]} defaultTab={liveTab} />
+          </div>
+        )}
 
         {articles.length === 0 ? (
           <div className="mt-12 rounded border border-border bg-card p-10 text-center text-muted-foreground">

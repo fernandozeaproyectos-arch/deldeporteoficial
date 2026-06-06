@@ -4,6 +4,7 @@ import { getHomeFeed } from "@/lib/articles.functions";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
+import { LiveScores } from "@/components/LiveScores";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { Link } from "@tanstack/react-router";
 
@@ -89,7 +90,7 @@ function Home() {
           </SectionBlock>
         )}
 
-        {/* Two-column: Fútbol + Sidebar lo más leído */}
+        {/* Two-column: Fútbol + Live scores sidebar */}
         {(futbol.length > 0 || sidebar.length > 0) && (
           <section className="mx-auto max-w-7xl px-4 mt-16 grid gap-10 lg:grid-cols-3">
             {futbol.length > 0 && (
@@ -102,16 +103,19 @@ function Home() {
                 </div>
               </div>
             )}
-            {sidebar.length > 0 && (
-              <aside className="lg:col-span-1">
-                <SectionTitle title="Lo más reciente" />
-                <div className="mt-6 space-y-4">
-                  {sidebar.map((a) => (
-                    <ArticleCard key={a.id} article={a} size="sm" />
-                  ))}
+            <aside className="lg:col-span-1 space-y-8">
+              <LiveScores variant="compact" />
+              {sidebar.length > 0 && (
+                <div>
+                  <SectionTitle title="Lo más reciente" />
+                  <div className="mt-6 space-y-4">
+                    {sidebar.map((a) => (
+                      <ArticleCard key={a.id} article={a} size="sm" />
+                    ))}
+                  </div>
                 </div>
-              </aside>
-            )}
+              )}
+            </aside>
           </section>
         )}
 

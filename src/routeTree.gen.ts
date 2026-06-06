@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as NoticiaSlugRouteImport } from './routes/noticia.$slug'
 import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
+import { Route as ApiPublicLiveFootballEventsRouteImport } from './routes/api/public/live/football-events'
+import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/live/football'
+import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1'
 import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
 
@@ -28,6 +31,22 @@ const NoticiaSlugRoute = NoticiaSlugRouteImport.update({
 const CategoriaSlugRoute = CategoriaSlugRouteImport.update({
   id: '/categoria/$slug',
   path: '/categoria/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicLiveFootballEventsRoute =
+  ApiPublicLiveFootballEventsRouteImport.update({
+    id: '/api/public/live/football-events',
+    path: '/api/public/live/football-events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicLiveFootballRoute = ApiPublicLiveFootballRouteImport.update({
+  id: '/api/public/live/football',
+  path: '/api/public/live/football',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicLiveF1Route = ApiPublicLiveF1RouteImport.update({
+  id: '/api/public/live/f1',
+  path: '/api/public/live/f1',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksRefreshImagesRoute =
@@ -49,6 +68,9 @@ export interface FileRoutesByFullPath {
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
+  '/api/public/live/f1': typeof ApiPublicLiveF1Route
+  '/api/public/live/football': typeof ApiPublicLiveFootballRoute
+  '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -56,6 +78,9 @@ export interface FileRoutesByTo {
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
+  '/api/public/live/f1': typeof ApiPublicLiveF1Route
+  '/api/public/live/football': typeof ApiPublicLiveFootballRoute
+  '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -64,6 +89,9 @@ export interface FileRoutesById {
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
+  '/api/public/live/f1': typeof ApiPublicLiveF1Route
+  '/api/public/live/football': typeof ApiPublicLiveFootballRoute
+  '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -73,6 +101,9 @@ export interface FileRouteTypes {
     | '/noticia/$slug'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/refresh-images'
+    | '/api/public/live/f1'
+    | '/api/public/live/football'
+    | '/api/public/live/football-events'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -80,6 +111,9 @@ export interface FileRouteTypes {
     | '/noticia/$slug'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/refresh-images'
+    | '/api/public/live/f1'
+    | '/api/public/live/football'
+    | '/api/public/live/football-events'
   id:
     | '__root__'
     | '/'
@@ -87,6 +121,9 @@ export interface FileRouteTypes {
     | '/noticia/$slug'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/refresh-images'
+    | '/api/public/live/f1'
+    | '/api/public/live/football'
+    | '/api/public/live/football-events'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,6 +132,9 @@ export interface RootRouteChildren {
   NoticiaSlugRoute: typeof NoticiaSlugRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
   ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
+  ApiPublicLiveF1Route: typeof ApiPublicLiveF1Route
+  ApiPublicLiveFootballRoute: typeof ApiPublicLiveFootballRoute
+  ApiPublicLiveFootballEventsRoute: typeof ApiPublicLiveFootballEventsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -120,6 +160,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriaSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/live/football-events': {
+      id: '/api/public/live/football-events'
+      path: '/api/public/live/football-events'
+      fullPath: '/api/public/live/football-events'
+      preLoaderRoute: typeof ApiPublicLiveFootballEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/live/football': {
+      id: '/api/public/live/football'
+      path: '/api/public/live/football'
+      fullPath: '/api/public/live/football'
+      preLoaderRoute: typeof ApiPublicLiveFootballRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/live/f1': {
+      id: '/api/public/live/f1'
+      path: '/api/public/live/f1'
+      fullPath: '/api/public/live/f1'
+      preLoaderRoute: typeof ApiPublicLiveF1RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/refresh-images': {
       id: '/api/public/hooks/refresh-images'
       path: '/api/public/hooks/refresh-images'
@@ -143,6 +204,9 @@ const rootRouteChildren: RootRouteChildren = {
   NoticiaSlugRoute: NoticiaSlugRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
   ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
+  ApiPublicLiveF1Route: ApiPublicLiveF1Route,
+  ApiPublicLiveFootballRoute: ApiPublicLiveFootballRoute,
+  ApiPublicLiveFootballEventsRoute: ApiPublicLiveFootballEventsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
