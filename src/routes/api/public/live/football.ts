@@ -16,7 +16,6 @@ const LEAGUE_GROUPS: Record<string, string[]> = {
     "ita.1",
     "ger.1",
     "fra.1",
-    "uefa.champions",
     "uefa.europa",
     "conmebol.libertadores",
     "usa.1",
