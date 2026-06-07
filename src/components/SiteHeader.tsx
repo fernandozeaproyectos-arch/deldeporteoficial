@@ -4,13 +4,6 @@ import logo from "@/assets/logo-deldeporte.webp";
 import { ScoreBar } from "./ScoreBar";
 
 export function SiteHeader() {
-  const today = new Date().toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-xl shadow-sm">
       {/* Main header: logo + nav */}
