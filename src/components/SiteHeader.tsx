@@ -4,31 +4,8 @@ import logo from "@/assets/logo-deldeporte.webp";
 import { ScoreBar } from "./ScoreBar";
 
 export function SiteHeader() {
-  const today = new Date().toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-xl shadow-sm">
-      {/* Thin utility bar */}
-      <div className="bg-foreground text-background">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-1 text-[10px] font-semibold uppercase tracking-[0.2em]">
-          <span className="capitalize opacity-80">{today}</span>
-          <div className="flex items-center gap-4 opacity-80">
-            <Link to="/categoria/$slug" params={{ slug: "mundial-2026" }} className="hover:text-primary-foreground hover:opacity-100">
-              Mundial 2026
-            </Link>
-            <Link to="/categoria/$slug" params={{ slug: "formula-1" }} className="hover:opacity-100">
-              F1
-            </Link>
-            <a href="/rss.xml" className="hidden sm:inline hover:opacity-100">RSS</a>
-          </div>
-        </div>
-      </div>
-
       {/* Main header: logo + nav */}
       <div className="border-b border-border">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-6 px-4 py-3">
