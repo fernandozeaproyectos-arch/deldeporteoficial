@@ -77,27 +77,32 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DelDeporte.com — Mundial 2026, fútbol y F1" },
-      {
-        name: "description",
-        content:
-          "Portal de noticias deportivas con cobertura 24/7 del Mundial 2026, fútbol mundial y Fórmula 1.",
-      },
       { name: "author", content: "DelDeporte.com" },
+      { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1" },
+      { name: "googlebot-news", content: "index, follow" },
+      { property: "og:site_name", content: "DelDeporte.com" },
       { property: "og:type", content: "website" },
+      { property: "og:locale", content: "es_ES" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:title", content: "DelDeporte.com — Mundial 2026, fútbol y F1" },
-      { name: "twitter:title", content: "DelDeporte.com — Mundial 2026, fútbol y F1" },
-      { name: "description", content: "Más que resultados:  tendencias, voces y análisis." },
-      { property: "og:description", content: "Más que resultados:  tendencias, voces y análisis." },
-      { name: "twitter:description", content: "Más que resultados:  tendencias, voces y análisis." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1km9DVxOWKRRCIsW4vYYNfsM4oR2/social-images/social-1780428646837-Proyecto-nuevo-19.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1km9DVxOWKRRCIsW4vYYNfsM4oR2/social-images/social-1780428646837-Proyecto-nuevo-19.webp" },
+      { name: "twitter:site", content: "@deldeporte" },
+      { name: "theme-color", content: "#1a8a3d" },
     ],
     links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "alternate", type: "application/rss+xml", title: "DelDeporte.com RSS", href: "/rss.xml" },
+      { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
+    ],
+    scripts: [
       {
-        rel: "stylesheet",
-        href: appCss,
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "NewsMediaOrganization",
+          name: "DelDeporte.com",
+          url: "https://deldeporte.lovable.app",
+          logo: "https://deldeporte.lovable.app/favicon.ico",
+          sameAs: [],
+        }),
       },
     ],
   }),
@@ -109,7 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="es">
       <head>
         <HeadContent />
       </head>

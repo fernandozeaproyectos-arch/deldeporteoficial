@@ -18,17 +18,53 @@ export const Route = createFileRoute("/noticia/$slug")({
     if (!res.article) throw notFound();
     return res;
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, params }) => {
     const a = loaderData?.article;
     if (!a) return { meta: [{ title: "Noticia — DelDeporte.com" }] };
+    const url = `https://deldeporte.lovable.app/noticia/${params.slug}`;
     return {
       meta: [
         { title: `${a.title} — DelDeporte.com` },
         { name: "description", content: a.excerpt },
+        { name: "news_keywords", content: a.category.replace("-", " ") },
         { property: "og:title", content: a.title },
         { property: "og:description", content: a.excerpt },
         { property: "og:type", content: "article" },
-        ...(a.image_url ? [{ property: "og:image", content: a.image_url }, { name: "twitter:image", content: a.image_url }] : []),
+        { property: "og:url", content: url },
+        { property: "article:published_time", content: a.published_at },
+        { property: "article:section", content: a.category },
+        ...(a.image_url
+          ? [
+              { property: "og:image", content: a.image_url },
+              { name: "twitter:image", content: a.image_url },
+            ]
+          : []),
+      ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "NewsArticle",
+            headline: a.title,
+            description: a.excerpt,
+            datePublished: a.published_at,
+            dateModified: a.published_at,
+            author: [{ "@type": "Person", name: a.author }],
+            publisher: {
+              "@type": "NewsMediaOrganization",
+              name: "DelDeporte.com",
+              logo: {
+                "@type": "ImageObject",
+                url: "https://deldeporte.lovable.app/favicon.ico",
+              },
+            },
+            mainEntityOfPage: url,
+            ...(a.image_url ? { image: [a.image_url] } : {}),
+            articleSection: a.category,
+          }),
+        },
       ],
     };
   },
