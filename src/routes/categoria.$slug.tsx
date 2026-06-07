@@ -29,13 +29,16 @@ export const Route = createFileRoute("/categoria/$slug")({
     context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug)),
   head: ({ params }) => {
     const c = CATEGORY_MAP[params.slug as CategorySlug];
+    const url = `https://deldeporte.lovable.app/categoria/${params.slug}`;
     return {
       meta: [
         { title: `${c?.name ?? "Categoría"} — DelDeporte.com` },
         { name: "description", content: c?.description ?? "Noticias deportivas" },
         { property: "og:title", content: `${c?.name} — DelDeporte.com` },
         { property: "og:description", content: c?.description ?? "" },
+        { property: "og:url", content: url },
       ],
+      links: [{ rel: "canonical", href: url }],
     };
   },
   notFoundComponent: () => (
