@@ -66,6 +66,7 @@ export type Database = {
     Enums: {
       article_category:
         | "mundial-2026"
+        | "champions"
         | "futbol"
         | "formula-1"
         | "historias"
@@ -198,6 +199,7 @@ export const Constants = {
     Enums: {
       article_category: [
         "mundial-2026",
+        "champions",
         "futbol",
         "formula-1",
         "historias",
