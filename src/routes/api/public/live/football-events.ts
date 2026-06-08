@@ -7,9 +7,8 @@ const CORS = {
   "Cache-Control": "public, max-age=8",
 };
 
-// Translation of common English football commentary phrases → Spanish.
-// Order matters: longer phrases first so they match before shorter substrings.
-const PHRASE_MAP: Array<[RegExp, string]> = [
+type Replacer = string | ((substring: string, ...args: any[]) => string);
+const PHRASE_MAP: Array<[RegExp, Replacer]> = [
   [/\bAttempt blocked\b/gi, "Tiro bloqueado"],
   [/\bAttempt saved\b/gi, "Tiro atajado"],
   [/\bAttempt missed\b/gi, "Tiro fallado"],
@@ -46,29 +45,23 @@ const PHRASE_MAP: Array<[RegExp, string]> = [
   [/\bassisted by\b/gi, "asistencia de"],
   [/\bfollowing a corner\b/gi, "tras un córner"],
   [/\bfollowing a set piece situation\b/gi, "tras una jugada de balón parado"],
-  [/\bwith a (header|left footed shot|right footed shot)\b/gi, (_m: string, p1: string) =>
-    p1.toLowerCase().includes("header") ? "de cabeza" : p1.toLowerCase().includes("left") ? "con la izquierda" : "con la derecha",
-  ],
-  [/\bfrom the (left|right|centre|center)\b/gi, (_m: string, p1: string) =>
-    p1 === "left" ? "por la izquierda" : p1 === "right" ? "por la derecha" : "por el centro",
-  ],
+  [/\bwith a header\b/gi, "de cabeza"],
+  [/\bwith a left footed shot\b/gi, "con la izquierda"],
+  [/\bwith a right footed shot\b/gi, "con la derecha"],
+  [/\bfrom the left\b/gi, "por la izquierda"],
+  [/\bfrom the right\b/gi, "por la derecha"],
+  [/\bfrom the (centre|center)\b/gi, "por el centro"],
   [/\bclose range\b/gi, "corta distancia"],
   [/\bvery close range\b/gi, "muy corta distancia"],
   [/\boutside the box\b/gi, "fuera del área"],
   [/\binside the box\b/gi, "dentro del área"],
   [/\bcentre of the box\b/gi, "centro del área"],
   [/\bis blocked\b/gi, "es bloqueado"],
-  [/\bis high and wide to the (left|right)\b/gi, (_m: string, p1: string) =>
-    `se va alto y por la ${p1 === "left" ? "izquierda" : "derecha"}`,
-  ],
+  [/\bis high and wide to the left\b/gi, "se va alto y por la izquierda"],
+  [/\bis high and wide to the right\b/gi, "se va alto y por la derecha"],
   [/\bgoes high and wide\b/gi, "se va alto y desviado"],
   [/\btries a through ball\b/gi, "intenta un pase filtrado"],
-  [/\bsaved (in|to) the (top|bottom) (left|right) corner\b/gi,
-    (_m: string, _a: string, b: string, c: string) =>
-      `atajado en el ${b === "top" ? "ángulo" : "palo bajo"} ${c === "left" ? "izquierdo" : "derecho"}`,
-  ],
   [/\bsaved by\b/gi, "atajado por"],
-  [/\b- (kick)?off\b/gi, ""],
   [/\bGoal kick\b/gi, "Saque de meta"],
   [/\bThrow-?in\b/gi, "Saque de banda"],
   [/\bFree Kick\b/gi, "Tiro libre"],
@@ -80,7 +73,7 @@ function translate(text: string): string {
   if (!text) return text;
   let out = text;
   for (const [re, rep] of PHRASE_MAP) {
-    out = (out as any).replace(re, rep as any);
+    out = out.replace(re, rep as string);
   }
   return out;
 }
