@@ -25,6 +25,30 @@ const TOPICS: Record<string, string[]> = {
     "Novedades técnicas en las escuderías de Fórmula 1",
     "Lo que dejó la clasificación del próximo Gran Premio",
   ],
+  "nba": [
+    "Resultados destacados de la jornada en la NBA",
+    "Análisis de las franquicias favoritas al título de la NBA",
+    "Rendimiento de las estrellas latinas y europeas en la NBA",
+    "Traspasos y rumores recientes en la NBA",
+  ],
+  "tenis": [
+    "Lo último de los Grand Slam y el circuito ATP",
+    "WTA: protagonistas de la semana en el circuito femenino",
+    "Análisis del ranking ATP y WTA tras los últimos torneos",
+    "El estado de forma de las grandes figuras del tenis mundial",
+  ],
+  "nfl": [
+    "Resumen de la jornada en la NFL",
+    "Carrera por los playoffs en la NFL: candidatos y sorpresas",
+    "Quarterbacks que están marcando la diferencia en la NFL",
+    "Análisis del Super Bowl y las mejores apuestas de la temporada",
+  ],
+  "motogp": [
+    "Resumen del último Gran Premio de MotoGP",
+    "Análisis del Mundial de pilotos de MotoGP",
+    "Pilotos revelación y duelos protagonistas de MotoGP",
+    "Novedades técnicas en los equipos de MotoGP",
+  ],
   "historias": [
     "Una historia humana detrás de un deportista destacado en esta temporada",
     "Crónica épica de una remontada inolvidable en el deporte reciente",
@@ -116,9 +140,13 @@ async function runGeneration(limit = 8) {
   }
   // Then bias remaining slots toward Mundial 2026
   const weighted = [
-    "mundial-2026", "mundial-2026", "mundial-2026",
+    "mundial-2026", "mundial-2026",
     "futbol", "futbol",
     "formula-1",
+    "nba",
+    "tenis",
+    "nfl",
+    "motogp",
     "historias",
   ];
   const remaining = Math.max(0, limit - categories.length);
