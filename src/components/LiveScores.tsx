@@ -120,8 +120,9 @@ function FootballPanel({ group }: { group: "mundial-2026" | "futbol" }) {
       if (!r.ok) throw new Error("network");
       return r.json();
     },
-    refetchInterval: 30_000,
-    staleTime: 15_000,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: true,
+    staleTime: 5_000,
   });
 
   if (isLoading) return <Loading label="Cargando partidos…" />;
@@ -233,7 +234,8 @@ function EventTimeline({
       if (!r.ok) throw new Error("network");
       return r.json();
     },
-    refetchInterval: live ? 20_000 : false,
+    refetchInterval: live ? 10_000 : false,
+    refetchIntervalInBackground: live,
   });
 
   return (
@@ -280,8 +282,9 @@ function F1Panel() {
       if (!r.ok) throw new Error("network");
       return r.json();
     },
-    refetchInterval: 25_000,
-    staleTime: 10_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: true,
+    staleTime: 5_000,
   });
 
   if (isLoading) return <Loading label="Cargando sesión F1…" />;
