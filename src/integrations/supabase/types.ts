@@ -70,6 +70,10 @@ export type Database = {
         | "futbol"
         | "formula-1"
         | "historias"
+        | "nba"
+        | "tenis"
+        | "nfl"
+        | "motogp"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -203,6 +207,10 @@ export const Constants = {
         "futbol",
         "formula-1",
         "historias",
+        "nba",
+        "tenis",
+        "nfl",
+        "motogp",
       ],
     },
   },
