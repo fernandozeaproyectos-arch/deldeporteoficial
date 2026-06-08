@@ -32,7 +32,7 @@ export const listArticles = createServerFn({ method: "GET" })
       .neq("category", "champions")
       .order("published_at", { ascending: false })
       .limit(data.limit ?? 30);
-    if (data.category) q = q.eq("category", data.category);
+    if (data.category) q = q.eq("category", data.category as never);
     const { data: rows, error } = await q;
     if (error) {
       console.error("listArticles error", error);
