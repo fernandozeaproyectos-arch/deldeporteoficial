@@ -23,8 +23,9 @@ export function ScoreBar() {
       if (!r.ok) throw new Error("network");
       return r.json();
     },
-    refetchInterval: 30_000,
-    staleTime: 15_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: true,
+    staleTime: 5_000,
   });
 
   const matches = (data?.matches ?? []).slice(0, 20);

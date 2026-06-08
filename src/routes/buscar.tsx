@@ -1,0 +1,71 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { searchArticles } from "@/lib/articles.functions";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { ArticleCard } from "@/components/ArticleCard";
+
+export const Route = createFileRoute("/buscar")({
+  validateSearch: (s: Record<string, unknown>) => ({
+    q: typeof s.q === "string" ? s.q : "",
+  }),
+  head: ({ match }) => {
+    const q = (match.search as { q?: string }).q ?? "";
+    return {
+      meta: [
+        { title: q ? `Resultados para "${q}" — DelDeporte.com` : "Buscar — DelDeporte.com" },
+        { name: "description", content: "Buscador de noticias deportivas en DelDeporte.com." },
+        { name: "robots", content: "noindex,follow" },
+      ],
+    };
+  },
+  component: SearchPage,
+});
+
+function SearchPage() {
+  const { q } = Route.useSearch();
+  const search = useServerFn(searchArticles);
+  const { data, isLoading } = useQuery({
+    queryKey: ["search", q],
+    queryFn: () => search({ data: { q } }),
+    enabled: q.length > 0,
+  });
+
+  const results = data?.articles ?? [];
+
+  return (
+    <div className="min-h-screen">
+      <SiteHeader />
+      <main className="mx-auto max-w-7xl px-4 py-8">
+        <h1 className="font-display text-3xl md:text-4xl">
+          {q ? <>Resultados para <span className="text-primary">"{q}"</span></> : "Buscar noticias"}
+        </h1>
+        {!q && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Escribe en el buscador del encabezado para empezar.
+          </p>
+        )}
+        {q && isLoading && (
+          <p className="mt-6 text-sm text-muted-foreground">Buscando…</p>
+        )}
+        {q && !isLoading && results.length === 0 && (
+          <div className="mt-8 rounded-lg border border-border bg-card p-8 text-center text-muted-foreground">
+            No encontramos noticias para esa búsqueda.
+            <div className="mt-3">
+              <Link to="/" className="text-primary underline text-sm">Volver al inicio</Link>
+            </div>
+          </div>
+        )}
+        {results.length > 0 && (
+          <div className="mt-8 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {results.map((a) => (
+              <ArticleCard key={a.id} article={a} size="md" />
+            ))}
+          </div>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
