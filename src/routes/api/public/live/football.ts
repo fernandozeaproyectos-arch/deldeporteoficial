@@ -38,8 +38,8 @@ type Match = {
 async function fetchLeague(league: string): Promise<Match[]> {
   try {
     const res = await fetch(
-      `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard`,
-      { headers: { "user-agent": "DelDeporte/1.0" } },
+      `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?lang=es&region=es`,
+      { headers: { "user-agent": "DelDeporte/1.0", "Accept-Language": "es-ES,es;q=0.9" } },
     );
     if (!res.ok) return [];
     const json = (await res.json()) as any;
@@ -83,7 +83,7 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
-  "Cache-Control": "public, max-age=20",
+  "Cache-Control": "public, max-age=10",
 };
 
 export const Route = createFileRoute("/api/public/live/football")({

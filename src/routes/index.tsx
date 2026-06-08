@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
+import { HeroSlider } from "@/components/HeroSlider";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 
 const feedQuery = queryOptions({
@@ -15,17 +16,17 @@ const feedQuery = queryOptions({
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DelDeporte.com — Mundial 2026, fútbol y Fórmula 1" },
+      { title: "DelDeporte.com — Mundial 2026, fútbol, F1, NBA, Tenis y más" },
       {
         name: "description",
         content:
-          "Portal de noticias deportivas con cobertura 24/7: Mundial 2026, fútbol global y Fórmula 1. Marcadores en vivo, relatos minuto a minuto y análisis al instante.",
+          "Portal de noticias deportivas con cobertura 24/7: Mundial 2026, fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP. Marcadores en vivo y relatos minuto a minuto.",
       },
       { property: "og:title", content: "DelDeporte.com — Tu portal deportivo" },
       {
         property: "og:description",
         content:
-          "Cobertura completa del Mundial 2026, fútbol global y Fórmula 1, con marcadores en vivo.",
+          "Cobertura del Mundial 2026, fútbol, F1, NBA, tenis y más con marcadores en vivo.",
       },
       { property: "og:url", content: "https://deldeporte.lovable.app/" },
     ],
@@ -39,13 +40,15 @@ function Home() {
   const { data } = useSuspenseQuery(feedQuery);
   const articles = data.articles;
 
-  const hero = articles[0];
-  const sub = articles.slice(1, 5);
+  const sliderArticles = articles.slice(0, 6);
+  const related = articles.slice(6, 11); // 5 related at slider height
   const mundial = articles.filter((a) => a.category === "mundial-2026").slice(0, 6);
   const futbol = articles.filter((a) => a.category === "futbol").slice(0, 6);
   const f1 = articles.filter((a) => a.category === "formula-1").slice(0, 4);
+  const nba = articles.filter((a) => a.category === "nba").slice(0, 4);
+  const tenis = articles.filter((a) => a.category === "tenis").slice(0, 4);
   const historias = articles.filter((a) => a.category === "historias").slice(0, 3);
-  const sidebar = articles.slice(5, 12);
+  const sidebar = articles.slice(11, 18);
 
   return (
     <div className="min-h-screen bg-background">
@@ -57,29 +60,46 @@ function Home() {
           </section>
         ) : (
           <>
-            {/* HERO + side rail */}
+            {/* HERO: slider (left) + related news (right) — equal height */}
             <section className="mx-auto max-w-[1400px] px-4 pt-6">
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className="lg:col-span-8">
-                  {hero && <ArticleCard article={hero} size="hero" />}
+                  <div className="h-[420px] md:h-[480px] lg:h-[540px]">
+                    <HeroSlider articles={sliderArticles} />
+                  </div>
                 </div>
-                <aside className="lg:col-span-4 flex flex-col gap-4">
-                  <div className="rounded-lg border border-border bg-card p-4">
-                    <h3 className="mb-3 border-b border-border pb-2 font-display text-lg font-bold uppercase tracking-wider text-primary">
-                      Lo más leído
+                <aside className="lg:col-span-4">
+                  <div className="flex h-[420px] md:h-[480px] lg:h-[540px] flex-col rounded-lg border border-border bg-card">
+                    <h3 className="border-b border-border px-4 py-3 font-display text-sm font-bold uppercase tracking-widest text-primary">
+                      Noticias relacionadas
                     </h3>
-                    <ol className="space-y-3">
-                      {sub.map((a, i) => (
-                        <li key={a.id} className="flex gap-3">
-                          <span className="font-display text-2xl font-black text-primary/30 tabular-nums leading-none">
-                            {i + 1}
-                          </span>
+                    <ol className="flex-1 divide-y divide-border overflow-y-auto">
+                      {related.map((a, i) => (
+                        <li key={a.id}>
                           <Link
                             to="/noticia/$slug"
                             params={{ slug: a.slug }}
-                            className="text-sm font-semibold leading-snug hover:text-primary line-clamp-3"
+                            className="flex gap-3 p-3 hover:bg-secondary/60 transition"
                           >
-                            {a.title}
+                            {a.image_url ? (
+                              <img
+                                src={a.image_url}
+                                alt=""
+                                loading="lazy"
+                                className="h-16 w-24 shrink-0 rounded object-cover"
+                              />
+                            ) : (
+                              <div className="h-16 w-24 shrink-0 rounded bg-muted" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
+                                <span className="tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                                <span>· {CATEGORY_MAP[a.category]?.short ?? a.category}</span>
+                              </div>
+                              <h4 className="mt-0.5 text-sm font-semibold leading-snug line-clamp-3 hover:text-primary">
+                                {a.title}
+                              </h4>
+                            </div>
                           </Link>
                         </li>
                       ))}
@@ -140,6 +160,32 @@ function Home() {
                   ))}
                 </div>
               </SectionBlock>
+            )}
+
+            {/* NBA + Tenis side-by-side */}
+            {(nba.length > 0 || tenis.length > 0) && (
+              <section className="mx-auto max-w-[1400px] px-4 mt-12 grid gap-10 md:grid-cols-2">
+                {nba.length > 0 && (
+                  <div>
+                    <SectionTitle title="NBA" slug="nba" />
+                    <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                      {nba.slice(0, 4).map((a) => (
+                        <ArticleCard key={a.id} article={a} size="md" />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {tenis.length > 0 && (
+                  <div>
+                    <SectionTitle title="Tenis" slug="tenis" />
+                    <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                      {tenis.slice(0, 4).map((a) => (
+                        <ArticleCard key={a.id} article={a} size="md" />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
             )}
 
             {/* Historias */}
