@@ -70,3 +70,24 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
   }
   return { articles: (rows ?? []).map(sanitizeRow) };
 });
+
+export const searchArticles = createServerFn({ method: "GET" })
+  .inputValidator((d: { q: string; limit?: number }) => d)
+  .handler(async ({ data }) => {
+    const q = data.q.trim();
+    if (!q) return { articles: [] as ArticleRow[] };
+    const limit = Math.min(Math.max(data.limit ?? 30, 1), 60);
+    const pattern = `%${q.replace(/[%_]/g, "")}%`;
+    const { data: rows, error } = await supabaseAdmin
+      .from("articles")
+      .select("*")
+      .neq("category", "champions")
+      .or(`title.ilike.${pattern},excerpt.ilike.${pattern}`)
+      .order("published_at", { ascending: false })
+      .limit(limit);
+    if (error) {
+      console.error("searchArticles error", error);
+      return { articles: [] as ArticleRow[] };
+    }
+    return { articles: (rows ?? []).map(sanitizeRow) };
+  });
