@@ -6,6 +6,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { HeroSlider } from "@/components/HeroSlider";
+import { LiveChat, LiveChatMobileLauncher } from "@/components/LiveChat";
+
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 
 const feedQuery = queryOptions({
