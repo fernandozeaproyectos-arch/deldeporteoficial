@@ -204,11 +204,19 @@ function Home() {
             )}
           </>
         )}
-      </main>
+        </main>
+        <aside className="hidden xl:block w-[360px] shrink-0 py-6">
+          <div className="sticky top-[140px] h-[calc(100vh-160px)]">
+            <LiveChat className="h-full" />
+          </div>
+        </aside>
+      </div>
       <SiteFooter />
+      <LiveChatMobileLauncher />
     </div>
   );
 }
+
 
 function SectionTitle({ title, slug, subtitle }: { title: string; slug?: string; subtitle?: string }) {
   return (
