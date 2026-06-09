@@ -29,7 +29,7 @@ export const listArticles = createServerFn({ method: "GET" })
     let q = supabaseAdmin
       .from("articles")
       .select("*")
-      .neq("category", "champions" as any)
+      
       .order("published_at", { ascending: false })
       .limit(data.limit ?? 30);
     if (data.category) q = q.eq("category", data.category as never);
@@ -48,7 +48,7 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
       .from("articles")
       .select("*")
       .eq("slug", data.slug)
-      .neq("category", "champions" as any)
+      
       .maybeSingle();
     if (error) {
       console.error("getArticleBySlug error", error);
@@ -61,7 +61,7 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
   const { data: rows, error } = await supabaseAdmin
     .from("articles")
     .select("*")
-    .neq("category", "champions" as any)
+    
     .order("published_at", { ascending: false })
     .limit(40);
   if (error) {
@@ -81,7 +81,7 @@ export const searchArticles = createServerFn({ method: "GET" })
     const { data: rows, error } = await supabaseAdmin
       .from("articles")
       .select("*")
-      .neq("category", "champions" as any)
+      
       .or(`title.ilike.${pattern},excerpt.ilike.${pattern}`)
       .order("published_at", { ascending: false })
       .limit(limit);
