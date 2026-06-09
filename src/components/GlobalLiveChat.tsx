@@ -1,0 +1,88 @@
+import { useEffect, useState } from "react";
+import { MessageCircle, X, Minus } from "lucide-react";
+import { LiveChat } from "./LiveChat";
+
+const STORAGE_KEY = "dd_chat_open";
+
+export function GlobalLiveChat() {
+  const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    try {
+      const v = localStorage.getItem(STORAGE_KEY);
+      if (v === "1") setOpen(true);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, open ? "1" : "0");
+    } catch {}
+  }, [open, mounted]);
+
+  if (!mounted) return null;
+
+  return (
+    <>
+      {/* Floating launcher */}
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Abrir chat en vivo"
+          className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90"
+        >
+          <MessageCircle className="h-5 w-5" />
+          <span className="hidden sm:inline">Chat en vivo</span>
+          <span className="ml-1 inline-flex h-2 w-2 rounded-full bg-white animate-pulse" />
+        </button>
+      )}
+
+      {/* Desktop docked panel */}
+      {open && (
+        <div className="fixed bottom-4 right-4 z-40 hidden lg:flex h-[600px] max-h-[calc(100vh-2rem)] w-[380px] flex-col">
+          <div className="relative flex h-full flex-col overflow-hidden rounded-lg shadow-elegant">
+            <div className="absolute right-2 top-2 z-20 flex gap-1">
+              <button
+                onClick={() => setOpen(false)}
+                aria-label="Minimizar chat"
+                className="rounded-full bg-background/80 p-1.5 text-foreground hover:bg-background"
+                title="Minimizar"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => setOpen(false)}
+                aria-label="Cerrar chat"
+                className="rounded-full bg-background/80 p-1.5 text-foreground hover:bg-background"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <LiveChat className="h-full" />
+          </div>
+        </div>
+      )}
+
+      {/* Mobile full sheet */}
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
+          <div className="absolute inset-x-0 bottom-0 top-12 flex flex-col overflow-hidden rounded-t-2xl bg-card">
+            <button
+              onClick={() => setOpen(false)}
+              aria-label="Cerrar"
+              className="absolute right-2 top-2 z-10 rounded-full bg-background/80 p-1.5 hover:bg-background"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <LiveChat className="h-full rounded-none border-0" />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

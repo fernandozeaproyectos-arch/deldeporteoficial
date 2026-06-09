@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { HeroSlider } from "@/components/HeroSlider";
-import { LiveChat, LiveChatMobileLauncher } from "@/components/LiveChat";
+
 
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 
@@ -205,14 +205,8 @@ function Home() {
           </>
         )}
         </main>
-        <aside className="hidden xl:block w-[360px] shrink-0 py-6">
-          <div className="sticky top-[140px] h-[calc(100vh-160px)]">
-            <LiveChat className="h-full" />
-          </div>
-        </aside>
       </div>
       <SiteFooter />
-      <LiveChatMobileLauncher />
     </div>
   );
 }
