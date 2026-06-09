@@ -54,7 +54,7 @@ async function pruneChampionsAndUnsafeImages() {
   let clearedUnsafe = 0;
 
   for (const row of rows ?? []) {
-    if (row.category === "champions") {
+    if ((row.category as string) === "champions") {
       const { error: derr } = await supabaseAdmin.from("articles").delete().eq("id", row.id);
       if (!derr) removedChampions += 1;
       continue;
