@@ -98,7 +98,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "alternate", type: "application/rss+xml", title: "DelDeporte.com RSS", href: "/rss.xml" },
-      { rel: "alternate", type: "application/rss+xml", title: "DelDeporte.com RSS", href: "/rss.xml" },
       { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
     ],
     scripts: [
