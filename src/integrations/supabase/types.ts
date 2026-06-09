@@ -14,7 +14,175 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      articles: {
+        Row: {
+          author: string
+          category: Database["public"]["Enums"]["article_category"]
+          content: string
+          created_at: string
+          excerpt: string
+          featured: boolean
+          id: string
+          image_url: string | null
+          published_at: string
+          slug: string
+          title: string
+        }
+        Insert: {
+          author?: string
+          category: Database["public"]["Enums"]["article_category"]
+          content: string
+          created_at?: string
+          excerpt: string
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          published_at?: string
+          slug: string
+          title: string
+        }
+        Update: {
+          author?: string
+          category?: Database["public"]["Enums"]["article_category"]
+          content?: string
+          created_at?: string
+          excerpt?: string
+          featured?: boolean
+          id?: string
+          image_url?: string | null
+          published_at?: string
+          slug?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      chat_messages: {
+        Row: {
+          author_color: string
+          author_name: string
+          author_type: Database["public"]["Enums"]["chat_author_type"]
+          content: string
+          created_at: string
+          id: string
+          persona_id: string | null
+          reply_to: string | null
+          team: string | null
+          topic_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          author_color?: string
+          author_name: string
+          author_type: Database["public"]["Enums"]["chat_author_type"]
+          content: string
+          created_at?: string
+          id?: string
+          persona_id?: string | null
+          reply_to?: string | null
+          team?: string | null
+          topic_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          author_color?: string
+          author_name?: string
+          author_type?: Database["public"]["Enums"]["chat_author_type"]
+          content?: string
+          created_at?: string
+          id?: string
+          persona_id?: string | null
+          reply_to?: string | null
+          team?: string | null
+          topic_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "chat_personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "chat_topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_personas: {
+        Row: {
+          avatar_color: string
+          bio: string | null
+          created_at: string
+          display_name: string
+          handle: string
+          id: string
+          is_bot: boolean
+          personality: string
+          team: string | null
+        }
+        Insert: {
+          avatar_color?: string
+          bio?: string | null
+          created_at?: string
+          display_name: string
+          handle: string
+          id?: string
+          is_bot?: boolean
+          personality: string
+          team?: string | null
+        }
+        Update: {
+          avatar_color?: string
+          bio?: string | null
+          created_at?: string
+          display_name?: string
+          handle?: string
+          id?: string
+          is_bot?: boolean
+          personality?: string
+          team?: string | null
+        }
+        Relationships: []
+      }
+      chat_topics: {
+        Row: {
+          article_slug: string | null
+          category: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          title: string
+        }
+        Insert: {
+          article_slug?: string | null
+          category?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          title: string
+        }
+        Update: {
+          article_slug?: string | null
+          category?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          title?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +191,16 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      article_category:
+        | "mundial-2026"
+        | "futbol"
+        | "formula-1"
+        | "historias"
+        | "nba"
+        | "tenis"
+        | "nfl"
+        | "motogp"
+      chat_author_type: "user" | "ai" | "bot"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +327,18 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      article_category: [
+        "mundial-2026",
+        "futbol",
+        "formula-1",
+        "historias",
+        "nba",
+        "tenis",
+        "nfl",
+        "motogp",
+      ],
+      chat_author_type: ["user", "ai", "bot"],
+    },
   },
 } as const
