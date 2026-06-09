@@ -12,7 +12,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const { data: articles } = await supabaseAdmin
           .from("articles")
           .select("slug, published_at")
-          .neq("category", "champions" as any)
+          
           .order("published_at", { ascending: false })
           .limit(1000);
 
