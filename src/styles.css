@@ -1,4 +1,5 @@
-
+@import "@fontsource-variable/inter";
+@import "@fontsource/bebas-neue";
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
