@@ -97,8 +97,9 @@ export function LiveChat({ className = "" }: { className?: string }) {
   }, [initialData]);
 
   useEffect(() => {
+    const channelName = `chat_messages_live_${Math.random().toString(36).slice(2)}`;
     const channel = supabase
-      .channel("chat_messages_live")
+      .channel(channelName)
       .on(
         "postgres_changes" as any,
         { event: "INSERT", schema: "public", table: "chat_messages" },
@@ -109,7 +110,6 @@ export function LiveChat({ className = "" }: { className?: string }) {
             const next = [...prev, m].slice(-120);
             return next;
           });
-          // fake typing indicator next 1.5s
           if (m.author_type !== "user") {
             setTyping(m.author_name);
             setTimeout(() => setTyping(null), 1800);
