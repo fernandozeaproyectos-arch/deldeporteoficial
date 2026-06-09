@@ -55,7 +55,9 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main className="pb-12">
+      <div className="mx-auto flex max-w-[1600px] gap-6 px-2 xl:px-4">
+        <main className="min-w-0 flex-1 pb-12">
+
         {articles.length === 0 ? (
           <section className="mx-auto max-w-[1400px] px-4 pt-8">
             <EmptyState />
