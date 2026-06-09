@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
 import { Route as BuscarRouteImport } from './routes/buscar'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as NoticiaSlugRouteImport } from './routes/noticia.$slug'
 import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
@@ -20,6 +21,7 @@ import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/l
 import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1'
 import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
+import { Route as ApiPublicHooksGenerateChatRouteImport } from './routes/api/public/hooks/generate-chat'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
@@ -34,6 +36,11 @@ const RssDotxmlRoute = RssDotxmlRouteImport.update({
 const BuscarRoute = BuscarRouteImport.update({
   id: '/buscar',
   path: '/buscar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -79,14 +86,22 @@ const ApiPublicHooksGenerateNewsRoute =
     path: '/api/public/hooks/generate-news',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksGenerateChatRoute =
+  ApiPublicHooksGenerateChatRouteImport.update({
+    id: '/api/public/hooks/generate-chat',
+    path: '/api/public/hooks/generate-chat',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
+  '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
@@ -95,11 +110,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
+  '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
@@ -109,11 +126,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
+  '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
@@ -124,11 +143,13 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/buscar'
     | '/rss.xml'
     | '/sitemap.xml'
     | '/categoria/$slug'
     | '/noticia/$slug'
+    | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/refresh-images'
     | '/api/public/live/f1'
@@ -137,11 +158,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/buscar'
     | '/rss.xml'
     | '/sitemap.xml'
     | '/categoria/$slug'
     | '/noticia/$slug'
+    | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/refresh-images'
     | '/api/public/live/f1'
@@ -150,11 +173,13 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/auth'
     | '/buscar'
     | '/rss.xml'
     | '/sitemap.xml'
     | '/categoria/$slug'
     | '/noticia/$slug'
+    | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/refresh-images'
     | '/api/public/live/f1'
@@ -164,11 +189,13 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   BuscarRoute: typeof BuscarRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   CategoriaSlugRoute: typeof CategoriaSlugRoute
   NoticiaSlugRoute: typeof NoticiaSlugRoute
+  ApiPublicHooksGenerateChatRoute: typeof ApiPublicHooksGenerateChatRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
   ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
   ApiPublicLiveF1Route: typeof ApiPublicLiveF1Route
@@ -197,6 +224,13 @@ declare module '@tanstack/react-router' {
       path: '/buscar'
       fullPath: '/buscar'
       preLoaderRoute: typeof BuscarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -255,16 +289,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksGenerateNewsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/generate-chat': {
+      id: '/api/public/hooks/generate-chat'
+      path: '/api/public/hooks/generate-chat'
+      fullPath: '/api/public/hooks/generate-chat'
+      preLoaderRoute: typeof ApiPublicHooksGenerateChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   BuscarRoute: BuscarRoute,
   RssDotxmlRoute: RssDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   CategoriaSlugRoute: CategoriaSlugRoute,
   NoticiaSlugRoute: NoticiaSlugRoute,
+  ApiPublicHooksGenerateChatRoute: ApiPublicHooksGenerateChatRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
   ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
   ApiPublicLiveF1Route: ApiPublicLiveF1Route,
@@ -274,13 +317,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -6,6 +6,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { HeroSlider } from "@/components/HeroSlider";
+import { LiveChat, LiveChatMobileLauncher } from "@/components/LiveChat";
+
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 
 const feedQuery = queryOptions({
@@ -53,7 +55,9 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main className="pb-12">
+      <div className="mx-auto flex max-w-[1600px] gap-6 px-2 xl:px-4">
+        <main className="min-w-0 flex-1 pb-12">
+
         {articles.length === 0 ? (
           <section className="mx-auto max-w-[1400px] px-4 pt-8">
             <EmptyState />
@@ -200,11 +204,19 @@ function Home() {
             )}
           </>
         )}
-      </main>
+        </main>
+        <aside className="hidden xl:block w-[360px] shrink-0 py-6">
+          <div className="sticky top-[140px] h-[calc(100vh-160px)]">
+            <LiveChat className="h-full" />
+          </div>
+        </aside>
+      </div>
       <SiteFooter />
+      <LiveChatMobileLauncher />
     </div>
   );
 }
+
 
 function SectionTitle({ title, slug, subtitle }: { title: string; slug?: string; subtitle?: string }) {
   return (
