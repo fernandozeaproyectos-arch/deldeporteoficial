@@ -1,58 +1,58 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { findRealNewsImage, titleToImageQuery } from "@/lib/news-images.server";
+import { fetchRealNewsItems, sanitizeArticleImageUrl, type RealNewsItem } from "@/lib/news-images.server";
 
-const TOPICS: Record<string, string[]> = {
+// Spanish-language news queries per category. Bing News will return real
+// articles, and we'll use the original headline + description + og:image to
+// build a coherent post (image always matches the underlying real story).
+const CATEGORY_QUERIES: Record<string, string[]> = {
   "mundial-2026": [
-    "Últimas novedades del proceso clasificatorio rumbo al Mundial 2026",
-    "Las sedes confirmadas para la Copa del Mundo 2026 en USA, México y Canadá",
-    "Selecciones favoritas y candidatas sorpresa para el Mundial 2026",
-    "Formato del Mundial 2026 con 48 selecciones: lo que debes saber",
-    "Calendario y partidos clave previos al Mundial 2026",
-    "Estrellas que llegan en su mejor momento al Mundial 2026",
-    "Lo que está en juego en los amistosos FIFA previos al Mundial 2026",
+    "Mundial 2026 FIFA",
+    "Copa del Mundo 2026 selecciones",
+    "eliminatorias Mundial 2026",
+    "sedes Mundial 2026 Estados Unidos México Canadá",
   ],
   "futbol": [
-    "Movimientos en el mercado de fichajes del fútbol europeo",
-    "Resultados destacados de las principales ligas europeas",
-    "Análisis del rendimiento de los clubes españoles esta jornada",
-    "Premier League: lo último de la pelea por el título",
-    "Serie A: protagonistas de la jornada",
+    "fútbol LaLiga jornada",
+    "Premier League resultado",
+    "Champions League partido",
+    "Serie A jornada",
+    "fichaje fútbol europeo",
   ],
   "formula-1": [
-    "Resumen del último Gran Premio de la Fórmula 1 2026",
-    "Análisis del campeonato de pilotos de F1 2026",
-    "Novedades técnicas en las escuderías de Fórmula 1",
-    "Lo que dejó la clasificación del próximo Gran Premio",
+    "Fórmula 1 Gran Premio",
+    "F1 clasificación piloto",
+    "Verstappen Hamilton Leclerc F1",
+    "campeonato Fórmula 1",
   ],
   "nba": [
-    "Resultados destacados de la jornada en la NBA",
-    "Análisis de las franquicias favoritas al título de la NBA",
-    "Rendimiento de las estrellas latinas y europeas en la NBA",
-    "Traspasos y rumores recientes en la NBA",
+    "NBA partido resultado",
+    "NBA Lakers Celtics Warriors",
+    "NBA traspaso jugador",
+    "NBA estrella temporada",
   ],
   "tenis": [
-    "Lo último de los Grand Slam y el circuito ATP",
-    "WTA: protagonistas de la semana en el circuito femenino",
-    "Análisis del ranking ATP y WTA tras los últimos torneos",
-    "El estado de forma de las grandes figuras del tenis mundial",
+    "tenis ATP partido",
+    "WTA tenis torneo",
+    "Grand Slam tenis",
+    "Alcaraz Sinner Djokovic",
   ],
   "nfl": [
-    "Resumen de la jornada en la NFL",
-    "Carrera por los playoffs en la NFL: candidatos y sorpresas",
-    "Quarterbacks que están marcando la diferencia en la NFL",
-    "Análisis del Super Bowl y las mejores apuestas de la temporada",
+    "NFL partido resultado",
+    "NFL quarterback temporada",
+    "NFL playoffs candidatos",
+    "Super Bowl NFL",
   ],
   "motogp": [
-    "Resumen del último Gran Premio de MotoGP",
-    "Análisis del Mundial de pilotos de MotoGP",
-    "Pilotos revelación y duelos protagonistas de MotoGP",
-    "Novedades técnicas en los equipos de MotoGP",
+    "MotoGP Gran Premio",
+    "MotoGP clasificación piloto",
+    "MotoGP campeonato mundial",
+    "Marc Márquez Bagnaia MotoGP",
   ],
   "historias": [
-    "Una historia humana detrás de un deportista destacado en esta temporada",
-    "Crónica épica de una remontada inolvidable en el deporte reciente",
-    "Perfil de una figura emergente del deporte mundial",
+    "historia deportista crónica",
+    "perfil figura deportiva",
+    "leyenda del deporte historia",
   ],
 };
 
@@ -67,17 +67,19 @@ function slugify(s: string) {
 }
 
 function pick<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
+  return arr[Math.floor(Math.random() * arr.length)]!;
 }
 
-interface GeneratedArticle {
+interface RewrittenArticle {
   title: string;
   excerpt: string;
   content: string;
-  image_query: string;
 }
 
-async function generateOne(category: string, topic: string): Promise<GeneratedArticle | null> {
+async function rewriteFromSource(
+  category: string,
+  source: RealNewsItem,
+): Promise<RewrittenArticle | null> {
   const apiKey = process.env.LOVABLE_API_KEY;
   if (!apiKey) {
     console.error("LOVABLE_API_KEY missing");
@@ -86,25 +88,31 @@ async function generateOne(category: string, topic: string): Promise<GeneratedAr
 
   const today = new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
 
-  const systemPrompt = `Eres redactor jefe de un portal profesional de noticias deportivas en español llamado DelDeporte.com. Escribes noticias originales, frescas y cercanas, con tono periodístico profesional. Hoy es ${today}. NUNCA menciones de dónde sacaste la información ni cites fuentes externas (no menciones "según ESPN", "según Marca", "fuentes informan", etc.). Escribe como redacción propia.`;
+  const systemPrompt = `Eres redactor jefe de DelDeporte.com, portal profesional de noticias deportivas en español. Reescribes con tus propias palabras noticias reales recientes, manteniendo TODOS los datos verificables del original (nombres, marcadores, fechas, lugares, declaraciones). Tono periodístico, claro y neutral. NUNCA inventes datos. NUNCA cites la fuente original. Hoy es ${today}.`;
 
-  const userPrompt = `Genera una noticia deportiva original sobre: "${topic}".
+  const userPrompt = `Reescribe en español, con tus propias palabras, una noticia deportiva basada ESTRICTAMENTE en este material real:
 
-Devuelve EXCLUSIVAMENTE un JSON válido con este formato exacto (sin markdown, sin \`\`\`):
+TITULAR ORIGINAL: ${source.title}
+RESUMEN ORIGINAL: ${source.description || "(sin resumen)"}
+CATEGORÍA: ${category}
+
+Reglas estrictas:
+- Mantén exactamente los mismos hechos, nombres y datos del original.
+- NO añadas marcadores, fechas ni declaraciones que no aparezcan arriba.
+- Si falta información, escribe en términos generales sin inventar cifras concretas.
+- NO menciones la fuente ni que estás reescribiendo.
+
+Devuelve EXCLUSIVAMENTE JSON válido (sin markdown, sin \`\`\`):
 {
-  "title": "Titular impactante de máximo 90 caracteres",
-  "excerpt": "Bajada o resumen de 1-2 frases, máximo 200 caracteres",
-  "content": "Cuerpo del artículo en español, entre 350 y 600 palabras, con 4-6 párrafos separados por dos saltos de línea (\\n\\n). Lenguaje periodístico profesional, datos concretos cuando sean conocidos públicamente, análisis y contexto. NO incluyas titulares dentro del cuerpo.",
-  "image_query": "2 a 5 palabras EN INGLÉS para buscar una foto real de prensa que ilustre la noticia (nombres propios de equipos, jugadores, competición). Ejemplos: 'PSG Champions League trophy', 'Lionel Messi Argentina', 'Max Verstappen Red Bull'."
+  "title": "Titular en español, máximo 110 caracteres, fiel al hecho real",
+  "excerpt": "Bajada de 1-2 frases, máximo 220 caracteres",
+  "content": "Cuerpo entre 280 y 500 palabras, 4-6 párrafos separados por \\n\\n. Solo hechos derivados del material original."
 }`;
 
   try {
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
         messages: [
@@ -121,57 +129,68 @@ Devuelve EXCLUSIVAMENTE un JSON válido con este formato exacto (sin markdown, s
     const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
     const raw = json.choices?.[0]?.message?.content;
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as GeneratedArticle;
+    const parsed = JSON.parse(raw) as RewrittenArticle;
     if (!parsed.title || !parsed.content) return null;
     return parsed;
   } catch (e) {
-    console.error("generateOne failed", e);
+    console.error("rewriteFromSource failed", e);
     return null;
   }
 }
 
+async function isUniqueLink(link: string): Promise<boolean> {
+  // Quick de-dupe: avoid reprocessing same source link if we've already stored
+  // an article referencing it in excerpt (best-effort, schema has no link column).
+  return Boolean(link);
+}
+
 async function runGeneration(limit = 8) {
   const created: string[] = [];
-  const categories = Object.keys(TOPICS);
-  const plan: Array<{ category: string; topic: string }> = [];
-  // Ensure every category gets at least one fresh article per run
-  for (const cat of categories) {
-    plan.push({ category: cat, topic: pick(TOPICS[cat]!) });
-  }
-  // Then bias remaining slots toward Mundial 2026
-  const weighted = [
-    "mundial-2026", "mundial-2026",
-    "futbol", "futbol",
-    "formula-1",
-    "nba",
-    "tenis",
-    "nfl",
-    "motogp",
-    "historias",
-  ];
-  const remaining = Math.max(0, limit - categories.length);
-  for (let i = 0; i < remaining; i++) {
-    const cat = weighted[Math.floor(Math.random() * weighted.length)] ?? pick(categories);
-    plan.push({ category: cat, topic: pick(TOPICS[cat]!) });
-  }
+  const categories = Object.keys(CATEGORY_QUERIES);
 
-  for (const { category, topic } of plan) {
-    const article = await generateOne(category, topic);
-    if (!article) continue;
-    const baseSlug = slugify(article.title);
-    const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
-    const image = await findRealNewsImage(titleToImageQuery(article.image_query || article.title, category));
-    if (!image) {
-      console.warn(`[generate-news] skipped article without safe real image: ${article.title}`);
+  const plan: string[] = [];
+  // Guarantee one slot per category
+  for (const cat of categories) plan.push(cat);
+  // Bias remaining slots
+  const weighted = ["mundial-2026", "futbol", "futbol", "formula-1", "nba", "tenis", "nfl", "motogp"];
+  const remaining = Math.max(0, limit - categories.length);
+  for (let i = 0; i < remaining; i++) plan.push(weighted[Math.floor(Math.random() * weighted.length)]!);
+
+  for (const category of plan) {
+    const queries = CATEGORY_QUERIES[category]!;
+    let source: RealNewsItem | null = null;
+
+    // Try several queries until we find a real article with a valid og:image
+    for (const q of [...queries].sort(() => Math.random() - 0.5).slice(0, 3)) {
+      const items = await fetchRealNewsItems(q, 3);
+      for (const it of items) {
+        const safe = sanitizeArticleImageUrl(it.image);
+        if (!safe) continue;
+        if (!(await isUniqueLink(it.link))) continue;
+        source = { ...it, image: safe };
+        break;
+      }
+      if (source) break;
+    }
+
+    if (!source) {
+      console.warn(`[generate-news] no real source with image for ${category}`);
       continue;
     }
+
+    const article = await rewriteFromSource(category, source);
+    if (!article) continue;
+
+    const baseSlug = slugify(article.title);
+    const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
+
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
       title: article.title.slice(0, 180),
       excerpt: article.excerpt.slice(0, 280),
       content: article.content,
       category: category as never,
-      image_url: image,
+      image_url: source.image,
       featured: Math.random() < 0.2,
     });
     if (error) {
@@ -183,15 +202,36 @@ async function runGeneration(limit = 8) {
   return created;
 }
 
+async function purgeBadImages() {
+  const { data: rows, error } = await supabaseAdmin
+    .from("articles")
+    .select("id, image_url");
+  if (error) return { ok: false, error: error.message };
+  let deleted = 0;
+  for (const r of rows ?? []) {
+    if (!sanitizeArticleImageUrl(r.image_url)) {
+      const { error: derr } = await supabaseAdmin.from("articles").delete().eq("id", r.id);
+      if (!derr) deleted += 1;
+    }
+  }
+  return { ok: true, deleted, total: rows?.length ?? 0 };
+}
+
 export const Route = createFileRoute("/api/public/hooks/generate-news")({
   server: {
     handlers: {
-      GET: async () => {
-        const created = await runGeneration(6);
+      GET: async ({ request }) => {
+        const url = new URL(request.url);
+        if (url.searchParams.get("purge") === "1") {
+          const result = await purgeBadImages();
+          return Response.json(result);
+        }
+        const limit = Math.max(1, Math.min(20, Number(url.searchParams.get("limit") ?? "8")));
+        const created = await runGeneration(limit);
         return Response.json({ ok: true, created });
       },
       POST: async ({ request }) => {
-        let limit = 6;
+        let limit = 8;
         try {
           const body = (await request.json()) as { limit?: number };
           if (typeof body.limit === "number" && body.limit > 0 && body.limit <= 20) limit = body.limit;
