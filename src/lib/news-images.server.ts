@@ -63,27 +63,41 @@ export function titleToImageQuery(title: string, category?: string) {
   return query.slice(0, 140);
 }
 
-async function bingNewsLinks(query: string): Promise<string[]> {
-  const url = `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss`;
-
+async function bingNewsRaw(query: string): Promise<Array<{ title: string; link: string; description: string }>> {
+  const url = `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=es`;
   try {
     const res = await fetch(url, {
       headers: { "User-Agent": BROWSER_UA, "Accept-Language": "es-ES,es;q=0.9,en;q=0.8" },
       signal: AbortSignal.timeout(8000),
     });
-
     if (!res.ok) return [];
-
     const xml = await res.text();
     const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
-    const links = items
-      .map((match) => decodeEntities(match[1]!.match(/<link>([^<]+)<\/link>/)?.[1] ?? ""))
-      .filter((value) => /^https?:\/\//.test(value));
-
-    return [...new Set(links)];
+    const seen = new Set<string>();
+    const out: Array<{ title: string; link: string; description: string }> = [];
+    for (const match of items) {
+      const block = match[1]!;
+      const link = decodeEntities(block.match(/<link>([^<]+)<\/link>/)?.[1] ?? "");
+      const title = decodeEntities(
+        (block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "").trim(),
+      );
+      const description = decodeEntities(
+        (block.match(/<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/)?.[1] ?? "")
+          .replace(/<[^>]+>/g, "")
+          .trim(),
+      );
+      if (!/^https?:\/\//.test(link) || seen.has(link)) continue;
+      seen.add(link);
+      out.push({ title, link, description });
+    }
+    return out;
   } catch {
     return [];
   }
+}
+
+async function bingNewsLinks(query: string): Promise<string[]> {
+  return (await bingNewsRaw(query)).map((i) => i.link);
 }
 
 async function extractOgImage(articleUrl: string): Promise<string | null> {
@@ -145,4 +159,26 @@ export async function findRealNewsImage(query: string): Promise<string | null> {
   }
 
   return null;
+}
+
+export interface RealNewsItem {
+  title: string;
+  description: string;
+  link: string;
+  image: string;
+  source: string;
+}
+
+export async function fetchRealNewsItems(query: string, max = 5): Promise<RealNewsItem[]> {
+  const items = await bingNewsRaw(query);
+  const out: RealNewsItem[] = [];
+  for (const item of items.slice(0, 12)) {
+    if (out.length >= max) break;
+    const image = await extractOgImage(item.link);
+    if (!image) continue;
+    let source = "";
+    try { source = new URL(item.link).hostname.replace(/^www\./, ""); } catch { /* noop */ }
+    out.push({ title: item.title, description: item.description, link: item.link, image, source });
+  }
+  return out;
 }
