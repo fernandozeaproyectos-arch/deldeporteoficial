@@ -200,7 +200,7 @@ export async function publishLiveNews(input: PublishInput): Promise<string | nul
   // 3. Generate news + image
   const article = await rewriteEvent(input);
   if (!article) return null;
-  const image = await findEventImage(input);
+  const image = await findEventImage(input, String(state.league));
   if (!image) {
     console.warn("[publishLiveNews] no real image found, skipping");
     return null;
