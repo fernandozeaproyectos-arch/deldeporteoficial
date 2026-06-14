@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { CATEGORIES } from "@/lib/categories";
-import logo from "@/assets/logo-deldeporte.webp";
+import logo from "@/assets/deldeporte-logo.jpg.asset.json";
 
 export function SiteFooter() {
   return (
