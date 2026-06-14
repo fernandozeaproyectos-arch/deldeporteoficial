@@ -139,8 +139,9 @@ async function runGeneration(limit = 8) {
     let source: RealNewsItem | null = null;
 
     // Try several queries until we find a real article with a valid og:image
-    for (const q of [...queries].sort(() => Math.random() - 0.5).slice(0, 3)) {
-      const items = await fetchRealNewsItems(q, 3);
+    // y que venga de una fuente OFICIAL (FIFA / confederaciones / medios deportivos verificados).
+    for (const q of [...queries].sort(() => Math.random() - 0.5).slice(0, 4)) {
+      const items = await fetchRealNewsItems(q, 4, { officialOnly: true });
       for (const it of items) {
         const safe = sanitizeArticleImageUrl(it.image);
         if (!safe) continue;
