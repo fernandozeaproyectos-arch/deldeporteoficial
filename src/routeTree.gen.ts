@@ -9,21 +9,58 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as VideosRouteImport } from './routes/videos'
+import { Route as TerminosDeServicioRouteImport } from './routes/terminos-de-servicio'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
+import { Route as ResultadosRouteImport } from './routes/resultados'
+import { Route as QuienesSomosRouteImport } from './routes/quienes-somos'
+import { Route as PoliticaIaRouteImport } from './routes/politica-ia'
+import { Route as PoliticaEditorialRouteImport } from './routes/politica-editorial'
+import { Route as PoliticaDeVerificacionRouteImport } from './routes/politica-de-verificacion'
+import { Route as PoliticaDePrivacidadRouteImport } from './routes/politica-de-privacidad'
+import { Route as PoliticaDeCorreccionesRouteImport } from './routes/politica-de-correcciones'
+import { Route as PodcastsRouteImport } from './routes/podcasts'
+import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
+import { Route as GaleriasRouteImport } from './routes/galerias'
+import { Route as EnVivoRouteImport } from './routes/en-vivo'
+import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as ChatRouteImport } from './routes/chat'
+import { Route as CalendarioRouteImport } from './routes/calendario'
 import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as NoticiaSlugRouteImport } from './routes/noticia.$slug'
 import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
+import { Route as AuthenticatedAdminArticulosRouteImport } from './routes/_authenticated/admin.articulos'
 import { Route as ApiPublicLiveFootballEventsRouteImport } from './routes/api/public/live/football-events'
 import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/live/football'
 import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1'
+import { Route as ApiPublicHooksSyncInstagramRouteImport } from './routes/api/public/hooks/sync-instagram'
+import { Route as ApiPublicHooksReprocessIgCoversRouteImport } from './routes/api/public/hooks/reprocess-ig-covers'
 import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
+import { Route as ApiPublicHooksRefreshIgTokenRouteImport } from './routes/api/public/hooks/refresh-ig-token'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
 import { Route as ApiPublicHooksGenerateChatRouteImport } from './routes/api/public/hooks/generate-chat'
+import { Route as ApiPublicHooksDetectEventsRouteImport } from './routes/api/public/hooks/detect-events'
+import { Route as ApiPublicGifsSearchRouteImport } from './routes/api/public/gifs/search'
+import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos.nuevo'
+import { Route as AuthenticatedAdminArticulosIdEditarRouteImport } from './routes/_authenticated/admin.articulos.$id.editar'
 
+const VideosRoute = VideosRouteImport.update({
+  id: '/videos',
+  path: '/videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TerminosDeServicioRoute = TerminosDeServicioRouteImport.update({
+  id: '/terminos-de-servicio',
+  path: '/terminos-de-servicio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -34,9 +71,74 @@ const RssDotxmlRoute = RssDotxmlRouteImport.update({
   path: '/rss.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResultadosRoute = ResultadosRouteImport.update({
+  id: '/resultados',
+  path: '/resultados',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuienesSomosRoute = QuienesSomosRouteImport.update({
+  id: '/quienes-somos',
+  path: '/quienes-somos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticaIaRoute = PoliticaIaRouteImport.update({
+  id: '/politica-ia',
+  path: '/politica-ia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticaEditorialRoute = PoliticaEditorialRouteImport.update({
+  id: '/politica-editorial',
+  path: '/politica-editorial',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticaDeVerificacionRoute = PoliticaDeVerificacionRouteImport.update({
+  id: '/politica-de-verificacion',
+  path: '/politica-de-verificacion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticaDePrivacidadRoute = PoliticaDePrivacidadRouteImport.update({
+  id: '/politica-de-privacidad',
+  path: '/politica-de-privacidad',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliticaDeCorreccionesRoute = PoliticaDeCorreccionesRouteImport.update({
+  id: '/politica-de-correcciones',
+  path: '/politica-de-correcciones',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PodcastsRoute = PodcastsRouteImport.update({
+  id: '/podcasts',
+  path: '/podcasts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsSitemapDotxmlRoute = NewsSitemapDotxmlRouteImport.update({
+  id: '/news-sitemap.xml',
+  path: '/news-sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GaleriasRoute = GaleriasRouteImport.update({
+  id: '/galerias',
+  path: '/galerias',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnVivoRoute = EnVivoRouteImport.update({
+  id: '/en-vivo',
+  path: '/en-vivo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactoRoute = ContactoRouteImport.update({
+  id: '/contacto',
+  path: '/contacto',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarioRoute = CalendarioRouteImport.update({
+  id: '/calendario',
+  path: '/calendario',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BuscarRoute = BuscarRouteImport.update({
@@ -47,6 +149,10 @@ const BuscarRoute = BuscarRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -64,6 +170,28 @@ const CategoriaSlugRoute = CategoriaSlugRouteImport.update({
   path: '/categoria/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminUsuariosRoute =
+  AuthenticatedAdminUsuariosRouteImport.update({
+    id: '/usuarios',
+    path: '/usuarios',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminArticulosRoute =
+  AuthenticatedAdminArticulosRouteImport.update({
+    id: '/articulos',
+    path: '/articulos',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const ApiPublicLiveFootballEventsRoute =
   ApiPublicLiveFootballEventsRouteImport.update({
     id: '/api/public/live/football-events',
@@ -80,10 +208,28 @@ const ApiPublicLiveF1Route = ApiPublicLiveF1RouteImport.update({
   path: '/api/public/live/f1',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksSyncInstagramRoute =
+  ApiPublicHooksSyncInstagramRouteImport.update({
+    id: '/api/public/hooks/sync-instagram',
+    path: '/api/public/hooks/sync-instagram',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksReprocessIgCoversRoute =
+  ApiPublicHooksReprocessIgCoversRouteImport.update({
+    id: '/api/public/hooks/reprocess-ig-covers',
+    path: '/api/public/hooks/reprocess-ig-covers',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksRefreshImagesRoute =
   ApiPublicHooksRefreshImagesRouteImport.update({
     id: '/api/public/hooks/refresh-images',
     path: '/api/public/hooks/refresh-images',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksRefreshIgTokenRoute =
+  ApiPublicHooksRefreshIgTokenRouteImport.update({
+    id: '/api/public/hooks/refresh-ig-token',
+    path: '/api/public/hooks/refresh-ig-token',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksGenerateNewsRoute =
@@ -98,55 +244,156 @@ const ApiPublicHooksGenerateChatRoute =
     path: '/api/public/hooks/generate-chat',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksDetectEventsRoute =
+  ApiPublicHooksDetectEventsRouteImport.update({
+    id: '/api/public/hooks/detect-events',
+    path: '/api/public/hooks/detect-events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicGifsSearchRoute = ApiPublicGifsSearchRouteImport.update({
+  id: '/api/public/gifs/search',
+  path: '/api/public/gifs/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminArticulosNuevoRoute =
+  AuthenticatedAdminArticulosNuevoRouteImport.update({
+    id: '/nuevo',
+    path: '/nuevo',
+    getParentRoute: () => AuthenticatedAdminArticulosRoute,
+  } as any)
+const AuthenticatedAdminArticulosIdEditarRoute =
+  AuthenticatedAdminArticulosIdEditarRouteImport.update({
+    id: '/$id/editar',
+    path: '/$id/editar',
+    getParentRoute: () => AuthenticatedAdminArticulosRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
+  '/calendario': typeof CalendarioRoute
   '/chat': typeof ChatRoute
+  '/contacto': typeof ContactoRoute
+  '/en-vivo': typeof EnVivoRoute
+  '/galerias': typeof GaleriasRoute
+  '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
+  '/podcasts': typeof PodcastsRoute
+  '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
+  '/politica-de-privacidad': typeof PoliticaDePrivacidadRoute
+  '/politica-de-verificacion': typeof PoliticaDeVerificacionRoute
+  '/politica-editorial': typeof PoliticaEditorialRoute
+  '/politica-ia': typeof PoliticaIaRoute
+  '/quienes-somos': typeof QuienesSomosRoute
+  '/resultados': typeof ResultadosRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terminos-de-servicio': typeof TerminosDeServicioRoute
+  '/videos': typeof VideosRoute
+  '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
+  '/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
+  '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
+  '/api/public/hooks/detect-events': typeof ApiPublicHooksDetectEventsRoute
   '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
+  '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
+  '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
+  '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
+  '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
+  '/calendario': typeof CalendarioRoute
   '/chat': typeof ChatRoute
+  '/contacto': typeof ContactoRoute
+  '/en-vivo': typeof EnVivoRoute
+  '/galerias': typeof GaleriasRoute
+  '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
+  '/podcasts': typeof PodcastsRoute
+  '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
+  '/politica-de-privacidad': typeof PoliticaDePrivacidadRoute
+  '/politica-de-verificacion': typeof PoliticaDeVerificacionRoute
+  '/politica-editorial': typeof PoliticaEditorialRoute
+  '/politica-ia': typeof PoliticaIaRoute
+  '/quienes-somos': typeof QuienesSomosRoute
+  '/resultados': typeof ResultadosRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terminos-de-servicio': typeof TerminosDeServicioRoute
+  '/videos': typeof VideosRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
+  '/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
+  '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/admin': typeof AuthenticatedAdminIndexRoute
+  '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
+  '/api/public/hooks/detect-events': typeof ApiPublicHooksDetectEventsRoute
   '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
+  '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
+  '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
+  '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
+  '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
+  '/calendario': typeof CalendarioRoute
   '/chat': typeof ChatRoute
+  '/contacto': typeof ContactoRoute
+  '/en-vivo': typeof EnVivoRoute
+  '/galerias': typeof GaleriasRoute
+  '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
+  '/podcasts': typeof PodcastsRoute
+  '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
+  '/politica-de-privacidad': typeof PoliticaDePrivacidadRoute
+  '/politica-de-verificacion': typeof PoliticaDeVerificacionRoute
+  '/politica-editorial': typeof PoliticaEditorialRoute
+  '/politica-ia': typeof PoliticaIaRoute
+  '/quienes-somos': typeof QuienesSomosRoute
+  '/resultados': typeof ResultadosRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terminos-de-servicio': typeof TerminosDeServicioRoute
+  '/videos': typeof VideosRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
+  '/_authenticated/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
+  '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
+  '/api/public/hooks/detect-events': typeof ApiPublicHooksDetectEventsRoute
   '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
+  '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
+  '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
+  '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
+  '/_authenticated/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -154,63 +401,162 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/buscar'
+    | '/calendario'
     | '/chat'
+    | '/contacto'
+    | '/en-vivo'
+    | '/galerias'
+    | '/news-sitemap.xml'
+    | '/podcasts'
+    | '/politica-de-correcciones'
+    | '/politica-de-privacidad'
+    | '/politica-de-verificacion'
+    | '/politica-editorial'
+    | '/politica-ia'
+    | '/quienes-somos'
+    | '/resultados'
     | '/rss.xml'
     | '/sitemap.xml'
+    | '/terminos-de-servicio'
+    | '/videos'
+    | '/admin'
     | '/categoria/$slug'
     | '/noticia/$slug'
+    | '/admin/articulos'
+    | '/admin/usuarios'
+    | '/admin/'
+    | '/admin/articulos/nuevo'
+    | '/api/public/gifs/search'
+    | '/api/public/hooks/detect-events'
     | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
+    | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
+    | '/api/public/hooks/reprocess-ig-covers'
+    | '/api/public/hooks/sync-instagram'
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
+    | '/admin/articulos/$id/editar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/buscar'
+    | '/calendario'
     | '/chat'
+    | '/contacto'
+    | '/en-vivo'
+    | '/galerias'
+    | '/news-sitemap.xml'
+    | '/podcasts'
+    | '/politica-de-correcciones'
+    | '/politica-de-privacidad'
+    | '/politica-de-verificacion'
+    | '/politica-editorial'
+    | '/politica-ia'
+    | '/quienes-somos'
+    | '/resultados'
     | '/rss.xml'
     | '/sitemap.xml'
+    | '/terminos-de-servicio'
+    | '/videos'
     | '/categoria/$slug'
     | '/noticia/$slug'
+    | '/admin/articulos'
+    | '/admin/usuarios'
+    | '/admin'
+    | '/admin/articulos/nuevo'
+    | '/api/public/gifs/search'
+    | '/api/public/hooks/detect-events'
     | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
+    | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
+    | '/api/public/hooks/reprocess-ig-covers'
+    | '/api/public/hooks/sync-instagram'
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
+    | '/admin/articulos/$id/editar'
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
     | '/auth'
     | '/buscar'
+    | '/calendario'
     | '/chat'
+    | '/contacto'
+    | '/en-vivo'
+    | '/galerias'
+    | '/news-sitemap.xml'
+    | '/podcasts'
+    | '/politica-de-correcciones'
+    | '/politica-de-privacidad'
+    | '/politica-de-verificacion'
+    | '/politica-editorial'
+    | '/politica-ia'
+    | '/quienes-somos'
+    | '/resultados'
     | '/rss.xml'
     | '/sitemap.xml'
+    | '/terminos-de-servicio'
+    | '/videos'
+    | '/_authenticated/admin'
     | '/categoria/$slug'
     | '/noticia/$slug'
+    | '/_authenticated/admin/articulos'
+    | '/_authenticated/admin/usuarios'
+    | '/_authenticated/admin/'
+    | '/_authenticated/admin/articulos/nuevo'
+    | '/api/public/gifs/search'
+    | '/api/public/hooks/detect-events'
     | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
+    | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
+    | '/api/public/hooks/reprocess-ig-covers'
+    | '/api/public/hooks/sync-instagram'
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
+    | '/_authenticated/admin/articulos/$id/editar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   BuscarRoute: typeof BuscarRoute
+  CalendarioRoute: typeof CalendarioRoute
   ChatRoute: typeof ChatRoute
+  ContactoRoute: typeof ContactoRoute
+  EnVivoRoute: typeof EnVivoRoute
+  GaleriasRoute: typeof GaleriasRoute
+  NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
+  PodcastsRoute: typeof PodcastsRoute
+  PoliticaDeCorreccionesRoute: typeof PoliticaDeCorreccionesRoute
+  PoliticaDePrivacidadRoute: typeof PoliticaDePrivacidadRoute
+  PoliticaDeVerificacionRoute: typeof PoliticaDeVerificacionRoute
+  PoliticaEditorialRoute: typeof PoliticaEditorialRoute
+  PoliticaIaRoute: typeof PoliticaIaRoute
+  QuienesSomosRoute: typeof QuienesSomosRoute
+  ResultadosRoute: typeof ResultadosRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TerminosDeServicioRoute: typeof TerminosDeServicioRoute
+  VideosRoute: typeof VideosRoute
   CategoriaSlugRoute: typeof CategoriaSlugRoute
   NoticiaSlugRoute: typeof NoticiaSlugRoute
+  ApiPublicGifsSearchRoute: typeof ApiPublicGifsSearchRoute
+  ApiPublicHooksDetectEventsRoute: typeof ApiPublicHooksDetectEventsRoute
   ApiPublicHooksGenerateChatRoute: typeof ApiPublicHooksGenerateChatRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
+  ApiPublicHooksRefreshIgTokenRoute: typeof ApiPublicHooksRefreshIgTokenRoute
   ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
+  ApiPublicHooksReprocessIgCoversRoute: typeof ApiPublicHooksReprocessIgCoversRoute
+  ApiPublicHooksSyncInstagramRoute: typeof ApiPublicHooksSyncInstagramRoute
   ApiPublicLiveF1Route: typeof ApiPublicLiveF1Route
   ApiPublicLiveFootballRoute: typeof ApiPublicLiveFootballRoute
   ApiPublicLiveFootballEventsRoute: typeof ApiPublicLiveFootballEventsRoute
@@ -218,6 +564,20 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/videos': {
+      id: '/videos'
+      path: '/videos'
+      fullPath: '/videos'
+      preLoaderRoute: typeof VideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terminos-de-servicio': {
+      id: '/terminos-de-servicio'
+      path: '/terminos-de-servicio'
+      fullPath: '/terminos-de-servicio'
+      preLoaderRoute: typeof TerminosDeServicioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -232,11 +592,102 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RssDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resultados': {
+      id: '/resultados'
+      path: '/resultados'
+      fullPath: '/resultados'
+      preLoaderRoute: typeof ResultadosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quienes-somos': {
+      id: '/quienes-somos'
+      path: '/quienes-somos'
+      fullPath: '/quienes-somos'
+      preLoaderRoute: typeof QuienesSomosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politica-ia': {
+      id: '/politica-ia'
+      path: '/politica-ia'
+      fullPath: '/politica-ia'
+      preLoaderRoute: typeof PoliticaIaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politica-editorial': {
+      id: '/politica-editorial'
+      path: '/politica-editorial'
+      fullPath: '/politica-editorial'
+      preLoaderRoute: typeof PoliticaEditorialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politica-de-verificacion': {
+      id: '/politica-de-verificacion'
+      path: '/politica-de-verificacion'
+      fullPath: '/politica-de-verificacion'
+      preLoaderRoute: typeof PoliticaDeVerificacionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politica-de-privacidad': {
+      id: '/politica-de-privacidad'
+      path: '/politica-de-privacidad'
+      fullPath: '/politica-de-privacidad'
+      preLoaderRoute: typeof PoliticaDePrivacidadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/politica-de-correcciones': {
+      id: '/politica-de-correcciones'
+      path: '/politica-de-correcciones'
+      fullPath: '/politica-de-correcciones'
+      preLoaderRoute: typeof PoliticaDeCorreccionesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/podcasts': {
+      id: '/podcasts'
+      path: '/podcasts'
+      fullPath: '/podcasts'
+      preLoaderRoute: typeof PodcastsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news-sitemap.xml': {
+      id: '/news-sitemap.xml'
+      path: '/news-sitemap.xml'
+      fullPath: '/news-sitemap.xml'
+      preLoaderRoute: typeof NewsSitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/galerias': {
+      id: '/galerias'
+      path: '/galerias'
+      fullPath: '/galerias'
+      preLoaderRoute: typeof GaleriasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en-vivo': {
+      id: '/en-vivo'
+      path: '/en-vivo'
+      fullPath: '/en-vivo'
+      preLoaderRoute: typeof EnVivoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contacto': {
+      id: '/contacto'
+      path: '/contacto'
+      fullPath: '/contacto'
+      preLoaderRoute: typeof ContactoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/chat': {
       id: '/chat'
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendario': {
+      id: '/calendario'
+      path: '/calendario'
+      fullPath: '/calendario'
+      preLoaderRoute: typeof CalendarioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/buscar': {
@@ -251,6 +702,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -274,6 +732,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriaSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/': {
+      id: '/_authenticated/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/usuarios': {
+      id: '/_authenticated/admin/usuarios'
+      path: '/usuarios'
+      fullPath: '/admin/usuarios'
+      preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/articulos': {
+      id: '/_authenticated/admin/articulos'
+      path: '/articulos'
+      fullPath: '/admin/articulos'
+      preLoaderRoute: typeof AuthenticatedAdminArticulosRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/api/public/live/football-events': {
       id: '/api/public/live/football-events'
       path: '/api/public/live/football-events'
@@ -295,11 +781,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLiveF1RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/sync-instagram': {
+      id: '/api/public/hooks/sync-instagram'
+      path: '/api/public/hooks/sync-instagram'
+      fullPath: '/api/public/hooks/sync-instagram'
+      preLoaderRoute: typeof ApiPublicHooksSyncInstagramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/reprocess-ig-covers': {
+      id: '/api/public/hooks/reprocess-ig-covers'
+      path: '/api/public/hooks/reprocess-ig-covers'
+      fullPath: '/api/public/hooks/reprocess-ig-covers'
+      preLoaderRoute: typeof ApiPublicHooksReprocessIgCoversRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/refresh-images': {
       id: '/api/public/hooks/refresh-images'
       path: '/api/public/hooks/refresh-images'
       fullPath: '/api/public/hooks/refresh-images'
       preLoaderRoute: typeof ApiPublicHooksRefreshImagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/refresh-ig-token': {
+      id: '/api/public/hooks/refresh-ig-token'
+      path: '/api/public/hooks/refresh-ig-token'
+      fullPath: '/api/public/hooks/refresh-ig-token'
+      preLoaderRoute: typeof ApiPublicHooksRefreshIgTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/generate-news': {
@@ -316,21 +823,115 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksGenerateChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/detect-events': {
+      id: '/api/public/hooks/detect-events'
+      path: '/api/public/hooks/detect-events'
+      fullPath: '/api/public/hooks/detect-events'
+      preLoaderRoute: typeof ApiPublicHooksDetectEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/gifs/search': {
+      id: '/api/public/gifs/search'
+      path: '/api/public/gifs/search'
+      fullPath: '/api/public/gifs/search'
+      preLoaderRoute: typeof ApiPublicGifsSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin/articulos/nuevo': {
+      id: '/_authenticated/admin/articulos/nuevo'
+      path: '/nuevo'
+      fullPath: '/admin/articulos/nuevo'
+      preLoaderRoute: typeof AuthenticatedAdminArticulosNuevoRouteImport
+      parentRoute: typeof AuthenticatedAdminArticulosRoute
+    }
+    '/_authenticated/admin/articulos/$id/editar': {
+      id: '/_authenticated/admin/articulos/$id/editar'
+      path: '/$id/editar'
+      fullPath: '/admin/articulos/$id/editar'
+      preLoaderRoute: typeof AuthenticatedAdminArticulosIdEditarRouteImport
+      parentRoute: typeof AuthenticatedAdminArticulosRoute
+    }
   }
 }
 
+interface AuthenticatedAdminArticulosRouteChildren {
+  AuthenticatedAdminArticulosNuevoRoute: typeof AuthenticatedAdminArticulosNuevoRoute
+  AuthenticatedAdminArticulosIdEditarRoute: typeof AuthenticatedAdminArticulosIdEditarRoute
+}
+
+const AuthenticatedAdminArticulosRouteChildren: AuthenticatedAdminArticulosRouteChildren =
+  {
+    AuthenticatedAdminArticulosNuevoRoute:
+      AuthenticatedAdminArticulosNuevoRoute,
+    AuthenticatedAdminArticulosIdEditarRoute:
+      AuthenticatedAdminArticulosIdEditarRoute,
+  }
+
+const AuthenticatedAdminArticulosRouteWithChildren =
+  AuthenticatedAdminArticulosRoute._addFileChildren(
+    AuthenticatedAdminArticulosRouteChildren,
+  )
+
+interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminArticulosRoute: typeof AuthenticatedAdminArticulosRouteWithChildren
+  AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
+  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+}
+
+const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminArticulosRoute:
+    AuthenticatedAdminArticulosRouteWithChildren,
+  AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
+  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+}
+
+const AuthenticatedAdminRouteWithChildren =
+  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   BuscarRoute: BuscarRoute,
+  CalendarioRoute: CalendarioRoute,
   ChatRoute: ChatRoute,
+  ContactoRoute: ContactoRoute,
+  EnVivoRoute: EnVivoRoute,
+  GaleriasRoute: GaleriasRoute,
+  NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
+  PodcastsRoute: PodcastsRoute,
+  PoliticaDeCorreccionesRoute: PoliticaDeCorreccionesRoute,
+  PoliticaDePrivacidadRoute: PoliticaDePrivacidadRoute,
+  PoliticaDeVerificacionRoute: PoliticaDeVerificacionRoute,
+  PoliticaEditorialRoute: PoliticaEditorialRoute,
+  PoliticaIaRoute: PoliticaIaRoute,
+  QuienesSomosRoute: QuienesSomosRoute,
+  ResultadosRoute: ResultadosRoute,
   RssDotxmlRoute: RssDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TerminosDeServicioRoute: TerminosDeServicioRoute,
+  VideosRoute: VideosRoute,
   CategoriaSlugRoute: CategoriaSlugRoute,
   NoticiaSlugRoute: NoticiaSlugRoute,
+  ApiPublicGifsSearchRoute: ApiPublicGifsSearchRoute,
+  ApiPublicHooksDetectEventsRoute: ApiPublicHooksDetectEventsRoute,
   ApiPublicHooksGenerateChatRoute: ApiPublicHooksGenerateChatRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
+  ApiPublicHooksRefreshIgTokenRoute: ApiPublicHooksRefreshIgTokenRoute,
   ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
+  ApiPublicHooksReprocessIgCoversRoute: ApiPublicHooksReprocessIgCoversRoute,
+  ApiPublicHooksSyncInstagramRoute: ApiPublicHooksSyncInstagramRoute,
   ApiPublicLiveF1Route: ApiPublicLiveF1Route,
   ApiPublicLiveFootballRoute: ApiPublicLiveFootballRoute,
   ApiPublicLiveFootballEventsRoute: ApiPublicLiveFootballEventsRoute,
@@ -338,13 +939,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
