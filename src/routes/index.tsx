@@ -13,6 +13,9 @@ import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 const feedQuery = queryOptions({
   queryKey: ["home-feed"],
   queryFn: () => getHomeFeed(),
+  refetchInterval: 30_000,
+  refetchOnWindowFocus: true,
+  staleTime: 10_000,
 });
 
 export const Route = createFileRoute("/")({
