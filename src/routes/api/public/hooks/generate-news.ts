@@ -172,6 +172,8 @@ async function runGeneration(limit = 8) {
       content: article.content,
       category: category as never,
       image_url: source.image,
+      source: source.source,
+      source_url: source.link,
       featured: Math.random() < 0.2,
     });
     if (error) {
