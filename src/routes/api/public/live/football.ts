@@ -35,12 +35,23 @@ type Match = {
   away: { name: string; abbr: string; score: string; logo: string };
 };
 
+function ymd(d: Date) {
+  return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
 async function fetchLeague(league: string): Promise<Match[]> {
   try {
-    const res = await fetch(
-      `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?lang=es&region=es`,
-      { headers: { "user-agent": "DelDeporte/1.0", "Accept-Language": "es-ES,es;q=0.9" } },
-    );
+    // ESPN defaults to a single day (often yesterday in UTC). Query a 3-day
+    // window (yesterday → tomorrow UTC) so we always catch live matches that
+    // started on a date boundary.
+    const now = new Date();
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const dates = `${ymd(yesterday)}-${ymd(tomorrow)}`;
+    const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?lang=es&region=es&dates=${dates}`;
+    const res = await fetch(url, {
+      headers: { "user-agent": "DelDeporte/1.0", "Accept-Language": "es-ES,es;q=0.9" },
+    });
     if (!res.ok) return [];
     const json = (await res.json()) as any;
     const leagueName = json.leagues?.[0]?.name ?? league;
