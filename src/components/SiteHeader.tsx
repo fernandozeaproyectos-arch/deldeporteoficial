@@ -7,7 +7,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { searchArticles } from "@/lib/articles.functions";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
-import logo from "@/assets/logo-deldeporte.webp";
+import logo from "@/assets/deldeporte-logo.jpg.asset.json";
 import { ScoreBar } from "./ScoreBar";
 
 export function SiteHeader() {
