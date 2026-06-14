@@ -83,7 +83,7 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
-  "Cache-Control": "public, max-age=10",
+  "Cache-Control": "public, max-age=2",
 };
 
 export const Route = createFileRoute("/api/public/live/football")({
