@@ -23,13 +23,21 @@ type Snapshot = {
   clock: string;
 };
 
+function ymd(d: Date) {
+  return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
 async function fetchLiveMatches(): Promise<Snapshot[]> {
   const all: Snapshot[] = [];
+  // ESPN defaults to a single UTC day (often yesterday). Query a 3-day window
+  // so matches crossing midnight UTC are always seen.
+  const now = new Date();
+  const dates = `${ymd(new Date(now.getTime() - 24 * 60 * 60_000))}-${ymd(new Date(now.getTime() + 24 * 60 * 60_000))}`;
   await Promise.all(
     LEAGUES.map(async (league) => {
       try {
         const res = await fetch(
-          `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?lang=es&region=es`,
+          `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard?lang=es&region=es&dates=${dates}`,
           { headers: { "user-agent": "DelDeporte/1.0" } },
         );
         if (!res.ok) return;
