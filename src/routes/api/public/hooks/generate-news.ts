@@ -7,52 +7,18 @@ import { fetchRealNewsItems, sanitizeArticleImageUrl, type RealNewsItem } from "
 // build a coherent post (image always matches the underlying real story).
 const CATEGORY_QUERIES: Record<string, string[]> = {
   "mundial-2026": [
-    "Mundial 2026 FIFA",
+    "Mexico vs Sudafrica Mundial 2026 partido inaugural",
+    "partido inaugural Mundial 2026 Azteca",
+    "Mexico Sudafrica alineacion Mundial 2026",
+    "previa Mexico Sudafrica Copa del Mundo 2026",
+    "ceremonia inauguracion Mundial 2026",
+    "Mundial 2026 FIFA hoy",
     "Copa del Mundo 2026 selecciones",
-    "eliminatorias Mundial 2026",
-    "sedes Mundial 2026 Estados Unidos México Canadá",
-  ],
-  "futbol": [
-    "fútbol LaLiga jornada",
-    "Premier League resultado",
-    "Champions League partido",
-    "Serie A jornada",
-    "fichaje fútbol europeo",
-  ],
-  "formula-1": [
-    "Fórmula 1 Gran Premio",
-    "F1 clasificación piloto",
-    "Verstappen Hamilton Leclerc F1",
-    "campeonato Fórmula 1",
-  ],
-  "nba": [
-    "NBA partido resultado",
-    "NBA Lakers Celtics Warriors",
-    "NBA traspaso jugador",
-    "NBA estrella temporada",
-  ],
-  "tenis": [
-    "tenis ATP partido",
-    "WTA tenis torneo",
-    "Grand Slam tenis",
-    "Alcaraz Sinner Djokovic",
-  ],
-  "nfl": [
-    "NFL partido resultado",
-    "NFL quarterback temporada",
-    "NFL playoffs candidatos",
-    "Super Bowl NFL",
-  ],
-  "motogp": [
-    "MotoGP Gran Premio",
-    "MotoGP clasificación piloto",
-    "MotoGP campeonato mundial",
-    "Marc Márquez Bagnaia MotoGP",
-  ],
-  "historias": [
-    "historia deportista crónica",
-    "perfil figura deportiva",
-    "leyenda del deporte historia",
+    "sedes Mundial 2026 Estados Unidos Mexico Canada",
+    "Mundial 2026 resultados en vivo",
+    "Mundial 2026 grupos calendario",
+    "Mundial 2026 figuras estrellas",
+    "Mundial 2026 arbitros VAR",
   ],
 };
 
@@ -68,6 +34,13 @@ function slugify(s: string) {
 
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
+}
+
+// Only allow articles whose title/description clearly reference the World Cup 2026.
+const MUNDIAL_REGEX = /(mundial\s*2026|copa\s*del\s*mundo\s*2026|world\s*cup\s*2026|fifa\s*2026)/i;
+function isMundialRelated(item: RealNewsItem): boolean {
+  const blob = `${item.title} ${item.description}`;
+  return MUNDIAL_REGEX.test(blob);
 }
 
 interface RewrittenArticle {
@@ -138,26 +111,31 @@ Devuelve EXCLUSIVAMENTE JSON válido (sin markdown, sin \`\`\`):
   }
 }
 
-async function isUniqueLink(link: string): Promise<boolean> {
-  // Quick de-dupe: avoid reprocessing same source link if we've already stored
-  // an article referencing it in excerpt (best-effort, schema has no link column).
-  return Boolean(link);
+async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
+  if (!item?.image) return false;
+  const { data } = await supabaseAdmin
+    .from("articles")
+    .select("id")
+    .eq("image_url", item.image)
+    .limit(1);
+  if (data && data.length > 0) return false;
+  // Also de-dupe by title (case-insensitive)
+  const { data: t } = await supabaseAdmin
+    .from("articles")
+    .select("id")
+    .ilike("title", item.title.slice(0, 80))
+    .limit(1);
+  return !(t && t.length > 0);
 }
 
 async function runGeneration(limit = 8) {
   const created: string[] = [];
-  const categories = Object.keys(CATEGORY_QUERIES);
-
-  const plan: string[] = [];
-  // Guarantee one slot per category
-  for (const cat of categories) plan.push(cat);
-  // Bias remaining slots
-  const weighted = ["mundial-2026", "futbol", "futbol", "formula-1", "nba", "tenis", "nfl", "motogp"];
-  const remaining = Math.max(0, limit - categories.length);
-  for (let i = 0; i < remaining; i++) plan.push(weighted[Math.floor(Math.random() * weighted.length)]!);
+  // Mundial 2026 ONLY. The plataforma es 100% Mundial 2026.
+  const plan: string[] = Array.from({ length: limit }, () => "mundial-2026");
 
   for (const category of plan) {
     const queries = CATEGORY_QUERIES[category]!;
+    if (!queries) continue;
     let source: RealNewsItem | null = null;
 
     // Try several queries until we find a real article with a valid og:image
@@ -166,8 +144,10 @@ async function runGeneration(limit = 8) {
       for (const it of items) {
         const safe = sanitizeArticleImageUrl(it.image);
         if (!safe) continue;
-        if (!(await isUniqueLink(it.link))) continue;
-        source = { ...it, image: safe };
+        const candidate = { ...it, image: safe };
+        if (!isMundialRelated(candidate)) continue;
+        if (!(await isUniqueSource(candidate))) continue;
+        source = candidate;
         break;
       }
       if (source) break;

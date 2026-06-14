@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-const BASE_URL = "https://deldeporte.lovable.app";
+const BASE_URL = "https://deldeporte.com";
 
 function esc(s: string) {
   return s
@@ -33,15 +33,18 @@ export const Route = createFileRoute("/rss.xml")({
       <pubDate>${new Date(a.published_at).toUTCString()}</pubDate>
       <description>${esc(a.excerpt ?? "")}</description>
       <category>${esc(a.category)}</category>
-      <author>noreply@deldeporte.lovable.app (${esc(a.author ?? "Redacción")})</author>${
-        a.image_url ? `\n      <enclosure url="${esc(a.image_url)}" type="image/jpeg" />` : ""
+      <dc:creator>${esc(a.author ?? "Redacción DelDeporte")}</dc:creator>
+      <author>redaccion@deldeporte.com (${esc(a.author ?? "Redacción")})</author>${
+        a.image_url
+          ? `\n      <enclosure url="${esc(a.image_url)}" length="0" type="image/jpeg" />\n      <media:content url="${esc(a.image_url)}" medium="image" />`
+          : ""
       }
     </item>`,
           )
           .join("\n");
 
         const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
     <title>DelDeporte.com</title>
     <link>${BASE_URL}</link>

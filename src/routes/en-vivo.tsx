@@ -1,0 +1,73 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, queryOptions } from "@tanstack/react-query";
+import { listLive } from "@/lib/articles.functions";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { ArticleCard } from "@/components/ArticleCard";
+import { LiveScores } from "@/components/LiveScores";
+
+const liveQ = queryOptions({
+  queryKey: ["live-articles"],
+  queryFn: () => listLive(),
+  refetchInterval: 20_000,
+});
+
+export const Route = createFileRoute("/en-vivo")({
+  head: () => {
+    const url = "https://deldeporte.com/en-vivo";
+    return {
+      meta: [
+        { title: "En vivo — Marcadores y minuto a minuto | DelDeporte.com" },
+        { name: "description", content: "Sigue todos los partidos en vivo, marcadores en tiempo real y minuto a minuto de fútbol, F1, NBA y más." },
+        { property: "og:title", content: "En vivo — DelDeporte.com" },
+        { property: "og:description", content: "Marcadores en tiempo real y cobertura minuto a minuto." },
+        { property: "og:url", content: url },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
+  errorComponent: ({ error, reset }) => (
+    <div className="min-h-screen flex items-center justify-center px-4">
+      <div className="max-w-md text-center">
+        <h1 className="font-display text-3xl">No pudimos cargar la cobertura en vivo</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+        <button onClick={reset} className="mt-4 rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Reintentar</button>
+      </div>
+    </div>
+  ),
+  notFoundComponent: () => <div className="p-10 text-center"><Link to="/">Volver</Link></div>,
+  component: LivePage,
+});
+
+function LivePage() {
+  const { data } = useQuery(liveQ);
+  const items = data?.articles ?? [];
+  return (
+    <div className="min-h-screen">
+      <SiteHeader />
+      <div className="mx-auto max-w-7xl px-4 py-8">
+        <div className="flex items-center gap-3 border-b-2 border-emerald-600 pb-3">
+          <span className="inline-flex h-3 w-3 animate-pulse rounded-full bg-emerald-600" />
+          <h1 className="font-display text-4xl md:text-5xl">En vivo</h1>
+        </div>
+        <p className="mt-3 text-muted-foreground">Marcadores en tiempo real y cobertura minuto a minuto.</p>
+
+        <section className="mt-6">
+          <LiveScores />
+        </section>
+
+        <section className="mt-10">
+          <h2 className="font-display text-2xl border-b border-border pb-2">Coberturas en directo</h2>
+          {items.length === 0 ? (
+            <p className="mt-6 text-muted-foreground">No hay coberturas en vivo en este momento.</p>
+          ) : (
+            <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {items.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
+            </div>
+          )}
+        </section>
+      </div>
+      <SiteFooter />
+    </div>
+  );
+}

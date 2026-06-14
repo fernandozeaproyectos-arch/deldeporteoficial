@@ -132,13 +132,38 @@ export const Route = createFileRoute("/api/public/live/football-events")({
 
           events.reverse();
 
+          // Lineups + formations
+          const rosters: any[] = json.rosters ?? [];
+          const lineups = rosters.map((r: any) => {
+            const players = (r.roster ?? []).map((p: any) => ({
+              name: p.athlete?.displayName ?? p.athlete?.shortName ?? "",
+              shortName: p.athlete?.shortName ?? p.athlete?.lastName ?? "",
+              number: p.jersey ?? "",
+              position: p.position?.abbreviation ?? p.position?.name ?? "",
+              starter: Boolean(p.starter),
+              formationPlace: p.formationPlace ?? null,
+            }));
+            return {
+              team: r.team?.displayName ?? "",
+              abbr: r.team?.abbreviation ?? "",
+              homeAway: r.homeAway ?? "",
+              formation: r.formation ?? "",
+              starters: players.filter((p: any) => p.starter),
+              bench: players.filter((p: any) => !p.starter),
+            };
+          });
+
+          // Latest event team for "possession" hint in the animated pitch
+          const lastEvent = raw[raw.length - 1];
+          const lastTeam = lastEvent?.team?.displayName ?? lastEvent?.play?.team?.displayName ?? null;
+
           return new Response(
-            JSON.stringify({ events, updatedAt: new Date().toISOString() }),
+            JSON.stringify({ events, lineups, lastTeam, updatedAt: new Date().toISOString() }),
             { headers: { "content-type": "application/json", ...CORS } },
           );
         } catch (err) {
           console.error("[live/football-events] failed", err);
-          return new Response(JSON.stringify({ events: [], error: String(err) }), {
+          return new Response(JSON.stringify({ events: [], lineups: [], lastTeam: null, error: String(err) }), {
             status: 200,
             headers: { "content-type": "application/json", ...CORS },
           });

@@ -14,47 +14,149 @@ export type Database = {
   }
   public: {
     Tables: {
-      articles: {
+      app_secrets: {
         Row: {
-          author: string
-          category: Database["public"]["Enums"]["article_category"]
-          content: string
-          created_at: string
-          excerpt: string
-          featured: boolean
-          id: string
-          image_url: string | null
-          published_at: string
-          slug: string
-          title: string
+          expires_at: string | null
+          key: string
+          updated_at: string
+          value: string
         }
         Insert: {
-          author?: string
-          category: Database["public"]["Enums"]["article_category"]
-          content: string
-          created_at?: string
-          excerpt: string
-          featured?: boolean
-          id?: string
-          image_url?: string | null
-          published_at?: string
-          slug: string
-          title: string
+          expires_at?: string | null
+          key: string
+          updated_at?: string
+          value: string
         }
         Update: {
-          author?: string
-          category?: Database["public"]["Enums"]["article_category"]
-          content?: string
-          created_at?: string
-          excerpt?: string
-          featured?: boolean
-          id?: string
-          image_url?: string | null
-          published_at?: string
-          slug?: string
-          title?: string
+          expires_at?: string | null
+          key?: string
+          updated_at?: string
+          value?: string
         }
         Relationships: []
+      }
+      articles: {
+        Row: {
+          article_type: Database["public"]["Enums"]["article_type"]
+          author: string
+          author_id: string | null
+          category: Database["public"]["Enums"]["article_category"]
+          content: string
+          cover_fit: string
+          created_at: string
+          editor_id: string | null
+          event_type: string | null
+          excerpt: string
+          featured: boolean
+          gallery_images: Json | null
+          id: string
+          image_url: string | null
+          is_live: boolean
+          live_updates: Json | null
+          match_id: string | null
+          og_image: string | null
+          podcast_audio_url: string | null
+          podcast_duration: number | null
+          published_at: string
+          reading_time: number | null
+          scheduled_at: string | null
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          source: string | null
+          source_url: string | null
+          status: Database["public"]["Enums"]["article_status"]
+          title: string
+          updated_at: string
+          video_provider: string | null
+          video_url: string | null
+        }
+        Insert: {
+          article_type?: Database["public"]["Enums"]["article_type"]
+          author?: string
+          author_id?: string | null
+          category: Database["public"]["Enums"]["article_category"]
+          content: string
+          cover_fit?: string
+          created_at?: string
+          editor_id?: string | null
+          event_type?: string | null
+          excerpt: string
+          featured?: boolean
+          gallery_images?: Json | null
+          id?: string
+          image_url?: string | null
+          is_live?: boolean
+          live_updates?: Json | null
+          match_id?: string | null
+          og_image?: string | null
+          podcast_audio_url?: string | null
+          podcast_duration?: number | null
+          published_at?: string
+          reading_time?: number | null
+          scheduled_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          source?: string | null
+          source_url?: string | null
+          status?: Database["public"]["Enums"]["article_status"]
+          title: string
+          updated_at?: string
+          video_provider?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          article_type?: Database["public"]["Enums"]["article_type"]
+          author?: string
+          author_id?: string | null
+          category?: Database["public"]["Enums"]["article_category"]
+          content?: string
+          cover_fit?: string
+          created_at?: string
+          editor_id?: string | null
+          event_type?: string | null
+          excerpt?: string
+          featured?: boolean
+          gallery_images?: Json | null
+          id?: string
+          image_url?: string | null
+          is_live?: boolean
+          live_updates?: Json | null
+          match_id?: string | null
+          og_image?: string | null
+          podcast_audio_url?: string | null
+          podcast_duration?: number | null
+          published_at?: string
+          reading_time?: number | null
+          scheduled_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          source?: string | null
+          source_url?: string | null
+          status?: Database["public"]["Enums"]["article_status"]
+          title?: string
+          updated_at?: string
+          video_provider?: string | null
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "articles_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "articles_editor_id_fkey"
+            columns: ["editor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chat_messages: {
         Row: {
@@ -64,6 +166,7 @@ export type Database = {
           content: string
           created_at: string
           id: string
+          media: Json | null
           persona_id: string | null
           reply_to: string | null
           team: string | null
@@ -74,9 +177,10 @@ export type Database = {
           author_color?: string
           author_name: string
           author_type: Database["public"]["Enums"]["chat_author_type"]
-          content: string
+          content?: string
           created_at?: string
           id?: string
+          media?: Json | null
           persona_id?: string | null
           reply_to?: string | null
           team?: string | null
@@ -90,6 +194,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          media?: Json | null
           persona_id?: string | null
           reply_to?: string | null
           team?: string | null
@@ -183,14 +288,142 @@ export type Database = {
         }
         Relationships: []
       }
+      match_events: {
+        Row: {
+          created_at: string
+          event_key: string
+          event_type: string
+          id: string
+          match_id: string
+          payload: Json | null
+        }
+        Insert: {
+          created_at?: string
+          event_key: string
+          event_type: string
+          id?: string
+          match_id: string
+          payload?: Json | null
+        }
+        Update: {
+          created_at?: string
+          event_key?: string
+          event_type?: string
+          id?: string
+          match_id?: string
+          payload?: Json | null
+        }
+        Relationships: []
+      }
+      match_state: {
+        Row: {
+          away_name: string | null
+          away_score: number
+          clock: string | null
+          home_name: string | null
+          home_score: number
+          league: string | null
+          match_id: string
+          state: string | null
+          updated_at: string
+        }
+        Insert: {
+          away_name?: string | null
+          away_score?: number
+          clock?: string | null
+          home_name?: string | null
+          home_score?: number
+          league?: string | null
+          match_id: string
+          state?: string | null
+          updated_at?: string
+        }
+        Update: {
+          away_name?: string | null
+          away_score?: number
+          clock?: string | null
+          home_name?: string | null
+          home_score?: number
+          league?: string | null
+          match_id?: string
+          state?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string
+          email: string | null
+          id: string
+          linkedin_url: string | null
+          twitter_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string
+          email?: string | null
+          id: string
+          linkedin_url?: string | null
+          twitter_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string
+          email?: string | null
+          id?: string
+          linkedin_url?: string | null
+          twitter_url?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      publish_scheduled_articles: { Args: never; Returns: undefined }
     }
     Enums: {
+      app_role: "admin" | "editor" | "redactor" | "fotografo"
       article_category:
         | "mundial-2026"
         | "futbol"
@@ -200,6 +433,24 @@ export type Database = {
         | "tenis"
         | "nfl"
         | "motogp"
+      article_status:
+        | "draft"
+        | "review"
+        | "scheduled"
+        | "published"
+        | "archived"
+      article_type:
+        | "breaking"
+        | "live"
+        | "cronica"
+        | "entrevista"
+        | "reportaje"
+        | "opinion"
+        | "resultado"
+        | "galeria"
+        | "video"
+        | "podcast"
+        | "columna"
       chat_author_type: "user" | "ai" | "bot"
     }
     CompositeTypes: {
@@ -328,6 +579,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "editor", "redactor", "fotografo"],
       article_category: [
         "mundial-2026",
         "futbol",
@@ -337,6 +589,20 @@ export const Constants = {
         "tenis",
         "nfl",
         "motogp",
+      ],
+      article_status: ["draft", "review", "scheduled", "published", "archived"],
+      article_type: [
+        "breaking",
+        "live",
+        "cronica",
+        "entrevista",
+        "reportaje",
+        "opinion",
+        "resultado",
+        "galeria",
+        "video",
+        "podcast",
+        "columna",
       ],
       chat_author_type: ["user", "ai", "bot"],
     },

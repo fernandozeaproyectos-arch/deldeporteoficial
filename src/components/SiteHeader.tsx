@@ -1,10 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { Search, X } from "lucide-react";
+import { Search, X, LayoutDashboard, LogIn, LogOut, User } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CATEGORIES } from "@/lib/categories";
 import { searchArticles } from "@/lib/articles.functions";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/logo-deldeporte.webp";
 import { ScoreBar } from "./ScoreBar";
 
@@ -14,7 +16,10 @@ export function SiteHeader() {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const authWrapRef = useRef<HTMLDivElement>(null);
   const search = useServerFn(searchArticles);
+  const { user, isStaff } = useCurrentUser();
+  const [authOpen, setAuthOpen] = useState(false);
 
   const debouncedQ = useDebounce(q, 220);
   const { data, isFetching } = useQuery({
@@ -34,9 +39,15 @@ export function SiteHeader() {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
         setSearchOpen(false);
       }
+      if (authWrapRef.current && !authWrapRef.current.contains(e.target as Node)) {
+        setAuthOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSearchOpen(false);
+      if (e.key === "Escape") {
+        setSearchOpen(false);
+        setAuthOpen(false);
+      }
     };
     document.addEventListener("mousedown", onClick);
     document.addEventListener("keydown", onKey);
@@ -142,6 +153,74 @@ export function SiteHeader() {
               </div>
             )}
           </div>
+
+          {/* Auth / Panel button */}
+          <div ref={authWrapRef} className="relative flex items-center gap-1.5">
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAuthOpen((v) => !v)}
+                  className="flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-sm font-semibold hover:bg-secondary transition"
+                  aria-label="Menú de usuario"
+                >
+                  <User className="h-4 w-4" />
+                  <span className="hidden sm:inline max-w-[8rem] truncate">{user.email?.split("@")[0]}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await supabase.auth.signOut();
+                    navigate({ to: "/" });
+                  }}
+                  className="flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-secondary transition"
+                  aria-label="Cerrar sesión"
+                  title="Cerrar sesión"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden sm:inline">Salir</span>
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/auth"
+                className="flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm font-bold text-primary-foreground hover:opacity-90 transition"
+              >
+                <LogIn className="h-4 w-4" />
+                <span className="hidden sm:inline">Entrar</span>
+              </Link>
+            )}
+
+            {authOpen && user && (
+              <div className="absolute right-0 top-full mt-2 w-56 rounded-lg border border-border bg-popover shadow-elegant z-50 p-2">
+                <div className="px-3 py-2 text-xs text-muted-foreground border-b border-border mb-1">
+                  {user.email}
+                </div>
+                {isStaff && (
+                  <Link
+                    to="/admin"
+                    onClick={() => setAuthOpen(false)}
+                    className="flex items-center gap-2 rounded px-3 py-2 text-sm font-semibold text-foreground hover:bg-secondary"
+                  >
+                    <LayoutDashboard className="h-4 w-4 text-primary" />
+                    Panel editorial
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await supabase.auth.signOut();
+                    setAuthOpen(false);
+                    navigate({ to: "/" });
+                  }}
+                  className="flex w-full items-center gap-2 rounded px-3 py-2 text-sm text-muted-foreground hover:bg-secondary"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Cerrar sesión
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -158,6 +237,21 @@ export function SiteHeader() {
               {c.short}
             </Link>
           ))}
+        </div>
+      </div>
+
+      {/* Editorial sections nav */}
+      <div className="border-b border-border bg-secondary/30">
+        <div className="mx-auto flex max-w-[1400px] items-center gap-1 overflow-x-auto px-3 py-1.5">
+          <Link to="/en-vivo" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-emerald-700 hover:bg-emerald-50">
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-600" /> En vivo
+          </Link>
+          <Link to="/resultados" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Resultados</Link>
+          <Link to="/calendario" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Calendario</Link>
+          <Link to="/galerias" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Galerías</Link>
+          <Link to="/videos" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Videos</Link>
+          <Link to="/podcasts" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Podcasts</Link>
+          <Link to="/chat" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Chat</Link>
         </div>
       </div>
 

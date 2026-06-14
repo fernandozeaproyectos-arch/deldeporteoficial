@@ -1,6 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { MatchDetail } from "./MatchDetail";
+import { F1Circuit } from "./F1Circuit";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 type Match = {
   id: string;
@@ -120,9 +129,9 @@ function FootballPanel({ group }: { group: "mundial-2026" | "futbol" }) {
       if (!r.ok) throw new Error("network");
       return r.json();
     },
-    refetchInterval: 10_000,
+    refetchInterval: 5_000,
     refetchIntervalInBackground: true,
-    staleTime: 5_000,
+    staleTime: 3_000,
   });
 
   if (isLoading) return <Loading label="Cargando partidos…" />;
@@ -145,35 +154,66 @@ function MatchRow({ match }: { match: Match }) {
   const [open, setOpen] = useState(false);
   const live = match.state === "in";
   const done = match.state === "post";
+  const kickoff = match.date
+    ? new Date(match.date).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
+    : "";
+  const ctaLabel = live ? "Seguir en vivo" : done ? "Ver resumen" : "Ver partido";
 
   return (
-    <li>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-3 px-2 py-3 text-left transition hover:bg-secondary/60"
-      >
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {match.leagueName}
+    <li className="px-2 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {match.leagueName}
+        </span>
+        <div className="flex items-center gap-2">
+          {!live && !done && kickoff && (
+            <span className="text-[10px] font-semibold tabular-nums text-muted-foreground">
+              {kickoff}
             </span>
-            <StatusPill live={live} done={done} text={match.status} />
-          </div>
-          <div className="mt-1.5 grid gap-1">
-            <TeamLine team={match.home} score={live || done ? match.home.score : null} />
-            <TeamLine team={match.away} score={live || done ? match.away.score : null} />
-          </div>
+          )}
+          <StatusPill live={live} done={done} text={match.status} />
         </div>
-        <span
+      </div>
+      <div className="mt-2 grid gap-1">
+        <TeamLine team={match.home} score={live || done ? match.home.score : null} />
+        <TeamLine team={match.away} score={live || done ? match.away.score : null} />
+      </div>
+      <div className="mt-2 flex justify-end">
+        <button
+          onClick={() => setOpen(true)}
           className={cn(
-            "text-xs text-muted-foreground transition-transform",
-            open && "rotate-90",
+            "rounded px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition",
+            live
+              ? "bg-primary text-primary-foreground hover:opacity-90"
+              : "border border-border text-foreground hover:bg-secondary",
           )}
         >
-          ▶
-        </span>
-      </button>
-      {open && <EventTimeline league={match.league} eventId={match.id} live={live} />}
+          {ctaLabel}
+        </button>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogDescription className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {match.leagueName}
+            </DialogDescription>
+            <DialogTitle className="font-display text-xl flex items-center justify-between gap-3">
+              <span className="truncate">{match.home.name} vs {match.away.name}</span>
+              <StatusPill live={live} done={done} text={match.status} />
+            </DialogTitle>
+          </DialogHeader>
+          {open && (
+            <MatchDetail
+              league={match.league}
+              eventId={match.id}
+              homeName={match.home.name}
+              awayName={match.away.name}
+              live={live}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </li>
   );
 }
@@ -216,65 +256,10 @@ function StatusPill({ live, done, text }: { live: boolean; done: boolean; text: 
   );
 }
 
-function EventTimeline({
-  league,
-  eventId,
-  live,
-}: {
-  league: string;
-  eventId: string;
-  live: boolean;
-}) {
-  const { data, isLoading } = useQuery<{ events: EventItem[] }>({
-    queryKey: ["football-events", league, eventId],
-    queryFn: async () => {
-      const r = await fetch(
-        `/api/public/live/football-events?league=${league}&eventId=${eventId}`,
-      );
-      if (!r.ok) throw new Error("network");
-      return r.json();
-    },
-    refetchInterval: live ? 10_000 : false,
-    refetchIntervalInBackground: live,
-  });
-
-  return (
-    <div className="border-t border-border bg-secondary/30 px-3 py-3">
-      {isLoading ? (
-        <p className="text-xs text-muted-foreground">Cargando relato…</p>
-      ) : !data || data.events.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Sin jugadas registradas todavía. Vuelve cuando empiece el partido.
-        </p>
-      ) : (
-        <ol className="space-y-2 text-xs">
-          {data.events.slice(0, 30).map((ev, i) => (
-            <li key={i} className="flex gap-2">
-              <span
-                className={cn(
-                  "shrink-0 rounded px-1.5 py-0.5 font-bold tabular-nums",
-                  ev.isGoal
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {ev.minute || "—"}
-              </span>
-              <span className="leading-snug text-foreground/90">
-                {ev.isGoal && <span className="mr-1">⚽</span>}
-                {ev.text}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-}
-
 /* ─────────────────────────── F1 ─────────────────────────── */
 
 function F1Panel() {
+  const [open, setOpen] = useState(false);
   const { data, isLoading, isError } = useQuery<F1Resp>({
     queryKey: ["live-f1"],
     queryFn: async () => {
@@ -282,9 +267,9 @@ function F1Panel() {
       if (!r.ok) throw new Error("network");
       return r.json();
     },
-    refetchInterval: 15_000,
+    refetchInterval: 5_000,
     refetchIntervalInBackground: true,
-    staleTime: 5_000,
+    staleTime: 3_000,
   });
 
   if (isLoading) return <Loading label="Cargando sesión F1…" />;
@@ -292,67 +277,101 @@ function F1Panel() {
     return <Empty label="Sin sesión de F1 disponible." />;
 
   const s = data.session;
+  const ctaLabel = s.isLive ? "Seguir en vivo" : "Ver sesión";
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="rounded-lg border border-border bg-background p-3">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="min-w-0">
+            <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {s.country} · {s.circuit}
             </div>
-            <h3 className="font-display text-lg font-bold">{s.name}</h3>
+            <h3 className="truncate font-display text-lg font-bold">{s.name}</h3>
+            <div className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+              {new Date(s.start).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}
+            </div>
           </div>
-          <StatusPill live={s.isLive} done={!s.isLive} text={s.isLive ? "En vivo" : "Próx."} />
+          <StatusPill live={s.isLive} done={false} text={s.isLive ? "En vivo" : "Próx."} />
+        </div>
+        <div className="mt-3 flex justify-end">
+          <button
+            onClick={() => setOpen(true)}
+            className={cn(
+              "rounded px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition",
+              s.isLive
+                ? "bg-primary text-primary-foreground hover:opacity-90"
+                : "border border-border text-foreground hover:bg-secondary",
+            )}
+          >
+            {ctaLabel}
+          </button>
         </div>
       </div>
 
-      {data.standings.length > 0 && (
-        <div>
-          <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Posiciones
-          </h4>
-          <ol className="space-y-1">
-            {data.standings.slice(0, 10).map((d) => (
-              <li
-                key={d.driver_number}
-                className="flex items-center gap-2 rounded px-2 py-1.5 text-sm even:bg-secondary/40"
-              >
-                <span className="w-5 text-right font-display text-sm font-bold tabular-nums">
-                  {d.position}
-                </span>
-                <span
-                  className="h-5 w-1 rounded-sm"
-                  style={{ background: d.teamColor }}
-                  aria-hidden
-                />
-                <span className="flex-1 truncate font-medium">{d.name}</span>
-                <span className="truncate text-xs text-muted-foreground">{d.team}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogDescription className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {s.country} · {s.circuit}
+            </DialogDescription>
+            <DialogTitle className="font-display text-xl flex items-center justify-between gap-3">
+              <span className="truncate">{s.name}</span>
+              <StatusPill live={s.isLive} done={false} text={s.isLive ? "En vivo" : "Próx."} />
+            </DialogTitle>
+          </DialogHeader>
 
-      {data.events.length > 0 && (
-        <div>
-          <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Relato de carrera
-          </h4>
-          <ol className="space-y-2 text-xs">
-            {data.events.slice(0, 20).map((ev, i) => (
-              <li key={i} className="flex gap-2">
-                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-bold tabular-nums text-muted-foreground">
-                  {ev.lap ? `L${ev.lap}` : "—"}
-                </span>
-                <span className="leading-snug">
-                  {ev.flag && <span className="mr-1 font-bold">[{ev.flag}]</span>}
-                  {ev.message}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
+          {open && data.standings.length > 0 && <F1Circuit standings={data.standings} />}
+
+          {data.standings.length > 0 && (
+            <div>
+              <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Posiciones
+              </h4>
+              <ol className="space-y-1">
+                {data.standings.slice(0, 20).map((d) => (
+                  <li
+                    key={d.driver_number}
+                    className="flex items-center gap-2 rounded px-2 py-1.5 text-sm even:bg-secondary/40"
+                  >
+                    <span className="w-5 text-right font-display text-sm font-bold tabular-nums">
+                      {d.position}
+                    </span>
+                    <span
+                      className="h-5 w-1 rounded-sm"
+                      style={{ background: d.teamColor }}
+                      aria-hidden
+                    />
+                    <span className="flex-1 truncate font-medium">{d.name}</span>
+                    <span className="truncate text-xs text-muted-foreground">{d.team}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {data.events.length > 0 && (
+            <div>
+              <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Relato de carrera
+              </h4>
+              <ol className="space-y-2 text-xs">
+                {data.events.slice(0, 25).map((ev, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-bold tabular-nums text-muted-foreground">
+                      {ev.lap ? `L${ev.lap}` : "—"}
+                    </span>
+                    <span className="leading-snug">
+                      {ev.flag && <span className="mr-1 font-bold">[{ev.flag}]</span>}
+                      {ev.message}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

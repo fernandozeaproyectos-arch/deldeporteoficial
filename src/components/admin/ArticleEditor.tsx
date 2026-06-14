@@ -1,0 +1,244 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
+import { saveArticle, uploadArticleImage } from "@/lib/admin.functions";
+import { CATEGORIES } from "@/lib/categories";
+import { toast } from "sonner";
+import { Upload, Save } from "lucide-react";
+
+const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
+const STATUSES = ["draft","review","scheduled","published","archived"] as const;
+
+function slugify(s: string) {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 200);
+}
+
+export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: boolean }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const save = useServerFn(saveArticle);
+  const upload = useServerFn(uploadArticleImage);
+
+  const [form, setForm] = useState<any>(() => ({
+    id: initial?.id,
+    title: initial?.title ?? "",
+    slug: initial?.slug ?? "",
+    excerpt: initial?.excerpt ?? "",
+    content: initial?.content ?? "",
+    category: initial?.category ?? "mundial-2026",
+    article_type: initial?.article_type ?? "cronica",
+    status: initial?.status ?? "draft",
+    image_url: initial?.image_url ?? "",
+    scheduled_at: initial?.scheduled_at ? new Date(initial.scheduled_at).toISOString().slice(0,16) : "",
+    source: initial?.source ?? "",
+    source_url: initial?.source_url ?? "",
+    video_url: initial?.video_url ?? "",
+    podcast_audio_url: initial?.podcast_audio_url ?? "",
+    seo_title: initial?.seo_title ?? "",
+    seo_description: initial?.seo_description ?? "",
+    og_image: initial?.og_image ?? "",
+    is_live: initial?.is_live ?? false,
+    featured: initial?.featured ?? false,
+    reading_time: initial?.reading_time ?? "",
+  }));
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (!form.id && form.title && !initial?.slug) {
+      setForm((f: any) => ({ ...f, slug: slugify(f.title) }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.title]);
+
+  function set<K extends string>(k: K, v: any) {
+    setForm((f: any) => ({ ...f, [k]: v }));
+  }
+
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>, field: "image_url" | "og_image") {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { toast.error("Imagen demasiado grande (máx 8 MB)"); return; }
+    setUploading(true);
+    try {
+      const buf = await file.arrayBuffer();
+      const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      const { url } = await upload({ data: { fileName: file.name, base64, contentType: file.type } });
+      set(field, url);
+      toast.success("Imagen subida");
+    } catch (err: any) {
+      toast.error(err.message ?? "Error al subir");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  }
+
+  async function handleSave(targetStatus?: string) {
+    setSaving(true);
+    try {
+      const payload: any = { ...form };
+      if (targetStatus) payload.status = targetStatus;
+      // empty strings → null
+      ["scheduled_at","source","source_url","video_url","podcast_audio_url","seo_title","seo_description","og_image","image_url"].forEach(k => {
+        if (payload[k] === "") payload[k] = null;
+      });
+      if (payload.scheduled_at) payload.scheduled_at = new Date(payload.scheduled_at).toISOString();
+      if (payload.reading_time === "" || payload.reading_time == null) payload.reading_time = null;
+      else payload.reading_time = Number(payload.reading_time);
+
+      const res = await save({ data: payload });
+      toast.success("Guardado");
+      qc.invalidateQueries({ queryKey: ["admin-articles"] });
+      if (!form.id && res.id) {
+        navigate({ to: "/admin/articulos/$id/editar", params: { id: res.id } });
+      } else {
+        setForm((f: any) => ({ ...f, id: res.id }));
+      }
+    } catch (e: any) {
+      toast.error(e.message ?? "Error al guardar");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="space-y-4">
+        <div>
+          <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Titular</label>
+          <input
+            value={form.title}
+            onChange={(e) => set("title", e.target.value)}
+            placeholder="Titular de la noticia"
+            className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-xl font-bold"
+          />
+        </div>
+        <div>
+          <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Slug (URL)</label>
+          <input
+            value={form.slug}
+            onChange={(e) => set("slug", slugify(e.target.value))}
+            className="mt-1 w-full rounded-md border bg-background px-3 py-2 font-mono text-sm"
+          />
+        </div>
+        <div>
+          <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Entradilla</label>
+          <textarea
+            value={form.excerpt}
+            onChange={(e) => set("excerpt", e.target.value)}
+            rows={3}
+            className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            placeholder="Resumen de 1-2 frases que se mostrará en listas y buscadores."
+          />
+        </div>
+        <div>
+          <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Cuerpo (HTML)</label>
+          <textarea
+            value={form.content}
+            onChange={(e) => set("content", e.target.value)}
+            rows={18}
+            className="mt-1 w-full rounded-md border bg-background px-3 py-2 font-mono text-sm leading-relaxed"
+            placeholder="<p>Texto del artículo. Puedes usar HTML básico: &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;blockquote&gt;, &lt;a&gt;…</p>"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">Soporta HTML. Usa &lt;h2&gt;, &lt;p&gt;, &lt;ul&gt;, &lt;blockquote&gt;, &lt;a&gt;.</p>
+        </div>
+
+        <details className="rounded-md border bg-background p-4">
+          <summary className="cursor-pointer text-sm font-semibold">SEO y metadatos sociales</summary>
+          <div className="mt-3 grid gap-3">
+            <input value={form.seo_title} onChange={(e) => set("seo_title", e.target.value)} placeholder="SEO title (≤60 chars)" className="rounded-md border bg-background px-3 py-2 text-sm" />
+            <textarea value={form.seo_description} onChange={(e) => set("seo_description", e.target.value)} placeholder="Meta description (≤160 chars)" rows={2} className="rounded-md border bg-background px-3 py-2 text-sm" />
+            <div className="flex items-center gap-2">
+              <input value={form.og_image} onChange={(e) => set("og_image", e.target.value)} placeholder="OG image URL" className="flex-1 rounded-md border bg-background px-3 py-2 text-sm" />
+              <label className="cursor-pointer rounded-md border bg-secondary px-3 py-2 text-xs"><Upload className="inline h-3 w-3" /> Subir<input type="file" accept="image/*" hidden onChange={(e) => handleImageUpload(e, "og_image")} /></label>
+            </div>
+          </div>
+        </details>
+
+        <details className="rounded-md border bg-background p-4">
+          <summary className="cursor-pointer text-sm font-semibold">Multimedia (vídeo / podcast / fuente)</summary>
+          <div className="mt-3 grid gap-3">
+            <input value={form.video_url} onChange={(e) => set("video_url", e.target.value)} placeholder="URL vídeo (YouTube/Vimeo)" className="rounded-md border bg-background px-3 py-2 text-sm" />
+            <input value={form.podcast_audio_url} onChange={(e) => set("podcast_audio_url", e.target.value)} placeholder="URL audio podcast (MP3)" className="rounded-md border bg-background px-3 py-2 text-sm" />
+            <input value={form.source} onChange={(e) => set("source", e.target.value)} placeholder="Fuente" className="rounded-md border bg-background px-3 py-2 text-sm" />
+            <input value={form.source_url} onChange={(e) => set("source_url", e.target.value)} placeholder="URL fuente" className="rounded-md border bg-background px-3 py-2 text-sm" />
+          </div>
+        </details>
+      </div>
+
+      <aside className="space-y-4">
+        <div className="rounded-md border bg-background p-4">
+          <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Imagen de portada</div>
+          {form.image_url ? (
+            <img src={form.image_url} alt="" className="w-full rounded object-cover aspect-video" />
+          ) : (
+            <div className="aspect-video rounded bg-secondary flex items-center justify-center text-xs text-muted-foreground">Sin imagen</div>
+          )}
+          <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-md border bg-secondary px-3 py-2 text-xs">
+            <Upload className="h-3 w-3" /> {uploading ? "Subiendo…" : "Subir imagen"}
+            <input type="file" accept="image/*" hidden onChange={(e) => handleImageUpload(e, "image_url")} />
+          </label>
+          <input value={form.image_url ?? ""} onChange={(e) => set("image_url", e.target.value)} placeholder="…o pega una URL" className="mt-2 w-full rounded-md border bg-background px-2 py-1.5 text-xs" />
+        </div>
+
+        <div className="rounded-md border bg-background p-4 space-y-3">
+          <Field label="Estado">
+            <select value={form.status} onChange={(e) => set("status", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
+              {STATUSES.map(s => <option key={s} value={s} disabled={!isEditor && (s === "published" || s === "scheduled")}>{s}</option>)}
+            </select>
+            {!isEditor && <p className="mt-1 text-[11px] text-muted-foreground">Los redactores solo pueden enviar a revisión; un editor publicará.</p>}
+          </Field>
+          {form.status === "scheduled" && (
+            <Field label="Programar para">
+              <input type="datetime-local" value={form.scheduled_at} onChange={(e) => set("scheduled_at", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" />
+            </Field>
+          )}
+          <Field label="Categoría">
+            <select value={form.category} onChange={(e) => set("category", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
+              {CATEGORIES.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Tipo de pieza">
+            <select value={form.article_type} onChange={(e) => set("article_type", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
+              {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </Field>
+          <Field label="Tiempo de lectura (min)">
+            <input type="number" min={0} max={120} value={form.reading_time} onChange={(e) => set("reading_time", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" />
+          </Field>
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!form.is_live} onChange={(e) => set("is_live", e.target.checked)} /> Cobertura en vivo</label>
+          {isEditor && (
+            <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!form.featured} onChange={(e) => set("featured", e.target.checked)} /> Destacar en portada</label>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <button
+            onClick={() => handleSave()}
+            disabled={saving}
+            className="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" /> {saving ? "Guardando…" : "Guardar"}
+          </button>
+          {isEditor && form.status !== "published" && (
+            <button onClick={() => handleSave("published")} disabled={saving} className="w-full rounded-md bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+              Publicar ahora
+            </button>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground mb-1">{label}</div>
+      {children}
+    </div>
+  );
+}
