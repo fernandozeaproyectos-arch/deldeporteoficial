@@ -263,18 +263,20 @@ export function LiveChat({
   const { data: initialData } = useQuery({
     queryKey: ["chat-initial"],
     queryFn: () => fetchMsgs(),
-    refetchOnWindowFocus: false,
-    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+    refetchInterval: 5_000,
+    staleTime: 2_000,
   });
   const { data: topicData } = useQuery({
     queryKey: ["chat-topic"],
     queryFn: () => fetchTopic(),
-    refetchInterval: 60_000,
+    refetchInterval: 15_000,
   });
   const { data: statsData } = useQuery({
     queryKey: ["chat-stats"],
     queryFn: () => fetchStats(),
-    refetchInterval: 25_000,
+    refetchInterval: 5_000,
+    staleTime: 2_000,
   });
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
