@@ -5,12 +5,15 @@ import logo from "@/assets/logo-deldeporte.webp";
 export function SiteFooter() {
   return (
     <footer className="mt-20 border-t border-border bg-card">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-3">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-4">
         <div>
           <img src={logo} alt="DelDeporte.com" className="h-12 w-auto" />
           <p className="mt-4 max-w-sm text-sm text-muted-foreground">
-            Portal de noticias deportivas con cobertura 24/7 del Mundial 2026, el fútbol global
-            y la Fórmula 1.
+            Medio periodístico deportivo digital con cobertura 24/7 del Mundial 2026,
+            el fútbol global, la Fórmula 1, la NBA, la NFL, el tenis y el motociclismo.
+          </p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            DelDeporte Media · Razón social responsable de la línea editorial.
           </p>
         </div>
         <div>
@@ -26,17 +29,37 @@ export function SiteFooter() {
           </ul>
         </div>
         <div>
-          <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Sobre nosotros</h4>
-          <p className="text-sm text-muted-foreground">
-            Redacción digital activa día y noche. Actualizamos nuestras secciones cada pocas horas
-            para que nunca te pierdas una jugada.
-          </p>
+          <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">El medio</h4>
+          <ul className="space-y-2 text-sm">
+            <li><Link to="/quienes-somos" className="hover:text-primary">Quiénes somos</Link></li>
+            <li><Link to="/contacto" className="hover:text-primary">Contacto</Link></li>
+            <li><a className="hover:text-primary" href="mailto:redaccion@deldeporte.com">redaccion@deldeporte.com</a></li>
+            <li><a className="hover:text-primary" href="mailto:comercial@deldeporte.com">Publicidad y alianzas</a></li>
+            <li><a className="hover:text-primary" href="/rss.xml">RSS</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Estándares editoriales</h4>
+          <ul className="space-y-2 text-sm">
+            <li><Link to="/politica-editorial" className="hover:text-primary">Política editorial</Link></li>
+            <li><Link to="/politica-de-verificacion" className="hover:text-primary">Verificación de información</Link></li>
+            <li><Link to="/politica-de-correcciones" className="hover:text-primary">Correcciones</Link></li>
+            <li><Link to="/politica-ia" className="hover:text-primary">Uso de IA</Link></li>
+          </ul>
         </div>
       </div>
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center">
           <span>© {new Date().getFullYear()} DelDeporte.com — Todos los derechos reservados.</span>
-          <span>Hecho para los que viven el deporte.</span>
+          <div className="flex items-center gap-4">
+            <Link to="/politica-de-privacidad" className="hover:text-foreground transition-colors">
+              Política de Privacidad
+            </Link>
+            <span className="text-border">|</span>
+            <Link to="/terminos-de-servicio" className="hover:text-foreground transition-colors">
+              Términos de Servicio
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

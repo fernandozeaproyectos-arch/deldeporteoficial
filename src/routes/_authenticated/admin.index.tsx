@@ -1,0 +1,85 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { listAdminArticles } from "@/lib/admin.functions";
+import { FileText, Clock, CheckCircle2, Archive, Pencil } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/admin/")({
+  component: AdminDashboard,
+});
+
+function AdminDashboard() {
+  const fetchArticles = useServerFn(listAdminArticles);
+  const { data } = useQuery({
+    queryKey: ["admin-articles", "all"],
+    queryFn: () => fetchArticles({ data: { limit: 200 } }),
+  });
+  const articles = data?.articles ?? [];
+  const byStatus = {
+    draft: articles.filter((a: any) => a.status === "draft").length,
+    review: articles.filter((a: any) => a.status === "review").length,
+    scheduled: articles.filter((a: any) => a.status === "scheduled").length,
+    published: articles.filter((a: any) => a.status === "published").length,
+    archived: articles.filter((a: any) => a.status === "archived").length,
+  };
+  const recent = articles.slice(0, 8);
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Panel editorial</h1>
+          <p className="text-sm text-muted-foreground">Resumen del estado de la redacción.</p>
+        </div>
+        <Link to="/admin/articulos/nuevo" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+          + Nueva noticia
+        </Link>
+      </header>
+
+      <div className="grid gap-3 md:grid-cols-5">
+        <Stat label="Borradores" value={byStatus.draft} icon={<Pencil className="h-4 w-4" />} />
+        <Stat label="En revisión" value={byStatus.review} icon={<FileText className="h-4 w-4" />} />
+        <Stat label="Programados" value={byStatus.scheduled} icon={<Clock className="h-4 w-4" />} />
+        <Stat label="Publicados" value={byStatus.published} icon={<CheckCircle2 className="h-4 w-4" />} />
+        <Stat label="Archivados" value={byStatus.archived} icon={<Archive className="h-4 w-4" />} />
+      </div>
+
+      <section className="rounded-lg border bg-background">
+        <header className="border-b px-4 py-3 text-sm font-semibold">Actividad reciente</header>
+        <ul className="divide-y">
+          {recent.map((a: any) => (
+            <li key={a.id} className="flex items-center gap-3 px-4 py-3">
+              <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${statusColor(a.status)}`}>{a.status}</span>
+              <Link to="/admin/articulos/$id/editar" params={{ id: a.id }} className="flex-1 truncate text-sm font-medium hover:text-primary">
+                {a.title}
+              </Link>
+              <span className="hidden sm:block text-xs text-muted-foreground">{new Date(a.updated_at).toLocaleString()}</span>
+            </li>
+          ))}
+          {recent.length === 0 && (
+            <li className="px-4 py-6 text-center text-sm text-muted-foreground">Sin artículos todavía.</li>
+          )}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function Stat({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border bg-background p-4">
+      <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">{icon} {label}</div>
+      <div className="mt-2 text-3xl font-extrabold tabular-nums">{value}</div>
+    </div>
+  );
+}
+
+function statusColor(s: string) {
+  switch (s) {
+    case "published": return "bg-emerald-100 text-emerald-700";
+    case "scheduled": return "bg-blue-100 text-blue-700";
+    case "review": return "bg-amber-100 text-amber-700";
+    case "archived": return "bg-gray-200 text-gray-700";
+    default: return "bg-secondary text-foreground";
+  }
+}

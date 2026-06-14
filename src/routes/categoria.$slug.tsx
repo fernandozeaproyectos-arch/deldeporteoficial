@@ -29,7 +29,7 @@ export const Route = createFileRoute("/categoria/$slug")({
     context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug)),
   head: ({ params }) => {
     const c = CATEGORY_MAP[params.slug as CategorySlug];
-    const url = `https://deldeporte.lovable.app/categoria/${params.slug}`;
+    const url = `https://deldeporte.com/categoria/${params.slug}`;
     return {
       meta: [
         { title: `${c?.name ?? "Categoría"} — DelDeporte.com` },
@@ -39,6 +39,17 @@ export const Route = createFileRoute("/categoria/$slug")({
         { property: "og:url", content: url },
       ],
       links: [{ rel: "canonical", href: url }],
+      scripts: [{
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Inicio", item: "https://deldeporte.com/" },
+            { "@type": "ListItem", position: 2, name: c?.name ?? params.slug, item: url },
+          ],
+        }),
+      }],
     };
   },
   notFoundComponent: () => (

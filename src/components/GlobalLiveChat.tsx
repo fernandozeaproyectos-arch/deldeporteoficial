@@ -79,7 +79,7 @@ export function GlobalLiveChat() {
             >
               <X className="h-4 w-4" />
             </button>
-            <LiveChat className="h-full rounded-none border-0" />
+            <LiveChat className="h-full rounded-none border-0" onSignIn={() => setOpen(false)} />
           </div>
         </div>
       )}

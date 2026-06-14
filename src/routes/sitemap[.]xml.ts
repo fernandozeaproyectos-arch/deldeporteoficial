@@ -3,7 +3,7 @@ import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { CATEGORIES } from "@/lib/categories";
 
-const BASE_URL = "https://deldeporte.lovable.app";
+const BASE_URL = "https://deldeporte.com";
 
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
@@ -26,6 +26,21 @@ export const Route = createFileRoute("/sitemap.xml")({
         };
 
         push("/", new Date().toISOString(), "hourly", "1.0");
+        for (const p of [
+          "/quienes-somos",
+          "/contacto",
+          "/politica-editorial",
+          "/politica-de-verificacion",
+          "/politica-de-correcciones",
+          "/politica-ia",
+          "/politica-de-privacidad",
+          "/terminos-de-servicio",
+        ]) {
+          push(p, new Date().toISOString(), "monthly", "0.4");
+        }
+        for (const p of ["/en-vivo", "/resultados", "/calendario", "/galerias", "/videos", "/podcasts"]) {
+          push(p, new Date().toISOString(), "hourly", "0.85");
+        }
         for (const c of CATEGORIES) {
           push(`/categoria/${c.slug}`, new Date().toISOString(), "hourly", "0.9");
         }

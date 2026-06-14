@@ -1,0 +1,1 @@
+CREATE POLICY "Public read ig-covers" ON storage.objects FOR SELECT TO public USING (bucket_id = 'ig-covers');

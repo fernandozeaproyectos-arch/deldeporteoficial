@@ -1,0 +1,237 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+
+const ROLES = ["admin", "editor", "redactor", "fotografo"] as const;
+type AppRole = (typeof ROLES)[number];
+
+async function assertStaff(ctx: { supabase: any; userId: string }) {
+  const { data } = await ctx.supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", ctx.userId);
+  const roles = (data ?? []).map((r: any) => r.role as AppRole);
+  if (roles.length === 0) throw new Error("Forbidden");
+  return roles;
+}
+
+async function isAdmin(ctx: { supabase: any; userId: string }) {
+  const { data } = await ctx.supabase.rpc("has_role", {
+    _user_id: ctx.userId,
+    _role: "admin",
+  });
+  return data === true;
+}
+
+export const getMyRoles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+    return { roles: (data ?? []).map((r: any) => r.role as AppRole) };
+  });
+
+export const listAdminArticles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { status?: string; limit?: number }) => d)
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let q = supabaseAdmin
+      .from("articles")
+      .select("id, slug, title, category, status, author, author_id, published_at, scheduled_at, image_url, article_type, updated_at")
+      .order("updated_at", { ascending: false })
+      .limit(Math.min(Math.max(data.limit ?? 100, 1), 200));
+    if (data.status) q = q.eq("status", data.status as any);
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    return { articles: rows ?? [] };
+  });
+
+export const getAdminArticle = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => d)
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("articles")
+      .select("*")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return { article: row };
+  });
+
+const ArticleInput = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().min(3).max(220),
+  slug: z.string().min(3).max(220).regex(/^[a-z0-9-]+$/, "Slug inválido"),
+  excerpt: z.string().min(10).max(500),
+  content: z.string().min(20),
+  category: z.string().min(1).max(50),
+  article_type: z.enum([
+    "breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna",
+  ]).default("cronica"),
+  status: z.enum(["draft","review","scheduled","published","archived"]).default("draft"),
+  scheduled_at: z.string().datetime().nullable().optional(),
+  image_url: z.string().url().nullable().optional(),
+  cover_fit: z.string().max(20).optional(),
+  source: z.string().max(120).nullable().optional(),
+  source_url: z.string().url().nullable().optional(),
+  video_url: z.string().url().nullable().optional(),
+  video_provider: z.string().max(40).nullable().optional(),
+  podcast_audio_url: z.string().url().nullable().optional(),
+  podcast_duration: z.number().int().min(0).max(36000).nullable().optional(),
+  gallery_images: z.array(z.object({
+    url: z.string().url(),
+    caption: z.string().max(300).optional(),
+    credit: z.string().max(120).optional(),
+  })).max(60).nullable().optional(),
+  is_live: z.boolean().optional(),
+  live_updates: z.array(z.object({
+    time: z.string().max(20),
+    title: z.string().max(180).optional(),
+    body: z.string().max(1200),
+    important: z.boolean().optional(),
+  })).max(500).nullable().optional(),
+  reading_time: z.number().int().min(0).max(120).nullable().optional(),
+  seo_title: z.string().max(120).nullable().optional(),
+  seo_description: z.string().max(220).nullable().optional(),
+  og_image: z.string().url().nullable().optional(),
+  featured: z.boolean().optional(),
+  author: z.string().min(1).max(120).optional(),
+});
+
+export const saveArticle = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => ArticleInput.parse(d))
+  .handler(async ({ data, context }) => {
+    const roles = await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const now = new Date().toISOString();
+    const isEditor = roles.includes("admin") || roles.includes("editor");
+
+    // Redactors can only save as draft/review
+    let status = data.status;
+    if (!isEditor && (status === "published" || status === "scheduled")) {
+      status = "review";
+    }
+
+    const payload: any = {
+      ...data,
+      status,
+      author_id: context.userId,
+      published_at: status === "published" ? now : data.scheduled_at ?? now,
+      updated_at: now,
+    };
+    if (status !== "scheduled") payload.scheduled_at = null;
+    if (isEditor) payload.editor_id = context.userId;
+
+    if (data.id) {
+      // Ownership check for redactors
+      if (!isEditor) {
+        const { data: existing } = await supabaseAdmin
+          .from("articles").select("author_id").eq("id", data.id).maybeSingle();
+        if (!existing || existing.author_id !== context.userId) {
+          throw new Error("Forbidden");
+        }
+      }
+      const { data: updated, error } = await supabaseAdmin
+        .from("articles").update(payload).eq("id", data.id).select("id, slug").maybeSingle();
+      if (error) throw new Error(error.message);
+      return { ok: true, id: updated?.id, slug: updated?.slug };
+    } else {
+      const { data: inserted, error } = await supabaseAdmin
+        .from("articles").insert(payload).select("id, slug").single();
+      if (error) throw new Error(error.message);
+      return { ok: true, id: inserted.id, slug: inserted.slug };
+    }
+  });
+
+export const deleteArticle = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const roles = await assertStaff(context);
+    if (!roles.includes("admin") && !roles.includes("editor")) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("articles").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const listUsersWithRoles = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    if (!(await isAdmin(context))) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: profiles } = await supabaseAdmin
+      .from("profiles").select("id, display_name, email, avatar_url, created_at").order("created_at", { ascending: false }).limit(200);
+    const { data: roles } = await supabaseAdmin.from("user_roles").select("user_id, role");
+    const byUser = new Map<string, AppRole[]>();
+    (roles ?? []).forEach((r: any) => {
+      const arr = byUser.get(r.user_id) ?? [];
+      arr.push(r.role);
+      byUser.set(r.user_id, arr);
+    });
+    return {
+      users: (profiles ?? []).map((p: any) => ({ ...p, roles: byUser.get(p.id) ?? [] })),
+    };
+  });
+
+export const assignRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { email: string; role: AppRole }) =>
+    z.object({ email: z.string().email(), role: z.enum(ROLES) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    if (!(await isAdmin(context))) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Find user by email through profiles
+    const { data: profile } = await supabaseAdmin
+      .from("profiles").select("id").eq("email", data.email).maybeSingle();
+    if (!profile) throw new Error("Usuario no encontrado. Pídele que inicie sesión al menos una vez.");
+    const { error } = await supabaseAdmin
+      .from("user_roles").insert({ user_id: profile.id, role: data.role });
+    if (error && !error.message.includes("duplicate")) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const removeRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { user_id: string; role: AppRole }) =>
+    z.object({ user_id: z.string().uuid(), role: z.enum(ROLES) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    if (!(await isAdmin(context))) throw new Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("user_roles").delete().eq("user_id", data.user_id).eq("role", data.role);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const uploadArticleImage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { fileName: string; base64: string; contentType: string }) =>
+    z.object({
+      fileName: z.string().min(1).max(200),
+      base64: z.string().min(1),
+      contentType: z.string().regex(/^image\/(jpeg|png|webp|avif|gif)$/),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ext = data.fileName.split(".").pop()?.toLowerCase() || "jpg";
+    const safe = `${context.userId}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+    const buf = Buffer.from(data.base64, "base64");
+    const { error } = await supabaseAdmin.storage.from("article-images")
+      .upload(safe, buf, { contentType: data.contentType, upsert: false });
+    if (error) throw new Error(error.message);
+    const { data: pub } = supabaseAdmin.storage.from("article-images").getPublicUrl(safe);
+    return { url: pub.publicUrl };
+  });

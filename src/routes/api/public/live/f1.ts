@@ -1,3 +1,52 @@
+const FLAG_MAP: Record<string, string> = {
+  GREEN: "verde",
+  YELLOW: "amarilla",
+  RED: "roja",
+  BLUE: "azul",
+  CHEQUERED: "cuadros",
+  CLEAR: "todo claro",
+  "DOUBLE YELLOW": "amarilla doble",
+};
+
+type Replacer = string | ((substring: string, ...args: any[]) => string);
+const PHRASES: Array<[RegExp, Replacer]> = [
+  [/\bSAFETY CAR DEPLOYED\b/gi, "Safety Car en pista"],
+  [/\bSAFETY CAR IN THIS LAP\b/gi, "Safety Car se retira esta vuelta"],
+  [/\bVIRTUAL SAFETY CAR DEPLOYED\b/gi, "Virtual Safety Car en pista"],
+  [/\bVIRTUAL SAFETY CAR ENDING\b/gi, "Termina el Virtual Safety Car"],
+  [/\bDRS ENABLED\b/gi, "DRS habilitado"],
+  [/\bDRS DISABLED\b/gi, "DRS deshabilitado"],
+  [/\bPIT EXIT (OPEN|CLOSED)\b/gi, (_: string, w: string) => `Salida de pits ${w === "OPEN" ? "abierta" : "cerrada"}`],
+  [/\bSESSION (STARTED|RESUMED|STOPPED|SUSPENDED|FINISHED|ENDED)\b/gi, (_: string, w: string) => {
+    const m: Record<string, string> = { STARTED: "iniciada", RESUMED: "reanudada", STOPPED: "detenida", SUSPENDED: "suspendida", FINISHED: "finalizada", ENDED: "finalizada" };
+    return `Sesión ${m[w] ?? w.toLowerCase()}`;
+  }],
+  [/\bGREEN FLAG\b/gi, "Bandera verde"],
+  [/\bYELLOW FLAG\b/gi, "Bandera amarilla"],
+  [/\bRED FLAG\b/gi, "Bandera roja"],
+  [/\bDOUBLE YELLOW\b/gi, "Doble amarilla"],
+  [/\bCHEQUERED FLAG\b/gi, "Bandera a cuadros"],
+  [/\bINCIDENT INVOLVING\b/gi, "Incidente con"],
+  [/\bCAR (\d+)\b/gi, "Auto $1"],
+  [/\bLAP (\d+)\b/gi, "Vuelta $1"],
+  [/\bUNDER INVESTIGATION\b/gi, "bajo investigación"],
+  [/\bTRACK LIMITS\b/gi, "límites de pista"],
+  [/\bNOTED\b/gi, "anotado"],
+  [/\bTIME PENALTY\b/gi, "penalización de tiempo"],
+  [/\bSTOP\/GO PENALTY\b/gi, "stop&go"],
+  [/\bWARNING\b/gi, "advertencia"],
+  [/\bIN PIT LANE\b/gi, "en la calle de boxes"],
+  [/\bPIT LANE\b/gi, "calle de boxes"],
+  [/\bRESTART\b/gi, "relanzamiento"],
+];
+
+function translateRC(text: string): string {
+  if (!text) return text;
+  let out = String(text);
+  for (const [re, rep] of PHRASES) out = out.replace(re, rep as any);
+  return out;
+}
+
 import { createFileRoute } from "@tanstack/react-router";
 
 const CORS = {
@@ -72,8 +121,8 @@ export const Route = createFileRoute("/api/public/live/f1")({
             .map((r) => ({
               date: r.date,
               category: r.category,
-              flag: r.flag,
-              message: r.message,
+              flag: r.flag ? FLAG_MAP[String(r.flag).toUpperCase()] ?? r.flag : null,
+              message: translateRC(r.message),
               lap: r.lap_number,
             }));
 

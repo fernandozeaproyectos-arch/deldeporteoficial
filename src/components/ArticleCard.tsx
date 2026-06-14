@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { CATEGORY_MAP } from "@/lib/categories";
 import type { ArticleRow } from "@/lib/articles.functions";
+import { SmartCover } from "./SmartCover";
+import { ArticleTypeBadge } from "./ArticleTypeBadge";
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -17,6 +19,7 @@ interface Props {
 
 export function ArticleCard({ article, size = "md" }: Props) {
   const cat = CATEGORY_MAP[article.category];
+  const showTypeBadge = article.article_type && article.article_type !== "breaking";
   if (size === "hero") {
     return (
       <Link
@@ -25,17 +28,18 @@ export function ArticleCard({ article, size = "md" }: Props) {
         className="group relative block overflow-hidden rounded-lg shadow-elegant min-h-[420px] md:min-h-[560px]"
       >
         {article.image_url && (
-          <img
-            src={article.image_url}
-            alt={article.title}
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-          />
+          <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
+            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} eager />
+          </div>
         )}
         <div className="absolute inset-0 gradient-hero" />
         <div className="relative flex h-full min-h-[420px] md:min-h-[560px] flex-col justify-end p-6 md:p-10">
-          <span className="mb-3 inline-flex w-fit items-center gap-2 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">
-            <span className="live-dot" /> {cat?.name ?? article.category}
-          </span>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="inline-flex w-fit items-center gap-2 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">
+              <span className="live-dot" /> {cat?.name ?? article.category}
+            </span>
+            {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="md" />}
+          </div>
           <h2 className="font-display text-3xl md:text-5xl lg:text-6xl text-white text-balance max-w-3xl">
             {article.title}
           </h2>
@@ -53,16 +57,16 @@ export function ArticleCard({ article, size = "md" }: Props) {
       <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block">
         <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-secondary">
           {article.image_url && (
-            <img
-              src={article.image_url}
-              alt={article.title}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
+            <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
+              <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
+            </div>
           )}
-          <span className="absolute left-3 top-3 bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
-            {cat?.short ?? article.category}
-          </span>
+          <div className="absolute left-3 top-3 flex gap-1.5">
+            <span className="bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
+              {cat?.short ?? article.category}
+            </span>
+            {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
+          </div>
         </div>
         <h3 className="mt-3 font-display text-2xl text-balance group-hover:text-primary transition-colors">
           {article.title}
@@ -84,18 +88,18 @@ export function ArticleCard({ article, size = "md" }: Props) {
       >
         {article.image_url && (
           <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded">
-            <img
-              src={article.image_url}
-              alt={article.title}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform group-hover:scale-105"
-            />
+            <div className="absolute inset-0 transition-transform group-hover:scale-105">
+              <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
+            </div>
           </div>
         )}
         <div className="min-w-0">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-primary">
-            {cat?.short ?? article.category}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-primary">
+              {cat?.short ?? article.category}
+            </span>
+            {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="xs" />}
+          </div>
           <h4 className="mt-1 font-display text-base leading-tight group-hover:text-primary transition-colors line-clamp-3">
             {article.title}
           </h4>
@@ -111,16 +115,16 @@ export function ArticleCard({ article, size = "md" }: Props) {
     <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block">
       <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-secondary">
         {article.image_url && (
-          <img
-            src={article.image_url}
-            alt={article.title}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
+          <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
+            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
+          </div>
         )}
-        <span className="absolute left-3 top-3 bg-primary/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
-          {cat?.short ?? article.category}
-        </span>
+        <div className="absolute left-3 top-3 flex gap-1.5">
+          <span className="bg-primary/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
+            {cat?.short ?? article.category}
+          </span>
+          {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
+        </div>
       </div>
       <h3 className="mt-3 font-display text-lg leading-tight group-hover:text-primary transition-colors line-clamp-3">
         {article.title}

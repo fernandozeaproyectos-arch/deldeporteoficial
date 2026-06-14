@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { MessageCircle, X, Send, Flame, Bot } from "lucide-react";
+import { MessageCircle, X, Send, Flame, Bot, Sticker as StickerIcon, ImagePlay, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   getRecentChatMessages,
@@ -11,6 +11,13 @@ import {
   postChatMessage,
 } from "@/lib/chat.functions";
 import { toast } from "sonner";
+import {
+  STICKERS,
+  STICKER_CATEGORIES,
+  type StickerCategory,
+  type Sticker,
+} from "@/lib/stickers";
+import { StickerCard, StickerView } from "@/components/StickerView";
 
 type ChatMessage = {
   id: string;
@@ -19,7 +26,25 @@ type ChatMessage = {
   author_color: string;
   team: string | null;
   content: string;
+  media?: {
+    type: "sticker" | "gif";
+    sticker_id?: string;
+    url?: string;
+    preview?: string;
+    width?: number;
+    height?: number;
+    title?: string;
+  } | null;
   created_at: string;
+};
+
+type GifResult = {
+  id: string;
+  title: string;
+  preview: string;
+  url: string;
+  width: number;
+  height: number;
 };
 
 function formatTime(iso: string) {
@@ -66,7 +91,169 @@ function useSupabaseSession(): Session {
   return s;
 }
 
-export function LiveChat({ className = "" }: { className?: string }) {
+function StickerPanel({ onPick, onClose }: { onPick: (s: Sticker) => void; onClose: () => void }) {
+  const [cat, setCat] = useState<StickerCategory>("mundial");
+  const list = useMemo(() => STICKERS.filter((s) => s.category === cat), [cat]);
+  return (
+    <div className="mb-2 overflow-hidden rounded-lg border border-border bg-secondary/60 animate-fade-in">
+      <div className="flex items-center justify-between border-b border-border bg-background px-2 py-1.5">
+        <div className="flex flex-wrap gap-1">
+          {STICKER_CATEGORIES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setCat(c.id)}
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
+                cat === c.id
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-foreground hover:bg-muted/70"
+              }`}
+            >
+              <span className="mr-1">{c.icon}</span>
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar"
+          className="rounded-full p-1 text-muted-foreground hover:bg-muted"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <div className="max-h-56 overflow-y-auto p-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {list.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => onPick(s)}
+              className="rounded-xl outline-none focus:ring-2 focus:ring-primary"
+              aria-label={s.text}
+            >
+              <StickerCard sticker={s} size="sm" interactive />
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const GIF_SUGGESTIONS = [
+  "gol",
+  "celebracion",
+  "robo",
+  "var",
+  "rage",
+  "shock",
+  "messi",
+  "mundial",
+];
+
+function GifPanel({ onPick, onClose }: { onPick: (g: GifResult) => void; onClose: () => void }) {
+  const [q, setQ] = useState("");
+  const [gifs, setGifs] = useState<GifResult[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      void load(q);
+    }, q ? 350 : 0);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+
+  async function load(query: string) {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/public/gifs/search?q=${encodeURIComponent(query)}&limit=20`);
+      const json = (await res.json()) as { gifs?: GifResult[] };
+      setGifs(Array.isArray(json.gifs) ? json.gifs : []);
+    } catch {
+      setGifs([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="mb-2 overflow-hidden rounded-lg border border-border bg-secondary/60 animate-fade-in">
+      <div className="flex items-center gap-2 border-b border-border bg-background px-2 py-1.5">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar GIFs (gol, rage, robo…)"
+            className="w-full rounded-md border border-input bg-background py-1.5 pl-7 pr-2 text-xs outline-none focus:border-primary"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar"
+          className="rounded-full p-1 text-muted-foreground hover:bg-muted"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-1 border-b border-border bg-background/60 px-2 py-1">
+        {GIF_SUGGESTIONS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setQ(s)}
+            className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-foreground hover:bg-primary hover:text-primary-foreground"
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+      <div className="max-h-56 overflow-y-auto p-2">
+        {loading && (
+          <div className="py-6 text-center text-xs text-muted-foreground">Buscando…</div>
+        )}
+        {!loading && gifs.length === 0 && (
+          <div className="py-6 text-center text-xs text-muted-foreground">
+            Sin resultados. Probá otra palabra.
+          </div>
+        )}
+        {!loading && gifs.length > 0 && (
+          <div className="grid grid-cols-3 gap-2">
+            {gifs.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => onPick(g)}
+                className="group relative overflow-hidden rounded-md border border-border bg-muted outline-none transition hover:scale-[1.03] focus:ring-2 focus:ring-primary"
+                aria-label={g.title || "gif"}
+              >
+                <img
+                  src={g.preview || g.url}
+                  alt={g.title || "gif"}
+                  loading="lazy"
+                  className="block h-24 w-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+export function LiveChat({
+  className = "",
+  onSignIn,
+}: {
+  className?: string;
+  onSignIn?: () => void;
+}) {
   const session = useSupabaseSession();
   const fetchMsgs = useServerFn(getRecentChatMessages);
   const fetchTopic = useServerFn(getActiveChatTopic);
@@ -93,7 +280,22 @@ export function LiveChat({ className = "" }: { className?: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [typing, setTyping] = useState<string | null>(null);
   useEffect(() => {
-    if (initialData?.messages) setMessages(initialData.messages as ChatMessage[]);
+    if (!initialData?.messages) return;
+    const incoming = initialData.messages as ChatMessage[];
+    setMessages((prev) => {
+      // Merge server data with any locally-added (optimistic or realtime) messages
+      // so a refetch never wipes a message the user just sent.
+      const byId = new Map<string, ChatMessage>();
+      for (const m of incoming) byId.set(m.id, m);
+      for (const m of prev) {
+        // Keep optimistic temp messages and any realtime messages not yet in the
+        // server response.
+        if (!byId.has(m.id)) byId.set(m.id, m);
+      }
+      return Array.from(byId.values())
+        .sort((a, b) => a.created_at.localeCompare(b.created_at))
+        .slice(-120);
+    });
   }, [initialData]);
 
   useEffect(() => {
@@ -131,22 +333,116 @@ export function LiveChat({ className = "" }: { className?: string }) {
 
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [panel, setPanel] = useState<null | "stickers" | "gifs">(null);
+
+  function requireLogin() {
+    onSignIn?.();
+    // Use router-less navigation; the parent closes the mobile overlay first.
+    setTimeout(() => {
+      window.location.href = `/auth?redirect=${encodeURIComponent(window.location.pathname)}`;
+    }, 0);
+  }
+
+  function pushLocal(m: ChatMessage) {
+    setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m].slice(-120)));
+  }
+
   async function handleSend(e?: React.FormEvent) {
     e?.preventDefault();
     const content = text.trim();
     if (!content) return;
     if (!session.userId) {
-      window.location.href = `/auth?redirect=${encodeURIComponent(window.location.pathname)}`;
+      requireLogin();
       return;
     }
     setSending(true);
+    const tempId = `tmp-${Date.now()}`;
+    const optimistic: ChatMessage = {
+      id: tempId,
+      author_type: "user",
+      author_name: session.alias ?? "Tú",
+      author_color: "#1a8a3d",
+      team: null,
+      content,
+      media: null,
+      created_at: new Date().toISOString(),
+    };
+    pushLocal(optimistic);
+    setText("");
     try {
-      await sendMsg({ data: { content } });
-      setText("");
+      const res: any = await sendMsg({ data: { content } });
+      const real = res?.message;
+      if (real?.id) {
+        setMessages((prev) => prev.map((x) => (x.id === tempId ? (real as ChatMessage) : x)));
+      }
     } catch (err: any) {
+      setMessages((prev) => prev.filter((x) => x.id !== tempId));
+      setText(content);
       toast.error(err?.message ?? "No se pudo enviar el mensaje");
     } finally {
       setSending(false);
+    }
+  }
+
+  async function sendSticker(s: Sticker) {
+    if (!session.userId) {
+      requireLogin();
+      return;
+    }
+    setPanel(null);
+    const tempId = `tmp-${Date.now()}`;
+    pushLocal({
+      id: tempId,
+      author_type: "user",
+      author_name: session.alias ?? "Tú",
+      author_color: "#1a8a3d",
+      team: null,
+      content: "",
+      media: { type: "sticker", sticker_id: s.id },
+      created_at: new Date().toISOString(),
+    });
+    try {
+      const res: any = await sendMsg({ data: { content: "", media: { type: "sticker", sticker_id: s.id } } });
+      const real = res?.message;
+      if (real?.id) setMessages((prev) => prev.map((x) => (x.id === tempId ? (real as ChatMessage) : x)));
+    } catch (err: any) {
+      setMessages((prev) => prev.filter((x) => x.id !== tempId));
+      toast.error(err?.message ?? "No se pudo enviar el sticker");
+    }
+  }
+
+  async function sendGif(g: GifResult) {
+    if (!session.userId) {
+      requireLogin();
+      return;
+    }
+    setPanel(null);
+    const tempId = `tmp-${Date.now()}`;
+    const mediaPayload = {
+      type: "gif" as const,
+      url: g.url,
+      preview: g.preview,
+      width: g.width,
+      height: g.height,
+      title: g.title,
+    };
+    pushLocal({
+      id: tempId,
+      author_type: "user",
+      author_name: session.alias ?? "Tú",
+      author_color: "#1a8a3d",
+      team: null,
+      content: "",
+      media: mediaPayload,
+      created_at: new Date().toISOString(),
+    });
+    try {
+      const res: any = await sendMsg({ data: { content: "", media: mediaPayload } });
+      const real = res?.message;
+      if (real?.id) setMessages((prev) => prev.map((x) => (x.id === tempId ? (real as ChatMessage) : x)));
+    } catch (err: any) {
+      setMessages((prev) => prev.filter((x) => x.id !== tempId));
+      toast.error(err?.message ?? "No se pudo enviar el GIF");
     }
   }
 
@@ -201,16 +497,52 @@ export function LiveChat({ className = "" }: { className?: string }) {
       {/* Composer */}
       <form onSubmit={handleSend} className="border-t border-border bg-background p-2">
         {!session.userId ? (
-          <Link
-            to="/auth"
-            search={{ redirect: typeof window !== "undefined" ? window.location.pathname : "/" } as any}
+          <button
+            type="button"
+            onClick={requireLogin}
             className="block w-full rounded-md bg-primary px-3 py-2.5 text-center text-sm font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90"
           >
             Inicia sesión para participar
-          </Link>
+          </button>
         ) : (
-          <div className="flex items-end gap-2">
-            <textarea
+          <>
+            <div className="mb-2 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPanel(panel === "stickers" ? null : "stickers")}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest transition ${
+                  panel === "stickers"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-secondary text-foreground hover:bg-muted"
+                }`}
+              >
+                <StickerIcon className="h-3.5 w-3.5" />
+                Stickers
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanel(panel === "gifs" ? null : "gifs")}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest transition ${
+                  panel === "gifs"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-secondary text-foreground hover:bg-muted"
+                }`}
+              >
+                <ImagePlay className="h-3.5 w-3.5" />
+                Gif
+              </button>
+              <span className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground">
+                Mundial 2026
+              </span>
+            </div>
+            {panel === "stickers" && (
+              <StickerPanel onPick={sendSticker} onClose={() => setPanel(null)} />
+            )}
+            {panel === "gifs" && (
+              <GifPanel onPick={sendGif} onClose={() => setPanel(null)} />
+            )}
+            <div className="flex items-end gap-2">
+              <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -232,10 +564,11 @@ export function LiveChat({ className = "" }: { className?: string }) {
             >
               <Send className="h-4 w-4" />
             </button>
-          </div>
+            </div>
+          </>
         )}
         <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-muted-foreground">
-          <span>Sé respetuoso · evita insultos personales</span>
+          <span>Mandá stickers, gifs y mensajes · sin insultos pesados</span>
           <span className="tabular-nums">{text.length}/500</span>
         </div>
       </form>
@@ -246,6 +579,7 @@ export function LiveChat({ className = "" }: { className?: string }) {
 function ChatBubble({ m }: { m: ChatMessage }) {
   const isBot = m.author_type === "bot";
   const isAi = m.author_type === "ai";
+  const media = m.media ?? null;
   return (
     <div className="flex gap-2.5">
       <div
@@ -267,18 +601,31 @@ function ChatBubble({ m }: { m: ChatMessage }) {
               MOD
             </span>
           )}
-          {isAi && m.team && (
-            <span className="rounded bg-muted px-1 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-              {m.team}
-            </span>
-          )}
+          {/* Nationality/team intentionally hidden in UI to keep rivalries playful */}
           <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">
             {formatTime(m.created_at)}
           </span>
         </div>
-        <div className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-snug text-foreground">
-          {m.content}
-        </div>
+        {m.content && (
+          <div className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-snug text-foreground">
+            {m.content}
+          </div>
+        )}
+        {media?.type === "sticker" && media.sticker_id && (
+          <div className="mt-1 animate-scale-in">
+            <StickerView id={media.sticker_id} size="md" />
+          </div>
+        )}
+        {media?.type === "gif" && media.url && (
+          <div className="mt-1 inline-block overflow-hidden rounded-lg border border-border bg-muted animate-fade-in">
+            <img
+              src={media.url}
+              alt={media.title ?? "gif"}
+              loading="lazy"
+              className="block max-h-56 w-auto max-w-[260px]"
+            />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -300,7 +647,7 @@ export function LiveChatMobileLauncher() {
       </button>
       {open && (
         <Modal onClose={() => setOpen(false)}>
-          <LiveChat className="h-full rounded-none border-0" />
+          <LiveChat className="h-full rounded-none border-0" onSignIn={() => setOpen(false)} />
         </Modal>
       )}
     </>

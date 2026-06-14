@@ -44,7 +44,15 @@ function Home() {
 
   const sliderArticles = articles.slice(0, 6);
   const related = articles.slice(6, 11); // 5 related at slider height
-  const mundial = articles.filter((a) => a.category === "mundial-2026").slice(0, 6);
+  const mundialBase = articles.filter((a) => a.category === "mundial-2026");
+  const mundialRegex = /mundial|world cup|fifa|usa\s*2026|seleccion|selección|eliminator|clasificator/i;
+  const mundialFillers = articles.filter(
+    (a) =>
+      a.category !== "mundial-2026" &&
+      !mundialBase.some((m) => m.id === a.id) &&
+      (mundialRegex.test(a.title) || mundialRegex.test(a.excerpt ?? "")),
+  );
+  const mundial = [...mundialBase, ...mundialFillers].slice(0, 6);
   const futbol = articles.filter((a) => a.category === "futbol").slice(0, 6);
   const f1 = articles.filter((a) => a.category === "formula-1").slice(0, 4);
   const nba = articles.filter((a) => a.category === "nba").slice(0, 4);
@@ -115,16 +123,26 @@ function Home() {
 
             {/* Mundial 2026 — flagship */}
             {mundial.length > 0 && (
-              <SectionBlock title="Mundial 2026" slug="mundial-2026" subtitle="Camino a USA · México · Canadá">
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {mundial.map((a, i) => (
-                    <ArticleCard key={a.id} article={a} size={i === 0 ? "lg" : "md"} />
-                  ))}
+              <section className="mx-auto max-w-[1400px] px-4 mt-12">
+                <SectionTitle title="Mundial 2026" slug="mundial-2026" subtitle="Camino a USA · México · Canadá" />
+                <div className="mt-6 grid gap-6 lg:grid-cols-12">
+                  <div className="lg:col-span-8">
+                    <div className="grid gap-6 md:grid-cols-2">
+                      {mundial.map((a, i) => (
+                        <ArticleCard key={a.id} article={a} size={i === 0 ? "lg" : "md"} />
+                      ))}
+                    </div>
+                  </div>
+                  <aside className="lg:col-span-4">
+                    <div className="lg:sticky lg:top-20">
+                      <LiveScores variant="compact" tabs={["mundial-2026"]} />
+                    </div>
+                  </aside>
                 </div>
-              </SectionBlock>
+              </section>
             )}
 
-            {/* Fútbol + live sidebar */}
+            {/* Fútbol */}
             <section className="mx-auto max-w-[1400px] px-4 mt-12 grid gap-8 lg:grid-cols-12">
               <div className="lg:col-span-8">
                 {futbol.length > 0 && (
@@ -139,7 +157,6 @@ function Home() {
                 )}
               </div>
               <aside className="lg:col-span-4 space-y-6">
-                <LiveScores variant="compact" />
                 {sidebar.length > 0 && (
                   <div className="rounded-lg border border-border bg-card p-4">
                     <h3 className="mb-3 border-b border-border pb-2 font-display text-base font-bold uppercase tracking-wider">

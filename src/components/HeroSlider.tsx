@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
@@ -18,6 +18,8 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
   const [paused, setPaused] = useState(false);
   const slides = articles.slice(0, 6);
   const count = slides.length;
+  const touchStartX = useRef<number | null>(null);
+  const touchDeltaX = useRef(0);
 
   useEffect(() => {
     if (paused || count <= 1) return;
@@ -33,6 +35,22 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
       className="relative h-full overflow-hidden rounded-lg bg-card shadow-elegant"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => {
+        setPaused(true);
+        touchStartX.current = e.touches[0].clientX;
+        touchDeltaX.current = 0;
+      }}
+      onTouchMove={(e) => {
+        if (touchStartX.current === null) return;
+        touchDeltaX.current = e.touches[0].clientX - touchStartX.current;
+      }}
+      onTouchEnd={() => {
+        const dx = touchDeltaX.current;
+        if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+        touchStartX.current = null;
+        touchDeltaX.current = 0;
+        setPaused(false);
+      }}
     >
       <div
         className="flex h-full transition-transform duration-700 ease-out"
@@ -83,7 +101,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
             type="button"
             aria-label="Anterior"
             onClick={() => go(index - 1)}
-            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-2 text-white opacity-0 transition group-hover:opacity-100 hover:bg-black/70 md:opacity-60"
+            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition hover:bg-black/80 opacity-80 md:opacity-60 md:hover:opacity-100"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -91,7 +109,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
             type="button"
             aria-label="Siguiente"
             onClick={() => go(index + 1)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/40 p-2 text-white opacity-0 transition group-hover:opacity-100 hover:bg-black/70 md:opacity-60"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition hover:bg-black/80 opacity-80 md:opacity-60 md:hover:opacity-100"
           >
             <ChevronRight className="h-5 w-5" />
           </button>

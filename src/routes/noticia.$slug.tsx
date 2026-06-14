@@ -5,6 +5,13 @@ import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
+import { SmartCover } from "@/components/SmartCover";
+import { ArticleTypeBadge } from "@/components/ArticleTypeBadge";
+import { GalleryLightbox } from "@/components/GalleryLightbox";
+import { VideoEmbed } from "@/components/VideoEmbed";
+import { PodcastPlayer } from "@/components/PodcastPlayer";
+import { LiveTimeline } from "@/components/LiveTimeline";
+import { AdSlot } from "@/components/AdSlot";
 
 const articleQuery = (slug: string) =>
   queryOptions({
@@ -21,7 +28,55 @@ export const Route = createFileRoute("/noticia/$slug")({
   head: ({ loaderData, params }) => {
     const a = loaderData?.article;
     if (!a) return { meta: [{ title: "Noticia — DelDeporte.com" }] };
-    const url = `https://deldeporte.lovable.app/noticia/${params.slug}`;
+    const url = `https://deldeporte.com/noticia/${params.slug}`;
+    const catName = a.category.replace(/-/g, " ");
+    const t = a.article_type;
+    const extraSchemas: any[] = [];
+    if ((t === "live" || a.is_live) && Array.isArray(a.live_updates)) {
+      extraSchemas.push({
+        "@context": "https://schema.org",
+        "@type": "LiveBlogPosting",
+        headline: a.title,
+        description: a.excerpt,
+        coverageStartTime: a.published_at,
+        url,
+        liveBlogUpdate: (a.live_updates ?? []).map((u: any) => ({
+          "@type": "BlogPosting",
+          headline: u.title ?? u.body?.slice(0, 80),
+          articleBody: u.body,
+          datePublished: u.time,
+        })),
+      });
+    }
+    if (t === "video" && a.video_url) {
+      extraSchemas.push({
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        name: a.title,
+        description: a.excerpt,
+        thumbnailUrl: a.image_url ? [a.image_url] : undefined,
+        uploadDate: a.published_at,
+        contentUrl: a.video_url,
+      });
+    }
+    if (t === "podcast" && a.podcast_audio_url) {
+      extraSchemas.push({
+        "@context": "https://schema.org",
+        "@type": "PodcastEpisode",
+        name: a.title,
+        description: a.excerpt,
+        datePublished: a.published_at,
+        associatedMedia: { "@type": "MediaObject", contentUrl: a.podcast_audio_url },
+      });
+    }
+    if (t === "galeria" && Array.isArray(a.gallery_images) && a.gallery_images.length) {
+      extraSchemas.push({
+        "@context": "https://schema.org",
+        "@type": "ImageGallery",
+        name: a.title,
+        image: (a.gallery_images ?? []).map((g: any) => g.url),
+      });
+    }
     return {
       meta: [
         { title: `${a.title} — DelDeporte.com` },
@@ -32,6 +87,8 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "og:type", content: "article" },
         { property: "og:url", content: url },
         { property: "article:published_time", content: a.published_at },
+        { property: "article:modified_time", content: a.published_at },
+        { property: "article:author", content: a.author },
         { property: "article:section", content: a.category },
         ...(a.image_url
           ? [
@@ -51,20 +108,40 @@ export const Route = createFileRoute("/noticia/$slug")({
             description: a.excerpt,
             datePublished: a.published_at,
             dateModified: a.published_at,
-            author: [{ "@type": "Person", name: a.author }],
+            author: [{
+              "@type": "Person",
+              name: a.author,
+              url: `https://deldeporte.com/quienes-somos`,
+            }],
             publisher: {
               "@type": "NewsMediaOrganization",
               name: "DelDeporte.com",
+              url: "https://deldeporte.com",
               logo: {
                 "@type": "ImageObject",
-                url: "https://deldeporte.lovable.app/favicon.ico",
+                url: "https://deldeporte.com/favicon.ico",
               },
             },
             mainEntityOfPage: url,
             ...(a.image_url ? { image: [a.image_url] } : {}),
             articleSection: a.category,
+            inLanguage: "es",
+            isAccessibleForFree: true,
           }),
         },
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Inicio", item: "https://deldeporte.com/" },
+              { "@type": "ListItem", position: 2, name: catName, item: `https://deldeporte.com/categoria/${a.category}` },
+              { "@type": "ListItem", position: 3, name: a.title, item: url },
+            ],
+          }),
+        },
+        ...extraSchemas.map((s) => ({ type: "application/ld+json", children: JSON.stringify(s) })),
       ],
     };
   },
@@ -116,10 +193,13 @@ function ArticlePage() {
     <div className="min-h-screen">
       <SiteHeader />
       <article className="mx-auto max-w-3xl px-4 py-10">
-        <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">
-          <Link to="/categoria/$slug" params={{ slug: article.category }}>
-            {cat?.name}
-          </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">
+            <Link to="/categoria/$slug" params={{ slug: article.category }}>
+              {cat?.name}
+            </Link>
+          </div>
+          <ArticleTypeBadge type={article.article_type} size="md" />
         </div>
         <h1 className="mt-3 font-display text-4xl md:text-6xl leading-[1.05] text-balance">
           {article.title}
@@ -129,16 +209,25 @@ function ArticlePage() {
           <span className="font-semibold text-foreground">{article.author}</span>
           <span>·</span>
           <time>{date}</time>
+          {article.reading_time ? <><span>·</span><span>{article.reading_time} min de lectura</span></> : null}
         </div>
 
-        {article.image_url && (
+        {article.image_url && article.article_type !== "video" && (
           <figure className="my-8">
-            <img
-              src={article.image_url}
-              alt={article.title}
-              className="aspect-[16/9] w-full rounded-md object-cover shadow-elegant"
-            />
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-md shadow-elegant">
+              <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} eager />
+            </div>
           </figure>
+        )}
+
+        {article.article_type === "video" && article.video_url && (
+          <VideoEmbed url={article.video_url} title={article.title} />
+        )}
+        {article.article_type === "podcast" && article.podcast_audio_url && (
+          <PodcastPlayer url={article.podcast_audio_url} duration={article.podcast_duration} title={article.title} />
+        )}
+        {(article.article_type === "live" || article.is_live) && Array.isArray(article.live_updates) && article.live_updates.length > 0 && (
+          <LiveTimeline updates={article.live_updates as any} isLive={!!article.is_live} />
         )}
 
         <div className="prose max-w-none">
@@ -148,6 +237,12 @@ function ArticlePage() {
             </p>
           ))}
         </div>
+
+        {article.article_type === "galeria" && Array.isArray(article.gallery_images) && article.gallery_images.length > 0 && (
+          <GalleryLightbox images={article.gallery_images as any} />
+        )}
+
+        <AdSlot id="article-bottom" />
       </article>
 
       {related.length > 0 && (

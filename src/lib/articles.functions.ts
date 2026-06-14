@@ -3,6 +3,13 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CategorySlug } from "./categories";
 import { sanitizeArticleImageUrl } from "./news-images.server";
 
+export type ArticleType =
+  | "breaking" | "live" | "cronica" | "entrevista" | "reportaje" | "opinion"
+  | "resultado" | "galeria" | "video" | "podcast" | "columna";
+
+export interface GalleryImage { url: string; caption?: string; credit?: string }
+export interface LiveUpdate { time: string; title?: string; body: string; important?: boolean }
+
 export interface ArticleRow {
   id: string;
   slug: string;
@@ -14,6 +21,18 @@ export interface ArticleRow {
   author: string;
   featured: boolean;
   published_at: string;
+  source?: string | null;
+  source_url?: string | null;
+  cover_fit?: string | null;
+  article_type?: ArticleType | null;
+  gallery_images?: GalleryImage[] | null;
+  video_url?: string | null;
+  video_provider?: string | null;
+  podcast_audio_url?: string | null;
+  podcast_duration?: number | null;
+  is_live?: boolean | null;
+  live_updates?: LiveUpdate[] | null;
+  reading_time?: number | null;
 }
 
 function sanitizeRow(row: any): ArticleRow {
@@ -29,7 +48,7 @@ export const listArticles = createServerFn({ method: "GET" })
     let q = supabaseAdmin
       .from("articles")
       .select("*")
-      
+      .eq("status", "published")
       .order("published_at", { ascending: false })
       .limit(data.limit ?? 30);
     if (data.category) q = q.eq("category", data.category as never);
@@ -48,7 +67,7 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
       .from("articles")
       .select("*")
       .eq("slug", data.slug)
-      
+      .eq("status", "published")
       .maybeSingle();
     if (error) {
       console.error("getArticleBySlug error", error);
@@ -61,7 +80,7 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
   const { data: rows, error } = await supabaseAdmin
     .from("articles")
     .select("*")
-    
+    .eq("status", "published")
     .order("published_at", { ascending: false })
     .limit(40);
   if (error) {
@@ -81,7 +100,7 @@ export const searchArticles = createServerFn({ method: "GET" })
     const { data: rows, error } = await supabaseAdmin
       .from("articles")
       .select("*")
-      
+      .eq("status", "published")
       .or(`title.ilike.${pattern},excerpt.ilike.${pattern}`)
       .order("published_at", { ascending: false })
       .limit(limit);
@@ -91,3 +110,35 @@ export const searchArticles = createServerFn({ method: "GET" })
     }
     return { articles: (rows ?? []).map(sanitizeRow) };
   });
+
+export const listByType = createServerFn({ method: "GET" })
+  .inputValidator((d: { type: ArticleType; limit?: number }) => d)
+  .handler(async ({ data }) => {
+    const { data: rows, error } = await supabaseAdmin
+      .from("articles")
+      .select("*")
+      .eq("article_type", data.type as never)
+      .eq("status", "published")
+      .order("published_at", { ascending: false })
+      .limit(Math.min(Math.max(data.limit ?? 30, 1), 60));
+    if (error) {
+      console.error("listByType error", error);
+      return { articles: [] as ArticleRow[] };
+    }
+    return { articles: (rows ?? []).map(sanitizeRow) };
+  });
+
+export const listLive = createServerFn({ method: "GET" }).handler(async () => {
+  const { data: rows, error } = await supabaseAdmin
+    .from("articles")
+    .select("*")
+    .or("is_live.eq.true,article_type.eq.live")
+    .eq("status", "published")
+    .order("published_at", { ascending: false })
+    .limit(30);
+  if (error) {
+    console.error("listLive error", error);
+    return { articles: [] as ArticleRow[] };
+  }
+  return { articles: (rows ?? []).map(sanitizeRow) };
+});

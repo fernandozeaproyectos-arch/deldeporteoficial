@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://deldeporte.lovable.app/sitemap.xml
+Sitemap: https://deldeporte.com/sitemap.xml
+Sitemap: https://deldeporte.com/news-sitemap.xml

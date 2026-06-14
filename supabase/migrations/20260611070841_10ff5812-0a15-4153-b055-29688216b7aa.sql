@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Public read ig-covers" ON storage.objects;
