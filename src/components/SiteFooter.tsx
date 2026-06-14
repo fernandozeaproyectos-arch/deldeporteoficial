@@ -33,8 +33,9 @@ export function SiteFooter() {
           <ul className="space-y-2 text-sm">
             <li><Link to="/quienes-somos" className="hover:text-primary">Quiénes somos</Link></li>
             <li><Link to="/contacto" className="hover:text-primary">Contacto</Link></li>
-            <li><a className="hover:text-primary" href="mailto:redaccion@deldeporte.com">redaccion@deldeporte.com</a></li>
-            <li><a className="hover:text-primary" href="mailto:comercial@deldeporte.com">Publicidad y alianzas</a></li>
+            <li><a className="hover:text-primary" href="mailto:contacto@deldeporte.com">contacto@deldeporte.com</a></li>
+            <li><a className="hover:text-primary" target="_blank" rel="noreferrer noopener" href="https://www.instagram.com/deldeporte.oficial/">Instagram</a></li>
+            <li><a className="hover:text-primary" target="_blank" rel="noreferrer noopener" href="https://www.tiktok.com/@deldeporte">TikTok</a></li>
             <li><a className="hover:text-primary" href="/rss.xml">RSS</a></li>
           </ul>
         </div>
