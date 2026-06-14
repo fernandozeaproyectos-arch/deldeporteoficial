@@ -103,8 +103,10 @@ async function fetchContext() {
     supabaseAdmin
       .from("match_state" as never)
       .select("match_id, league, home_name, away_name, home_score, away_score, state, clock, updated_at")
+      .like("league", "fifa.world%")
+      .gte("updated_at", new Date(Date.now() - 3 * 60 * 60_000).toISOString())
       .order("updated_at", { ascending: false })
-      .limit(6),
+      .limit(12),
     supabaseAdmin
       .from("match_events" as never)
       .select("match_id, event_type, payload, created_at")
