@@ -86,8 +86,50 @@ Devuelve EXCLUSIVAMENTE JSON válido (sin markdown):
   }
 }
 
-async function findEventImage(input: PublishInput): Promise<string | null> {
+async function fetchEspnMatchImages(matchId: string, league: string): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/summary?event=${matchId}&lang=es&region=es`,
+      { headers: { "user-agent": "DelDeporte/1.0" }, signal: AbortSignal.timeout(7000) },
+    );
+    if (!res.ok) return [];
+    const json = (await res.json()) as any;
+    const urls: string[] = [];
+    const articles: any[] = json?.news?.articles ?? [];
+    for (const a of articles) {
+      for (const im of a?.images ?? []) {
+        const u = String(im?.url ?? "");
+        // Prefer real photos (not motion stills, not group/bracket graphics, not logos)
+        if (!u.startsWith("https://a.espncdn.com/photo/")) continue;
+        if (/(GRUPOS|BRACKET|FIXTURE|LOGO)/i.test(u)) continue;
+        if (!/_16-9\.(jpg|jpeg|png)$/i.test(u)) continue;
+        urls.push(u);
+      }
+    }
+    for (const im of json?.article?.images ?? []) {
+      const u = String(im?.url ?? "");
+      if (u.startsWith("https://a.espncdn.com/photo/") && /_16-9\.(jpg|jpeg|png)$/i.test(u)) urls.push(u);
+    }
+    return [...new Set(urls)];
+  } catch {
+    return [];
+  }
+}
+
+async function findEventImage(input: PublishInput, league: string): Promise<string | null> {
   const s = input.snapshot;
+  // 1) Official ESPN match summary photos (real, contextual to this fixture)
+  const espn = await fetchEspnMatchImages(input.matchId, league);
+  for (const url of espn) {
+    const { data: dup } = await supabaseAdmin
+      .from("articles")
+      .select("id")
+      .eq("image_url", url)
+      .limit(1);
+    if (dup && dup.length > 0) continue;
+    return url;
+  }
+  // 2) Real news fallback (Bing news + og:image extraction)
   const queries = [
     `${s.homeName} ${s.awayName} Mundial 2026`,
     `${s.homeName} vs ${s.awayName} Copa del Mundo 2026`,
@@ -98,7 +140,6 @@ async function findEventImage(input: PublishInput): Promise<string | null> {
     for (const it of items) {
       const safe = sanitizeArticleImageUrl(it.image);
       if (!safe) continue;
-      // Avoid duplicates
       const { data: dup } = await supabaseAdmin
         .from("articles")
         .select("id")
@@ -159,7 +200,7 @@ export async function publishLiveNews(input: PublishInput): Promise<string | nul
   // 3. Generate news + image
   const article = await rewriteEvent(input);
   if (!article) return null;
-  const image = await findEventImage(input);
+  const image = await findEventImage(input, String(state.league));
   if (!image) {
     console.warn("[publishLiveNews] no real image found, skipping");
     return null;
