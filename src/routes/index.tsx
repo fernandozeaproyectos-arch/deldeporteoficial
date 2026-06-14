@@ -33,9 +33,11 @@ export const Route = createFileRoute("/")({
         content:
           "Cobertura del Mundial 2026, fútbol, F1, NBA, tenis y más con marcadores en vivo.",
       },
-      { property: "og:url", content: "https://deldeporte.lovable.app/" },
+      { property: "og:url", content: "https://deldeporte.com/" },
+      { property: "og:image", content: "https://deldeporte.com/og-default.jpg" },
+      { name: "twitter:image", content: "https://deldeporte.com/og-default.jpg" },
     ],
-    links: [{ rel: "canonical", href: "https://deldeporte.lovable.app/" }],
+    links: [{ rel: "canonical", href: "https://deldeporte.com/" }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(feedQuery),
   component: Home,

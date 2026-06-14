@@ -74,12 +74,17 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  head: () => {
+    const gscToken = (import.meta as any).env?.VITE_GOOGLE_SITE_VERIFICATION as string | undefined;
+    const bingToken = (import.meta as any).env?.VITE_BING_SITE_VERIFICATION as string | undefined;
+    const gaId = (import.meta as any).env?.VITE_GA_MEASUREMENT_ID as string | undefined;
+    return {
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "author", content: "DelDeporte.com" },
-      { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1" },
+      { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
+      { name: "googlebot", content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
       { name: "googlebot-news", content: "index, follow" },
       { property: "og:site_name", content: "DelDeporte.com" },
       { property: "og:type", content: "website" },
@@ -87,14 +92,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@deldeporte" },
       { name: "theme-color", content: "#1a8a3d" },
-      { title: "Deldeporte.com" },
-      { property: "og:title", content: "Deldeporte.com" },
-      { name: "twitter:title", content: "Deldeporte.com" },
-      { name: "description", content: "Más que resultados: tendencias, voces y aná" },
-      { property: "og:description", content: "Más que resultados: tendencias, voces y aná" },
-      { name: "twitter:description", content: "Más que resultados: tendencias, voces y aná" },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1km9DVxOWKRRCIsW4vYYNfsM4oR2/social-images/social-1780809538878-Proyecto-nuevo-16.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1km9DVxOWKRRCIsW4vYYNfsM4oR2/social-images/social-1780809538878-Proyecto-nuevo-16.webp" },
+      { title: "DelDeporte.com — Mundial 2026, fútbol, F1, NBA, Tenis y más" },
+      { property: "og:title", content: "DelDeporte.com — Tu portal deportivo en español" },
+      { name: "twitter:title", content: "DelDeporte.com — Tu portal deportivo en español" },
+      { name: "description", content: "Noticias deportivas en tiempo real: cobertura del Mundial 2026, fútbol internacional, Fórmula 1, NBA, tenis y mucho más. Marcadores en vivo, análisis y la voz de los hinchas." },
+      { property: "og:description", content: "Noticias deportivas en tiempo real: Mundial 2026, fútbol, F1, NBA, tenis y más. Marcadores en vivo y análisis al instante." },
+      { name: "twitter:description", content: "Noticias deportivas en tiempo real: Mundial 2026, fútbol, F1, NBA, tenis y más." },
+      ...(gscToken ? [{ name: "google-site-verification", content: gscToken }] : []),
+      ...(bingToken ? [{ name: "msvalidate.01", content: bingToken }] : []),
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -113,7 +118,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           url: "https://deldeporte.com",
           logo: {
             "@type": "ImageObject",
-            url: "https://deldeporte.com/favicon.ico",
+            url: "https://deldeporte.com/og-default.jpg",
+            width: 1216,
+            height: 640,
           },
           inLanguage: "es",
           foundingDate: "2024",
@@ -142,8 +149,32 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           ],
         }),
       },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "DelDeporte.com",
+          url: "https://deldeporte.com",
+          inLanguage: "es",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: "https://deldeporte.com/buscar?q={search_term_string}",
+            "query-input": "required name=search_term_string",
+          },
+        }),
+      },
+      ...(gaId
+        ? [
+            { src: `https://www.googletagmanager.com/gtag/js?id=${gaId}`, async: true } as any,
+            {
+              children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true});`,
+            } as any,
+          ]
+        : []),
     ],
-  }),
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
