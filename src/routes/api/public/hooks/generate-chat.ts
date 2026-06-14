@@ -103,8 +103,10 @@ async function fetchContext() {
     supabaseAdmin
       .from("match_state" as never)
       .select("match_id, league, home_name, away_name, home_score, away_score, state, clock, updated_at")
+      .like("league", "fifa.world%")
+      .gte("updated_at", new Date(Date.now() - 3 * 60 * 60_000).toISOString())
       .order("updated_at", { ascending: false })
-      .limit(6),
+      .limit(12),
     supabaseAdmin
       .from("match_events" as never)
       .select("match_id, event_type, payload, created_at")
@@ -196,14 +198,25 @@ async function generateMessages(
     minute: "2-digit",
     hour12: false,
   });
-  const liveDesc = ctx.live.length
-    ? ctx.live
-        .map(
-          (m: any) =>
-            `- ${m.home_name ?? "?"} ${m.home_score ?? 0}-${m.away_score ?? 0} ${m.away_name ?? "?"} (${m.state ?? "?"}${m.clock ? " " + m.clock : ""})`,
-        )
-        .join("\n")
-    : "(no hay partidos del mundial en curso ahora mismo)";
+  const liveNow = ctx.live.filter((m: any) => m.state === "in");
+  const upcoming = ctx.live
+    .filter((m: any) => m.state === "pre")
+    .slice(0, 4);
+  const recentlyFinished = ctx.live
+    .filter((m: any) => m.state === "post")
+    .slice(0, 3);
+  const fmtMatch = (m: any) =>
+    `- ${m.home_name ?? "?"} ${m.home_score ?? 0}-${m.away_score ?? 0} ${m.away_name ?? "?"}${m.clock ? " (min " + m.clock + ")" : ""}`;
+  const liveDesc = liveNow.length
+    ? liveNow.map(fmtMatch).join("\n")
+    : "(no hay partidos del mundial EN VIVO ahora mismo)";
+  const upcomingDesc = upcoming.length
+    ? upcoming.map((m: any) => `- ${m.home_name} vs ${m.away_name} (por jugar)`).join("\n")
+    : "(sin partidos proximos cargados)";
+  const finishedDesc = recentlyFinished.length
+    ? recentlyFinished.map(fmtMatch).join("\n")
+    : "(sin partidos recien terminados)";
+
   const eventsDesc = ctx.events.length
     ? ctx.events
         .slice(0, 6)
@@ -214,18 +227,25 @@ async function generateMessages(
   const REALTIME_BLOCK = `⏰ ANCLAJE TEMPORAL OBLIGATORIO ⏰
 AHORA MISMO en Mexico (zona horaria oficial del Mundial): ${nowMx}
 
-PARTIDOS EN VIVO / RECIENTES (fuente real, NO inventes otros):
+🔴 PARTIDOS EN VIVO AHORA (Mundial 2026, fuente real):
 ${liveDesc}
 
-EVENTOS REALES REGISTRADOS:
+⏭️ PROXIMOS A JUGARSE:
+${upcomingDesc}
+
+✅ RECIEN TERMINADOS (puedes hacer referencia breve, NO es el foco):
+${finishedDesc}
+
+EVENTOS REALES REGISTRADOS (goles/rojas/penales/var del partido en vivo):
 ${eventsDesc}
 
 REGLAS DE REALIDAD (NO SE ROMPEN):
-- SOLO podes comentar partidos/eventos que aparecen arriba como "EN VIVO" o "RECIENTES". Si la lista dice que NO hay partidos en curso, NADIE inventa goles, resultados, tarjetas, ni "ya jugaron".
-- Si un partido todavia no empezo segun la hora de arriba, hablen de EXPECTATIVA, alineaciones probables, predicciones, nervios, ganas — JAMAS como si ya hubiera pasado. Prohibido "ganamos", "perdimos", "metio gol", "fallo el penal" si el partido no esta en curso o terminado en la lista de arriba.
-- Si el Mundial todavia no arranco segun la fecha de hoy, hablen de la previa: inauguracion, grupos, favoritos, viaje de hinchas, sorteos, amistosos previos, predicciones. NUNCA resultados ficticios.
-- Prohibido inventar marcadores, goleadores, expulsados, arbitros, alineaciones confirmadas. Si no esta en la lista real, no existe.
-- Permitido: opiniones, picanteo entre selecciones, predicciones ("yo creo q gana X"), memes, ansiedad ("ya quiero q empiece"), bronca con la espera, debates de quien es favorito.
+- FOCO ABSOLUTO: si hay partido(s) EN VIVO AHORA, TODOS los mensajes deben girar en torno a ese/esos partidos (marcador actual, minuto, jugadas, jugadores, polemica del momento). NO hablen de partidos que ya terminaron salvo una comparacion fugaz.
+- Usa el marcador y minuto EXACTOS de la lista "EN VIVO AHORA". Prohibido inventar otro marcador.
+- Si NO hay partido en vivo, hablen de la previa de los proximos o resaca corta del recien terminado, pero JAMAS inventen resultados.
+- Prohibido inventar goleadores, expulsados, arbitros, alineaciones que no esten en EVENTOS REALES.
+- Si un partido todavia no empezo, hablen de EXPECTATIVA — JAMAS como si ya hubiera pasado.
+- Permitido: opiniones, picanteo entre selecciones, predicciones, memes, ansiedad, bronca con la espera, debates de quien es favorito.
 `;
 
   const realtime = REALTIME_BLOCK;
