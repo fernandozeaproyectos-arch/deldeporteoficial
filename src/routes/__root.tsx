@@ -118,9 +118,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           url: "https://deldeporte.com",
           logo: {
             "@type": "ImageObject",
-            url: "https://deldeporte.com/og-default.jpg",
-            width: 1216,
-            height: 640,
+            url: "https://deldeporte.com/__l5e/assets-v1/4c588212-21aa-4935-9cb9-447e131207c7/deldeporte-logo.jpg",
+            width: 600,
+            height: 230,
           },
           inLanguage: "es",
           foundingDate: "2024",
