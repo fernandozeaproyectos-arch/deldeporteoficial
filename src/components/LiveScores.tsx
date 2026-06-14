@@ -129,9 +129,9 @@ function FootballPanel({ group }: { group: "mundial-2026" | "futbol" }) {
       if (!r.ok) throw new Error("network");
       return r.json();
     },
-    refetchInterval: 5_000,
+    refetchInterval: 3_000,
     refetchIntervalInBackground: true,
-    staleTime: 3_000,
+    staleTime: 1_000,
   });
 
   if (isLoading) return <Loading label="Cargando partidos…" />;
