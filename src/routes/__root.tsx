@@ -74,10 +74,15 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => {
-    const gscToken = (import.meta as any).env?.VITE_GOOGLE_SITE_VERIFICATION as string | undefined;
-    const bingToken = (import.meta as any).env?.VITE_BING_SITE_VERIFICATION as string | undefined;
-    const gaId = (import.meta as any).env?.VITE_GA_MEASUREMENT_ID as string | undefined;
+  loader: () => ({
+    gscToken: process.env.GOOGLE_SITE_VERIFICATION ?? "",
+    bingToken: process.env.BING_SITE_VERIFICATION ?? "",
+    gaId: process.env.GA_MEASUREMENT_ID ?? "",
+  }),
+  head: ({ loaderData }) => {
+    const gscToken = loaderData?.gscToken || undefined;
+    const bingToken = loaderData?.bingToken || undefined;
+    const gaId = loaderData?.gaId || undefined;
     return {
     meta: [
       { charSet: "utf-8" },
