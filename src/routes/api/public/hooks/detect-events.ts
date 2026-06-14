@@ -90,14 +90,15 @@ async function fetchMatchKeyEvents(matchId: string, league: string): Promise<
   }
 }
 
+const SELF_ORIGIN = "https://project--846ae50b-798c-4b04-8246-0c61e748f57d.lovable.app";
+
 async function triggerBurst(
   type: "goal" | "red_card" | "penalty" | "var",
   context: string,
   count: number,
 ) {
-  // Call our own generate-chat endpoint internally
   try {
-    const url = new URL("/api/public/hooks/generate-chat", "https://project--ed3169c0-5ad6-4afa-92b1-d44e744be0aa.lovable.app");
+    const url = new URL("/api/public/hooks/generate-chat", SELF_ORIGIN);
     await fetch(url.toString(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
