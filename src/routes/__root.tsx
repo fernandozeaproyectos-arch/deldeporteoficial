@@ -118,7 +118,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           url: "https://deldeporte.com",
           logo: {
             "@type": "ImageObject",
-            url: "https://deldeporte.com/favicon.ico",
+            url: "https://deldeporte.com/og-default.jpg",
+            width: 1216,
+            height: 640,
           },
           inLanguage: "es",
           foundingDate: "2024",
@@ -147,8 +149,32 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           ],
         }),
       },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "DelDeporte.com",
+          url: "https://deldeporte.com",
+          inLanguage: "es",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: "https://deldeporte.com/buscar?q={search_term_string}",
+            "query-input": "required name=search_term_string",
+          },
+        }),
+      },
+      ...(gaId
+        ? [
+            { src: `https://www.googletagmanager.com/gtag/js?id=${gaId}`, async: true } as any,
+            {
+              children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true});`,
+            } as any,
+          ]
+        : []),
     ],
-  }),
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
