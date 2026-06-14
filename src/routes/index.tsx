@@ -152,7 +152,7 @@ function Home() {
               <div className="lg:col-span-8">
                 {futbol.length > 0 && (
                   <>
-                    <SectionTitle title="Fútbol" slug="futbol" />
+                    <SectionTitle title={futbolSectionTitle} slug={futbolSectionSlug} />
                     <div className="mt-5 grid gap-6 md:grid-cols-2">
                       {futbol.map((a) => (
                         <ArticleCard key={a.id} article={a} size="md" />
