@@ -52,8 +52,13 @@ function Home() {
       !mundialBase.some((m) => m.id === a.id) &&
       (mundialRegex.test(a.title) || mundialRegex.test(a.excerpt ?? "")),
   );
-  const mundial = [...mundialBase, ...mundialFillers].slice(0, 6);
-  const futbol = articles.filter((a) => a.category === "futbol").slice(0, 6);
+  const mundialAll = [...mundialBase, ...mundialFillers];
+  const mundial = mundialAll.slice(0, 6);
+  const futbolBase = articles.filter((a) => a.category === "futbol").slice(0, 6);
+  // Si no hay futbol "no-mundial", llenamos con mas noticias del Mundial 2026
+  const futbol = futbolBase.length > 0 ? futbolBase : mundialAll.slice(6, 12);
+  const futbolSectionTitle = futbolBase.length > 0 ? "Fútbol" : "Más del Mundial 2026";
+  const futbolSectionSlug = futbolBase.length > 0 ? "futbol" : "mundial-2026";
   const f1 = articles.filter((a) => a.category === "formula-1").slice(0, 4);
   const nba = articles.filter((a) => a.category === "nba").slice(0, 4);
   const tenis = articles.filter((a) => a.category === "tenis").slice(0, 4);
@@ -147,7 +152,7 @@ function Home() {
               <div className="lg:col-span-8">
                 {futbol.length > 0 && (
                   <>
-                    <SectionTitle title="Fútbol" slug="futbol" />
+                    <SectionTitle title={futbolSectionTitle} slug={futbolSectionSlug} />
                     <div className="mt-5 grid gap-6 md:grid-cols-2">
                       {futbol.map((a) => (
                         <ArticleCard key={a.id} article={a} size="md" />
