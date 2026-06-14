@@ -198,20 +198,24 @@ async function generateMessages(
     minute: "2-digit",
     hour12: false,
   });
-  const liveDesc = ctx.live.length
-    ? ctx.live
-        .map(
-          (m: any) =>
-            `- ${m.home_name ?? "?"} ${m.home_score ?? 0}-${m.away_score ?? 0} ${m.away_name ?? "?"} (${m.state ?? "?"}${m.clock ? " " + m.clock : ""})`,
-        )
-        .join("\n")
-    : "(no hay partidos del mundial en curso ahora mismo)";
-  const eventsDesc = ctx.events.length
-    ? ctx.events
-        .slice(0, 6)
-        .map((e: any) => `- ${e.event_type} en ${e.match_id}`)
-        .join("\n")
-    : "(sin eventos recientes registrados)";
+  const liveNow = ctx.live.filter((m: any) => m.state === "in");
+  const upcoming = ctx.live
+    .filter((m: any) => m.state === "pre")
+    .slice(0, 4);
+  const recentlyFinished = ctx.live
+    .filter((m: any) => m.state === "post")
+    .slice(0, 3);
+  const fmtMatch = (m: any) =>
+    `- ${m.home_name ?? "?"} ${m.home_score ?? 0}-${m.away_score ?? 0} ${m.away_name ?? "?"}${m.clock ? " (min " + m.clock + ")" : ""}`;
+  const liveDesc = liveNow.length
+    ? liveNow.map(fmtMatch).join("\n")
+    : "(no hay partidos del mundial EN VIVO ahora mismo)";
+  const upcomingDesc = upcoming.length
+    ? upcoming.map((m: any) => `- ${m.home_name} vs ${m.away_name} (por jugar)`).join("\n")
+    : "(sin partidos proximos cargados)";
+  const finishedDesc = recentlyFinished.length
+    ? recentlyFinished.map(fmtMatch).join("\n")
+    : "(sin partidos recien terminados)";
 
   const REALTIME_BLOCK = `⏰ ANCLAJE TEMPORAL OBLIGATORIO ⏰
 AHORA MISMO en Mexico (zona horaria oficial del Mundial): ${nowMx}
