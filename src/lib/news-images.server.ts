@@ -169,16 +169,94 @@ export interface RealNewsItem {
   source: string;
 }
 
-export async function fetchRealNewsItems(query: string, max = 5): Promise<RealNewsItem[]> {
+// Whitelist de fuentes oficiales / medios deportivos verificados.
+// Solo de aqui sale info para Mundial 2026.
+export const OFFICIAL_SOURCES = [
+  "fifa.com",
+  "es.fifa.com",
+  "conmebol.com",
+  "uefa.com",
+  "es.uefa.com",
+  "concacaf.com",
+  "the-afc.com",
+  "cafonline.com",
+  "oceaniafootball.com",
+  "espn.com",
+  "espndeportes.com",
+  "espnfc.com",
+  "espn.com.mx",
+  "espn.com.ar",
+  "marca.com",
+  "as.com",
+  "mundodeportivo.com",
+  "sport.es",
+  "abc.es",
+  "elpais.com",
+  "reuters.com",
+  "apnews.com",
+  "bbc.com",
+  "bbc.co.uk",
+  "skysports.com",
+  "goal.com",
+  "foxsports.com",
+  "foxdeportes.com",
+  "tycsports.com",
+  "ole.com.ar",
+  "ole.com",
+  "clarin.com",
+  "lanacion.com.ar",
+  "mediotiempo.com",
+  "record.com.mx",
+  "eluniversal.com.mx",
+  "milenio.com",
+  "tudn.com",
+  "univision.com",
+  "telemundodeportes.com",
+  "claroSports.com".toLowerCase(),
+  "claroSports.com.mx".toLowerCase(),
+  "depor.com",
+  "rpp.pe",
+  "elcomercio.pe",
+  "infobae.com",
+  "globoesporte.globo.com",
+  "ge.globo.com",
+  "lequipe.fr",
+  "kicker.de",
+  "gazzetta.it",
+  "tuttosport.com",
+];
+
+function isOfficialSource(host: string): boolean {
+  const h = host.toLowerCase().replace(/^www\./, "");
+  return OFFICIAL_SOURCES.some((src) => h === src || h.endsWith("." + src));
+}
+
+export async function fetchRealNewsItems(
+  query: string,
+  max = 5,
+  opts: { officialOnly?: boolean } = {},
+): Promise<RealNewsItem[]> {
   const items = await bingNewsRaw(query);
   const out: RealNewsItem[] = [];
-  for (const item of items.slice(0, 12)) {
+  for (const item of items.slice(0, 18)) {
     if (out.length >= max) break;
+    let host = "";
+    try { host = new URL(item.link).hostname; } catch { continue; }
+    if (opts.officialOnly && !isOfficialSource(host)) continue;
     const image = await extractOgImage(item.link);
     if (!image) continue;
-    let source = "";
-    try { source = new URL(item.link).hostname.replace(/^www\./, ""); } catch { /* noop */ }
+    // El og:image tambien tiene que venir de un host oficial / del mismo dominio del articulo.
+    // Si la imagen viene de un CDN externo y el articulo no es oficial, descartamos.
+    let imgHost = "";
+    try { imgHost = new URL(image).hostname; } catch { /* noop */ }
+    if (opts.officialOnly) {
+      const articleOk = isOfficialSource(host);
+      const imgOk = isOfficialSource(imgHost) || imgHost.endsWith(host.replace(/^www\./, ""));
+      if (!articleOk || !imgOk) continue;
+    }
+    const source = host.replace(/^www\./, "");
     out.push({ title: item.title, description: item.description, link: item.link, image, source });
   }
   return out;
 }
+
