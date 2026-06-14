@@ -217,21 +217,35 @@ async function generateMessages(
     ? recentlyFinished.map(fmtMatch).join("\n")
     : "(sin partidos recien terminados)";
 
+  const eventsDesc = ctx.events.length
+    ? ctx.events
+        .slice(0, 6)
+        .map((e: any) => `- ${e.event_type} en ${e.match_id}`)
+        .join("\n")
+    : "(sin eventos recientes registrados)";
+
   const REALTIME_BLOCK = `⏰ ANCLAJE TEMPORAL OBLIGATORIO ⏰
 AHORA MISMO en Mexico (zona horaria oficial del Mundial): ${nowMx}
 
-PARTIDOS EN VIVO / RECIENTES (fuente real, NO inventes otros):
+🔴 PARTIDOS EN VIVO AHORA (Mundial 2026, fuente real):
 ${liveDesc}
 
-EVENTOS REALES REGISTRADOS:
+⏭️ PROXIMOS A JUGARSE:
+${upcomingDesc}
+
+✅ RECIEN TERMINADOS (puedes hacer referencia breve, NO es el foco):
+${finishedDesc}
+
+EVENTOS REALES REGISTRADOS (goles/rojas/penales/var del partido en vivo):
 ${eventsDesc}
 
 REGLAS DE REALIDAD (NO SE ROMPEN):
-- SOLO podes comentar partidos/eventos que aparecen arriba como "EN VIVO" o "RECIENTES". Si la lista dice que NO hay partidos en curso, NADIE inventa goles, resultados, tarjetas, ni "ya jugaron".
-- Si un partido todavia no empezo segun la hora de arriba, hablen de EXPECTATIVA, alineaciones probables, predicciones, nervios, ganas — JAMAS como si ya hubiera pasado. Prohibido "ganamos", "perdimos", "metio gol", "fallo el penal" si el partido no esta en curso o terminado en la lista de arriba.
-- Si el Mundial todavia no arranco segun la fecha de hoy, hablen de la previa: inauguracion, grupos, favoritos, viaje de hinchas, sorteos, amistosos previos, predicciones. NUNCA resultados ficticios.
-- Prohibido inventar marcadores, goleadores, expulsados, arbitros, alineaciones confirmadas. Si no esta en la lista real, no existe.
-- Permitido: opiniones, picanteo entre selecciones, predicciones ("yo creo q gana X"), memes, ansiedad ("ya quiero q empiece"), bronca con la espera, debates de quien es favorito.
+- FOCO ABSOLUTO: si hay partido(s) EN VIVO AHORA, TODOS los mensajes deben girar en torno a ese/esos partidos (marcador actual, minuto, jugadas, jugadores, polemica del momento). NO hablen de partidos que ya terminaron salvo una comparacion fugaz.
+- Usa el marcador y minuto EXACTOS de la lista "EN VIVO AHORA". Prohibido inventar otro marcador.
+- Si NO hay partido en vivo, hablen de la previa de los proximos o resaca corta del recien terminado, pero JAMAS inventen resultados.
+- Prohibido inventar goleadores, expulsados, arbitros, alineaciones que no esten en EVENTOS REALES.
+- Si un partido todavia no empezo, hablen de EXPECTATIVA — JAMAS como si ya hubiera pasado.
+- Permitido: opiniones, picanteo entre selecciones, predicciones, memes, ansiedad, bronca con la espera, debates de quien es favorito.
 `;
 
   const realtime = REALTIME_BLOCK;
