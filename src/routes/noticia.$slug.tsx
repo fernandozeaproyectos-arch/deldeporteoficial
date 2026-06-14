@@ -119,7 +119,9 @@ export const Route = createFileRoute("/noticia/$slug")({
               url: "https://deldeporte.com",
               logo: {
                 "@type": "ImageObject",
-                url: "https://deldeporte.com/favicon.ico",
+                url: "https://deldeporte.com/__l5e/assets-v1/4c588212-21aa-4935-9cb9-447e131207c7/deldeporte-logo.jpg",
+                width: 600,
+                height: 230,
               },
             },
             mainEntityOfPage: url,

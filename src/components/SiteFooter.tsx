@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { CATEGORIES } from "@/lib/categories";
-import logo from "@/assets/logo-deldeporte.webp";
+import logo from "@/assets/deldeporte-logo.jpg.asset.json";
 
 export function SiteFooter() {
   return (
     <footer className="mt-20 border-t border-border bg-card">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-4">
         <div>
-          <img src={logo} alt="DelDeporte.com" className="h-12 w-auto" />
+          <img src={logo.url} alt="DelDeporte.com" className="h-12 w-auto" />
           <p className="mt-4 max-w-sm text-sm text-muted-foreground">
             Medio periodístico deportivo digital con cobertura 24/7 del Mundial 2026,
             el fútbol global, la Fórmula 1, la NBA, la NFL, el tenis y el motociclismo.
