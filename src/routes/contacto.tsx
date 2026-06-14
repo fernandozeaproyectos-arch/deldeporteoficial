@@ -31,34 +31,23 @@ function Page() {
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           <div className="rounded-lg border border-border p-5">
-            <h2 className="font-display text-xl">Redacción</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Sugerencias periodísticas, primicias y correcciones.</p>
-            <a href="mailto:redaccion@deldeporte.com" className="mt-3 inline-block text-primary underline">redaccion@deldeporte.com</a>
-          </div>
-          <div className="rounded-lg border border-border p-5">
-            <h2 className="font-display text-xl">Comercial y publicidad</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Pauta publicitaria, alianzas y patrocinios.</p>
-            <a href="mailto:comercial@deldeporte.com" className="mt-3 inline-block text-primary underline">comercial@deldeporte.com</a>
-          </div>
-          <div className="rounded-lg border border-border p-5">
-            <h2 className="font-display text-xl">Correcciones</h2>
-            <p className="mt-2 text-sm text-muted-foreground">¿Detectaste un error? Avísanos.</p>
-            <a href="mailto:correcciones@deldeporte.com" className="mt-3 inline-block text-primary underline">correcciones@deldeporte.com</a>
+            <h2 className="font-display text-xl">Contacto general</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Consultas, sugerencias periodísticas, primicias y correcciones.</p>
+            <a href="mailto:contacto@deldeporte.com" className="mt-3 inline-block text-primary underline">contacto@deldeporte.com</a>
           </div>
           <div className="rounded-lg border border-border p-5">
             <h2 className="font-display text-xl">Redes sociales</h2>
             <ul className="mt-2 space-y-1 text-sm">
-              <li><a className="text-primary underline" href="https://x.com/deldeporte" target="_blank" rel="noreferrer noopener">X / Twitter</a></li>
-              <li><a className="text-primary underline" href="https://instagram.com/deldeporte" target="_blank" rel="noreferrer noopener">Instagram</a></li>
-              <li><a className="text-primary underline" href="https://facebook.com/deldeporte" target="_blank" rel="noreferrer noopener">Facebook</a></li>
-              <li><a className="text-primary underline" href="https://youtube.com/@deldeporte" target="_blank" rel="noreferrer noopener">YouTube</a></li>
+              <li><a className="text-primary underline" href="https://www.instagram.com/deldeporte.oficial/" target="_blank" rel="noreferrer noopener">Instagram — @deldeporte.oficial</a></li>
+              <li><a className="text-primary underline" href="https://www.tiktok.com/@deldeporte" target="_blank" rel="noreferrer noopener">TikTok — @deldeporte</a></li>
             </ul>
           </div>
         </div>
 
         <h2 className="mt-12 font-display text-2xl">Razón social</h2>
         <p className="mt-3 text-base text-foreground/90">
-          <strong>DelDeporte Media</strong> — Sitio web: <a className="text-primary underline" href="https://deldeporte.com">deldeporte.com</a>
+          <strong>DelDeporte Media</strong> — País de redacción: <strong>México</strong><br />
+          Sitio web: <a className="text-primary underline" href="https://deldeporte.com">deldeporte.com</a>
         </p>
       </article>
       <SiteFooter />
