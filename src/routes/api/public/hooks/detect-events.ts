@@ -148,7 +148,7 @@ async function run() {
       } as never);
 
     // Kickoff: previous state was "pre" (or unknown) and now it's "in".
-    if (s.state === "in" && prevState && prevState === "pre") {
+    if (s.state === "in" && (!p || prevState === "pre")) {
       const { error: dupErr } = await supabaseAdmin
         .from("match_events" as never)
         .insert({
