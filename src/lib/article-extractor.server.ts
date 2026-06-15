@@ -62,8 +62,15 @@ function splitSentences(text: string): string[] {
   return text
     .split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¡¿"'])/)
     .map((s) => s.trim())
-    .filter((s) => s.length >= 30 && s.length <= 280);
+    .filter((s) => s.length >= 30 && s.length <= 280)
+    .filter((s) => !SOURCE_MENTION.test(s));
 }
+
+// Cualquier frase que mencione un medio/fuente externa se descarta para
+// que el resumen no atribuya nada a terceros.
+const SOURCE_MENTION =
+  /\b(espn|espn ?deportes|reuters|associated press|\bap\b|afp|efe|bbc|sky ?sports|marca|diario as|\bas\b|mundo deportivo|sport\.es|the athletic|the guardian|new york times|nytimes|washington post|cnn|fox sports|tyc sports|ole|clarin|infobae|globo|gazzetta|l'equipe|kicker|tudn|univision|telemundo|record|mediotiempo|goal\.com|fifa\.com|seg[uú]n (informa|reporta|public[oó]|cita)|inform[oó] |reporta |public[oó] |de acuerdo con|cit[oó])\b/i;
+
 
 function tokenize(text: string): string[] {
   return (
