@@ -124,30 +124,82 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
   return !(t && t.length > 0);
 }
 
+// Fuente PRIMARIA: ESPN news API para Mundial 2026. Devuelve articulos reales
+// con headline, descripcion, imagen 16:9 y URL canonica — sin scraping de RSS.
+async function fetchEspnMundialNews(): Promise<RealNewsItem[]> {
+  const endpoints = [
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/news?lang=es&region=mx&limit=25",
+    "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world.qualifying/news?lang=es&region=mx&limit=15",
+  ];
+  const out: RealNewsItem[] = [];
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, {
+        headers: { "user-agent": "DelDeporte/1.0" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) continue;
+      const json = (await res.json()) as any;
+      const arts: any[] = json?.articles ?? json?.headlines ?? [];
+      for (const a of arts) {
+        const title: string = String(a?.headline ?? "").trim();
+        const description: string = String(a?.description ?? "").trim();
+        const link: string = String(a?.links?.web?.href ?? "");
+        const imgs: any[] = Array.isArray(a?.images) ? a.images : [];
+        const image = imgs
+          .map((i) => String(i?.url ?? ""))
+          .find((u) => /^https?:\/\//.test(u) && /_16-9\.(jpg|jpeg|png)$/i.test(u));
+        if (!title || !link || !image) continue;
+        out.push({ title, description, link, image, source: "espn.com" });
+      }
+    } catch {
+      /* swallow */
+    }
+  }
+  return out;
+}
+
 async function runGeneration(limit = 8) {
   const created: string[] = [];
   // Mundial 2026 ONLY. The plataforma es 100% Mundial 2026.
   const plan: string[] = Array.from({ length: limit }, () => "mundial-2026");
+
+  // Pre-carga: bateria de articulos reales de ESPN (rapido y confiable).
+  const espnPool = await fetchEspnMundialNews();
+  // Mezclar para variedad
+  espnPool.sort(() => Math.random() - 0.5);
 
   for (const category of plan) {
     const queries = CATEGORY_QUERIES[category]!;
     if (!queries) continue;
     let source: RealNewsItem | null = null;
 
-    // Doble pase: primero fuentes oficiales, luego cualquier fuente con
-    // og:image valido para no quedarnos sin notas cuando lo oficial repite.
-    const shuffled = [...queries].sort(() => Math.random() - 0.5).slice(0, 6);
-    outer: for (const officialOnly of [true, false]) {
-      for (const q of shuffled) {
-        const items = await fetchRealNewsItems(q, 6, { officialOnly });
-        for (const it of items) {
-          const safe = sanitizeArticleImageUrl(it.image);
-          if (!safe) continue;
-          const candidate = { ...it, image: safe };
-          if (!isMundialRelated(candidate)) continue;
-          if (!(await isUniqueSource(candidate))) continue;
-          source = candidate;
-          break outer;
+    // 1) ESPN pool (primario)
+    while (espnPool.length > 0) {
+      const candidate = espnPool.shift()!;
+      const safe = sanitizeArticleImageUrl(candidate.image);
+      if (!safe) continue;
+      const withSafe = { ...candidate, image: safe };
+      if (!(await isUniqueSource(withSafe))) continue;
+      source = withSafe;
+      break;
+    }
+
+    // 2) Fallback: scraping RSS (Bing → Google) por si ESPN se agota.
+    if (!source) {
+      const shuffled = [...queries].sort(() => Math.random() - 0.5).slice(0, 6);
+      outer: for (const officialOnly of [true, false]) {
+        for (const q of shuffled) {
+          const items = await fetchRealNewsItems(q, 6, { officialOnly });
+          for (const it of items) {
+            const safe = sanitizeArticleImageUrl(it.image);
+            if (!safe) continue;
+            const candidate = { ...it, image: safe };
+            if (!isMundialRelated(candidate)) continue;
+            if (!(await isUniqueSource(candidate))) continue;
+            source = candidate;
+            break outer;
+          }
         }
       }
     }
@@ -156,6 +208,7 @@ async function runGeneration(limit = 8) {
       console.warn(`[generate-news] no real source with image for ${category}`);
       continue;
     }
+
 
     const article = await rewriteFromSource(category, source);
     if (!article) continue;
