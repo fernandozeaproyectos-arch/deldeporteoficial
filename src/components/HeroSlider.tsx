@@ -7,9 +7,6 @@ import { cn } from "@/lib/utils";
 
 function formatDate(iso: string) {
   const d = new Date(iso);
-  const diff = (Date.now() - d.getTime()) / 1000;
-  if (diff < 3600) return `Hace ${Math.max(1, Math.floor(diff / 60))} min`;
-  if (diff < 86400) return `Hace ${Math.floor(diff / 3600)} h`;
   return d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
 }
 

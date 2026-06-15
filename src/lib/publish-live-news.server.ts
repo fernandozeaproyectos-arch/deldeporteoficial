@@ -102,15 +102,17 @@ async function fetchEspnMatchImages(matchId: string, league: string): Promise<st
         // Prefer real photos (not motion stills, not group/bracket graphics, not logos)
         if (!u.startsWith("https://a.espncdn.com/photo/")) continue;
         if (/(GRUPOS|BRACKET|FIXTURE|LOGO)/i.test(u)) continue;
-        if (!/_16-9\.(jpg|jpeg|png)$/i.test(u)) continue;
         urls.push(u);
       }
     }
     for (const im of json?.article?.images ?? []) {
       const u = String(im?.url ?? "");
-      if (u.startsWith("https://a.espncdn.com/photo/") && /_16-9\.(jpg|jpeg|png)$/i.test(u)) urls.push(u);
+      if (u.startsWith("https://a.espncdn.com/photo/") && /\.(jpg|jpeg|png)$/i.test(u)) urls.push(u);
     }
-    return [...new Set(urls)];
+    return [...new Set(urls)]
+      .map((url) => sanitizeArticleImageUrl(url))
+      .filter((url): url is string => Boolean(url))
+      .sort((a, b) => Number(/_16-9\./i.test(b)) - Number(/_16-9\./i.test(a)));
   } catch {
     return [];
   }
@@ -121,12 +123,6 @@ async function findEventImage(input: PublishInput, league: string): Promise<stri
   // 1) Official ESPN match summary photos (real, contextual to this fixture)
   const espn = await fetchEspnMatchImages(input.matchId, league);
   for (const url of espn) {
-    const { data: dup } = await supabaseAdmin
-      .from("articles")
-      .select("id")
-      .eq("image_url", url)
-      .limit(1);
-    if (dup && dup.length > 0) continue;
     return url;
   }
   // 2) Real news fallback (Bing news + og:image extraction)
@@ -140,12 +136,6 @@ async function findEventImage(input: PublishInput, league: string): Promise<stri
     for (const it of items) {
       const safe = sanitizeArticleImageUrl(it.image);
       if (!safe) continue;
-      const { data: dup } = await supabaseAdmin
-        .from("articles")
-        .select("id")
-        .eq("image_url", safe)
-        .limit(1);
-      if (dup && dup.length > 0) continue;
       return safe;
     }
   }
