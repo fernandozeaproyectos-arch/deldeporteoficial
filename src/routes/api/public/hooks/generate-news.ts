@@ -2,7 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { fetchRealNewsItems, sanitizeArticleImageUrl, type RealNewsItem } from "@/lib/news-images.server";
 import { fetchAndSummarize } from "@/lib/article-extractor.server";
-import { writeSourceArticleWithoutAi } from "@/lib/non-ai-news-writer.server";
+import {
+  writeSourceArticleWithoutAi,
+  enforceArticleShape,
+  validateArticleShape,
+  ARTICLE_MIN_PARAGRAPHS,
+  ARTICLE_MAX_PARAGRAPHS,
+} from "@/lib/non-ai-news-writer.server";
 
 
 // Spanish-language news queries per category. Bing News will return real
@@ -157,12 +163,21 @@ async function buildArticleFromSource(
   const rawDesc = scrubSourceMentions((source.description || "").replace(/\s+/g, " ").trim());
   if (!rawTitle) return null;
 
-  const summary = await fetchAndSummarize(source.link, {
+  // Hasta 2 intentos de extracción para conseguir material suficiente.
+  let summary = await fetchAndSummarize(source.link, {
     title: rawTitle,
     description: rawDesc,
-    minParagraphs: 4,
-    maxParagraphs: 6,
+    minParagraphs: ARTICLE_MIN_PARAGRAPHS,
+    maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
   });
+  if (!summary || (summary.paragraphs ?? []).length < ARTICLE_MIN_PARAGRAPHS) {
+    summary = await fetchAndSummarize(source.link, {
+      title: rawTitle,
+      description: rawDesc,
+      minParagraphs: 3,
+      maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
+    });
+  }
 
   const article = writeSourceArticleWithoutAi({
     title: rawTitle,
@@ -171,22 +186,31 @@ async function buildArticleFromSource(
   });
   if (!article) return null;
 
-  // Dedupe suave contra publicaciones recientes: si una frase de plantilla se
-  // repite, no tiramos la nota; solo evitamos duplicados dentro del articulo.
-  const finalParagraphs: string[] = [];
+  // Dedupe local + registro de párrafos para próximas notas.
   const localSeen = new Set<string>();
+  const draft: string[] = [];
   for (const para of article.content.split(/\n\n+/)) {
     const norm = normalizeParagraph(para);
-    if (!norm) continue;
-    if (localSeen.has(norm)) continue;
+    if (!norm || localSeen.has(norm)) continue;
     localSeen.add(norm);
-    usedParagraphs.add(norm);
-    finalParagraphs.push(para);
+    draft.push(para);
   }
 
-  if (finalParagraphs.length < 4) return null;
+  // Forzar 5-6 párrafos con 3-5 renglones — reparación no bloqueante.
+  let shaped = enforceArticleShape(draft, rawTitle);
+  let validation = validateArticleShape(shaped.join("\n\n"));
+  if (!validation.ok) {
+    console.warn(`[generate-news] reparando forma (${validation.reason}) en "${rawTitle.slice(0, 60)}"`);
+    shaped = enforceArticleShape(shaped, `${rawTitle}-retry`);
+    validation = validateArticleShape(shaped.join("\n\n"));
+    if (!validation.ok) {
+      console.warn(`[generate-news] forma sub-óptima tras reparación (${validation.reason}); se publica de todas formas`);
+    }
+  }
 
-  return { title: article.title, excerpt: article.excerpt, content: finalParagraphs.slice(0, 6).join("\n\n") };
+  for (const p of shaped) usedParagraphs.add(normalizeParagraph(p));
+
+  return { title: article.title, excerpt: article.excerpt, content: shaped.join("\n\n") };
 }
 
 
@@ -224,8 +248,8 @@ async function repairShortArticles(limit = 8): Promise<string[]> {
   for (const row of data ?? []) {
     if (repaired.length >= limit) break;
     const current = String(row.content ?? "");
-    const paragraphCount = current.split(/\n\n+/).filter((p) => p.trim().length > 0).length;
-    if (paragraphCount >= 4 && current.length >= 900) continue;
+    const currentValidation = validateArticleShape(current);
+    if (currentValidation.ok) continue;
 
     const sourceUrl = String(row.source_url ?? "");
     if (!/^https?:\/\//.test(sourceUrl)) continue;
@@ -233,8 +257,8 @@ async function repairShortArticles(limit = 8): Promise<string[]> {
     const summary = await fetchAndSummarize(sourceUrl, {
       title: String(row.title ?? ""),
       description: String(row.excerpt ?? ""),
-      minParagraphs: 4,
-      maxParagraphs: 6,
+      minParagraphs: ARTICLE_MIN_PARAGRAPHS,
+      maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
     });
     const article = writeSourceArticleWithoutAi({
       title: String(row.title ?? ""),
@@ -243,12 +267,16 @@ async function repairShortArticles(limit = 8): Promise<string[]> {
     });
     if (!article) continue;
 
-    const paragraphs = article.content.split(/\n\n+/).filter((p) => p.trim().length > 0).slice(0, 6);
-    if (paragraphs.length < 4) continue;
+    // Forma garantizada por enforceArticleShape; validación final no bloquea.
+    const shaped = enforceArticleShape(article.content.split(/\n\n+/), String(row.title ?? ""));
+    const validation = validateArticleShape(shaped.join("\n\n"));
+    if (!validation.ok) {
+      console.warn(`[repair] forma sub-óptima (${validation.reason}) en ${row.id}; se actualiza igualmente`);
+    }
 
     const { error } = await supabaseAdmin
       .from("articles")
-      .update({ excerpt: article.excerpt.slice(0, 280), content: paragraphs.join("\n\n") })
+      .update({ excerpt: article.excerpt.slice(0, 280), content: shaped.join("\n\n") })
       .eq("id", row.id);
     if (!error) repaired.push(String(row.id));
   }
