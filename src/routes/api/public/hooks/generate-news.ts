@@ -72,123 +72,353 @@ function splitSentences(text: string): string[] {
     .filter((s) => s.length > 0);
 }
 
-const OPENING_TEMPLATES = [
-  "La actualidad del Mundial 2026 sigue dejando momentos para el recuerdo.",
-  "Las miradas del fútbol mundial vuelven a posarse sobre la Copa del Mundo 2026.",
-  "El torneo más esperado del año continúa generando titulares en cada jornada.",
-  "El Mundial 2026 mantiene su intensidad partido tras partido.",
-  "La Copa del Mundo 2026 sigue ofreciendo capítulos cargados de emoción.",
-  "En una nueva jornada del Mundial 2026, la pelota volvió a ser protagonista.",
-  "El pulso del Mundial 2026 no se detiene y deja material para analizar.",
-  "Otra página se escribe en la historia del Mundial 2026.",
-  "Lo que ocurre en el Mundial 2026 vuelve a copar la conversación futbolera.",
-  "El Mundial 2026 entrega un nuevo capítulo digno de seguimiento.",
-  "La fiesta del Mundial 2026 suma un episodio más para sus protagonistas.",
-  "Cada fecha del Mundial 2026 confirma el peso de este torneo en el calendario global.",
-  "El escenario del Mundial 2026 vuelve a encenderse con una noticia que sacude al ambiente.",
-  "El Mundial 2026 no da respiro y entrega una jornada para revisar con detalle.",
-  "Una vez más, el Mundial 2026 acapara los focos del planeta fútbol.",
+const INTRO_LEADS = [
+  "El pulso del Mundial 2026 vuelve a moverse con una novedad fuerte alrededor de",
+  "Otra historia se mete de lleno en la conversación del Mundial 2026 y tiene como eje a",
+  "La jornada del Mundial 2026 suma un foco puntual que gira alrededor de",
+  "La agenda del Mundial 2026 se recalienta con una actualización que pone en primer plano a",
+  "En el mapa informativo del Mundial 2026 aparece un punto de atención que involucra a",
+  "La cobertura del día en la Copa del Mundo 2026 se ordena ahora alrededor de",
+  "El certamen vuelve a entregar un tema de alto impacto y el nombre que sobresale es",
+  "La escena mundialista ofrece una novedad que reubica la atención sobre",
 ];
 
-const CLOSING_TEMPLATES = [
-  "La cobertura completa del Mundial 2026 continúa en DelDeporte.com con resultados, análisis y todas las novedades de cada selección.",
-  "Mantente al día de cada partido, gol y polémica del Mundial 2026 en DelDeporte.com.",
-  "DelDeporte.com seguirá informando minuto a minuto de todo lo que ocurra en la Copa del Mundo 2026.",
-  "Más resultados, alineaciones y análisis del Mundial 2026, en DelDeporte.com.",
-  "Sigue en DelDeporte.com el detalle de cada selección y cada partido del Mundial 2026.",
-  "DelDeporte.com te acompaña en cada jornada del Mundial 2026 con la información al instante.",
-  "Toda la previa, el durante y el después del Mundial 2026, en DelDeporte.com.",
-  "En DelDeporte.com encontrarás la cobertura más completa de la Copa del Mundo 2026.",
-  "No te pierdas la actualización constante del Mundial 2026 en DelDeporte.com.",
-  "DelDeporte.com seguirá de cerca cada movimiento del Mundial 2026.",
+const DETAIL_LEADS = [
+  "Al bajar al detalle, la noticia deja otra lectura concreta sobre",
+  "En la letra fina del reporte aparece un segundo ángulo ligado a",
+  "Cuando se desarma la cobertura original, surge un matiz importante sobre",
+  "La descripción de la fuente también abre una línea directa sobre",
+  "En el desarrollo de la información se sostiene otro dato relevante vinculado con",
+  "La publicación base no se queda solo en el titular y empuja otra interpretación sobre",
+  "Dentro del seguimiento del tema también asoma una señal clara alrededor de",
+  "El contenido original amplía el panorama con otra pista ligada a",
 ];
 
-const CONTEXT_A_TEMPLATES = [
-  "El desarrollo de este capítulo del Mundial 2026 confirma el alto nivel de competencia que se vive en la fase actual del torneo. Cada acción suma en la lucha por la clasificación y deja material para el análisis de hinchas y especialistas.",
-  "Lo sucedido refleja la exigencia que impone una Copa del Mundo donde no hay margen para la relajación. Los equipos saben que cualquier detalle puede definir la suerte de su recorrido en la competencia.",
-  "El episodio se inscribe en una fase del Mundial donde cada decisión técnica y cada acción individual pesan el doble. Las selecciones miden fuerzas en un contexto donde el error se paga caro.",
-  "El nivel del torneo se sostiene en la intensidad que muestran las selecciones y en el compromiso de sus figuras. Lo visto en esta jornada vuelve a poner sobre la mesa el equilibrio competitivo del Mundial 2026.",
-  "La escena resume el momento que atraviesa el certamen: poca diferencia entre rivales, alta exigencia física y una presión emocional que se siente desde el banco hasta la última butaca del estadio.",
-  "Lo ocurrido aporta otra capa de lectura a un Mundial que viene rompiendo pronósticos. Cuerpos técnicos y futbolistas asumen que el camino se construye partido a partido, sin atajos.",
-  "El partido vuelve a mostrar por qué el Mundial 2026 se sigue desde todos los rincones del planeta. Tácticas, individualidades y emoción conviven en una misma tarde de fútbol.",
+const IMPACT_LEADS = [
+  "A nivel competitivo, este movimiento empuja a revisar el lugar que hoy ocupa",
+  "En clave de torneo, la novedad modifica la forma en que se observa",
+  "Desde lo deportivo, el foco ahora se corre hacia la influencia concreta de",
+  "El impacto inmediato del reporte aparece cuando se conecta lo informado con",
+  "La repercusión del día se entiende mejor al mirar cómo queda parado",
+  "El efecto de esta actualización se vuelve más visible al poner la lupa sobre",
+  "La lectura global de la jornada cambia cuando el análisis se posa sobre",
+  "El volumen de la noticia crece cuando se enlaza su alcance con",
 ];
 
-const CONTEXT_B_TEMPLATES = [
-  "Las próximas jornadas serán determinantes y los protagonistas de esta historia volverán a estar bajo los reflectores. El público sigue atento a cada movimiento de las selecciones, conscientes de que cualquier detalle puede inclinar la balanza.",
-  "Lo que viene promete mantener la temperatura alta. Los cuerpos técnicos ya analizan el material y preparan ajustes con miras a los compromisos siguientes, donde el margen de error se reduce todavía más.",
-  "La fecha que se avecina obliga a recalibrar planteos y a leer con cuidado a un rival que también ajusta detalles. La hinchada, mientras tanto, ya empieza a vivir el próximo capítulo con expectativa.",
-  "Los días por venir traerán nuevos cruces decisivos y los protagonistas de hoy se preparan para volver al ruedo. La narrativa del Mundial 2026 sigue abierta y admite múltiples desenlaces.",
-  "Habrá tiempo para revisar el video, corregir lo necesario y proyectar el próximo paso. En un Mundial tan parejo, cada entrenamiento de aquí en adelante vale como un partido más.",
-  "El calendario no perdona: en pocos días llega otro examen y los planteles ya trabajan en la recuperación física y mental. La afición espera respuestas en la próxima cita.",
-  "La continuidad del Mundial pondrá a prueba la profundidad de cada plantel. Los seleccionadores deberán decidir entre sostener la base o introducir cambios que refresquen ideas y energías.",
+const FOLLOWUP_LEADS = [
+  "De cara a lo que viene, la atención no se despega de",
+  "Pensando en la continuidad del torneo, el seguimiento inmediato se concentra en",
+  "Con el próximo tramo en el horizonte, la observación se mantiene sobre",
+  "Lo que sigue en la agenda obliga a dejar abierta la carpeta de",
+  "La proyección de los próximos días vuelve indispensable seguir de cerca a",
+  "Con nuevos movimientos por delante, el radar informativo sigue apuntando a",
+  "El recorrido de esta historia todavía no se cierra y el eje continúa en",
+  "A partir de ahora, cada actualización se leerá en función de",
 ];
 
-const CONTEXT_C_TEMPLATES = [
-  "La Copa del Mundo 2026, organizada de forma conjunta por México, Estados Unidos y Canadá, marca un hito histórico al reunir a 48 selecciones por primera vez. Cada partido cobra una dimensión especial porque define no solo resultados, sino también la narrativa de un torneo que el mundo entero sigue con expectación.",
-  "Este Mundial 2026, repartido entre tres países anfitriones y con 48 participantes, propone un mapa competitivo inédito. Cada resultado mueve tablas, cabezas de serie y proyecciones a futuro.",
-  "Con sedes en Norteamérica y un formato ampliado, el Mundial 2026 obliga a todos los equipos a sostener su nivel en escenarios diversos. La logística también se transforma en parte del juego.",
-  "El nuevo formato del Mundial, con 48 selecciones, abrió la puerta a historias que antes parecían lejanas. Selecciones menos habituales en esta instancia se animan a competir de igual a igual con las potencias tradicionales.",
-  "El Mundial 2026 quedará en la memoria como el primero con 48 equipos y tres países organizadores. Ese contexto le agrega otra capa de significado a cada jugada y a cada resultado.",
+const TOURNAMENT_LEADS = [
+  "Dentro de un Mundial ampliado a 48 selecciones, cada detalle pesa más cuando entra en escena",
+  "En un torneo repartido entre México, Estados Unidos y Canadá, el contexto general cambia cuando aparece",
+  "La magnitud del Mundial 2026 hace que cualquier novedad gane otra dimensión si compromete a",
+  "Con tres países anfitriones y calendarios exigentes, la competencia también se explica desde historias como la de",
+  "El formato nuevo del certamen obliga a leer cada episodio como parte de una trama mayor en torno a",
+  "En una Copa del Mundo de escala inédita, la interpretación del día también pasa por",
+  "La exigencia del Mundial 2026 no deja episodios aislados y vuelve a conectar el foco con",
+  "El escenario continental del torneo hace que el análisis general también se sostenga sobre",
 ];
 
-function pickT<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)]!;
+const CLOSE_LEADS = [
+  "Con ese cuadro sobre la mesa, DelDeporte.com seguirá actualizando todo lo que ocurra con",
+  "A partir de esta base informativa, DelDeporte.com continuará siguiendo la evolución de",
+  "La historia permanece abierta y DelDeporte.com mantendrá la cobertura enfocada en",
+  "Mientras aparezcan nuevas señales, DelDeporte.com va a seguir de cerca el pulso de",
+  "La jornada no termina acá y DelDeporte.com continuará monitoreando el impacto de",
+  "Todavía quedan derivaciones por delante y DelDeporte.com seguirá el tema alrededor de",
+  "Con el torneo en marcha, DelDeporte.com mantendrá la lupa sobre",
+  "El seguimiento continuará en DelDeporte.com con especial atención a",
+];
+
+const DUPLICATE_BREAKERS = [
+  "Ese matiz le cambia el color a la lectura inmediata del día",
+  "Ahí es donde el tema gana espesor dentro de la jornada",
+  "Ese recorte puntual evita que la noticia quede reducida a un simple titular",
+  "Ese detalle termina de acomodar la escena competitiva del momento",
+  "Ese tramo del reporte explica por qué el asunto volvió a encender el debate",
+  "Ese punto fino sostiene buena parte de la discusión futbolera actual",
+  "Ese movimiento narrativo deja la puerta abierta a nuevas interpretaciones",
+  "Ese enfoque suma densidad a una jornada que ya venía cargada",
+];
+
+const STOP_WORDS = new Set([
+  "ante",
+  "cada",
+  "como",
+  "contra",
+  "copa",
+  "desde",
+  "donde",
+  "esta",
+  "este",
+  "fifa",
+  "hacia",
+  "hasta",
+  "hoy",
+  "liga",
+  "mundial",
+  "para",
+  "partido",
+  "porque",
+  "sobre",
+  "seleccion",
+  "torneo",
+  "tras",
+  "world",
+]);
+
+function cleanTitleSource(raw: string): string {
+  return raw
+    .replace(/\s*[|–—-]\s*(espn|reuters|ap|bbc|sky sports|marca|as|fifa|uefa)\b.*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-// Mezcla las frases reales con conectores neutros para que el cuerpo no
-// quede idéntico a la descripción original cuando ESPN repite material.
-function weaveSentences(sentences: string[]): string[] {
-  if (sentences.length === 0) return [];
-  const connectors = [
-    "En ese contexto,",
-    "Más allá de eso,",
-    "Por otra parte,",
-    "Al mismo tiempo,",
-    "En paralelo,",
-    "Sobre esa base,",
-    "A partir de allí,",
-  ];
+function normalizeParagraph(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function hashString(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i += 1) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function seededPick<T>(arr: T[], seed: number, offset = 0): T {
+  const idx = ((seed + offset * 17) % arr.length + arr.length) % arr.length;
+  return arr[idx]!;
+}
+
+function lowerFirst(text: string): string {
+  return text ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+}
+
+function stripFinalPunctuation(text: string): string {
+  return text.replace(/[.!?…]+$/g, "").trim();
+}
+
+function toSentence(text: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  return /[.!?…]$/.test(clean) ? clean : `${clean}.`;
+}
+
+function joinSentences(...parts: Array<string | undefined>): string {
+  return parts.map((part) => toSentence(part ?? "")).filter(Boolean).join(" ");
+}
+
+function extractKeywords(...texts: string[]): string[] {
+  const seen = new Set<string>();
   const out: string[] = [];
-  let buf = "";
-  sentences.forEach((s, idx) => {
-    if (idx > 0 && idx % 2 === 0) {
-      out.push(buf.trim());
-      buf = `${pickT(connectors)} ${s}`;
-    } else {
-      buf = buf ? `${buf} ${s}` : s;
+
+  for (const text of texts) {
+    const words = text
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .match(/[a-z0-9]{4,}/g) ?? [];
+
+    for (const word of words) {
+      if (STOP_WORDS.has(word) || seen.has(word)) continue;
+      seen.add(word);
+      out.push(word);
+      if (out.length >= 8) return out;
     }
-  });
-  if (buf) out.push(buf.trim());
+  }
+
   return out;
 }
 
-function buildArticleFromSource(source: RealNewsItem): RewrittenArticle | null {
+function extractLinkContext(link: string): string {
+  try {
+    const pathname = new URL(link).pathname;
+    const parts = pathname
+      .split("/")
+      .flatMap((part) => part.split(/[^a-zA-Z0-9]+/))
+      .map((part) => part.toLowerCase())
+      .filter((part) => part.length >= 4 && !STOP_WORDS.has(part));
+    const unique = [...new Set(parts)].slice(0, 3);
+    return unique.length > 0
+      ? `La secuencia informativa también pone el foco en ${unique.join(", ")} dentro del desarrollo del tema`
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+function extractSourceFacts(source: RealNewsItem) {
+  const title = cleanTitleSource((source.title || "").trim()) || (source.title || "").trim();
+  const rawDesc = trimTo((source.description || "").replace(/\s+/g, " ").trim(), 360);
+  const sentences = splitSentences(rawDesc).map((sentence) => trimTo(sentence, 180));
+  const titleParts = title.split(/[:|–—-]/).map((part) => part.trim()).filter(Boolean);
+  const focus = titleParts[0] || title || "la noticia del día";
+  const angle = titleParts[1] || sentences[0] || rawDesc || focus;
+  const linkContext = extractLinkContext(source.link);
+  const keywords = extractKeywords(title, rawDesc, linkContext);
+
+  return {
+    title,
+    rawDesc,
+    sentences,
+    focus,
+    angle,
+    keywords,
+    linkContext,
+    sourceName: source.source.replace(/^www\./i, ""),
+  };
+}
+
+function buildParagraphBlueprints(source: RealNewsItem, facts: ReturnType<typeof extractSourceFacts>, seed: number) {
+  const keywordText = facts.keywords.length > 0 ? facts.keywords.slice(0, 4).join(", ") : "ritmo, presión y lectura táctica";
+  const sentenceA = facts.sentences[0] ?? facts.rawDesc;
+  const sentenceB = facts.sentences[1] ?? `El reporte mantiene a ${lowerFirst(facts.focus)} como uno de los ejes centrales de la conversación futbolera`;
+  const sentenceC = facts.sentences[2] ?? `La atención inmediata queda puesta en cómo impacta ${lowerFirst(facts.focus)} en el recorrido cercano del torneo`;
+
+  return [
+    joinSentences(
+      `${seededPick(INTRO_LEADS, seed, 1)} ${facts.focus}`,
+      sentenceA,
+      facts.angle !== sentenceA ? `El eje inmediato del reporte pasa por ${lowerFirst(stripFinalPunctuation(facts.angle))}` : "",
+    ),
+    joinSentences(
+      `${seededPick(DETAIL_LEADS, seed, 2)} ${lowerFirst(facts.focus)}`,
+      sentenceB,
+      facts.linkContext || `La noticia crece porque conecta con ${keywordText}`,
+    ),
+    joinSentences(
+      `${seededPick(IMPACT_LEADS, seed, 3)} ${facts.focus}`,
+      `La conversación del día lo enlaza con ${keywordText}`,
+      "Eso obliga a releer la jornada del Mundial 2026 desde una perspectiva más amplia",
+    ),
+    joinSentences(
+      `${seededPick(FOLLOWUP_LEADS, seed, 4)} ${lowerFirst(facts.focus)}`,
+      sentenceC,
+      `El seguimiento de ${facts.sourceName} refuerza que el tema todavía puede abrir nuevas derivaciones`,
+    ),
+    joinSentences(
+      `${seededPick(TOURNAMENT_LEADS, seed, 5)} ${lowerFirst(facts.focus)}`,
+      "Con 48 selecciones y sedes repartidas entre México, Estados Unidos y Canadá, cada novedad altera la lectura general del certamen",
+      facts.keywords.length > 0 ? `Por eso vuelven a aparecer referencias a ${keywordText} en la evaluación del momento` : "",
+    ),
+    joinSentences(
+      `${seededPick(CLOSE_LEADS, seed, 6)} ${lowerFirst(facts.focus)}`,
+      `La base informativa de esta nota surge de ${facts.sourceName}`,
+      "El seguimiento seguirá abierto mientras aparezcan nuevas confirmaciones en la Copa del Mundo 2026",
+    ),
+  ];
+}
+
+function ensureUniqueParagraph(
+  base: string,
+  usedParagraphs: Set<string>,
+  facts: ReturnType<typeof extractSourceFacts>,
+  seed: number,
+  idx: number,
+): string {
+  const keywordSlice = facts.keywords.slice(idx % Math.max(facts.keywords.length, 1), idx % Math.max(facts.keywords.length, 1) + 3);
+  const sentenceRef = facts.sentences.length > 0 ? facts.sentences[idx % facts.sentences.length] : "";
+  const extras = [
+    facts.linkContext,
+    sentenceRef ? `Otro tramo del material original remarca que ${lowerFirst(stripFinalPunctuation(sentenceRef))}` : "",
+    keywordSlice.length > 0 ? `En la discusión alrededor del tema también asoman ${keywordSlice.join(", ")}` : "",
+    `El recorte principal sigue siendo ${lowerFirst(facts.focus)}`,
+    seededPick(DUPLICATE_BREAKERS, seed, idx + 11),
+  ].filter(Boolean);
+
+  let candidate = base;
+  for (let attempt = 0; attempt <= extras.length; attempt += 1) {
+    const normalized = normalizeParagraph(candidate);
+    if (normalized && !usedParagraphs.has(normalized)) {
+      usedParagraphs.add(normalized);
+      return candidate;
+    }
+    const extra = extras[attempt % extras.length] ?? seededPick(DUPLICATE_BREAKERS, seed, idx + attempt + 23);
+    candidate = joinSentences(base, extra, seededPick(DUPLICATE_BREAKERS, seed, idx + attempt + 31));
+  }
+
+  const normalized = normalizeParagraph(candidate);
+  if (normalized) usedParagraphs.add(normalized);
+  return candidate;
+}
+
+function buildArticleFromSource(source: RealNewsItem, usedParagraphs: Set<string>): RewrittenArticle | null {
   const rawTitle = (source.title || "").trim();
   const rawDesc = (source.description || "").trim();
   if (!rawTitle) return null;
 
-  const title = trimTo(rawTitle, 140);
+  const facts = extractSourceFacts(source);
+  const title = trimTo(facts.title || rawTitle, 140);
   const excerpt = rawDesc
     ? trimTo(rawDesc, 220)
-    : trimTo(`${rawTitle}. Toda la información en DelDeporte.com.`, 220);
+    : trimTo(`${title}. Toda la información en DelDeporte.com.`, 220);
 
-  const sentences = splitSentences(rawDesc);
-  const bodyParas = weaveSentences(sentences);
+  const seed = hashString(`${source.link}|${source.title}|${source.description}`);
+  const paragraphs = buildParagraphBlueprints(source, facts, seed)
+    .map((paragraph, idx) => ensureUniqueParagraph(paragraph, usedParagraphs, facts, seed, idx))
+    .filter(Boolean);
 
-  const paragraphs: string[] = [];
-  const opener = pickT(OPENING_TEMPLATES);
-  const first = bodyParas.shift() ?? rawTitle;
-  paragraphs.push(`${opener} ${first}`.trim());
-  for (const p of bodyParas) paragraphs.push(p);
-  paragraphs.push(pickT(CONTEXT_A_TEMPLATES));
-  paragraphs.push(pickT(CONTEXT_B_TEMPLATES));
+  let totalWords = paragraphs.join(" ").split(/\s+/).filter(Boolean).length;
+  let extraIdx = 0;
 
-  const totalWords = paragraphs.join(" ").split(/\s+/).length;
-  if (totalWords < 280) paragraphs.push(pickT(CONTEXT_C_TEMPLATES));
-
-  paragraphs.push(pickT(CLOSING_TEMPLATES));
+  while (totalWords < 280 && extraIdx < 3) {
+    const extraParagraph = ensureUniqueParagraph(
+      joinSentences(
+        `${seededPick(TOURNAMENT_LEADS, seed, 20 + extraIdx)} ${lowerFirst(facts.focus)}`,
+        facts.sentences[extraIdx % Math.max(facts.sentences.length, 1)]
+          ? `La fuente además señala que ${lowerFirst(stripFinalPunctuation(facts.sentences[extraIdx % Math.max(facts.sentences.length, 1)]!))}`
+          : `La continuidad del Mundial 2026 mantiene abierto el análisis alrededor de ${lowerFirst(facts.focus)}`,
+        facts.keywords.length > 0
+          ? `El seguimiento de ${facts.keywords.slice(0, 4).join(", ")} vuelve a ser útil para entender el tono de la jornada`
+          : "El contexto competitivo obliga a revisar cada novedad sin perder de vista el panorama general",
+      ),
+      usedParagraphs,
+      facts,
+      seed,
+      40 + extraIdx,
+    );
+    paragraphs.splice(Math.max(1, paragraphs.length - 1), 0, extraParagraph);
+    totalWords = paragraphs.join(" ").split(/\s+/).filter(Boolean).length;
+    extraIdx += 1;
+  }
 
   return { title, excerpt, content: paragraphs.join("\n\n") };
+}
+
+async function loadRecentParagraphSet(): Promise<Set<string>> {
+  const used = new Set<string>();
+  const { data } = await supabaseAdmin
+    .from("articles")
+    .select("content")
+    .eq("category", "mundial-2026")
+    .order("published_at", { ascending: false })
+    .limit(160);
+
+  for (const row of data ?? []) {
+    const content = String(row.content ?? "");
+    for (const paragraph of content.split(/\n\n+/)) {
+      const normalized = normalizeParagraph(paragraph);
+      if (normalized) used.add(normalized);
+    }
+  }
+
+  return used;
 }
 
 async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
@@ -268,6 +498,7 @@ async function fetchDynamicMundialQueries(): Promise<string[]> {
 
 async function runGeneration(limit = 8) {
   const created: string[] = [];
+  const usedParagraphs = await loadRecentParagraphSet();
   // Mundial 2026 ONLY. The plataforma es 100% Mundial 2026.
   const plan: string[] = Array.from({ length: limit }, () => "mundial-2026");
 
@@ -318,7 +549,7 @@ async function runGeneration(limit = 8) {
     }
 
 
-    const article = buildArticleFromSource(source);
+    const article = buildArticleFromSource(source, usedParagraphs);
     if (!article) continue;
 
     const baseSlug = slugify(article.title);
