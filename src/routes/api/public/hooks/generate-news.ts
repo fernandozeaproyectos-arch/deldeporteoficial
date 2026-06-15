@@ -337,7 +337,7 @@ async function runGeneration(limit = 8) {
     }
 
 
-    const article = buildArticleFromSource(source, usedParagraphs);
+    const article = await buildArticleFromSource(source, usedParagraphs);
     if (!article) continue;
 
     const baseSlug = slugify(article.title);
