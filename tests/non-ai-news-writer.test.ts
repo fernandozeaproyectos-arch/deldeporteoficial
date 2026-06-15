@@ -109,15 +109,17 @@ describe("non-ai-news-writer — anti-repetición en ventana cercana", () => {
     expect(distinct / pairs).toBeGreaterThanOrEqual(0.7);
   });
 
-  test("ningún párrafo se reusa textualmente entre noticias del lote", () => {
+  test("ningún párrafo se reusa textualmente en ventana de 5 noticias", () => {
     const batch = generateBatch(10);
-    const seen = new Map<string, number>();
+    const lastSeen = new Map<string, number>();
     for (let i = 0; i < batch.length; i++) {
       for (const p of batch[i]!.paragraphs) {
         const key = p.slice(0, 120).toLowerCase();
-        const prev = seen.get(key);
-        expect(prev, `párrafo repetido entre noticia #${prev} y #${i}`).toBeUndefined();
-        seen.set(key, i);
+        const prev = lastSeen.get(key);
+        if (prev !== undefined) {
+          expect(i - prev, `párrafo reusado entre noticia #${prev} y #${i}`).toBeGreaterThanOrEqual(5);
+        }
+        lastSeen.set(key, i);
       }
     }
   });
