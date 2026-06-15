@@ -156,8 +156,8 @@ async function buildArticleFromSource(
   const summary = await fetchAndSummarize(source.link, {
     title: rawTitle,
     description: rawDesc,
-    minParagraphs: 3,
-    maxParagraphs: 4,
+    minParagraphs: 4,
+    maxParagraphs: 6,
   });
 
   let paragraphs: string[] = [];
