@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { fetchRealNewsItems, sanitizeArticleImageUrl, type RealNewsItem } from "@/lib/news-images.server";
+import { fetchAndSummarize } from "@/lib/article-extractor.server";
+
 
 // Spanish-language news queries per category. Bing News will return real
 // articles, and we'll use the original headline + description + og:image to
@@ -134,9 +136,13 @@ function extractKeywords(...texts: string[]): string[] {
   return out;
 }
 
-// Construye un articulo de MAXIMO 3 parrafos, todos derivados del titulo y la
-// descripcion REAL de la fuente (ESPN/Bing). Sin plantillas genericas.
-function buildArticleFromSource(source: RealNewsItem, usedParagraphs: Set<string>): RewrittenArticle | null {
+// Arma un resumen propio de 2-3 parrafos extrayendo las frases mas
+// relevantes del cuerpo real de la fuente. Si la extraccion falla, cae
+// al snippet del RSS.
+async function buildArticleFromSource(
+  source: RealNewsItem,
+  usedParagraphs: Set<string>,
+): Promise<RewrittenArticle | null> {
   const rawTitle = cleanTitleSource((source.title || "").trim());
   const rawDesc = (source.description || "").replace(/\s+/g, " ").trim();
   if (!rawTitle) return null;
@@ -144,48 +150,34 @@ function buildArticleFromSource(source: RealNewsItem, usedParagraphs: Set<string
   const title = trimTo(rawTitle, 140);
   const excerpt = rawDesc
     ? trimTo(rawDesc, 220)
-    : trimTo(`${title}. Mas detalles en DelDeporte.com.`, 220);
+    : trimTo(`${title}.`, 220);
 
-  const titleParts = rawTitle.split(/[:|–—-]/).map((p) => p.trim()).filter(Boolean);
-  const focus = titleParts[0] || rawTitle;
-  const angle = titleParts.slice(1).join(": ").trim();
+  // 1) Intento principal: bajar el HTML del articulo y resumir.
+  const summary = await fetchAndSummarize(source.link, {
+    title: rawTitle,
+    description: rawDesc,
+    minParagraphs: 2,
+    maxParagraphs: 3,
+  });
 
-  const sentences = splitSentences(rawDesc).map((s) => trimTo(s, 220));
-  const keywords = extractKeywords(rawTitle, rawDesc);
-  const sourceName = source.source.replace(/^www\./i, "");
+  let paragraphs: string[] = [];
+  if (summary && summary.paragraphs.length >= 2) {
+    paragraphs = summary.paragraphs;
+  } else {
+    // 2) Fallback: usar lo que ya trae el RSS (titular + descripcion).
+    const sentences = splitSentences(rawDesc);
+    if (sentences.length === 0 && rawDesc) sentences.push(rawDesc);
+    if (sentences.length === 0) return null;
+    const mid = Math.ceil(sentences.length / 2);
+    paragraphs = [sentences.slice(0, mid).join(" "), sentences.slice(mid).join(" ")].filter(Boolean);
+  }
 
-  // Parrafo 1: titular + primera frase de la descripcion (lo mas destacado).
-  const lead = sentences[0] || rawDesc || `${rawTitle}.`;
-  const p1 = joinSentences(
-    `${rawTitle}.`,
-    angle ? `El eje del reporte pasa por ${lowerFirst(stripFinalPunctuation(angle))}` : "",
-    lead && lead !== rawTitle ? lead : "",
-  );
-
-  // Parrafo 2: resto de las frases de la fuente (highlights).
-  const restSentences = sentences.slice(1, 4);
-  const p2 = restSentences.length > 0
-    ? joinSentences(...restSentences)
-    : joinSentences(
-        `El detalle informativo gira alrededor de ${lowerFirst(focus)}`,
-        keywords.length > 0
-          ? `Aparecen referencias directas a ${keywords.slice(0, 4).join(", ")} dentro del reporte`
-          : "",
-      );
-
-  // Parrafo 3: cierre con fuente y contexto puntual al tema (no generico).
-  const p3 = joinSentences(
-    `La cobertura original corresponde a ${sourceName}, que sostiene a ${lowerFirst(focus)} como nucleo del relato`,
-    keywords.length > 1
-      ? `El seguimiento del tema mantiene en foco ${keywords.slice(0, 3).join(", ")}`
-      : "",
-  );
-
-  const candidates = [p1, p2, p3].map((p) => p.trim()).filter(Boolean);
+  // Dedupe contra publicaciones recientes.
   const finalParagraphs: string[] = [];
-  for (const para of candidates) {
+  for (const para of paragraphs) {
     const norm = normalizeParagraph(para);
-    if (!norm || usedParagraphs.has(norm)) continue;
+    if (!norm) continue;
+    if (usedParagraphs.has(norm)) continue;
     usedParagraphs.add(norm);
     finalParagraphs.push(para);
   }
@@ -194,6 +186,7 @@ function buildArticleFromSource(source: RealNewsItem, usedParagraphs: Set<string
 
   return { title, excerpt, content: finalParagraphs.join("\n\n") };
 }
+
 
 
 async function loadRecentParagraphSet(): Promise<Set<string>> {
@@ -344,7 +337,7 @@ async function runGeneration(limit = 8) {
     }
 
 
-    const article = buildArticleFromSource(source, usedParagraphs);
+    const article = await buildArticleFromSource(source, usedParagraphs);
     if (!article) continue;
 
     const baseSlug = slugify(article.title);
