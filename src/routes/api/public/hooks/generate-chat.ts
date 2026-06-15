@@ -412,30 +412,39 @@ function buildMessages(
   const out: Array<{ persona: Persona; content: string }> = [];
   const recentSet = new Set(ctx.recent.map((s) => s.toLowerCase().trim()));
 
-  // Determinar match de referencia
-  let refMatch: any | null = null;
+  // Determinar match de evento (si aplica)
+  let eventMatch: any | null = null;
   if (event?.matchId) {
-    refMatch = ctx.liveNow.find((m) => m.match_id === event.matchId) ?? null;
+    eventMatch = ctx.liveNow.find((m) => m.match_id === event.matchId) ?? null;
   }
-  if (!refMatch) {
-    refMatch = ctx.liveNow[0] ?? ctx.upcoming[0] ?? null;
-  }
-
-  const baseVars = refMatch
-    ? {
-        home: refMatch.home_name as string,
-        away: refMatch.away_name as string,
-        hs: refMatch.home_score ?? 0,
-        as: refMatch.away_score ?? 0,
-        clock: refMatch.clock ?? "",
-      }
-    : {};
+  const fallbackMatch = eventMatch ?? ctx.liveNow[0] ?? ctx.upcoming[0] ?? null;
 
   for (const persona of chosen) {
     const personality = persona.personality;
-    const teamForPersona =
-      persona.team ??
-      (refMatch ? pick([refMatch.home_name, refMatch.away_name]) : undefined);
+
+    // Cada mensaje habla del partido en vivo (rotando si hay varios).
+    // Si hay evento, todos hablan del partido del evento.
+    const refMatch =
+      eventMatch ??
+      (ctx.liveNow.length > 0
+        ? pick(ctx.liveNow)
+        : fallbackMatch);
+
+    const baseVars = refMatch
+      ? {
+          home: refMatch.home_name as string,
+          away: refMatch.away_name as string,
+          hs: refMatch.home_score ?? 0,
+          as: refMatch.away_score ?? 0,
+          clock: refMatch.clock ?? "",
+        }
+      : {};
+
+    // Forzar que {team} sea uno de los dos equipos del partido en vivo,
+    // ignorando la afiliación fija del persona si no coincide.
+    const teamForPersona = refMatch
+      ? pick([refMatch.home_name, refMatch.away_name])
+      : persona.team ?? undefined;
 
     let pool: string[];
     if (event) {
