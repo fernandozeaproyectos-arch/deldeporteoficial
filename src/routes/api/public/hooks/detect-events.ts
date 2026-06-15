@@ -130,6 +130,7 @@ async function run() {
   const prevMap = new Map<string, any>(((prev as any[]) ?? []).map((r) => [r.match_id, r]));
 
   let eventsFired = 0;
+  const publishTasks: Promise<unknown>[] = [];
 
   for (const s of snaps) {
     const p = prevMap.get(s.matchId);
@@ -167,18 +168,20 @@ async function run() {
         } as never);
       if (!dupErr) {
         eventsFired++;
-        void publishLiveNews({
-          matchId: s.matchId,
-          eventType: "kickoff",
-          snapshot: {
+        publishTasks.push(
+          publishLiveNews({
             matchId: s.matchId,
-            homeName: s.homeName,
-            awayName: s.awayName,
-            homeScore: s.homeScore,
-            awayScore: s.awayScore,
-            clock: s.clock || "0",
-          },
-        });
+            eventType: "kickoff",
+            snapshot: {
+              matchId: s.matchId,
+              homeName: s.homeName,
+              awayName: s.awayName,
+              homeScore: s.homeScore,
+              awayScore: s.awayScore,
+              clock: s.clock || "0",
+            },
+          }),
+        );
       }
     }
 
@@ -194,18 +197,20 @@ async function run() {
         } as never);
       if (!dupErr) {
         eventsFired++;
-        void publishLiveNews({
-          matchId: s.matchId,
-          eventType: "fulltime",
-          snapshot: {
+        publishTasks.push(
+          publishLiveNews({
             matchId: s.matchId,
-            homeName: s.homeName,
-            awayName: s.awayName,
-            homeScore: s.homeScore,
-            awayScore: s.awayScore,
-            clock: s.clock || "90",
-          },
-        });
+            eventType: "fulltime",
+            snapshot: {
+              matchId: s.matchId,
+              homeName: s.homeName,
+              awayName: s.awayName,
+              homeScore: s.homeScore,
+              awayScore: s.awayScore,
+              clock: s.clock || "90",
+            },
+          }),
+        );
       }
     }
 
@@ -231,19 +236,21 @@ async function run() {
         setTimeout(() => { void triggerBurst("goal", context, 8); }, 5_000);
         setTimeout(() => { void triggerBurst("goal", context, 6); }, 12_000);
         // Publish instant news linked to match
-        void publishLiveNews({
-          matchId: s.matchId,
-          eventType: "goal",
-          scorer,
-          snapshot: {
+        publishTasks.push(
+          publishLiveNews({
             matchId: s.matchId,
-            homeName: s.homeName,
-            awayName: s.awayName,
-            homeScore: s.homeScore,
-            awayScore: s.awayScore,
-            clock: s.clock,
-          },
-        });
+            eventType: "goal",
+            scorer,
+            snapshot: {
+              matchId: s.matchId,
+              homeName: s.homeName,
+              awayName: s.awayName,
+              homeScore: s.homeScore,
+              awayScore: s.awayScore,
+              clock: s.clock,
+            },
+          }),
+        );
       }
     }
 
@@ -262,24 +269,27 @@ async function run() {
         eventsFired++;
         const context = `${s.homeName} vs ${s.awayName} (${s.clock}'): ${ev.text}`;
         await triggerBurst(ev.type, context, ev.type === "var" ? 6 : 8);
-        void publishLiveNews({
-          matchId: s.matchId,
-          eventType: ev.type,
-          extra: ev.text,
-          snapshot: {
+        publishTasks.push(
+          publishLiveNews({
             matchId: s.matchId,
-            homeName: s.homeName,
-            awayName: s.awayName,
-            homeScore: s.homeScore,
-            awayScore: s.awayScore,
-            clock: s.clock,
-          },
-        });
+            eventType: ev.type,
+            extra: ev.text,
+            snapshot: {
+              matchId: s.matchId,
+              homeName: s.homeName,
+              awayName: s.awayName,
+              homeScore: s.homeScore,
+              awayScore: s.awayScore,
+              clock: s.clock,
+            },
+          }),
+        );
       }
     }
   }
 
-  return { live: snaps.length, events: eventsFired };
+  await Promise.allSettled(publishTasks);
+  return { live: snaps.length, events: eventsFired, published: publishTasks.length };
 }
 
 export const Route = createFileRoute("/api/public/hooks/detect-events")({

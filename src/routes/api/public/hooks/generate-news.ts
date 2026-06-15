@@ -144,12 +144,19 @@ async function fetchEspnMundialNews(): Promise<RealNewsItem[]> {
       for (const a of arts) {
         const title: string = String(a?.headline ?? "").trim();
         const description: string = String(a?.description ?? "").trim();
-        const link: string = String(a?.links?.web?.href ?? "");
+        const link: string = String(a?.links?.web?.href ?? a?.link ?? "");
         const imgs: any[] = Array.isArray(a?.images) ? a.images : [];
         const image = imgs
           .map((i) => String(i?.url ?? ""))
-          .find((u) => /^https?:\/\//.test(u) && /_16-9\.(jpg|jpeg|png)$/i.test(u));
-        if (!title || !link || !image) continue;
+          .filter(
+            (u) =>
+              /^https?:\/\//.test(u) &&
+              /^https:\/\/a\.espncdn\.com\/photo\//.test(u) &&
+              !/\/media\/motion\//i.test(u) &&
+              /\.(jpg|jpeg|png)$/i.test(u),
+          )
+          .sort((a, b) => Number(/_16-9\./i.test(b)) - Number(/_16-9\./i.test(a)))[0];
+        if (!title || !link || /\/video\//i.test(link) || !image) continue;
         out.push({ title, description, link, image, source: "espn.com" });
       }
     } catch {
@@ -159,6 +166,27 @@ async function fetchEspnMundialNews(): Promise<RealNewsItem[]> {
   return out;
 }
 
+async function fetchDynamicMundialQueries(): Promise<string[]> {
+  const { data } = await supabaseAdmin
+    .from("match_state")
+    .select("home_name, away_name, state, home_score, away_score")
+    .like("league", "fifa.world%")
+    .order("updated_at", { ascending: false })
+    .limit(8);
+
+  const queries = new Set<string>();
+  for (const row of data ?? []) {
+    const home = String(row.home_name ?? "").trim();
+    const away = String(row.away_name ?? "").trim();
+    if (!home || !away) continue;
+    queries.add(`${home} vs ${away} Mundial 2026`);
+    queries.add(`${home} ${away} resultado Mundial 2026`);
+    if (row.state === "in") queries.add(`${home} ${away} en vivo Mundial 2026`);
+    if (row.state === "post") queries.add(`${home} ${away} goles Mundial 2026`);
+  }
+  return [...queries];
+}
+
 async function runGeneration(limit = 8) {
   const created: string[] = [];
   // Mundial 2026 ONLY. The plataforma es 100% Mundial 2026.
@@ -166,11 +194,12 @@ async function runGeneration(limit = 8) {
 
   // Pre-carga: bateria de articulos reales de ESPN (rapido y confiable).
   const espnPool = await fetchEspnMundialNews();
+  const dynamicMundialQueries = await fetchDynamicMundialQueries();
   // Mezclar para variedad
   espnPool.sort(() => Math.random() - 0.5);
 
   for (const category of plan) {
-    const queries = CATEGORY_QUERIES[category]!;
+    const queries = [...dynamicMundialQueries, ...(CATEGORY_QUERIES[category] ?? [])];
     if (!queries) continue;
     let source: RealNewsItem | null = null;
 
