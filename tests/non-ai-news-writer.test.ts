@@ -7,7 +7,7 @@ import {
   validateArticleShape,
   ARTICLE_MIN_PARAGRAPHS,
   ARTICLE_MAX_PARAGRAPHS,
-} from "./non-ai-news-writer.server";
+} from "../src/lib/non-ai-news-writer.server";
 
 const TITLES = [
   "Mexico confirma su lista preliminar rumbo al Mundial 2026",
