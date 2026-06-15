@@ -63,10 +63,10 @@ export function titleToImageQuery(title: string, category?: string) {
   return query.slice(0, 140);
 }
 
-async function bingNewsRaw(query: string): Promise<Array<{ title: string; link: string; description: string }>> {
-  const url = `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=es`;
+async function fetchRssItems(url: string): Promise<Array<{ title: string; link: string; description: string }>> {
   try {
     const res = await fetch(url, {
+      redirect: "follow",
       headers: { "User-Agent": BROWSER_UA, "Accept-Language": "es-ES,es;q=0.9,en;q=0.8" },
       signal: AbortSignal.timeout(8000),
     });
@@ -94,6 +94,18 @@ async function bingNewsRaw(query: string): Promise<Array<{ title: string; link: 
   } catch {
     return [];
   }
+}
+
+async function bingNewsRaw(query: string): Promise<Array<{ title: string; link: string; description: string }>> {
+  const bing = await fetchRssItems(
+    `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=es`,
+  );
+  if (bing.length > 0) return bing;
+  // Fallback: Google News RSS (links son redirects a la fuente real,
+  // extractOgImage los sigue con redirect: 'follow').
+  return fetchRssItems(
+    `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=es-419&gl=MX&ceid=MX:es-419`,
+  );
 }
 
 async function bingNewsLinks(query: string): Promise<string[]> {
