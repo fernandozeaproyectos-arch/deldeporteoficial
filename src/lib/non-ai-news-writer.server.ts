@@ -394,14 +394,8 @@ function buildBeat(
 
   switch (beat) {
     case "lead": {
-      const openerPool =
-        mode === "live"
-          ? OPENERS_LIVE
-          : ctx.title.length % 3 === 0
-          ? OPENERS_EMOTIONAL
-          : ctx.title.length % 3 === 1
-          ? OPENERS_ANALYTIC
-          : OPENERS_PRE;
+      // Unión de los tres pools pre + live para evitar agotar buckets pequeños.
+      const openerPool = mode === "live" ? OPENERS_LIVE : [...OPENERS_PRE, ...OPENERS_EMOTIONAL, ...OPENERS_ANALYTIC];
       const opener = pickFresh(seed + "-op", openerPool, RECENT_OPENERS);
       const factText = fact
         ? `${pickFresh(seed + "-c1", CONNECTORS_INFO, RECENT_CONNECTORS)}, ${lowerFirst(fact.text)}`
@@ -412,46 +406,52 @@ function buildBeat(
       const connector = pickFresh(seed + "-cc", CONNECTORS_CONTEXT, RECENT_CONNECTORS);
       const base = secondary
         ? `${connector}: ${lowerFirst(secondary.text)}`
-        : `${connector}, el escenario rumbo al Mundial 2026 ya carga con sus propias tensiones y este capítulo se inserta en ese marco`;
+        : `${connector}, ${pickFresh(seed + "-cf", CONTEXT_FALLBACKS, RECENT_FRAGMENTS)}`;
       return polish([base, pickFresh(seed + "-tc", TAILS_CONTEXT, RECENT_FRAGMENTS)]);
     }
     case "tension": {
       const connector = pickFresh(seed + "-ct", CONNECTORS_TENSION, RECENT_CONNECTORS);
       const base = fact
         ? `${connector} ${lowerFirst(fact.text)}`
-        : `${connector} el detalle expone un punto débil que hasta ahora se había manejado en voz baja`;
+        : `${connector} ${pickFresh(seed + "-tf", TENSION_FALLBACKS, RECENT_FRAGMENTS)}`;
+      const layerPrefix = pickFresh(seed + "-lp", LAYER_PREFIXES, RECENT_FRAGMENTS);
       const layer = secondary
-        ? `Al mismo tiempo, no se puede ignorar que ${lowerFirst(secondary.text)}`
-        : "Al mismo tiempo, la presión interna empuja a tomar decisiones rápidas en un escenario que no permite titubeos";
+        ? `${layerPrefix}, no se puede ignorar que ${lowerFirst(secondary.text)}`
+        : `${layerPrefix}, ${pickFresh(seed + "-lf", LAYER_FALLBACKS, RECENT_FRAGMENTS)}`;
       return polish([base, layer, pickFresh(seed + "-tt", TAILS_TENSION, RECENT_FRAGMENTS)]);
     }
     case "analysis": {
       const phrase = pickFresh(seed + "-an", ANALYSIS_PHRASES, RECENT_FRAGMENTS);
+      const analysisPrefix = pickFresh(seed + "-ap", ANALYSIS_PREFIXES, RECENT_FRAGMENTS);
       const lead = fact
-        ? `Si se baja la mirada al detalle, ${lowerFirst(fact.text)}`
-        : "Si se baja la mirada al detalle, el movimiento encaja con varias señales previas del proceso mundialista";
-      return polish([lead, `En ese cruce, ${phrase}`, pickFresh(seed + "-ta", TAILS_ANALYSIS, RECENT_FRAGMENTS)]);
+        ? `${analysisPrefix}, ${lowerFirst(fact.text)}`
+        : `${analysisPrefix}, ${pickFresh(seed + "-af", ANALYSIS_FALLBACKS, RECENT_FRAGMENTS)}`;
+      const bridge = pickFresh(seed + "-br", ANALYSIS_BRIDGES, RECENT_FRAGMENTS);
+      return polish([lead, `${bridge}, ${phrase}`, pickFresh(seed + "-ta", TAILS_ANALYSIS, RECENT_FRAGMENTS)]);
     }
     case "reaction": {
       const reaction = pickFresh(seed + "-re", REACTION_PHRASES, RECENT_FRAGMENTS);
-      const base = `Apenas se conoció el movimiento, ${reaction}`;
+      const reactionPrefix = pickFresh(seed + "-rp", REACTION_PREFIXES, RECENT_FRAGMENTS);
+      const base = `${reactionPrefix}, ${reaction}`;
+      const secondPrefix = pickFresh(seed + "-sp", REACTION_SECOND_PREFIXES, RECENT_FRAGMENTS);
       const second = secondary
-        ? `A esa lectura se sumó otro dato relevante: ${lowerFirst(secondary.text)}`
-        : "A esa lectura se sumó la sensación de que el episodio todavía tiene capítulos por escribirse en las próximas horas";
+        ? `${secondPrefix}: ${lowerFirst(secondary.text)}`
+        : `${secondPrefix} ${pickFresh(seed + "-rf", REACTION_FALLBACKS, RECENT_FRAGMENTS)}`;
       return polish([base, second, pickFresh(seed + "-tr", TAILS_REACTION, RECENT_FRAGMENTS)]);
     }
     case "projection": {
       const connector = pickFresh(seed + "-cp", CONNECTORS_PROJECTION, RECENT_CONNECTORS);
-      const base = `${connector}, el foco se traslada a la respuesta que pueda aparecer dentro del campo y en las decisiones del cuerpo técnico`;
+      const projBase = pickFresh(seed + "-pb", PROJECTION_BASES, RECENT_FRAGMENTS);
+      const base = `${connector}, ${projBase}`;
       const second = fact
         ? `No conviene perder de vista que ${lowerFirst(fact.text)}, porque puede modificar el plan original`
-        : "No conviene perder de vista que cada jornada mundialista acelera plazos y obliga a redefinir prioridades sobre la marcha";
+        : `No conviene perder de vista que ${pickFresh(seed + "-pf", PROJECTION_FALLBACKS, RECENT_FRAGMENTS)}`;
       return polish([base, second, pickFresh(seed + "-tp", TAILS_PROJECTION, RECENT_FRAGMENTS)]);
     }
     case "closer": {
       const closer = pickFresh(
         seed + "-cl",
-        ctx.title.length % 2 === 0 ? CLOSERS_REFLECTIVE : CLOSERS_PROJECTIVE,
+        [...CLOSERS_REFLECTIVE, ...CLOSERS_PROJECTIVE],
         RECENT_CLOSERS,
       );
       return polish([closer, pickFresh(seed + "-tcl", TAILS_CLOSER, RECENT_FRAGMENTS)]);
