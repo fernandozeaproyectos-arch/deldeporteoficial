@@ -248,8 +248,8 @@ async function repairShortArticles(limit = 8): Promise<string[]> {
   for (const row of data ?? []) {
     if (repaired.length >= limit) break;
     const current = String(row.content ?? "");
-    const paragraphCount = current.split(/\n\n+/).filter((p) => p.trim().length > 0).length;
-    if (paragraphCount >= 4 && current.length >= 900) continue;
+    const currentValidation = validateArticleShape(current);
+    if (currentValidation.ok) continue;
 
     const sourceUrl = String(row.source_url ?? "");
     if (!/^https?:\/\//.test(sourceUrl)) continue;
@@ -257,8 +257,8 @@ async function repairShortArticles(limit = 8): Promise<string[]> {
     const summary = await fetchAndSummarize(sourceUrl, {
       title: String(row.title ?? ""),
       description: String(row.excerpt ?? ""),
-      minParagraphs: 4,
-      maxParagraphs: 6,
+      minParagraphs: ARTICLE_MIN_PARAGRAPHS,
+      maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
     });
     const article = writeSourceArticleWithoutAi({
       title: String(row.title ?? ""),
@@ -267,12 +267,16 @@ async function repairShortArticles(limit = 8): Promise<string[]> {
     });
     if (!article) continue;
 
-    const paragraphs = article.content.split(/\n\n+/).filter((p) => p.trim().length > 0).slice(0, 6);
-    if (paragraphs.length < 4) continue;
+    // Forma garantizada por enforceArticleShape; validación final no bloquea.
+    const shaped = enforceArticleShape(article.content.split(/\n\n+/), String(row.title ?? ""));
+    const validation = validateArticleShape(shaped.join("\n\n"));
+    if (!validation.ok) {
+      console.warn(`[repair] forma sub-óptima (${validation.reason}) en ${row.id}; se actualiza igualmente`);
+    }
 
     const { error } = await supabaseAdmin
       .from("articles")
-      .update({ excerpt: article.excerpt.slice(0, 280), content: paragraphs.join("\n\n") })
+      .update({ excerpt: article.excerpt.slice(0, 280), content: shaped.join("\n\n") })
       .eq("id", row.id);
     if (!error) repaired.push(String(row.id));
   }
