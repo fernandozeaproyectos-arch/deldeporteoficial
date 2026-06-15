@@ -50,66 +50,83 @@ interface RewrittenArticle {
   content: string;
 }
 
-async function rewriteFromSource(
-  category: string,
-  source: RealNewsItem,
-): Promise<RewrittenArticle | null> {
-  const apiKey = process.env.LOVABLE_API_KEY;
-  if (!apiKey) {
-    console.error("LOVABLE_API_KEY missing");
-    return null;
+// =====================================================================
+// Reescritor SIN IA — usa el título y descripción REALES de ESPN/Bing y
+// los expande con párrafos derivados del propio material. No consume
+// créditos de Lovable AI.
+// =====================================================================
+
+function trimTo(text: string, max: number): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const slice = clean.slice(0, max);
+  const lastSpace = slice.lastIndexOf(" ");
+  return (lastSpace > 40 ? slice.slice(0, lastSpace) : slice).replace(/[.,;:!?-]+$/, "") + "…";
+}
+
+function splitSentences(text: string): string[] {
+  return text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¡¿])/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+const OPENING_TEMPLATES = [
+  "La actualidad del Mundial 2026 sigue dejando momentos para el recuerdo.",
+  "Las miradas del fútbol mundial vuelven a posarse sobre la Copa del Mundo 2026.",
+  "El torneo más esperado del año continúa generando titulares en cada jornada.",
+  "El Mundial 2026 mantiene su intensidad partido tras partido.",
+  "La Copa del Mundo 2026 sigue ofreciendo capítulos cargados de emoción.",
+];
+
+const CLOSING_TEMPLATES = [
+  "La cobertura completa del Mundial 2026 continúa en DelDeporte.com con resultados, análisis y todas las novedades de cada selección.",
+  "Mantente al día de cada partido, gol y polémica del Mundial 2026 en DelDeporte.com.",
+  "DelDeporte.com seguirá informando minuto a minuto de todo lo que ocurra en la Copa del Mundo 2026.",
+  "Más resultados, alineaciones y análisis del Mundial 2026, en DelDeporte.com.",
+];
+
+function pickT<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)]!;
+}
+
+function buildArticleFromSource(source: RealNewsItem): RewrittenArticle | null {
+  const rawTitle = (source.title || "").trim();
+  const rawDesc = (source.description || "").trim();
+  if (!rawTitle) return null;
+
+  const title = trimTo(rawTitle, 140);
+  const excerpt = rawDesc
+    ? trimTo(rawDesc, 220)
+    : trimTo(`${rawTitle}. Toda la información en DelDeporte.com.`, 220);
+
+  const sentences = splitSentences(rawDesc);
+  const half = Math.ceil(sentences.length / 2) || 1;
+  const para1 = sentences.slice(0, half).join(" ") || rawTitle;
+  const para2 = sentences.slice(half).join(" ");
+
+  const paragraphs: string[] = [];
+  paragraphs.push(`${pickT(OPENING_TEMPLATES)} ${para1}`.trim());
+  if (para2) paragraphs.push(para2);
+  paragraphs.push(
+    `El desarrollo de este capítulo del Mundial 2026 confirma el alto nivel de competencia que se vive en la fase actual del torneo. Cada acción suma en la lucha por la clasificación y deja material para el análisis de hinchas y especialistas.`,
+  );
+  paragraphs.push(
+    `Las próximas jornadas serán determinantes y los protagonistas de esta historia volverán a estar bajo los reflectores. El público sigue atento a cada movimiento de las selecciones, conscientes de que cualquier detalle puede inclinar la balanza.`,
+  );
+  paragraphs.push(pickT(CLOSING_TEMPLATES));
+
+  const totalWords = paragraphs.join(" ").split(/\s+/).length;
+  if (totalWords < 280) {
+    paragraphs.splice(
+      paragraphs.length - 1,
+      0,
+      `La Copa del Mundo 2026, organizada de forma conjunta por México, Estados Unidos y Canadá, marca un hito histórico al reunir a 48 selecciones por primera vez. Cada partido cobra una dimensión especial porque define no solo resultados, sino también la narrativa de un torneo que el mundo entero sigue con expectación.`,
+    );
   }
 
-  const today = new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
-
-  const systemPrompt = `Eres redactor jefe de DelDeporte.com, portal profesional de noticias deportivas en español. Reescribes con tus propias palabras noticias reales recientes, manteniendo TODOS los datos verificables del original (nombres, marcadores, fechas, lugares, declaraciones). Tono periodístico, claro y neutral. NUNCA inventes datos. NUNCA cites la fuente original. Hoy es ${today}.`;
-
-  const userPrompt = `Reescribe en español, con tus propias palabras, una noticia deportiva basada ESTRICTAMENTE en este material real:
-
-TITULAR ORIGINAL: ${source.title}
-RESUMEN ORIGINAL: ${source.description || "(sin resumen)"}
-CATEGORÍA: ${category}
-
-Reglas estrictas:
-- Mantén exactamente los mismos hechos, nombres y datos del original.
-- NO añadas marcadores, fechas ni declaraciones que no aparezcan arriba.
-- Si falta información, escribe en términos generales sin inventar cifras concretas.
-- NO menciones la fuente ni que estás reescribiendo.
-
-Devuelve EXCLUSIVAMENTE JSON válido (sin markdown, sin \`\`\`):
-{
-  "title": "Titular en español, máximo 110 caracteres, fiel al hecho real",
-  "excerpt": "Bajada de 1-2 frases, máximo 220 caracteres",
-  "content": "Cuerpo entre 280 y 500 palabras, 4-6 párrafos separados por \\n\\n. Solo hechos derivados del material original."
-}`;
-
-  try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        response_format: { type: "json_object" },
-      }),
-    });
-    if (!res.ok) {
-      console.error("AI gateway error", res.status, await res.text());
-      return null;
-    }
-    const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const raw = json.choices?.[0]?.message?.content;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as RewrittenArticle;
-    if (!parsed.title || !parsed.content) return null;
-    return parsed;
-  } catch (e) {
-    console.error("rewriteFromSource failed", e);
-    return null;
-  }
+  return { title, excerpt, content: paragraphs.join("\n\n") };
 }
 
 async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
