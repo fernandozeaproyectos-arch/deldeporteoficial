@@ -113,17 +113,12 @@ Devuelve EXCLUSIVAMENTE JSON válido (sin markdown, sin \`\`\`):
 
 async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
   if (!item?.image) return false;
-  const { data } = await supabaseAdmin
-    .from("articles")
-    .select("id")
-    .eq("image_url", item.image)
-    .limit(1);
-  if (data && data.length > 0) return false;
-  // Also de-dupe by title (case-insensitive)
+  // De-dupe SOLO por titulo. No descartamos por imagen porque varias notas
+  // en vivo comparten foto y eso bloqueaba la generacion durante horas.
   const { data: t } = await supabaseAdmin
     .from("articles")
     .select("id")
-    .ilike("title", item.title.slice(0, 80))
+    .ilike("title", item.title.slice(0, 60))
     .limit(1);
   return !(t && t.length > 0);
 }
@@ -138,20 +133,22 @@ async function runGeneration(limit = 8) {
     if (!queries) continue;
     let source: RealNewsItem | null = null;
 
-    // Try several queries until we find a real article with a valid og:image
-    // y que venga de una fuente OFICIAL (FIFA / confederaciones / medios deportivos verificados).
-    for (const q of [...queries].sort(() => Math.random() - 0.5).slice(0, 4)) {
-      const items = await fetchRealNewsItems(q, 4, { officialOnly: true });
-      for (const it of items) {
-        const safe = sanitizeArticleImageUrl(it.image);
-        if (!safe) continue;
-        const candidate = { ...it, image: safe };
-        if (!isMundialRelated(candidate)) continue;
-        if (!(await isUniqueSource(candidate))) continue;
-        source = candidate;
-        break;
+    // Doble pase: primero fuentes oficiales, luego cualquier fuente con
+    // og:image valido para no quedarnos sin notas cuando lo oficial repite.
+    const shuffled = [...queries].sort(() => Math.random() - 0.5).slice(0, 6);
+    outer: for (const officialOnly of [true, false]) {
+      for (const q of shuffled) {
+        const items = await fetchRealNewsItems(q, 6, { officialOnly });
+        for (const it of items) {
+          const safe = sanitizeArticleImageUrl(it.image);
+          if (!safe) continue;
+          const candidate = { ...it, image: safe };
+          if (!isMundialRelated(candidate)) continue;
+          if (!(await isUniqueSource(candidate))) continue;
+          source = candidate;
+          break outer;
+        }
       }
-      if (source) break;
     }
 
     if (!source) {
