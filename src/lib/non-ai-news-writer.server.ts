@@ -406,14 +406,14 @@ function buildBeat(
       const factText = fact
         ? `${pickFresh(seed + "-c1", CONNECTORS_INFO, RECENT_CONNECTORS)}, ${lowerFirst(fact.text)}`
         : `${pickFresh(seed + "-c1", CONNECTORS_INFO, RECENT_CONNECTORS)}, ${lowerFirst(angle)}`;
-      return polish([opener, factText, "El episodio entra a la conversación mundialista con peso propio y abre una serie de lecturas que conviene revisar con calma"]);
+      return polish([opener, factText, pickFresh(seed + "-tl", TAILS_LEAD, RECENT_FRAGMENTS)]);
     }
     case "context": {
       const connector = pickFresh(seed + "-cc", CONNECTORS_CONTEXT, RECENT_CONNECTORS);
       const base = secondary
         ? `${connector}: ${lowerFirst(secondary.text)}`
         : `${connector}, el escenario rumbo al Mundial 2026 ya carga con sus propias tensiones y este capítulo se inserta en ese marco`;
-      return polish([base, "El telón de fondo combina calendario apretado, ojos críticos y una afición que mide cada gesto a la luz de la Copa del Mundo"]);
+      return polish([base, pickFresh(seed + "-tc", TAILS_CONTEXT, RECENT_FRAGMENTS)]);
     }
     case "tension": {
       const connector = pickFresh(seed + "-ct", CONNECTORS_TENSION, RECENT_CONNECTORS);
@@ -423,14 +423,14 @@ function buildBeat(
       const layer = secondary
         ? `Al mismo tiempo, no se puede ignorar que ${lowerFirst(secondary.text)}`
         : "Al mismo tiempo, la presión interna empuja a tomar decisiones rápidas en un escenario que no permite titubeos";
-      return polish([base, layer, "Ese choque de fuerzas es el que termina dándole al capítulo su verdadero peso deportivo"]);
+      return polish([base, layer, pickFresh(seed + "-tt", TAILS_TENSION, RECENT_FRAGMENTS)]);
     }
     case "analysis": {
       const phrase = pickFresh(seed + "-an", ANALYSIS_PHRASES, RECENT_FRAGMENTS);
       const lead = fact
         ? `Si se baja la mirada al detalle, ${lowerFirst(fact.text)}`
         : "Si se baja la mirada al detalle, el movimiento encaja con varias señales previas del proceso mundialista";
-      return polish([lead, `En ese cruce, ${phrase}`, "Por eso conviene no quedarse en la primera impresión y revisar el episodio con el lente de un torneo largo y exigente"]);
+      return polish([lead, `En ese cruce, ${phrase}`, pickFresh(seed + "-ta", TAILS_ANALYSIS, RECENT_FRAGMENTS)]);
     }
     case "reaction": {
       const reaction = pickFresh(seed + "-re", REACTION_PHRASES, RECENT_FRAGMENTS);
@@ -438,7 +438,7 @@ function buildBeat(
       const second = secondary
         ? `A esa lectura se sumó otro dato relevante: ${lowerFirst(secondary.text)}`
         : "A esa lectura se sumó la sensación de que el episodio todavía tiene capítulos por escribirse en las próximas horas";
-      return polish([base, second, "Ese pulso colectivo es parte esencial de cómo se construye la narrativa de una Copa del Mundo"]);
+      return polish([base, second, pickFresh(seed + "-tr", TAILS_REACTION, RECENT_FRAGMENTS)]);
     }
     case "projection": {
       const connector = pickFresh(seed + "-cp", CONNECTORS_PROJECTION, RECENT_CONNECTORS);
@@ -446,7 +446,7 @@ function buildBeat(
       const second = fact
         ? `No conviene perder de vista que ${lowerFirst(fact.text)}, porque puede modificar el plan original`
         : "No conviene perder de vista que cada jornada mundialista acelera plazos y obliga a redefinir prioridades sobre la marcha";
-      return polish([base, second, "Por eso la próxima actualización será clave para confirmar si el rumbo se mantiene o se ajusta"]);
+      return polish([base, second, pickFresh(seed + "-tp", TAILS_PROJECTION, RECENT_FRAGMENTS)]);
     }
     case "closer": {
       const closer = pickFresh(
@@ -454,7 +454,7 @@ function buildBeat(
         ctx.title.length % 2 === 0 ? CLOSERS_REFLECTIVE : CLOSERS_PROJECTIVE,
         RECENT_CLOSERS,
       );
-      return polish([closer, "DelDeporte mantendrá la cobertura con la mirada puesta en hechos confirmados y en el contexto que el lector mundialista necesita"]);
+      return polish([closer, pickFresh(seed + "-tcl", TAILS_CLOSER, RECENT_FRAGMENTS)]);
     }
   }
 }
