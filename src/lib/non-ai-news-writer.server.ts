@@ -212,6 +212,57 @@ const CLOSERS_PROJECTIVE = [
   "Si la tendencia se mantiene, las próximas jornadas darán material suficiente para confirmar o ajustar este diagnóstico",
 ];
 
+// Tails variables para evitar repetir el cierre estático de cada beat.
+const TAILS_LEAD = [
+  "El episodio entra a la conversación mundialista con peso propio y abre lecturas que conviene revisar con calma",
+  "La historia se instala en la agenda con la fuerza de los temas que no se agotan en un titular",
+  "El movimiento aterriza en un momento sensible del calendario y empuja a leerlo con doble atención",
+  "El asunto llega con suficiente densidad como para ocupar varios capítulos en los próximos días",
+  "La noticia se acomoda en el centro del tablero mundialista y obliga a reordenar prioridades informativas",
+];
+
+const TAILS_CONTEXT = [
+  "El telón de fondo combina calendario apretado, ojos críticos y una afición que mide cada gesto a la luz del Mundial",
+  "El paisaje incluye exigencias acumuladas, decisiones pendientes y una vitrina internacional que magnifica cada detalle",
+  "Ese marco general convive con presiones internas, expectativas externas y el peso de un torneo que no admite ensayos",
+  "El entorno suma ruido mediático, plazos cortos y una afición que se moviliza con cada novedad",
+];
+
+const TAILS_TENSION = [
+  "Ese choque de fuerzas es el que termina dándole al capítulo su verdadero peso deportivo",
+  "Ese cruce de pulsos es lo que convierte la noticia en algo más que un episodio aislado",
+  "Allí se concentra el verdadero motor del relato y lo que justifica seguirlo de cerca",
+  "Ese punto de fricción es el que marca la diferencia entre una historia menor y un capítulo decisivo",
+];
+
+const TAILS_ANALYSIS = [
+  "Por eso conviene no quedarse en la primera impresión y revisar el episodio con el lente de un torneo largo y exigente",
+  "Por eso vale la pena sostener la mirada analítica antes de emitir veredictos apresurados sobre lo ocurrido",
+  "Ese ejercicio analítico es el que separa la noticia inmediata de la lectura competitiva más rigurosa",
+  "La conclusión exige paciencia: el dato se entiende mejor cuando se cruza con el contexto del proceso",
+];
+
+const TAILS_REACTION = [
+  "Ese pulso colectivo es parte esencial de cómo se construye la narrativa de una Copa del Mundo",
+  "Ese eco social es el que termina dándole densidad emocional al capítulo deportivo",
+  "Las reacciones suman una capa extra que no conviene despreciar al evaluar el impacto real",
+  "Ese ruido en paralelo es parte del paisaje mundialista y condiciona la conversación de los próximos días",
+];
+
+const TAILS_PROJECTION = [
+  "Por eso la próxima actualización será clave para confirmar si el rumbo se mantiene o se ajusta",
+  "Los próximos días dirán si el movimiento se consolida o queda en una señal aislada del proceso",
+  "Habrá que ver cómo responde el plantel cuando el calendario obligue a tomar decisiones definitivas",
+  "La siguiente jornada deportiva funcionará como termómetro real de lo que hoy todavía es lectura abierta",
+];
+
+const TAILS_CLOSER = [
+  "DelDeporte mantendrá la cobertura con la mirada puesta en hechos confirmados y en el contexto que el lector mundialista necesita",
+  "DelDeporte seguirá actualizando la información con foco en lo deportivo y respeto por los datos verificados",
+  "DelDeporte continuará el seguimiento con la misma vara: hechos, contexto y lectura competitiva sin atajos",
+  "DelDeporte sostendrá el reporte con la calma del análisis y la urgencia que reclama una previa mundialista",
+];
+
 const FILLERS = [
   "El recorrido mundialista nunca es lineal, y este tipo de capítulos lo recuerda con claridad: cada movimiento se conecta con decisiones previas, con expectativas acumuladas y con lecturas que van más allá del resultado puntual. En esa lectura aparece la verdadera magnitud del torneo que se acerca",
   "Una Copa del Mundo no se entiende solo por sus partidos, sino también por estos episodios paralelos que terminan condicionando la percepción colectiva. Cuando se ordenan los datos con calma, la fotografía se vuelve más nítida y permite anticipar escenarios sin caer en la especulación gratuita",
