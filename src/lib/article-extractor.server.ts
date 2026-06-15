@@ -53,22 +53,42 @@ function isNoise(text: string): boolean {
   return false;
 }
 
+// Elimina menciones a la fuente original para que el texto suene propio.
+const SOURCE_MENTION_RE = /\b(en|seg[uú]n|de acuerdo (?:a|con)|para|como reporta|informa|public[oó]|reporta|escribi[oó]|cit[oó])\s+(espn|reuters|ap|afp|bbc|sky\s*sports|marca|as\b|mundo\s*deportivo|sport\b|the\s+athletic|the\s+guardian|nyt|new\s+york\s+times|ole\b|tyc\s*sports|fox\s*sports|tudn|el\s+pa[ií]s|el\s+universal|record\b|mediotiempo|goal\.com|fifa\.com|uefa\.com)\b[,.\s]*/gi;
+const SOURCE_PARENTHETICAL_RE = /\((?:fuente|v[ií]a|cr[eé]dito|foto)\s*:?[^)]+\)/gi;
+
+function scrubSource(text: string): string {
+  return text
+    .replace(SOURCE_PARENTHETICAL_RE, " ")
+    .replace(SOURCE_MENTION_RE, " ")
+    .replace(/\s+([.,;:])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function extractParagraphs(html: string): string[] {
-  let scope = html;
+  const scopes: string[] = [];
   const articleMatch = html.match(/<article[\s\S]*?<\/article>/i);
-  if (articleMatch) scope = articleMatch[0];
-  else {
-    const mainMatch = html.match(/<main[\s\S]*?<\/main>/i);
-    if (mainMatch) scope = mainMatch[0];
-  }
+  if (articleMatch) scopes.push(articleMatch[0]);
+  const mainMatch = html.match(/<main[\s\S]*?<\/main>/i);
+  if (mainMatch) scopes.push(mainMatch[0]);
+  scopes.push(html); // fallback: muchos sitios no usan <article>
 
   const raw: string[] = [];
-  for (const m of scope.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
-    const text = decodeEntities(stripTags(m[1] ?? "")).trim();
-    if (text.length < HARD_MIN || text.length > HARD_MAX) continue;
-    if (isNoise(text)) continue;
-    raw.push(text);
-    if (raw.length >= 60) break;
+  const seenP = new Set<string>();
+  for (const scope of scopes) {
+    for (const m of scope.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
+      let text = decodeEntities(stripTags(m[1] ?? "")).trim();
+      text = scrubSource(text);
+      if (text.length < HARD_MIN || text.length > HARD_MAX) continue;
+      if (isNoise(text)) continue;
+      const k = text.slice(0, 90).toLowerCase();
+      if (seenP.has(k)) continue;
+      seenP.add(k);
+      raw.push(text);
+      if (raw.length >= 80) break;
+    }
+    if (raw.length >= 8) break;
   }
 
   // Fusionar parrafos cortos consecutivos para alcanzar 3-5 renglones
@@ -88,9 +108,8 @@ function extractParagraphs(html: string): string[] {
       buf = "";
     }
   }
-  if (buf) merged.push(buf);
+  if (buf && buf.length >= HARD_MIN) merged.push(buf);
 
-  // Dedupe por inicio
   const seen = new Set<string>();
   const out: string[] = [];
   for (const p of merged) {
