@@ -2,7 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { fetchRealNewsItems, sanitizeArticleImageUrl, type RealNewsItem } from "@/lib/news-images.server";
 import { fetchAndSummarize } from "@/lib/article-extractor.server";
-import { writeSourceArticleWithoutAi } from "@/lib/non-ai-news-writer.server";
+import {
+  writeSourceArticleWithoutAi,
+  enforceArticleShape,
+  validateArticleShape,
+  ARTICLE_MIN_PARAGRAPHS,
+  ARTICLE_MAX_PARAGRAPHS,
+} from "@/lib/non-ai-news-writer.server";
 
 
 // Spanish-language news queries per category. Bing News will return real
