@@ -78,6 +78,16 @@ const OPENING_TEMPLATES = [
   "El torneo más esperado del año continúa generando titulares en cada jornada.",
   "El Mundial 2026 mantiene su intensidad partido tras partido.",
   "La Copa del Mundo 2026 sigue ofreciendo capítulos cargados de emoción.",
+  "En una nueva jornada del Mundial 2026, la pelota volvió a ser protagonista.",
+  "El pulso del Mundial 2026 no se detiene y deja material para analizar.",
+  "Otra página se escribe en la historia del Mundial 2026.",
+  "Lo que ocurre en el Mundial 2026 vuelve a copar la conversación futbolera.",
+  "El Mundial 2026 entrega un nuevo capítulo digno de seguimiento.",
+  "La fiesta del Mundial 2026 suma un episodio más para sus protagonistas.",
+  "Cada fecha del Mundial 2026 confirma el peso de este torneo en el calendario global.",
+  "El escenario del Mundial 2026 vuelve a encenderse con una noticia que sacude al ambiente.",
+  "El Mundial 2026 no da respiro y entrega una jornada para revisar con detalle.",
+  "Una vez más, el Mundial 2026 acapara los focos del planeta fútbol.",
 ];
 
 const CLOSING_TEMPLATES = [
@@ -85,10 +95,71 @@ const CLOSING_TEMPLATES = [
   "Mantente al día de cada partido, gol y polémica del Mundial 2026 en DelDeporte.com.",
   "DelDeporte.com seguirá informando minuto a minuto de todo lo que ocurra en la Copa del Mundo 2026.",
   "Más resultados, alineaciones y análisis del Mundial 2026, en DelDeporte.com.",
+  "Sigue en DelDeporte.com el detalle de cada selección y cada partido del Mundial 2026.",
+  "DelDeporte.com te acompaña en cada jornada del Mundial 2026 con la información al instante.",
+  "Toda la previa, el durante y el después del Mundial 2026, en DelDeporte.com.",
+  "En DelDeporte.com encontrarás la cobertura más completa de la Copa del Mundo 2026.",
+  "No te pierdas la actualización constante del Mundial 2026 en DelDeporte.com.",
+  "DelDeporte.com seguirá de cerca cada movimiento del Mundial 2026.",
+];
+
+const CONTEXT_A_TEMPLATES = [
+  "El desarrollo de este capítulo del Mundial 2026 confirma el alto nivel de competencia que se vive en la fase actual del torneo. Cada acción suma en la lucha por la clasificación y deja material para el análisis de hinchas y especialistas.",
+  "Lo sucedido refleja la exigencia que impone una Copa del Mundo donde no hay margen para la relajación. Los equipos saben que cualquier detalle puede definir la suerte de su recorrido en la competencia.",
+  "El episodio se inscribe en una fase del Mundial donde cada decisión técnica y cada acción individual pesan el doble. Las selecciones miden fuerzas en un contexto donde el error se paga caro.",
+  "El nivel del torneo se sostiene en la intensidad que muestran las selecciones y en el compromiso de sus figuras. Lo visto en esta jornada vuelve a poner sobre la mesa el equilibrio competitivo del Mundial 2026.",
+  "La escena resume el momento que atraviesa el certamen: poca diferencia entre rivales, alta exigencia física y una presión emocional que se siente desde el banco hasta la última butaca del estadio.",
+  "Lo ocurrido aporta otra capa de lectura a un Mundial que viene rompiendo pronósticos. Cuerpos técnicos y futbolistas asumen que el camino se construye partido a partido, sin atajos.",
+  "El partido vuelve a mostrar por qué el Mundial 2026 se sigue desde todos los rincones del planeta. Tácticas, individualidades y emoción conviven en una misma tarde de fútbol.",
+];
+
+const CONTEXT_B_TEMPLATES = [
+  "Las próximas jornadas serán determinantes y los protagonistas de esta historia volverán a estar bajo los reflectores. El público sigue atento a cada movimiento de las selecciones, conscientes de que cualquier detalle puede inclinar la balanza.",
+  "Lo que viene promete mantener la temperatura alta. Los cuerpos técnicos ya analizan el material y preparan ajustes con miras a los compromisos siguientes, donde el margen de error se reduce todavía más.",
+  "La fecha que se avecina obliga a recalibrar planteos y a leer con cuidado a un rival que también ajusta detalles. La hinchada, mientras tanto, ya empieza a vivir el próximo capítulo con expectativa.",
+  "Los días por venir traerán nuevos cruces decisivos y los protagonistas de hoy se preparan para volver al ruedo. La narrativa del Mundial 2026 sigue abierta y admite múltiples desenlaces.",
+  "Habrá tiempo para revisar el video, corregir lo necesario y proyectar el próximo paso. En un Mundial tan parejo, cada entrenamiento de aquí en adelante vale como un partido más.",
+  "El calendario no perdona: en pocos días llega otro examen y los planteles ya trabajan en la recuperación física y mental. La afición espera respuestas en la próxima cita.",
+  "La continuidad del Mundial pondrá a prueba la profundidad de cada plantel. Los seleccionadores deberán decidir entre sostener la base o introducir cambios que refresquen ideas y energías.",
+];
+
+const CONTEXT_C_TEMPLATES = [
+  "La Copa del Mundo 2026, organizada de forma conjunta por México, Estados Unidos y Canadá, marca un hito histórico al reunir a 48 selecciones por primera vez. Cada partido cobra una dimensión especial porque define no solo resultados, sino también la narrativa de un torneo que el mundo entero sigue con expectación.",
+  "Este Mundial 2026, repartido entre tres países anfitriones y con 48 participantes, propone un mapa competitivo inédito. Cada resultado mueve tablas, cabezas de serie y proyecciones a futuro.",
+  "Con sedes en Norteamérica y un formato ampliado, el Mundial 2026 obliga a todos los equipos a sostener su nivel en escenarios diversos. La logística también se transforma en parte del juego.",
+  "El nuevo formato del Mundial, con 48 selecciones, abrió la puerta a historias que antes parecían lejanas. Selecciones menos habituales en esta instancia se animan a competir de igual a igual con las potencias tradicionales.",
+  "El Mundial 2026 quedará en la memoria como el primero con 48 equipos y tres países organizadores. Ese contexto le agrega otra capa de significado a cada jugada y a cada resultado.",
 ];
 
 function pickT<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
+}
+
+// Mezcla las frases reales con conectores neutros para que el cuerpo no
+// quede idéntico a la descripción original cuando ESPN repite material.
+function weaveSentences(sentences: string[]): string[] {
+  if (sentences.length === 0) return [];
+  const connectors = [
+    "En ese contexto,",
+    "Más allá de eso,",
+    "Por otra parte,",
+    "Al mismo tiempo,",
+    "En paralelo,",
+    "Sobre esa base,",
+    "A partir de allí,",
+  ];
+  const out: string[] = [];
+  let buf = "";
+  sentences.forEach((s, idx) => {
+    if (idx > 0 && idx % 2 === 0) {
+      out.push(buf.trim());
+      buf = `${pickT(connectors)} ${s}`;
+    } else {
+      buf = buf ? `${buf} ${s}` : s;
+    }
+  });
+  if (buf) out.push(buf.trim());
+  return out;
 }
 
 function buildArticleFromSource(source: RealNewsItem): RewrittenArticle | null {
@@ -102,29 +173,20 @@ function buildArticleFromSource(source: RealNewsItem): RewrittenArticle | null {
     : trimTo(`${rawTitle}. Toda la información en DelDeporte.com.`, 220);
 
   const sentences = splitSentences(rawDesc);
-  const half = Math.ceil(sentences.length / 2) || 1;
-  const para1 = sentences.slice(0, half).join(" ") || rawTitle;
-  const para2 = sentences.slice(half).join(" ");
+  const bodyParas = weaveSentences(sentences);
 
   const paragraphs: string[] = [];
-  paragraphs.push(`${pickT(OPENING_TEMPLATES)} ${para1}`.trim());
-  if (para2) paragraphs.push(para2);
-  paragraphs.push(
-    `El desarrollo de este capítulo del Mundial 2026 confirma el alto nivel de competencia que se vive en la fase actual del torneo. Cada acción suma en la lucha por la clasificación y deja material para el análisis de hinchas y especialistas.`,
-  );
-  paragraphs.push(
-    `Las próximas jornadas serán determinantes y los protagonistas de esta historia volverán a estar bajo los reflectores. El público sigue atento a cada movimiento de las selecciones, conscientes de que cualquier detalle puede inclinar la balanza.`,
-  );
-  paragraphs.push(pickT(CLOSING_TEMPLATES));
+  const opener = pickT(OPENING_TEMPLATES);
+  const first = bodyParas.shift() ?? rawTitle;
+  paragraphs.push(`${opener} ${first}`.trim());
+  for (const p of bodyParas) paragraphs.push(p);
+  paragraphs.push(pickT(CONTEXT_A_TEMPLATES));
+  paragraphs.push(pickT(CONTEXT_B_TEMPLATES));
 
   const totalWords = paragraphs.join(" ").split(/\s+/).length;
-  if (totalWords < 280) {
-    paragraphs.splice(
-      paragraphs.length - 1,
-      0,
-      `La Copa del Mundo 2026, organizada de forma conjunta por México, Estados Unidos y Canadá, marca un hito histórico al reunir a 48 selecciones por primera vez. Cada partido cobra una dimensión especial porque define no solo resultados, sino también la narrativa de un torneo que el mundo entero sigue con expectación.`,
-    );
-  }
+  if (totalWords < 280) paragraphs.push(pickT(CONTEXT_C_TEMPLATES));
+
+  paragraphs.push(pickT(CLOSING_TEMPLATES));
 
   return { title, excerpt, content: paragraphs.join("\n\n") };
 }
