@@ -36,8 +36,9 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
 }
 
-// Only allow articles whose title/description clearly reference the World Cup 2026.
-const MUNDIAL_REGEX = /(mundial\s*2026|copa\s*del\s*mundo\s*2026|world\s*cup\s*2026|fifa\s*2026)/i;
+// Acepta articulos relacionados con Mundial / Copa del Mundo / World Cup
+// (no exige el año literal). Confiamos en que las queries ya son mundialistas.
+const MUNDIAL_REGEX = /(mundial|copa\s*del\s*mundo|world\s*cup|fifa|seleccion|selecci[oó]n nacional)/i;
 function isMundialRelated(item: RealNewsItem): boolean {
   const blob = `${item.title} ${item.description}`;
   return MUNDIAL_REGEX.test(blob);
