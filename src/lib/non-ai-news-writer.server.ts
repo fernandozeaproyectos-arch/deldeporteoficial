@@ -72,6 +72,23 @@ function pickFresh(seed: string, pool: string[], memory: Set<string>): string {
       return cand;
     }
   }
+  // Memoria saturada: evictar SOLO la entrada más antigua de este pool y reintentar.
+  // Así se preservan las últimas elecciones y se garantiza variación en ventanas cercanas.
+  const poolKeys = pool.map((p) => p.slice(0, 40).toLowerCase());
+  for (const k of memory) {
+    if (poolKeys.includes(k)) {
+      memory.delete(k);
+      break;
+    }
+  }
+  for (let i = 0; i < pool.length; i++) {
+    const cand = pool[(base + i) % pool.length]!;
+    const key = cand.slice(0, 40).toLowerCase();
+    if (!memory.has(key)) {
+      remember(memory, key);
+      return cand;
+    }
+  }
   const fallback = pool[base % pool.length]!;
   remember(memory, fallback.slice(0, 40).toLowerCase());
   return fallback;
@@ -132,6 +149,9 @@ const CONNECTORS_INFO = [
   "Con la cancha como referencia",
   "En clave mundialista",
   "Sin perder de vista lo deportivo",
+  "Para entrar de lleno al asunto",
+  "En la fotografía de hoy",
+  "Bajo la lupa del calendario",
 ];
 
 const CONNECTORS_TENSION = [
@@ -142,6 +162,9 @@ const CONNECTORS_TENSION = [
   "La presión sube de inmediato porque",
   "El matiz incómodo es que",
   "Lo que tensa el cuadro es que",
+  "El punto que incomoda al cuerpo técnico es que",
+  "Donde aparece la grieta es en que",
+  "El nudo del asunto está en que",
 ];
 
 const CONNECTORS_CONTEXT = [
@@ -151,6 +174,9 @@ const CONNECTORS_CONTEXT = [
   "El telón de fondo importa",
   "Hay que recordar el marco general",
   "Detrás del titular asoma un contexto que vale repasar",
+  "Antes de avanzar, conviene fijar el escenario",
+  "El paisaje competitivo aporta otra capa",
+  "Para no perder el norte de la historia",
 ];
 
 const CONNECTORS_PROJECTION = [
@@ -160,6 +186,10 @@ const CONNECTORS_PROJECTION = [
   "Lo siguiente en la agenda apunta a",
   "El calendario inmediato deja claro que",
   "La proyección lógica indica que",
+  "Mirando hacia adelante",
+  "En la antesala de la próxima jornada",
+  "Con la vista puesta en lo que sigue",
+  "Si se ordenan los plazos",
 ];
 
 const ANALYSIS_PHRASES = [
@@ -197,6 +227,146 @@ const CLOSERS_PROJECTIVE = [
   "El reloj rumbo al Mundial empieza a apurar definiciones y este episodio será uno de los referentes para medir el avance",
   "Habrá que esperar la respuesta dentro del campo, donde finalmente se firman o se desmienten los relatos que circulan en la previa",
   "Si la tendencia se mantiene, las próximas jornadas darán material suficiente para confirmar o ajustar este diagnóstico",
+];
+
+// Tails variables para evitar repetir el cierre estático de cada beat.
+const TAILS_LEAD = [
+  "El episodio entra a la conversación mundialista con peso propio y abre lecturas que conviene revisar con calma",
+  "La historia se instala en la agenda con la fuerza de los temas que no se agotan en un titular",
+  "El movimiento aterriza en un momento sensible del calendario y empuja a leerlo con doble atención",
+  "El asunto llega con suficiente densidad como para ocupar varios capítulos en los próximos días",
+  "La noticia se acomoda en el centro del tablero mundialista y obliga a reordenar prioridades informativas",
+];
+
+const TAILS_CONTEXT = [
+  "El telón de fondo combina calendario apretado, ojos críticos y una afición que mide cada gesto a la luz del Mundial",
+  "El paisaje incluye exigencias acumuladas, decisiones pendientes y una vitrina internacional que magnifica cada detalle",
+  "Ese marco general convive con presiones internas, expectativas externas y el peso de un torneo que no admite ensayos",
+  "El entorno suma ruido mediático, plazos cortos y una afición que se moviliza con cada novedad",
+];
+
+const TAILS_TENSION = [
+  "Ese choque de fuerzas es el que termina dándole al capítulo su verdadero peso deportivo",
+  "Ese cruce de pulsos es lo que convierte la noticia en algo más que un episodio aislado",
+  "Allí se concentra el verdadero motor del relato y lo que justifica seguirlo de cerca",
+  "Ese punto de fricción es el que marca la diferencia entre una historia menor y un capítulo decisivo",
+];
+
+const TAILS_ANALYSIS = [
+  "Por eso conviene no quedarse en la primera impresión y revisar el episodio con el lente de un torneo largo y exigente",
+  "Por eso vale la pena sostener la mirada analítica antes de emitir veredictos apresurados sobre lo ocurrido",
+  "Ese ejercicio analítico es el que separa la noticia inmediata de la lectura competitiva más rigurosa",
+  "La conclusión exige paciencia: el dato se entiende mejor cuando se cruza con el contexto del proceso",
+];
+
+const TAILS_REACTION = [
+  "Ese pulso colectivo es parte esencial de cómo se construye la narrativa de una Copa del Mundo",
+  "Ese eco social es el que termina dándole densidad emocional al capítulo deportivo",
+  "Las reacciones suman una capa extra que no conviene despreciar al evaluar el impacto real",
+  "Ese ruido en paralelo es parte del paisaje mundialista y condiciona la conversación de los próximos días",
+];
+
+const TAILS_PROJECTION = [
+  "Por eso la próxima actualización será clave para confirmar si el rumbo se mantiene o se ajusta",
+  "Los próximos días dirán si el movimiento se consolida o queda en una señal aislada del proceso",
+  "Habrá que ver cómo responde el plantel cuando el calendario obligue a tomar decisiones definitivas",
+  "La siguiente jornada deportiva funcionará como termómetro real de lo que hoy todavía es lectura abierta",
+];
+
+const TAILS_CLOSER = [
+  "DelDeporte mantendrá la cobertura con la mirada puesta en hechos confirmados y en el contexto que el lector mundialista necesita",
+  "DelDeporte seguirá actualizando la información con foco en lo deportivo y respeto por los datos verificados",
+  "DelDeporte continuará el seguimiento con la misma vara: hechos, contexto y lectura competitiva sin atajos",
+  "DelDeporte sostendrá el reporte con la calma del análisis y la urgencia que reclama una previa mundialista",
+];
+
+const CONTEXT_FALLBACKS = [
+  "el escenario rumbo al Mundial 2026 ya carga con sus propias tensiones y este capítulo se inserta en ese marco",
+  "el camino mundialista acumula presiones que vuelven más sensible cualquier movimiento de este tipo",
+  "la previa al torneo viene cargada de expectativas y este episodio se acomoda en ese clima",
+  "la antesala mundialista se mueve entre exigencias y promesas que este caso vuelve a poner sobre la mesa",
+];
+
+const TENSION_FALLBACKS = [
+  "el detalle expone un punto débil que hasta ahora se había manejado en voz baja",
+  "la situación deja al descubierto una grieta que el cuerpo técnico prefería no discutir en público",
+  "el episodio empuja a la superficie un debate que venía postergándose desde hace semanas",
+  "el cuadro deja en evidencia un frente abierto que reclama respuestas concretas",
+];
+
+const LAYER_PREFIXES = [
+  "Al mismo tiempo",
+  "En paralelo",
+  "Sumado a eso",
+  "A la par",
+  "Mientras tanto",
+  "Por otro carril",
+];
+
+const LAYER_FALLBACKS = [
+  "la presión interna empuja a tomar decisiones rápidas en un escenario que no permite titubeos",
+  "el entorno competitivo no da margen para ensayos y obliga a reaccionar con criterio claro",
+  "el ritmo del calendario reduce los plazos para corregir y exige definiciones inmediatas",
+  "la exigencia mundialista pone bajo lupa cada decisión que se toma en estos días",
+];
+
+const ANALYSIS_PREFIXES = [
+  "Si se baja la mirada al detalle",
+  "Cuando se afina la lectura",
+  "Mirado con lupa",
+  "Si se desarma el episodio capa por capa",
+  "Visto en cámara lenta",
+];
+
+const ANALYSIS_FALLBACKS = [
+  "el movimiento encaja con varias señales previas del proceso mundialista",
+  "el episodio coincide con una serie de pistas que el cuerpo técnico venía dejando hace semanas",
+  "la jugada se conecta con decisiones anteriores que ahora cobran un nuevo sentido",
+  "el caso confirma una tendencia que la previa al Mundial ya venía marcando",
+];
+
+const ANALYSIS_BRIDGES = [
+  "En ese cruce",
+  "Justo allí",
+  "Bajo esa lente",
+  "Sobre ese eje",
+  "A esa altura",
+];
+
+const REACTION_PREFIXES = [
+  "Apenas se conoció el movimiento",
+  "En cuanto trascendió la noticia",
+  "A los pocos minutos de hacerse pública",
+  "Tan pronto la información circuló",
+  "Una vez confirmada la noticia",
+];
+
+const REACTION_SECOND_PREFIXES = [
+  "A esa lectura se sumó otro dato relevante",
+  "A la conversación se incorporó un matiz extra",
+  "El comentario derivó en otra capa de análisis",
+  "El debate sumó pronto un ingrediente adicional",
+];
+
+const REACTION_FALLBACKS = [
+  "la sensación de que el episodio todavía tiene capítulos por escribirse en las próximas horas",
+  "la idea de que la historia recién empieza a desarrollarse en su versión más interesante",
+  "el rumor de que detrás del titular hay decisiones que todavía no se hicieron públicas",
+  "la lectura de que el caso puede derivar en consecuencias más amplias en los próximos días",
+];
+
+const PROJECTION_BASES = [
+  "el foco se traslada a la respuesta que pueda aparecer dentro del campo y en las decisiones del cuerpo técnico",
+  "la atención apunta a lo que ocurra en los próximos entrenamientos y en la lista oficial de convocados",
+  "la mirada se mueve hacia el desempeño en cancha y el discurso público que sostenga el equipo",
+  "la lupa se posa sobre los próximos movimientos tácticos y las definiciones que faltan en la plantilla",
+];
+
+const PROJECTION_FALLBACKS = [
+  "cada jornada mundialista acelera plazos y obliga a redefinir prioridades sobre la marcha",
+  "el calendario aprieta de tal forma que cualquier demora puede pagarse caro",
+  "el margen de maniobra se reduce con cada partido que pasa rumbo al torneo",
+  "la sucesión de compromisos no perdona errores en la planificación general",
 ];
 
 const FILLERS = [
@@ -330,67 +500,67 @@ function buildBeat(
 
   switch (beat) {
     case "lead": {
-      const openerPool =
-        mode === "live"
-          ? OPENERS_LIVE
-          : ctx.title.length % 3 === 0
-          ? OPENERS_EMOTIONAL
-          : ctx.title.length % 3 === 1
-          ? OPENERS_ANALYTIC
-          : OPENERS_PRE;
+      // Unión de los tres pools pre + live para evitar agotar buckets pequeños.
+      const openerPool = mode === "live" ? OPENERS_LIVE : [...OPENERS_PRE, ...OPENERS_EMOTIONAL, ...OPENERS_ANALYTIC];
       const opener = pickFresh(seed + "-op", openerPool, RECENT_OPENERS);
       const factText = fact
         ? `${pickFresh(seed + "-c1", CONNECTORS_INFO, RECENT_CONNECTORS)}, ${lowerFirst(fact.text)}`
         : `${pickFresh(seed + "-c1", CONNECTORS_INFO, RECENT_CONNECTORS)}, ${lowerFirst(angle)}`;
-      return polish([opener, factText, "El episodio entra a la conversación mundialista con peso propio y abre una serie de lecturas que conviene revisar con calma"]);
+      return polish([opener, factText, pickFresh(seed + "-tl", TAILS_LEAD, RECENT_FRAGMENTS)]);
     }
     case "context": {
       const connector = pickFresh(seed + "-cc", CONNECTORS_CONTEXT, RECENT_CONNECTORS);
       const base = secondary
         ? `${connector}: ${lowerFirst(secondary.text)}`
-        : `${connector}, el escenario rumbo al Mundial 2026 ya carga con sus propias tensiones y este capítulo se inserta en ese marco`;
-      return polish([base, "El telón de fondo combina calendario apretado, ojos críticos y una afición que mide cada gesto a la luz de la Copa del Mundo"]);
+        : `${connector}, ${pickFresh(seed + "-cf", CONTEXT_FALLBACKS, RECENT_FRAGMENTS)}`;
+      return polish([base, pickFresh(seed + "-tc", TAILS_CONTEXT, RECENT_FRAGMENTS)]);
     }
     case "tension": {
       const connector = pickFresh(seed + "-ct", CONNECTORS_TENSION, RECENT_CONNECTORS);
       const base = fact
         ? `${connector} ${lowerFirst(fact.text)}`
-        : `${connector} el detalle expone un punto débil que hasta ahora se había manejado en voz baja`;
+        : `${connector} ${pickFresh(seed + "-tf", TENSION_FALLBACKS, RECENT_FRAGMENTS)}`;
+      const layerPrefix = pickFresh(seed + "-lp", LAYER_PREFIXES, RECENT_FRAGMENTS);
       const layer = secondary
-        ? `Al mismo tiempo, no se puede ignorar que ${lowerFirst(secondary.text)}`
-        : "Al mismo tiempo, la presión interna empuja a tomar decisiones rápidas en un escenario que no permite titubeos";
-      return polish([base, layer, "Ese choque de fuerzas es el que termina dándole al capítulo su verdadero peso deportivo"]);
+        ? `${layerPrefix}, no se puede ignorar que ${lowerFirst(secondary.text)}`
+        : `${layerPrefix}, ${pickFresh(seed + "-lf", LAYER_FALLBACKS, RECENT_FRAGMENTS)}`;
+      return polish([base, layer, pickFresh(seed + "-tt", TAILS_TENSION, RECENT_FRAGMENTS)]);
     }
     case "analysis": {
       const phrase = pickFresh(seed + "-an", ANALYSIS_PHRASES, RECENT_FRAGMENTS);
+      const analysisPrefix = pickFresh(seed + "-ap", ANALYSIS_PREFIXES, RECENT_FRAGMENTS);
       const lead = fact
-        ? `Si se baja la mirada al detalle, ${lowerFirst(fact.text)}`
-        : "Si se baja la mirada al detalle, el movimiento encaja con varias señales previas del proceso mundialista";
-      return polish([lead, `En ese cruce, ${phrase}`, "Por eso conviene no quedarse en la primera impresión y revisar el episodio con el lente de un torneo largo y exigente"]);
+        ? `${analysisPrefix}, ${lowerFirst(fact.text)}`
+        : `${analysisPrefix}, ${pickFresh(seed + "-af", ANALYSIS_FALLBACKS, RECENT_FRAGMENTS)}`;
+      const bridge = pickFresh(seed + "-br", ANALYSIS_BRIDGES, RECENT_FRAGMENTS);
+      return polish([lead, `${bridge}, ${phrase}`, pickFresh(seed + "-ta", TAILS_ANALYSIS, RECENT_FRAGMENTS)]);
     }
     case "reaction": {
       const reaction = pickFresh(seed + "-re", REACTION_PHRASES, RECENT_FRAGMENTS);
-      const base = `Apenas se conoció el movimiento, ${reaction}`;
+      const reactionPrefix = pickFresh(seed + "-rp", REACTION_PREFIXES, RECENT_FRAGMENTS);
+      const base = `${reactionPrefix}, ${reaction}`;
+      const secondPrefix = pickFresh(seed + "-sp", REACTION_SECOND_PREFIXES, RECENT_FRAGMENTS);
       const second = secondary
-        ? `A esa lectura se sumó otro dato relevante: ${lowerFirst(secondary.text)}`
-        : "A esa lectura se sumó la sensación de que el episodio todavía tiene capítulos por escribirse en las próximas horas";
-      return polish([base, second, "Ese pulso colectivo es parte esencial de cómo se construye la narrativa de una Copa del Mundo"]);
+        ? `${secondPrefix}: ${lowerFirst(secondary.text)}`
+        : `${secondPrefix} ${pickFresh(seed + "-rf", REACTION_FALLBACKS, RECENT_FRAGMENTS)}`;
+      return polish([base, second, pickFresh(seed + "-tr", TAILS_REACTION, RECENT_FRAGMENTS)]);
     }
     case "projection": {
       const connector = pickFresh(seed + "-cp", CONNECTORS_PROJECTION, RECENT_CONNECTORS);
-      const base = `${connector}, el foco se traslada a la respuesta que pueda aparecer dentro del campo y en las decisiones del cuerpo técnico`;
+      const projBase = pickFresh(seed + "-pb", PROJECTION_BASES, RECENT_FRAGMENTS);
+      const base = `${connector}, ${projBase}`;
       const second = fact
         ? `No conviene perder de vista que ${lowerFirst(fact.text)}, porque puede modificar el plan original`
-        : "No conviene perder de vista que cada jornada mundialista acelera plazos y obliga a redefinir prioridades sobre la marcha";
-      return polish([base, second, "Por eso la próxima actualización será clave para confirmar si el rumbo se mantiene o se ajusta"]);
+        : `No conviene perder de vista que ${pickFresh(seed + "-pf", PROJECTION_FALLBACKS, RECENT_FRAGMENTS)}`;
+      return polish([base, second, pickFresh(seed + "-tp", TAILS_PROJECTION, RECENT_FRAGMENTS)]);
     }
     case "closer": {
       const closer = pickFresh(
         seed + "-cl",
-        ctx.title.length % 2 === 0 ? CLOSERS_REFLECTIVE : CLOSERS_PROJECTIVE,
+        [...CLOSERS_REFLECTIVE, ...CLOSERS_PROJECTIVE],
         RECENT_CLOSERS,
       );
-      return polish([closer, "DelDeporte mantendrá la cobertura con la mirada puesta en hechos confirmados y en el contexto que el lector mundialista necesita"]);
+      return polish([closer, pickFresh(seed + "-tcl", TAILS_CLOSER, RECENT_FRAGMENTS)]);
     }
   }
 }
