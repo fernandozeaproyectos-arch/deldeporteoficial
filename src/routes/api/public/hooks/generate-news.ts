@@ -256,7 +256,7 @@ async function runGeneration(limit = 8) {
     }
 
 
-    const article = await rewriteFromSource(category, source);
+    const article = buildArticleFromSource(source);
     if (!article) continue;
 
     const baseSlug = slugify(article.title);
