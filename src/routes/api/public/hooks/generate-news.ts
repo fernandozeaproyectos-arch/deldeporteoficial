@@ -139,12 +139,22 @@ function extractKeywords(...texts: string[]): string[] {
 // Arma un resumen propio de 2-3 parrafos extrayendo las frases mas
 // relevantes del cuerpo real de la fuente. Si la extraccion falla, cae
 // al snippet del RSS.
+const SOURCE_MENTION_CLEAN = /\b(en|seg[uú]n|de acuerdo (?:a|con)|para|como reporta|informa|public[oó]|reporta|escribi[oó]|cit[oó])\s+(espn|reuters|ap|afp|bbc|sky\s*sports|marca|as\b|mundo\s*deportivo|sport\b|the\s+athletic|the\s+guardian|nyt|new\s+york\s+times|ole\b|tyc\s*sports|fox\s*sports|tudn|el\s+pa[ií]s|el\s+universal|record\b|mediotiempo|goal\.com|fifa\.com|uefa\.com)\b[,.\s]*/gi;
+
+function scrubSourceMentions(text: string): string {
+  return text
+    .replace(SOURCE_MENTION_CLEAN, " ")
+    .replace(/\s+([.,;:])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 async function buildArticleFromSource(
   source: RealNewsItem,
   usedParagraphs: Set<string>,
 ): Promise<RewrittenArticle | null> {
   const rawTitle = cleanTitleSource((source.title || "").trim());
-  const rawDesc = (source.description || "").replace(/\s+/g, " ").trim();
+  const rawDesc = scrubSourceMentions((source.description || "").replace(/\s+/g, " ").trim());
   if (!rawTitle) return null;
 
   const title = trimTo(rawTitle, 140);
@@ -152,7 +162,8 @@ async function buildArticleFromSource(
     ? trimTo(rawDesc, 220)
     : trimTo(`${title}.`, 220);
 
-  // 1) Intento principal: bajar el HTML del articulo y resumir.
+  // Solo aceptamos articulos cuyo HTML real podemos resumir en 4+ parrafos.
+  // Si no llega al minimo, descartamos la nota (no creamos contenido pobre).
   const summary = await fetchAndSummarize(source.link, {
     title: rawTitle,
     description: rawDesc,
@@ -160,21 +171,11 @@ async function buildArticleFromSource(
     maxParagraphs: 6,
   });
 
-  let paragraphs: string[] = [];
-  if (summary && summary.paragraphs.length >= 2) {
-    paragraphs = summary.paragraphs;
-  } else {
-    // 2) Fallback: usar lo que ya trae el RSS (titular + descripcion).
-    const sentences = splitSentences(rawDesc);
-    if (sentences.length === 0 && rawDesc) sentences.push(rawDesc);
-    if (sentences.length === 0) return null;
-    const mid = Math.ceil(sentences.length / 2);
-    paragraphs = [sentences.slice(0, mid).join(" "), sentences.slice(mid).join(" ")].filter(Boolean);
-  }
+  if (!summary || summary.paragraphs.length < 4) return null;
 
   // Dedupe contra publicaciones recientes.
   const finalParagraphs: string[] = [];
-  for (const para of paragraphs) {
+  for (const para of summary.paragraphs) {
     const norm = normalizeParagraph(para);
     if (!norm) continue;
     if (usedParagraphs.has(norm)) continue;
@@ -182,7 +183,7 @@ async function buildArticleFromSource(
     finalParagraphs.push(para);
   }
 
-  if (finalParagraphs.length === 0) return null;
+  if (finalParagraphs.length < 4) return null;
 
   return { title, excerpt, content: finalParagraphs.join("\n\n") };
 }
