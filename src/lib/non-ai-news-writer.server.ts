@@ -23,6 +23,79 @@ interface WrittenArticle {
   content: string;
 }
 
+// Validación de forma: 5-6 párrafos, cada uno con 3-5 renglones (~200-450 chars).
+export const PARAGRAPH_MIN_CHARS = 200;
+export const PARAGRAPH_MAX_CHARS = 460;
+export const ARTICLE_MIN_PARAGRAPHS = 5;
+export const ARTICLE_MAX_PARAGRAPHS = 6;
+
+const FILLER_PARAGRAPHS = [
+  "El contexto mundialista obliga a mirar más allá del marcador: la preparación, las rotaciones y el calendario condicionan cada decisión de los cuerpos técnicos. En esa lectura aparecen detalles que terminan pesando cuando llegan las instancias decisivas del torneo.",
+  "Para la afición, el seguimiento informativo permite ordenar datos, expectativas y reacciones en un mismo lugar. DelDeporte mantiene la cobertura con foco en hechos confirmados, evitando rumores y privilegiando la lectura deportiva que necesita el lector mundialista.",
+  "El recorrido hacia la Copa del Mundo 2026 sigue acumulando capítulos relevantes que conviene registrar paso a paso. Cada novedad ayuda a anticipar escenarios, identificar protagonistas y entender la dinámica competitiva que se construye semana a semana.",
+  "Lo siguiente será observar cómo se traduce esta noticia en cancha, en convocatorias y en decisiones tácticas. El movimiento del torneo es constante y exige actualización permanente para que la información llegue ordenada y con perspectiva.",
+];
+
+function ensureParagraphLength(text: string, fillerSeed: string): string {
+  let clean = cleanText(text);
+  if (clean.length >= PARAGRAPH_MIN_CHARS && clean.length <= PARAGRAPH_MAX_CHARS) return clean;
+  if (clean.length > PARAGRAPH_MAX_CHARS) {
+    const slice = clean.slice(0, PARAGRAPH_MAX_CHARS);
+    const lastStop = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("? "), slice.lastIndexOf("! "));
+    return (lastStop > PARAGRAPH_MIN_CHARS ? slice.slice(0, lastStop + 1) : slice.replace(/[,;:\s-]+$/, "") + ".").trim();
+  }
+  const pad = pickVariant(fillerSeed, [
+    "Ese matiz suma contexto al panorama mundialista y permite leer la noticia con mayor precisión deportiva.",
+    "El dato encaja en el seguimiento del torneo y abre nuevas preguntas para las próximas horas de cobertura.",
+    "La lectura completa pasa por entender cómo este movimiento afecta el calendario y la planificación rumbo a la Copa del Mundo.",
+  ]);
+  clean = `${clean} ${pad}`.replace(/\s+/g, " ").trim();
+  if (clean.length < PARAGRAPH_MIN_CHARS) {
+    clean = `${clean} En DelDeporte mantenemos el seguimiento con datos verificados y contexto competitivo del Mundial 2026.`;
+  }
+  return clean.slice(0, PARAGRAPH_MAX_CHARS).trim();
+}
+
+export function enforceArticleShape(paragraphs: string[], seed = "seed"): string[] {
+  const cleaned = paragraphs
+    .map((p) => cleanText(p))
+    .filter((p) => p.length > 0);
+
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const p of cleaned) {
+    const key = p.slice(0, 80).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(p);
+  }
+
+  let result = unique.map((p, i) => ensureParagraphLength(p, `${seed}-${i}`));
+
+  // Pad hasta el mínimo con fillers no repetidos.
+  let fillerIdx = 0;
+  while (result.length < ARTICLE_MIN_PARAGRAPHS && fillerIdx < FILLER_PARAGRAPHS.length) {
+    const candidate = FILLER_PARAGRAPHS[fillerIdx++]!;
+    const key = candidate.slice(0, 80).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(ensureParagraphLength(candidate, `${seed}-fill-${fillerIdx}`));
+  }
+
+  return result.slice(0, ARTICLE_MAX_PARAGRAPHS);
+}
+
+export function validateArticleShape(content: string): { ok: boolean; reason?: string } {
+  const paragraphs = content.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
+  if (paragraphs.length < ARTICLE_MIN_PARAGRAPHS) return { ok: false, reason: `solo ${paragraphs.length} párrafos` };
+  if (paragraphs.length > ARTICLE_MAX_PARAGRAPHS) return { ok: false, reason: `demasiados párrafos (${paragraphs.length})` };
+  for (const [i, p] of paragraphs.entries()) {
+    if (p.length < PARAGRAPH_MIN_CHARS) return { ok: false, reason: `párrafo ${i + 1} corto (${p.length} chars)` };
+    if (p.length > PARAGRAPH_MAX_CHARS + 20) return { ok: false, reason: `párrafo ${i + 1} largo (${p.length} chars)` };
+  }
+  return { ok: true };
+}
+
 const SOURCE_MENTION_RE = /\b(?:en|seg[uú]n|de acuerdo (?:a|con)|para|como reporta|informa|public[oó]|reporta|escribi[oó]|cit[oó])\s+(?:espn|reuters|ap|afp|bbc|sky\s*sports|marca|as\b|mundo\s*deportivo|sport\b|the\s+athletic|the\s+guardian|nyt|new\s+york\s+times|ole\b|tyc\s*sports|fox\s*sports|tudn|el\s+pa[ií]s|el\s+universal|record\b|mediotiempo|goal\.com|fifa\.com|uefa\.com)\b[,\.\s]*/gi;
 const SOURCE_TAIL_RE = /\s*[|–—-]\s*(?:espn|reuters|ap|bbc|sky sports|marca|as|fifa|uefa)\b.*$/i;
 
