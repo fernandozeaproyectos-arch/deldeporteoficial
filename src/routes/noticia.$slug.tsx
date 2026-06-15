@@ -255,6 +255,20 @@ function ArticlePage() {
           ))}
         </div>
 
+        {article.source_url && (
+          <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
+            Fuente:{" "}
+            <a
+              href={article.source_url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              {article.source ?? "Ver artículo original"}
+            </a>
+          </p>
+        )}
+
         {article.article_type === "galeria" && Array.isArray(article.gallery_images) && article.gallery_images.length > 0 && (
           <GalleryLightbox images={article.gallery_images as any} />
         )}
