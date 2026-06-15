@@ -227,7 +227,8 @@ export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenA
     );
   }
 
-  return { title, excerpt, content: paragraphs.slice(0, 6).join("\n\n") };
+  const shaped = enforceArticleShape(paragraphs, title);
+  return { title, excerpt, content: shaped.join("\n\n") };
 }
 
 export function writeLiveMatchArticleWithoutAi(input: LiveArticleInput): WrittenArticle {
