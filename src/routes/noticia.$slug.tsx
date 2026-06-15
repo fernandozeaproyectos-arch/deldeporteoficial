@@ -13,6 +13,27 @@ import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { LiveTimeline } from "@/components/LiveTimeline";
 import { AdSlot } from "@/components/AdSlot";
 
+const SITE_TIME_ZONE = "America/Mexico_City";
+
+function formatArticleDate(iso: string) {
+  const parts = new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: SITE_TIME_ZONE,
+  }).formatToParts(new Date(iso));
+
+  const values = parts.reduce<Record<string, string>>((acc, part) => {
+    if (part.type !== "literal") acc[part.type] = part.value;
+    return acc;
+  }, {});
+
+  return `${values.day} de ${values.month} de ${values.year} · ${values.hour}:${values.minute}`;
+}
+
 const articleQuery = (slug: string) =>
   queryOptions({
     queryKey: ["article", slug],
@@ -183,13 +204,7 @@ function ArticlePage() {
     .filter((a) => a.id !== article.id)
     .slice(0, 4);
   const cat = CATEGORY_MAP[article.category];
-  const date = new Date(article.published_at).toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const date = formatArticleDate(article.published_at);
 
   return (
     <div className="min-h-screen">

@@ -5,9 +5,21 @@ import { CATEGORY_MAP } from "@/lib/categories";
 import type { ArticleRow } from "@/lib/articles.functions";
 import { cn } from "@/lib/utils";
 
+const SITE_TIME_ZONE = "America/Mexico_City";
+
 function formatDate(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  const parts = new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "short",
+    timeZone: SITE_TIME_ZONE,
+  }).formatToParts(new Date(iso));
+
+  const values = parts.reduce<Record<string, string>>((acc, part) => {
+    if (part.type !== "literal") acc[part.type] = part.value.replace(".", "");
+    return acc;
+  }, {});
+
+  return `${values.day} ${values.month}`;
 }
 
 export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleRow[]; intervalMs?: number }) {
