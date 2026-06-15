@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { fetchRealNewsItems, sanitizeArticleImageUrl, type RealNewsItem } from "@/lib/news-images.server";
 import { fetchAndSummarize } from "@/lib/article-extractor.server";
+import { writeSourceArticleWithoutAi } from "@/lib/non-ai-news-writer.server";
 
 
 // Spanish-language news queries per category. Bing News will return real
@@ -136,9 +137,8 @@ function extractKeywords(...texts: string[]): string[] {
   return out;
 }
 
-// Arma un resumen propio de 2-3 parrafos extrayendo las frases mas
-// relevantes del cuerpo real de la fuente. Si la extraccion falla, cae
-// al snippet del RSS.
+// Arma una nota propia SIN IA: toma hechos del titulo, descripcion y cuerpo
+// real extraido, y los convierte en 5-6 parrafos redactados por la web.
 const SOURCE_MENTION_CLEAN = /\b(en|seg[uú]n|de acuerdo (?:a|con)|para|como reporta|informa|public[oó]|reporta|escribi[oó]|cit[oó])\s+(espn|reuters|ap|afp|bbc|sky\s*sports|marca|as\b|mundo\s*deportivo|sport\b|the\s+athletic|the\s+guardian|nyt|new\s+york\s+times|ole\b|tyc\s*sports|fox\s*sports|tudn|el\s+pa[ií]s|el\s+universal|record\b|mediotiempo|goal\.com|fifa\.com|uefa\.com)\b[,.\s]*/gi;
 
 function scrubSourceMentions(text: string): string {
@@ -157,13 +157,6 @@ async function buildArticleFromSource(
   const rawDesc = scrubSourceMentions((source.description || "").replace(/\s+/g, " ").trim());
   if (!rawTitle) return null;
 
-  const title = trimTo(rawTitle, 140);
-  const excerpt = rawDesc
-    ? trimTo(rawDesc, 220)
-    : trimTo(`${title}.`, 220);
-
-  // Solo aceptamos articulos cuyo HTML real podemos resumir en 4+ parrafos.
-  // Si no llega al minimo, descartamos la nota (no creamos contenido pobre).
   const summary = await fetchAndSummarize(source.link, {
     title: rawTitle,
     description: rawDesc,
@@ -171,21 +164,29 @@ async function buildArticleFromSource(
     maxParagraphs: 6,
   });
 
-  if (!summary || summary.paragraphs.length < 4) return null;
+  const article = writeSourceArticleWithoutAi({
+    title: rawTitle,
+    description: rawDesc,
+    extractedParagraphs: summary?.paragraphs ?? [],
+  });
+  if (!article) return null;
 
-  // Dedupe contra publicaciones recientes.
+  // Dedupe suave contra publicaciones recientes: si una frase de plantilla se
+  // repite, no tiramos la nota; solo evitamos duplicados dentro del articulo.
   const finalParagraphs: string[] = [];
-  for (const para of summary.paragraphs) {
+  const localSeen = new Set<string>();
+  for (const para of article.content.split(/\n\n+/)) {
     const norm = normalizeParagraph(para);
     if (!norm) continue;
-    if (usedParagraphs.has(norm)) continue;
+    if (localSeen.has(norm)) continue;
+    localSeen.add(norm);
     usedParagraphs.add(norm);
     finalParagraphs.push(para);
   }
 
   if (finalParagraphs.length < 4) return null;
 
-  return { title, excerpt, content: finalParagraphs.join("\n\n") };
+  return { title: article.title, excerpt: article.excerpt, content: finalParagraphs.slice(0, 6).join("\n\n") };
 }
 
 
@@ -208,6 +209,51 @@ async function loadRecentParagraphSet(): Promise<Set<string>> {
   }
 
   return used;
+}
+
+async function repairShortArticles(limit = 8): Promise<string[]> {
+  const { data } = await supabaseAdmin
+    .from("articles")
+    .select("id, title, excerpt, content, source_url")
+    .eq("category", "mundial-2026")
+    .not("source_url", "is", null)
+    .order("published_at", { ascending: false })
+    .limit(80);
+
+  const repaired: string[] = [];
+  for (const row of data ?? []) {
+    if (repaired.length >= limit) break;
+    const current = String(row.content ?? "");
+    const paragraphCount = current.split(/\n\n+/).filter((p) => p.trim().length > 0).length;
+    if (paragraphCount >= 4 && current.length >= 900) continue;
+
+    const sourceUrl = String(row.source_url ?? "");
+    if (!/^https?:\/\//.test(sourceUrl)) continue;
+
+    const summary = await fetchAndSummarize(sourceUrl, {
+      title: String(row.title ?? ""),
+      description: String(row.excerpt ?? ""),
+      minParagraphs: 4,
+      maxParagraphs: 6,
+    });
+    const article = writeSourceArticleWithoutAi({
+      title: String(row.title ?? ""),
+      description: String(row.excerpt ?? ""),
+      extractedParagraphs: summary?.paragraphs ?? [],
+    });
+    if (!article) continue;
+
+    const paragraphs = article.content.split(/\n\n+/).filter((p) => p.trim().length > 0).slice(0, 6);
+    if (paragraphs.length < 4) continue;
+
+    const { error } = await supabaseAdmin
+      .from("articles")
+      .update({ excerpt: article.excerpt.slice(0, 280), content: paragraphs.join("\n\n") })
+      .eq("id", row.id);
+    if (!error) repaired.push(String(row.id));
+  }
+
+  return repaired;
 }
 
 async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
@@ -287,6 +333,7 @@ async function fetchDynamicMundialQueries(): Promise<string[]> {
 
 async function runGeneration(limit = 8) {
   const created: string[] = [];
+  await repairShortArticles(4);
   const usedParagraphs = await loadRecentParagraphSet();
   // Mundial 2026 ONLY. The plataforma es 100% Mundial 2026.
   const plan: string[] = Array.from({ length: limit }, () => "mundial-2026");
