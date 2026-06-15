@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { fetchRealNewsItems, sanitizeArticleImageUrl } from "@/lib/news-images.server";
+import { writeLiveMatchArticleWithoutAi } from "@/lib/non-ai-news-writer.server";
 
 function slugify(s: string) {
   return s
@@ -26,64 +27,6 @@ interface PublishInput {
   snapshot: Snapshot;
   scorer?: string;
   extra?: string;
-}
-
-const TYPE_LABELS: Record<string, string> = {
-  goal: "GOL",
-  red_card: "Tarjeta roja",
-  penalty: "Penal",
-  var: "Revisión VAR",
-  kickoff: "Arranca el partido",
-  fulltime: "Final del partido",
-};
-
-async function rewriteEvent(input: PublishInput) {
-  const apiKey = process.env.LOVABLE_API_KEY;
-  if (!apiKey) return null;
-  const s = input.snapshot;
-  const headline = `${TYPE_LABELS[input.eventType]} en ${s.homeName} vs ${s.awayName}`;
-  const factBlock = `Partido: ${s.homeName} ${s.homeScore} - ${s.awayScore} ${s.awayName}
-Minuto: ${s.clock || "—"}
-Evento: ${input.eventType}${input.scorer ? ` (autor: ${input.scorer})` : ""}
-${input.extra ? `Detalle: ${input.extra}` : ""}
-Torneo: Copa del Mundo FIFA 2026`;
-
-  const systemPrompt = `Eres redactor en vivo de DelDeporte.com cubriendo la Copa del Mundo FIFA 2026. Escribes flashes urgentes de 1-2 párrafos basados ESTRICTAMENTE en los hechos dados. Nunca inventas datos. Español neutro, tono periodístico de última hora.`;
-
-  const userPrompt = `Redacta un flash de última hora basado SOLO en estos hechos reales del Mundial 2026:
-
-${factBlock}
-
-Devuelve EXCLUSIVAMENTE JSON válido (sin markdown):
-{
-  "title": "Titular corto, máx 110 caracteres, fiel al hecho",
-  "excerpt": "Bajada de 1 frase, máx 200 caracteres",
-  "content": "Cuerpo de 120-200 palabras, 2-3 párrafos separados por \\n\\n. Solo usa los hechos arriba."
-}`;
-
-  try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        response_format: { type: "json_object" },
-      }),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as any;
-    const raw = json.choices?.[0]?.message?.content;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed.title || !parsed.content) return null;
-    return parsed as { title: string; excerpt: string; content: string };
-  } catch {
-    return null;
-  }
 }
 
 async function fetchEspnMatchImages(matchId: string, league: string): Promise<string[]> {
@@ -187,9 +130,17 @@ export async function publishLiveNews(input: PublishInput): Promise<string | nul
     return null;
   }
 
-  // 3. Generate news + image
-  const article = await rewriteEvent(input);
-  if (!article) return null;
+  // 3. Generate news + image. Redaccion propia SIN IA, basada solo en datos del partido.
+  const article = writeLiveMatchArticleWithoutAi({
+    eventType: input.eventType,
+    homeName: input.snapshot.homeName,
+    awayName: input.snapshot.awayName,
+    homeScore: input.snapshot.homeScore,
+    awayScore: input.snapshot.awayScore,
+    clock: input.snapshot.clock,
+    scorer: input.scorer,
+    extra: input.extra,
+  });
   const image = await findEventImage(input, String(state.league));
   if (!image) {
     console.warn("[publishLiveNews] no real image found, skipping");
@@ -206,6 +157,8 @@ export async function publishLiveNews(input: PublishInput): Promise<string | nul
     content: article.content,
     category: "mundial-2026" as never,
     image_url: image,
+    source: "Datos oficiales del partido",
+    source_url: `https://www.espn.com/soccer/match/_/gameId/${input.matchId}`,
     featured: true,
     match_id: input.matchId,
     event_type: `${input.eventType}-${input.snapshot.homeScore}-${input.snapshot.awayScore}-${input.snapshot.clock}`,
