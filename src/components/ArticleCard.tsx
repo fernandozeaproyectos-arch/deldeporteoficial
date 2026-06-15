@@ -4,9 +4,19 @@ import type { ArticleRow } from "@/lib/articles.functions";
 import { SmartCover } from "./SmartCover";
 import { ArticleTypeBadge } from "./ArticleTypeBadge";
 
+const MONTHS_ES_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 function formatDate(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  const parts = new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "numeric",
+    timeZone: "America/Mexico_City",
+  }).formatToParts(new Date(iso));
+  const map = parts.reduce<Record<string, string>>((acc, p) => {
+    if (p.type !== "literal") acc[p.type] = p.value;
+    return acc;
+  }, {});
+  const month = MONTHS_ES_SHORT[Math.max(0, Math.min(11, Number(map.month) - 1))];
+  return `${map.day} ${month}`;
 }
 
 interface Props {
