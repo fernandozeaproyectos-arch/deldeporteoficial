@@ -72,107 +72,12 @@ function splitSentences(text: string): string[] {
     .filter((s) => s.length > 0);
 }
 
-const INTRO_LEADS = [
-  "El pulso del Mundial 2026 vuelve a moverse con una novedad fuerte alrededor de",
-  "Otra historia se mete de lleno en la conversación del Mundial 2026 y tiene como eje a",
-  "La jornada del Mundial 2026 suma un foco puntual que gira alrededor de",
-  "La agenda del Mundial 2026 se recalienta con una actualización que pone en primer plano a",
-  "En el mapa informativo del Mundial 2026 aparece un punto de atención que involucra a",
-  "La cobertura del día en la Copa del Mundo 2026 se ordena ahora alrededor de",
-  "El certamen vuelve a entregar un tema de alto impacto y el nombre que sobresale es",
-  "La escena mundialista ofrece una novedad que reubica la atención sobre",
-];
-
-const DETAIL_LEADS = [
-  "Al bajar al detalle, la noticia deja otra lectura concreta sobre",
-  "En la letra fina del reporte aparece un segundo ángulo ligado a",
-  "Cuando se desarma la cobertura original, surge un matiz importante sobre",
-  "La descripción de la fuente también abre una línea directa sobre",
-  "En el desarrollo de la información se sostiene otro dato relevante vinculado con",
-  "La publicación base no se queda solo en el titular y empuja otra interpretación sobre",
-  "Dentro del seguimiento del tema también asoma una señal clara alrededor de",
-  "El contenido original amplía el panorama con otra pista ligada a",
-];
-
-const IMPACT_LEADS = [
-  "A nivel competitivo, este movimiento empuja a revisar el lugar que hoy ocupa",
-  "En clave de torneo, la novedad modifica la forma en que se observa",
-  "Desde lo deportivo, el foco ahora se corre hacia la influencia concreta de",
-  "El impacto inmediato del reporte aparece cuando se conecta lo informado con",
-  "La repercusión del día se entiende mejor al mirar cómo queda parado",
-  "El efecto de esta actualización se vuelve más visible al poner la lupa sobre",
-  "La lectura global de la jornada cambia cuando el análisis se posa sobre",
-  "El volumen de la noticia crece cuando se enlaza su alcance con",
-];
-
-const FOLLOWUP_LEADS = [
-  "De cara a lo que viene, la atención no se despega de",
-  "Pensando en la continuidad del torneo, el seguimiento inmediato se concentra en",
-  "Con el próximo tramo en el horizonte, la observación se mantiene sobre",
-  "Lo que sigue en la agenda obliga a dejar abierta la carpeta de",
-  "La proyección de los próximos días vuelve indispensable seguir de cerca a",
-  "Con nuevos movimientos por delante, el radar informativo sigue apuntando a",
-  "El recorrido de esta historia todavía no se cierra y el eje continúa en",
-  "A partir de ahora, cada actualización se leerá en función de",
-];
-
-const TOURNAMENT_LEADS = [
-  "Dentro de un Mundial ampliado a 48 selecciones, cada detalle pesa más cuando entra en escena",
-  "En un torneo repartido entre México, Estados Unidos y Canadá, el contexto general cambia cuando aparece",
-  "La magnitud del Mundial 2026 hace que cualquier novedad gane otra dimensión si compromete a",
-  "Con tres países anfitriones y calendarios exigentes, la competencia también se explica desde historias como la de",
-  "El formato nuevo del certamen obliga a leer cada episodio como parte de una trama mayor en torno a",
-  "En una Copa del Mundo de escala inédita, la interpretación del día también pasa por",
-  "La exigencia del Mundial 2026 no deja episodios aislados y vuelve a conectar el foco con",
-  "El escenario continental del torneo hace que el análisis general también se sostenga sobre",
-];
-
-const CLOSE_LEADS = [
-  "Con ese cuadro sobre la mesa, DelDeporte.com seguirá actualizando todo lo que ocurra con",
-  "A partir de esta base informativa, DelDeporte.com continuará siguiendo la evolución de",
-  "La historia permanece abierta y DelDeporte.com mantendrá la cobertura enfocada en",
-  "Mientras aparezcan nuevas señales, DelDeporte.com va a seguir de cerca el pulso de",
-  "La jornada no termina acá y DelDeporte.com continuará monitoreando el impacto de",
-  "Todavía quedan derivaciones por delante y DelDeporte.com seguirá el tema alrededor de",
-  "Con el torneo en marcha, DelDeporte.com mantendrá la lupa sobre",
-  "El seguimiento continuará en DelDeporte.com con especial atención a",
-];
-
-const DUPLICATE_BREAKERS = [
-  "Ese matiz le cambia el color a la lectura inmediata del día",
-  "Ahí es donde el tema gana espesor dentro de la jornada",
-  "Ese recorte puntual evita que la noticia quede reducida a un simple titular",
-  "Ese detalle termina de acomodar la escena competitiva del momento",
-  "Ese tramo del reporte explica por qué el asunto volvió a encender el debate",
-  "Ese punto fino sostiene buena parte de la discusión futbolera actual",
-  "Ese movimiento narrativo deja la puerta abierta a nuevas interpretaciones",
-  "Ese enfoque suma densidad a una jornada que ya venía cargada",
-];
-
 const STOP_WORDS = new Set([
-  "ante",
-  "cada",
-  "como",
-  "contra",
-  "copa",
-  "desde",
-  "donde",
-  "esta",
-  "este",
-  "fifa",
-  "hacia",
-  "hasta",
-  "hoy",
-  "liga",
-  "mundial",
-  "para",
-  "partido",
-  "porque",
-  "sobre",
-  "seleccion",
-  "torneo",
-  "tras",
-  "world",
+  "ante", "cada", "como", "contra", "copa", "desde", "donde", "esta", "este",
+  "fifa", "hacia", "hasta", "hoy", "liga", "mundial", "para", "partido",
+  "porque", "sobre", "seleccion", "torneo", "tras", "world", "pero", "entre",
+  "cuando", "mientras", "luego", "tambien", "muy", "mas", "menos", "todo",
+  "todos", "todas", "fueron", "estaba", "estaban",
 ]);
 
 function cleanTitleSource(raw: string): string {
@@ -192,26 +97,12 @@ function normalizeParagraph(text: string): string {
     .trim();
 }
 
-function hashString(value: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < value.length; i += 1) {
-    hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-function seededPick<T>(arr: T[], seed: number, offset = 0): T {
-  const idx = ((seed + offset * 17) % arr.length + arr.length) % arr.length;
-  return arr[idx]!;
+function stripFinalPunctuation(text: string): string {
+  return text.replace(/[.!?…]+$/g, "").trim();
 }
 
 function lowerFirst(text: string): string {
   return text ? text.charAt(0).toLowerCase() + text.slice(1) : text;
-}
-
-function stripFinalPunctuation(text: string): string {
-  return text.replace(/[.!?…]+$/g, "").trim();
 }
 
 function toSentence(text: string): string {
@@ -221,185 +112,89 @@ function toSentence(text: string): string {
 }
 
 function joinSentences(...parts: Array<string | undefined>): string {
-  return parts.map((part) => toSentence(part ?? "")).filter(Boolean).join(" ");
+  return parts.map((p) => toSentence(p ?? "")).filter(Boolean).join(" ");
 }
 
 function extractKeywords(...texts: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
-
   for (const text of texts) {
     const words = text
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .match(/[a-z0-9]{4,}/g) ?? [];
-
     for (const word of words) {
       if (STOP_WORDS.has(word) || seen.has(word)) continue;
       seen.add(word);
       out.push(word);
-      if (out.length >= 8) return out;
+      if (out.length >= 6) return out;
     }
   }
-
   return out;
 }
 
-function extractLinkContext(link: string): string {
-  try {
-    const pathname = new URL(link).pathname;
-    const parts = pathname
-      .split("/")
-      .flatMap((part) => part.split(/[^a-zA-Z0-9]+/))
-      .map((part) => part.toLowerCase())
-      .filter((part) => part.length >= 4 && !STOP_WORDS.has(part));
-    const unique = [...new Set(parts)].slice(0, 3);
-    return unique.length > 0
-      ? `La secuencia informativa también pone el foco en ${unique.join(", ")} dentro del desarrollo del tema`
-      : "";
-  } catch {
-    return "";
-  }
-}
-
-function extractSourceFacts(source: RealNewsItem) {
-  const title = cleanTitleSource((source.title || "").trim()) || (source.title || "").trim();
-  const rawDesc = trimTo((source.description || "").replace(/\s+/g, " ").trim(), 360);
-  const sentences = splitSentences(rawDesc).map((sentence) => trimTo(sentence, 180));
-  const titleParts = title.split(/[:|–—-]/).map((part) => part.trim()).filter(Boolean);
-  const focus = titleParts[0] || title || "la noticia del día";
-  const angle = titleParts[1] || sentences[0] || rawDesc || focus;
-  const linkContext = extractLinkContext(source.link);
-  const keywords = extractKeywords(title, rawDesc, linkContext);
-
-  return {
-    title,
-    rawDesc,
-    sentences,
-    focus,
-    angle,
-    keywords,
-    linkContext,
-    sourceName: source.source.replace(/^www\./i, ""),
-  };
-}
-
-function buildParagraphBlueprints(source: RealNewsItem, facts: ReturnType<typeof extractSourceFacts>, seed: number) {
-  const keywordText = facts.keywords.length > 0 ? facts.keywords.slice(0, 4).join(", ") : "ritmo, presión y lectura táctica";
-  const sentenceA = facts.sentences[0] ?? facts.rawDesc;
-  const sentenceB = facts.sentences[1] ?? `El reporte mantiene a ${lowerFirst(facts.focus)} como uno de los ejes centrales de la conversación futbolera`;
-  const sentenceC = facts.sentences[2] ?? `La atención inmediata queda puesta en cómo impacta ${lowerFirst(facts.focus)} en el recorrido cercano del torneo`;
-
-  return [
-    joinSentences(
-      `${seededPick(INTRO_LEADS, seed, 1)} ${facts.focus}`,
-      sentenceA,
-      facts.angle !== sentenceA ? `El eje inmediato del reporte pasa por ${lowerFirst(stripFinalPunctuation(facts.angle))}` : "",
-    ),
-    joinSentences(
-      `${seededPick(DETAIL_LEADS, seed, 2)} ${lowerFirst(facts.focus)}`,
-      sentenceB,
-      facts.linkContext || `La noticia crece porque conecta con ${keywordText}`,
-    ),
-    joinSentences(
-      `${seededPick(IMPACT_LEADS, seed, 3)} ${facts.focus}`,
-      `La conversación del día lo enlaza con ${keywordText}`,
-      "Eso obliga a releer la jornada del Mundial 2026 desde una perspectiva más amplia",
-    ),
-    joinSentences(
-      `${seededPick(FOLLOWUP_LEADS, seed, 4)} ${lowerFirst(facts.focus)}`,
-      sentenceC,
-      `El seguimiento de ${facts.sourceName} refuerza que el tema todavía puede abrir nuevas derivaciones`,
-    ),
-    joinSentences(
-      `${seededPick(TOURNAMENT_LEADS, seed, 5)} ${lowerFirst(facts.focus)}`,
-      "Con 48 selecciones y sedes repartidas entre México, Estados Unidos y Canadá, cada novedad altera la lectura general del certamen",
-      facts.keywords.length > 0 ? `Por eso vuelven a aparecer referencias a ${keywordText} en la evaluación del momento` : "",
-    ),
-    joinSentences(
-      `${seededPick(CLOSE_LEADS, seed, 6)} ${lowerFirst(facts.focus)}`,
-      `La base informativa de esta nota surge de ${facts.sourceName}`,
-      "El seguimiento seguirá abierto mientras aparezcan nuevas confirmaciones en la Copa del Mundo 2026",
-    ),
-  ];
-}
-
-function ensureUniqueParagraph(
-  base: string,
-  usedParagraphs: Set<string>,
-  facts: ReturnType<typeof extractSourceFacts>,
-  seed: number,
-  idx: number,
-): string {
-  const keywordSlice = facts.keywords.slice(idx % Math.max(facts.keywords.length, 1), idx % Math.max(facts.keywords.length, 1) + 3);
-  const sentenceRef = facts.sentences.length > 0 ? facts.sentences[idx % facts.sentences.length] : "";
-  const extras = [
-    facts.linkContext,
-    sentenceRef ? `Otro tramo del material original remarca que ${lowerFirst(stripFinalPunctuation(sentenceRef))}` : "",
-    keywordSlice.length > 0 ? `En la discusión alrededor del tema también asoman ${keywordSlice.join(", ")}` : "",
-    `El recorte principal sigue siendo ${lowerFirst(facts.focus)}`,
-    seededPick(DUPLICATE_BREAKERS, seed, idx + 11),
-  ].filter(Boolean);
-
-  let candidate = base;
-  for (let attempt = 0; attempt <= extras.length; attempt += 1) {
-    const normalized = normalizeParagraph(candidate);
-    if (normalized && !usedParagraphs.has(normalized)) {
-      usedParagraphs.add(normalized);
-      return candidate;
-    }
-    const extra = extras[attempt % extras.length] ?? seededPick(DUPLICATE_BREAKERS, seed, idx + attempt + 23);
-    candidate = joinSentences(base, extra, seededPick(DUPLICATE_BREAKERS, seed, idx + attempt + 31));
-  }
-
-  const normalized = normalizeParagraph(candidate);
-  if (normalized) usedParagraphs.add(normalized);
-  return candidate;
-}
-
+// Construye un articulo de MAXIMO 3 parrafos, todos derivados del titulo y la
+// descripcion REAL de la fuente (ESPN/Bing). Sin plantillas genericas.
 function buildArticleFromSource(source: RealNewsItem, usedParagraphs: Set<string>): RewrittenArticle | null {
-  const rawTitle = (source.title || "").trim();
-  const rawDesc = (source.description || "").trim();
+  const rawTitle = cleanTitleSource((source.title || "").trim());
+  const rawDesc = (source.description || "").replace(/\s+/g, " ").trim();
   if (!rawTitle) return null;
 
-  const facts = extractSourceFacts(source);
-  const title = trimTo(facts.title || rawTitle, 140);
+  const title = trimTo(rawTitle, 140);
   const excerpt = rawDesc
     ? trimTo(rawDesc, 220)
-    : trimTo(`${title}. Toda la información en DelDeporte.com.`, 220);
+    : trimTo(`${title}. Mas detalles en DelDeporte.com.`, 220);
 
-  const seed = hashString(`${source.link}|${source.title}|${source.description}`);
-  const paragraphs = buildParagraphBlueprints(source, facts, seed)
-    .map((paragraph, idx) => ensureUniqueParagraph(paragraph, usedParagraphs, facts, seed, idx))
-    .filter(Boolean);
+  const titleParts = rawTitle.split(/[:|–—-]/).map((p) => p.trim()).filter(Boolean);
+  const focus = titleParts[0] || rawTitle;
+  const angle = titleParts.slice(1).join(": ").trim();
 
-  let totalWords = paragraphs.join(" ").split(/\s+/).filter(Boolean).length;
-  let extraIdx = 0;
+  const sentences = splitSentences(rawDesc).map((s) => trimTo(s, 220));
+  const keywords = extractKeywords(rawTitle, rawDesc);
+  const sourceName = source.source.replace(/^www\./i, "");
 
-  while (totalWords < 280 && extraIdx < 3) {
-    const extraParagraph = ensureUniqueParagraph(
-      joinSentences(
-        `${seededPick(TOURNAMENT_LEADS, seed, 20 + extraIdx)} ${lowerFirst(facts.focus)}`,
-        facts.sentences[extraIdx % Math.max(facts.sentences.length, 1)]
-          ? `La fuente además señala que ${lowerFirst(stripFinalPunctuation(facts.sentences[extraIdx % Math.max(facts.sentences.length, 1)]!))}`
-          : `La continuidad del Mundial 2026 mantiene abierto el análisis alrededor de ${lowerFirst(facts.focus)}`,
-        facts.keywords.length > 0
-          ? `El seguimiento de ${facts.keywords.slice(0, 4).join(", ")} vuelve a ser útil para entender el tono de la jornada`
-          : "El contexto competitivo obliga a revisar cada novedad sin perder de vista el panorama general",
-      ),
-      usedParagraphs,
-      facts,
-      seed,
-      40 + extraIdx,
-    );
-    paragraphs.splice(Math.max(1, paragraphs.length - 1), 0, extraParagraph);
-    totalWords = paragraphs.join(" ").split(/\s+/).filter(Boolean).length;
-    extraIdx += 1;
+  // Parrafo 1: titular + primera frase de la descripcion (lo mas destacado).
+  const lead = sentences[0] || rawDesc || `${rawTitle}.`;
+  const p1 = joinSentences(
+    `${rawTitle}.`,
+    angle ? `El eje del reporte pasa por ${lowerFirst(stripFinalPunctuation(angle))}` : "",
+    lead && lead !== rawTitle ? lead : "",
+  );
+
+  // Parrafo 2: resto de las frases de la fuente (highlights).
+  const restSentences = sentences.slice(1, 4);
+  const p2 = restSentences.length > 0
+    ? joinSentences(...restSentences)
+    : joinSentences(
+        `El detalle informativo gira alrededor de ${lowerFirst(focus)}`,
+        keywords.length > 0
+          ? `Aparecen referencias directas a ${keywords.slice(0, 4).join(", ")} dentro del reporte`
+          : "",
+      );
+
+  // Parrafo 3: cierre con fuente y contexto puntual al tema (no generico).
+  const p3 = joinSentences(
+    `La cobertura original corresponde a ${sourceName}, que sostiene a ${lowerFirst(focus)} como nucleo del relato`,
+    keywords.length > 1
+      ? `El seguimiento del tema mantiene en foco ${keywords.slice(0, 3).join(", ")}`
+      : "",
+  );
+
+  const candidates = [p1, p2, p3].map((p) => p.trim()).filter(Boolean);
+  const finalParagraphs: string[] = [];
+  for (const para of candidates) {
+    const norm = normalizeParagraph(para);
+    if (!norm || usedParagraphs.has(norm)) continue;
+    usedParagraphs.add(norm);
+    finalParagraphs.push(para);
   }
 
-  return { title, excerpt, content: paragraphs.join("\n\n") };
+  if (finalParagraphs.length === 0) return null;
+
+  return { title, excerpt, content: finalParagraphs.join("\n\n") };
 }
+
 
 async function loadRecentParagraphSet(): Promise<Set<string>> {
   const used = new Set<string>();
