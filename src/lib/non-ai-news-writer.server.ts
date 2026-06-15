@@ -263,6 +263,95 @@ const TAILS_CLOSER = [
   "DelDeporte sostendrá el reporte con la calma del análisis y la urgencia que reclama una previa mundialista",
 ];
 
+const CONTEXT_FALLBACKS = [
+  "el escenario rumbo al Mundial 2026 ya carga con sus propias tensiones y este capítulo se inserta en ese marco",
+  "el camino mundialista acumula presiones que vuelven más sensible cualquier movimiento de este tipo",
+  "la previa al torneo viene cargada de expectativas y este episodio se acomoda en ese clima",
+  "la antesala mundialista se mueve entre exigencias y promesas que este caso vuelve a poner sobre la mesa",
+];
+
+const TENSION_FALLBACKS = [
+  "el detalle expone un punto débil que hasta ahora se había manejado en voz baja",
+  "la situación deja al descubierto una grieta que el cuerpo técnico prefería no discutir en público",
+  "el episodio empuja a la superficie un debate que venía postergándose desde hace semanas",
+  "el cuadro deja en evidencia un frente abierto que reclama respuestas concretas",
+];
+
+const LAYER_PREFIXES = [
+  "Al mismo tiempo",
+  "En paralelo",
+  "Sumado a eso",
+  "A la par",
+  "Mientras tanto",
+  "Por otro carril",
+];
+
+const LAYER_FALLBACKS = [
+  "la presión interna empuja a tomar decisiones rápidas en un escenario que no permite titubeos",
+  "el entorno competitivo no da margen para ensayos y obliga a reaccionar con criterio claro",
+  "el ritmo del calendario reduce los plazos para corregir y exige definiciones inmediatas",
+  "la exigencia mundialista pone bajo lupa cada decisión que se toma en estos días",
+];
+
+const ANALYSIS_PREFIXES = [
+  "Si se baja la mirada al detalle",
+  "Cuando se afina la lectura",
+  "Mirado con lupa",
+  "Si se desarma el episodio capa por capa",
+  "Visto en cámara lenta",
+];
+
+const ANALYSIS_FALLBACKS = [
+  "el movimiento encaja con varias señales previas del proceso mundialista",
+  "el episodio coincide con una serie de pistas que el cuerpo técnico venía dejando hace semanas",
+  "la jugada se conecta con decisiones anteriores que ahora cobran un nuevo sentido",
+  "el caso confirma una tendencia que la previa al Mundial ya venía marcando",
+];
+
+const ANALYSIS_BRIDGES = [
+  "En ese cruce",
+  "Justo allí",
+  "Bajo esa lente",
+  "Sobre ese eje",
+  "A esa altura",
+];
+
+const REACTION_PREFIXES = [
+  "Apenas se conoció el movimiento",
+  "En cuanto trascendió la noticia",
+  "A los pocos minutos de hacerse pública",
+  "Tan pronto la información circuló",
+  "Una vez confirmada la noticia",
+];
+
+const REACTION_SECOND_PREFIXES = [
+  "A esa lectura se sumó otro dato relevante",
+  "A la conversación se incorporó un matiz extra",
+  "El comentario derivó en otra capa de análisis",
+  "El debate sumó pronto un ingrediente adicional",
+];
+
+const REACTION_FALLBACKS = [
+  "la sensación de que el episodio todavía tiene capítulos por escribirse en las próximas horas",
+  "la idea de que la historia recién empieza a desarrollarse en su versión más interesante",
+  "el rumor de que detrás del titular hay decisiones que todavía no se hicieron públicas",
+  "la lectura de que el caso puede derivar en consecuencias más amplias en los próximos días",
+];
+
+const PROJECTION_BASES = [
+  "el foco se traslada a la respuesta que pueda aparecer dentro del campo y en las decisiones del cuerpo técnico",
+  "la atención apunta a lo que ocurra en los próximos entrenamientos y en la lista oficial de convocados",
+  "la mirada se mueve hacia el desempeño en cancha y el discurso público que sostenga el equipo",
+  "la lupa se posa sobre los próximos movimientos tácticos y las definiciones que faltan en la plantilla",
+];
+
+const PROJECTION_FALLBACKS = [
+  "cada jornada mundialista acelera plazos y obliga a redefinir prioridades sobre la marcha",
+  "el calendario aprieta de tal forma que cualquier demora puede pagarse caro",
+  "el margen de maniobra se reduce con cada partido que pasa rumbo al torneo",
+  "la sucesión de compromisos no perdona errores en la planificación general",
+];
+
 const FILLERS = [
   "El recorrido mundialista nunca es lineal, y este tipo de capítulos lo recuerda con claridad: cada movimiento se conecta con decisiones previas, con expectativas acumuladas y con lecturas que van más allá del resultado puntual. En esa lectura aparece la verdadera magnitud del torneo que se acerca",
   "Una Copa del Mundo no se entiende solo por sus partidos, sino también por estos episodios paralelos que terminan condicionando la percepción colectiva. Cuando se ordenan los datos con calma, la fotografía se vuelve más nítida y permite anticipar escenarios sin caer en la especulación gratuita",
