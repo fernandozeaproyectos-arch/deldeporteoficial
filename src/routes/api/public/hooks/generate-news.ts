@@ -171,12 +171,15 @@ async function buildArticleFromSource(
   });
   if (!article) return null;
 
-  // Dedupe contra publicaciones recientes.
+  // Dedupe suave contra publicaciones recientes: si una frase de plantilla se
+  // repite, no tiramos la nota; solo evitamos duplicados dentro del articulo.
   const finalParagraphs: string[] = [];
+  const localSeen = new Set<string>();
   for (const para of article.content.split(/\n\n+/)) {
     const norm = normalizeParagraph(para);
     if (!norm) continue;
-    if (usedParagraphs.has(norm)) continue;
+    if (localSeen.has(norm)) continue;
+    localSeen.add(norm);
     usedParagraphs.add(norm);
     finalParagraphs.push(para);
   }
