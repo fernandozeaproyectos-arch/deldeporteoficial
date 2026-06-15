@@ -132,6 +132,9 @@ const CONNECTORS_INFO = [
   "Con la cancha como referencia",
   "En clave mundialista",
   "Sin perder de vista lo deportivo",
+  "Para entrar de lleno al asunto",
+  "En la fotografía de hoy",
+  "Bajo la lupa del calendario",
 ];
 
 const CONNECTORS_TENSION = [
@@ -142,6 +145,9 @@ const CONNECTORS_TENSION = [
   "La presión sube de inmediato porque",
   "El matiz incómodo es que",
   "Lo que tensa el cuadro es que",
+  "El punto que incomoda al cuerpo técnico es que",
+  "Donde aparece la grieta es en que",
+  "El nudo del asunto está en que",
 ];
 
 const CONNECTORS_CONTEXT = [
@@ -151,6 +157,9 @@ const CONNECTORS_CONTEXT = [
   "El telón de fondo importa",
   "Hay que recordar el marco general",
   "Detrás del titular asoma un contexto que vale repasar",
+  "Antes de avanzar, conviene fijar el escenario",
+  "El paisaje competitivo aporta otra capa",
+  "Para no perder el norte de la historia",
 ];
 
 const CONNECTORS_PROJECTION = [
@@ -160,6 +169,10 @@ const CONNECTORS_PROJECTION = [
   "Lo siguiente en la agenda apunta a",
   "El calendario inmediato deja claro que",
   "La proyección lógica indica que",
+  "Mirando hacia adelante",
+  "En la antesala de la próxima jornada",
+  "Con la vista puesta en lo que sigue",
+  "Si se ordenan los plazos",
 ];
 
 const ANALYSIS_PHRASES = [
