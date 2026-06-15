@@ -211,6 +211,51 @@ async function loadRecentParagraphSet(): Promise<Set<string>> {
   return used;
 }
 
+async function repairShortArticles(limit = 8): Promise<string[]> {
+  const { data } = await supabaseAdmin
+    .from("articles")
+    .select("id, title, excerpt, content, source_url")
+    .eq("category", "mundial-2026")
+    .not("source_url", "is", null)
+    .order("published_at", { ascending: false })
+    .limit(80);
+
+  const repaired: string[] = [];
+  for (const row of data ?? []) {
+    if (repaired.length >= limit) break;
+    const current = String(row.content ?? "");
+    const paragraphCount = current.split(/\n\n+/).filter((p) => p.trim().length > 0).length;
+    if (paragraphCount >= 4 && current.length >= 900) continue;
+
+    const sourceUrl = String(row.source_url ?? "");
+    if (!/^https?:\/\//.test(sourceUrl)) continue;
+
+    const summary = await fetchAndSummarize(sourceUrl, {
+      title: String(row.title ?? ""),
+      description: String(row.excerpt ?? ""),
+      minParagraphs: 4,
+      maxParagraphs: 6,
+    });
+    const article = writeSourceArticleWithoutAi({
+      title: String(row.title ?? ""),
+      description: String(row.excerpt ?? ""),
+      extractedParagraphs: summary?.paragraphs ?? [],
+    });
+    if (!article) continue;
+
+    const paragraphs = article.content.split(/\n\n+/).filter((p) => p.trim().length > 0).slice(0, 6);
+    if (paragraphs.length < 4) continue;
+
+    const { error } = await supabaseAdmin
+      .from("articles")
+      .update({ excerpt: article.excerpt.slice(0, 280), content: paragraphs.join("\n\n") })
+      .eq("id", row.id);
+    if (!error) repaired.push(String(row.id));
+  }
+
+  return repaired;
+}
+
 async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
   if (!item?.image) return false;
   // De-dupe SOLO por titulo. No descartamos por imagen porque varias notas
@@ -288,6 +333,7 @@ async function fetchDynamicMundialQueries(): Promise<string[]> {
 
 async function runGeneration(limit = 8) {
   const created: string[] = [];
+  await repairShortArticles(4);
   const usedParagraphs = await loadRecentParagraphSet();
   // Mundial 2026 ONLY. The plataforma es 100% Mundial 2026.
   const plan: string[] = Array.from({ length: limit }, () => "mundial-2026");
