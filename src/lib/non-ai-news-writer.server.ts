@@ -72,6 +72,17 @@ function pickFresh(seed: string, pool: string[], memory: Set<string>): string {
       return cand;
     }
   }
+  // Memoria saturada para este pool: evictar las entradas del pool y reintentar.
+  // Esto garantiza que en ventanas cercanas usemos siempre opciones distintas.
+  for (const cand of pool) memory.delete(cand.slice(0, 40).toLowerCase());
+  for (let i = 0; i < pool.length; i++) {
+    const cand = pool[(base + i) % pool.length]!;
+    const key = cand.slice(0, 40).toLowerCase();
+    if (!memory.has(key)) {
+      remember(memory, key);
+      return cand;
+    }
+  }
   const fallback = pool[base % pool.length]!;
   remember(memory, fallback.slice(0, 40).toLowerCase());
   return fallback;
