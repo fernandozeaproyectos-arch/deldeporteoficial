@@ -281,5 +281,6 @@ export function writeLiveMatchArticleWithoutAi(input: LiveArticleInput): Written
     ]),
   ];
 
-  return { title, excerpt, content: paragraphs.join("\n\n") };
+  const shaped = enforceArticleShape(paragraphs, title);
+  return { title, excerpt, content: shaped.join("\n\n") };
 }
