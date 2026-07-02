@@ -563,22 +563,8 @@ function MediaKitPage() {
         </div>
       </Section>
 
-      {/* Marcas aliadas */}
-      <Section title="Marcas que han confiado en nosotros" kicker="05">
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="flex h-24 items-center justify-center rounded-xl border-2 border-dashed text-xs text-muted-foreground"
-            >
-              Logo aliado
-            </div>
-          ))}
-        </div>
-      </Section>
-
       {/* Contacto */}
-      <Section title="Contacto comercial" kicker="06" alt>
+      <Section title="Contacto comercial" kicker="05" alt>
         <div className="grid gap-6 md:grid-cols-2">
           <a
             href="mailto:contacto@deldeporte.com"
