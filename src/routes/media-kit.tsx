@@ -564,7 +564,7 @@ function MediaKitPage() {
       </Section>
 
       {/* Contacto */}
-      <Section title="Contacto comercial" kicker="06" alt>
+      <Section title="Contacto comercial" kicker="05" alt>
         <div className="grid gap-6 md:grid-cols-2">
           <a
             href="mailto:contacto@deldeporte.com"
