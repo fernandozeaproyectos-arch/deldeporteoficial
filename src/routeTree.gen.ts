@@ -22,6 +22,7 @@ import { Route as PoliticaDePrivacidadRouteImport } from './routes/politica-de-p
 import { Route as PoliticaDeCorreccionesRouteImport } from './routes/politica-de-correcciones'
 import { Route as PodcastsRouteImport } from './routes/podcasts'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
+import { Route as MediaKitRouteImport } from './routes/media-kit'
 import { Route as GaleriasRouteImport } from './routes/galerias'
 import { Route as EnVivoRouteImport } from './routes/en-vivo'
 import { Route as ContactoRouteImport } from './routes/contacto'
@@ -114,6 +115,11 @@ const PodcastsRoute = PodcastsRouteImport.update({
 const NewsSitemapDotxmlRoute = NewsSitemapDotxmlRouteImport.update({
   id: '/news-sitemap.xml',
   path: '/news-sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MediaKitRoute = MediaKitRouteImport.update({
+  id: '/media-kit',
+  path: '/media-kit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GaleriasRoute = GaleriasRouteImport.update({
@@ -277,6 +283,7 @@ export interface FileRoutesByFullPath {
   '/contacto': typeof ContactoRoute
   '/en-vivo': typeof EnVivoRoute
   '/galerias': typeof GaleriasRoute
+  '/media-kit': typeof MediaKitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/podcasts': typeof PodcastsRoute
   '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
@@ -319,6 +326,7 @@ export interface FileRoutesByTo {
   '/contacto': typeof ContactoRoute
   '/en-vivo': typeof EnVivoRoute
   '/galerias': typeof GaleriasRoute
+  '/media-kit': typeof MediaKitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/podcasts': typeof PodcastsRoute
   '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
@@ -362,6 +370,7 @@ export interface FileRoutesById {
   '/contacto': typeof ContactoRoute
   '/en-vivo': typeof EnVivoRoute
   '/galerias': typeof GaleriasRoute
+  '/media-kit': typeof MediaKitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/podcasts': typeof PodcastsRoute
   '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
@@ -406,6 +415,7 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/en-vivo'
     | '/galerias'
+    | '/media-kit'
     | '/news-sitemap.xml'
     | '/podcasts'
     | '/politica-de-correcciones'
@@ -448,6 +458,7 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/en-vivo'
     | '/galerias'
+    | '/media-kit'
     | '/news-sitemap.xml'
     | '/podcasts'
     | '/politica-de-correcciones'
@@ -490,6 +501,7 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/en-vivo'
     | '/galerias'
+    | '/media-kit'
     | '/news-sitemap.xml'
     | '/podcasts'
     | '/politica-de-correcciones'
@@ -534,6 +546,7 @@ export interface RootRouteChildren {
   ContactoRoute: typeof ContactoRoute
   EnVivoRoute: typeof EnVivoRoute
   GaleriasRoute: typeof GaleriasRoute
+  MediaKitRoute: typeof MediaKitRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
   PodcastsRoute: typeof PodcastsRoute
   PoliticaDeCorreccionesRoute: typeof PoliticaDeCorreccionesRoute
@@ -653,6 +666,13 @@ declare module '@tanstack/react-router' {
       path: '/news-sitemap.xml'
       fullPath: '/news-sitemap.xml'
       preLoaderRoute: typeof NewsSitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/media-kit': {
+      id: '/media-kit'
+      path: '/media-kit'
+      fullPath: '/media-kit'
+      preLoaderRoute: typeof MediaKitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/galerias': {
@@ -909,6 +929,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactoRoute: ContactoRoute,
   EnVivoRoute: EnVivoRoute,
   GaleriasRoute: GaleriasRoute,
+  MediaKitRoute: MediaKitRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
   PodcastsRoute: PodcastsRoute,
   PoliticaDeCorreccionesRoute: PoliticaDeCorreccionesRoute,
