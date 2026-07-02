@@ -234,12 +234,12 @@ async function generatePdf() {
   sectionTitle("Audiencia y alcance", 35);
   y = 55;
   const stats = [
-    ["Visitas mensuales", "—"],
-    ["Usuarios únicos", "—"],
-    ["Instagram + TikTok", "—"],
-    ["Suscriptores newsletter", "—"],
-    ["Pico de tráfico en día de partido", "—"],
-    ["Tiempo promedio en sitio", "—"],
+    ["Visitas mensuales", "100.000 – 120.000"],
+    ["Usuarios únicos", "75.000 – 80.000"],
+    ["Instagram", "—"],
+    ["Promedio diario", "3.000 – 4.000"],
+    ["Pico día de partido", "10.000 – 20.000"],
+    ["Tiempo promedio", "2:30 – 3:30 minutos"],
   ];
   stats.forEach((s, i) => {
     const col = i % 2;
@@ -485,12 +485,12 @@ function MediaKitPage() {
       <Section title="Audiencia y alcance" kicker="03">
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
           {[
-            ["Visitas mensuales", "—"],
-            ["Usuarios únicos", "—"],
-            ["Instagram + TikTok", "—"],
-            ["Suscriptores newsletter", "—"],
-            ["Pico día de partido", "—"],
-            ["Tiempo promedio", "—"],
+            ["Visitas mensuales", "100.000 – 120.000"],
+            ["Usuarios únicos", "75.000 – 80.000"],
+            ["Instagram", "—"],
+            ["Promedio diario", "3.000 – 4.000"],
+            ["Pico día de partido", "10.000 – 20.000"],
+            ["Tiempo promedio", "2:30 – 3:30 minutos"],
           ].map(([label, value]) => (
             <div
               key={label}
