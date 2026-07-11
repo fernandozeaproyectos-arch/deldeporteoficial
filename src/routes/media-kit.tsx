@@ -14,6 +14,7 @@ import {
   Check,
 } from "lucide-react";
 import logoAsset from "@/assets/deldeporte-logo.png.asset.json";
+import logoWhiteAsset from "@/assets/deldeporte-logo-white.png.asset.json";
 
 export const Route = createFileRoute("/media-kit")({
   component: MediaKitPage,
