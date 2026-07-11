@@ -166,375 +166,459 @@ async function loadLogoDataURL(): Promise<string> {
 
 async function generatePdf() {
   const { jsPDF } = await import("jspdf");
-  const autoTable = (await import("jspdf-autotable")).default;
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const W = 210;
   const H = 297;
-  const M = 20;
+  const M = 18;
   const logo = await loadLogoDataURL();
 
-  // ---- helpers ----
-  const setColor = (hex: string, kind: "fill" | "text" | "draw") => {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    if (kind === "fill") doc.setFillColor(r, g, b);
-    if (kind === "text") doc.setTextColor(r, g, b);
-    if (kind === "draw") doc.setDrawColor(r, g, b);
+  // ---- palette (Sinergia-style, adapted to DelDeporte green) ----
+  const C = {
+    navy: [15, 42, 74] as [number, number, number],
+    navyDeep: [10, 26, 50] as [number, number, number],
+    navyOverlay: [20, 55, 100] as [number, number, number],
+    paper: [245, 247, 250] as [number, number, number],
+    white: [255, 255, 255] as [number, number, number],
+    ink: [15, 42, 74] as [number, number, number],
+    inkSoft: [80, 90, 110] as [number, number, number],
+    muted: [155, 165, 180] as [number, number, number],
+    line: [220, 226, 235] as [number, number, number],
+    green: [31, 162, 74] as [number, number, number],
+    greenDeep: [15, 107, 46] as [number, number, number],
+    cyan: [56, 189, 248] as [number, number, number],
+    amber: [245, 158, 11] as [number, number, number],
   };
 
-  const drawFooter = (n: number, total: number, dark = false) => {
-    setColor(dark ? "#8B95A8" : "#9CA3AF", "draw");
-    doc.setLineWidth(0.15);
-    doc.line(M, H - 14, W - M, H - 14);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.5);
-    setColor(dark ? "#B8C0D0" : "#6B7280", "text");
-    doc.text("DELDEPORTE.COM", M, H - 9);
-    doc.text("MEDIA KIT — 2026", W / 2, H - 9, { align: "center" });
-    doc.text(`${String(n).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, W - M, H - 9, {
-      align: "right",
-    });
+  const set = (kind: "fill" | "text" | "draw", c: [number, number, number]) => {
+    if (kind === "fill") doc.setFillColor(c[0], c[1], c[2]);
+    if (kind === "text") doc.setTextColor(c[0], c[1], c[2]);
+    if (kind === "draw") doc.setDrawColor(c[0], c[1], c[2]);
   };
 
-  const kicker = (label: string, y: number, color = GREEN) => {
-    setColor(color, "text");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.text(label.toUpperCase(), M, y);
-  };
-
-  const h1 = (text: string, y: number, color = INK, size = 30) => {
-    setColor(color, "text");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(size);
-    doc.text(text, M, y);
-  };
-
-  const lead = (text: string, y: number, color = INK_SOFT, maxWidth = W - M * 2) => {
-    setColor(color, "text");
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(12);
-    const lines = doc.splitTextToSize(text, maxWidth);
-    doc.text(lines, M, y);
-    return lines.length * 5.2;
-  };
-
-  const body = (
-    text: string,
-    x: number,
-    y: number,
-    opts: { size?: number; maxWidth?: number; color?: string; bold?: boolean } = {},
-  ) => {
-    doc.setFont("helvetica", opts.bold ? "bold" : "normal");
-    doc.setFontSize(opts.size ?? 10);
-    setColor(opts.color ?? INK_SOFT, "text");
-    const lines = doc.splitTextToSize(text, opts.maxWidth ?? W - M * 2);
-    doc.text(lines, x, y);
-    return lines.length * ((opts.size ?? 10) * 0.42);
-  };
-
-  // Total pages: cover + about + diff + audience + 5 rate pages + closing = 10
   const TOTAL = 10;
 
-  // ========== 01 — PORTADA (paper, minimal, apple-like) ==========
-  setColor(PAPER, "fill");
-  doc.rect(0, 0, W, H, "F");
+  const interiorFooter = (n: number) => {
+    // top rule + top kickers
+    // (drawn per-page in the header helper)
+    set("draw", C.line);
+    doc.setLineWidth(0.2);
+    doc.line(M, H - 16, W - M, H - 16);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    set("text", C.muted);
+    doc.text("DELDEPORTE.COM  ·  MEDIA KIT 2026", M, H - 10);
+    doc.text(`${String(n).padStart(2, "0")} / ${String(TOTAL).padStart(2, "0")}`, W - M, H - 10, { align: "right" });
+  };
 
-  // Top-left mark
-  doc.addImage(logo, "PNG", M, M, 34, 13);
-  setColor(INK, "text");
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.text("MMXXVI", W - M, M + 8, { align: "right" });
+  const interiorHeader = (leftKicker: string) => {
+    // paper bg
+    set("fill", C.paper);
+    doc.rect(0, 0, W, H, "F");
+    // top rule + top kickers
+    set("draw", C.line);
+    doc.setLineWidth(0.2);
+    doc.line(M, 22, W - M, 22);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    set("text", C.muted);
+    doc.text(leftKicker.toUpperCase(), M, 17);
+    doc.text("DELDEPORTE.COM", W - M, 17, { align: "right" });
+  };
 
-  // Colossal typographic hero
-  setColor(INK, "text");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(72);
-  doc.text("Media", M, 130);
-  doc.text("Kit.", M, 160);
-
-  setColor(GREEN, "text");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(72);
-  doc.text("2026", M, 190);
-
-  // Subtitle line
-  setColor(INK, "draw");
-  doc.setLineWidth(0.3);
-  doc.line(M, 210, M + 40, 210);
-
-  setColor(INK_SOFT, "text");
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11);
-  doc.text("Portal deportivo digital · Cobertura 24/7", M, 220);
-  doc.text("Mundial · Fútbol · F1 · NBA · Tenis · NFL · MotoGP", M, 227);
-
-  // Bottom meta row
-  setColor(LINE, "draw");
-  doc.setLineWidth(0.2);
-  doc.line(M, H - 32, W - M, H - 32);
-
-  setColor(MUTED, "text");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7);
-  doc.text("PARA MARCAS", M, H - 26);
-  doc.text("CONTACTO", 80, H - 26);
-  doc.text("EDICIÓN", W - M, H - 26, { align: "right" });
-
-  setColor(INK, "text");
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.5);
-  doc.text("Deportivas & lifestyle", M, H - 20);
-  doc.text("contacto@deldeporte.com", 80, H - 20);
-  doc.text("México, 2026", W - M, H - 20, { align: "right" });
-
-  // ========== 02 — QUIÉNES SOMOS ==========
-  doc.addPage();
-  setColor(PAPER, "fill");
-  doc.rect(0, 0, W, H, "F");
-  kicker("01 — Introducción", 30);
-  h1("Cobertura", 55);
-  h1("que no descansa.", 70);
-
-  let y = 90;
-  y += lead(
-    "DelDeporte.com es un portal deportivo digital con cobertura ininterrumpida 24/7, especializado en las disciplinas de mayor audiencia en México y Latinoamérica.",
-    y,
-  );
-  y += 6;
-  y += lead(
-    "Combinamos velocidad informativa, contenido multimedia y experiencias interactivas en vivo para conectar marcas con audiencias apasionadas por el deporte.",
-    y,
-  );
-
-  // Pillars — pill chips
-  y += 14;
-  kicker("Pilares de contenido", y, INK);
-  y += 8;
-  let px = M;
-  PILLARS.forEach((p) => {
+  const kicker = (n: string, label: string, y: number) => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
-    const tw = doc.getTextWidth(p) + 10;
-    if (px + tw > W - M) {
-      px = M;
-      y += 10;
+    set("text", C.green);
+    doc.text(`${n} — ${label.toUpperCase()}`, M, y);
+  };
+
+  // Auto-scaling display headline (huge, tight leading)
+  const displayH = (text: string, y: number, maxLines = 3, startSize = 34) => {
+    let size = startSize;
+    doc.setFont("helvetica", "bold");
+    set("text", C.navy);
+    for (; size >= 20; size -= 1) {
+      doc.setFontSize(size);
+      const lines = doc.splitTextToSize(text, W - M * 2);
+      if (lines.length <= maxLines) {
+        const lh = size * 0.36;
+        lines.forEach((ln: string, i: number) => doc.text(ln, M, y + i * lh));
+        return y + lines.length * lh;
+      }
     }
-    setColor("#FFFFFF", "fill");
-    setColor(INK, "draw");
-    doc.setLineWidth(0.3);
-    doc.roundedRect(px, y, tw, 8, 4, 4, "FD");
-    setColor(INK, "text");
-    doc.text(p, px + 5, y + 5.6);
-    px += tw + 4;
-  });
-  y += 22;
+    return y;
+  };
 
-  // Brand safety card
-  setColor("#FFFFFF", "fill");
-  setColor(LINE, "draw");
-  doc.setLineWidth(0.3);
-  doc.roundedRect(M, y, W - M * 2, 40, 3, 3, "FD");
-  setColor(GREEN, "fill");
-  doc.rect(M, y, 1.5, 40, "F");
-  body("Brand safety verificable", M + 8, y + 10, { bold: true, size: 12, color: INK });
-  body(
-    "Política editorial pública, proceso documentado de verificación de hechos y política de corrección de errores. Un entorno seguro para tu marca — sin el ruido de portales no verificados.",
-    M + 8,
-    y + 18,
-    { size: 10, color: INK_SOFT, maxWidth: W - M * 2 - 16 },
-  );
-  drawFooter(2, TOTAL);
+  const lead = (text: string, y: number, maxWidth = W - M * 2) => {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    set("text", C.inkSoft);
+    const lines = doc.splitTextToSize(text, maxWidth);
+    doc.text(lines, M, y);
+    return y + lines.length * 5;
+  };
 
-  // ========== 03 — DIFERENCIADORES ==========
-  doc.addPage();
-  setColor(PAPER, "fill");
+  // =====================================================================
+  // PÁGINA 1 — PORTADA
+  // =====================================================================
+  set("fill", C.navy);
   doc.rect(0, 0, W, H, "F");
-  kicker("02 — Diferenciadores", 30);
-  h1("Por qué", 55);
-  h1("elegirnos.", 70);
-  lead("Cuatro razones concretas por las que las marcas invierten con nosotros.", 88);
+  // Decorative overlapping circles (Sinergia-style)
+  set("fill", C.navyOverlay);
+  doc.circle(W + 20, 60, 90, "F");
+  set("fill", C.navyDeep);
+  doc.circle(W - 30, 90, 65, "F");
+  set("fill", C.navyDeep);
+  doc.circle(-15, H - 40, 80, "F");
 
-  y = 110;
-  const cardW = (W - M * 2 - 6) / 2;
-  DIFFS.forEach((d, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const cx = M + col * (cardW + 6);
-    const cy = y + row * 62;
-    setColor("#FFFFFF", "fill");
-    setColor(LINE, "draw");
-    doc.setLineWidth(0.3);
-    doc.roundedRect(cx, cy, cardW, 56, 3, 3, "FD");
-    setColor(GREEN, "fill");
-    doc.circle(cx + 8, cy + 10, 3, "F");
-    body(d.title, cx + 16, cy + 12, { bold: true, size: 11, color: INK });
-    body(d.body, cx + 8, cy + 24, { size: 9.5, color: INK_SOFT, maxWidth: cardW - 16 });
-  });
-  drawFooter(3, TOTAL);
-
-  // ========== 04 — AUDIENCIA ==========
-  doc.addPage();
-  setColor(PAPER, "fill");
-  doc.rect(0, 0, W, H, "F");
-  kicker("03 — Audiencia", 30);
-  h1("Números", 55);
-  h1("que importan.", 70);
-  lead("Métricas de tráfico y consumo — cifras estimadas actualizadas periódicamente.", 88);
-
-  y = 108;
-  const statW = (W - M * 2 - 8) / 3;
-  AUDIENCE.forEach((s, i) => {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const cx = M + col * (statW + 4);
-    const cy = y + row * 44;
-    setColor("#FFFFFF", "fill");
-    setColor(LINE, "draw");
-    doc.setLineWidth(0.3);
-    doc.roundedRect(cx, cy, statW, 40, 3, 3, "FD");
-    setColor(MUTED, "text");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7);
-    doc.text(s.label.toUpperCase(), cx + 6, cy + 9);
-    setColor(INK, "text");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(s.value.length > 14 ? 11 : 15);
-    doc.text(s.value, cx + 6, cy + 26);
-    setColor(GREEN, "fill");
-    doc.rect(cx + 6, cy + 32, 8, 0.8, "F");
-  });
-
-  y += Math.ceil(AUDIENCE.length / 3) * 44 + 8;
-  setColor("#F5F0E1", "fill");
-  doc.roundedRect(M, y, W - M * 2, 14, 2, 2, "F");
-  body(
-    "Cifras referenciales — actualizadas con datos reales de Analytics antes de cada campaña.",
-    M + 5,
-    y + 9,
-    { size: 9, color: "#7A5B00" },
-  );
-  drawFooter(4, TOTAL);
-
-  // ========== 05-09 — TARIFARIO ==========
-  RATE_TABLES.forEach((t, i) => {
-    doc.addPage();
-    setColor(PAPER, "fill");
-    doc.rect(0, 0, W, H, "F");
-    kicker(`04.${t.kicker} — Tarifario`, 30);
-    h1(t.title, 55);
-    lead(
-      i === 0
-        ? "Formatos, precios de referencia y detalle de inclusiones. Todo en USD, sin IVA."
-        : "Precios de referencia en USD. Tarifa final vía propuesta comercial.",
-      75,
-    );
-
-    autoTable(doc, {
-      startY: 90,
-      head: [t.headers],
-      body: t.rows,
-      margin: { left: M, right: M },
-      theme: "plain",
-      styles: {
-        fontSize: 9.5,
-        cellPadding: 4,
-        valign: "middle",
-        textColor: [60, 67, 86],
-        lineColor: [229, 231, 235],
-        lineWidth: 0.15,
-      },
-      headStyles: {
-        fillColor: [10, 15, 28],
-        textColor: [255, 255, 255],
-        fontStyle: "bold",
-        fontSize: 8,
-        cellPadding: 5,
-      },
-      columnStyles: {
-        0: { fontStyle: "bold", textColor: [10, 15, 28] },
-        2: { fontStyle: "bold", textColor: [31, 162, 74], halign: "right" },
-      },
-      didDrawCell: (data) => {
-        if (data.section === "body") {
-          doc.setDrawColor(229, 231, 235);
-          doc.setLineWidth(0.15);
-          doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
-        }
-      },
-      pageBreak: "avoid",
-      rowPageBreak: "avoid",
-    });
-    drawFooter(5 + i, TOTAL);
-  });
-
-  // ========== 10 — CIERRE / CONTACTO ==========
-  doc.addPage();
-  setColor(INK, "fill");
-  doc.rect(0, 0, W, H, "F");
-
-  // Green corner mark
-  setColor(GREEN, "fill");
-  doc.rect(0, 0, 60, 1.5, "F");
-  doc.rect(M, M - 4, 8, 8, "F");
-
-  kicker("05 — Contacto", 40, GREEN);
-
-  setColor("#FFFFFF", "text");
+  // Top-left kicker
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(46);
-  doc.text("Hablemos.", M, 80);
+  doc.setFontSize(9);
+  set("text", C.white);
+  doc.text("MEDIA KIT  ·  EDICIÓN 2026", M, 22);
 
-  setColor("#B8C0D0", "text");
+  // Top-right logo
+  doc.addImage(logo, "PNG", W - M - 45, 12, 45, 18);
+
+  // Massive headline
+  doc.setFont("helvetica", "bold");
+  set("text", C.white);
+  const heroLines = ["Cobertura deportiva", "en tiempo real", "para marcas que", "juegan en serio."];
+  const heroSize = 34;
+  doc.setFontSize(heroSize);
+  heroLines.forEach((ln, i) => doc.text(ln, M, 85 + i * 15));
+
+  // Subtitle
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(13);
-  const cta = doc.splitTextToSize(
-    "Diseñamos paquetes a la medida para campañas de temporada, patrocinios de evento y alianzas anuales. Cuéntanos tu objetivo y te enviamos una propuesta.",
-    W - M * 2 - 40,
+  doc.setFontSize(12);
+  set("text", [200, 215, 235]);
+  const sub = doc.splitTextToSize(
+    "Portal deportivo digital 24/7 — Mundial 2026, F1, NBA, tenis y más. México y LATAM.",
+    W - M * 2 - 30,
   );
-  doc.text(cta, M, 100);
+  doc.text(sub, M, 160);
 
-  // Contact grid
-  const items = [
-    ["EMAIL", "contacto@deldeporte.com"],
-    ["SITIO WEB", "deldeporte.com"],
-    ["INSTAGRAM", "@deldeporte.oficial"],
-    ["TIKTOK", "@deldeporte"],
-    ["REDACCIÓN", "Ciudad de México, MX"],
-    ["EDICIÓN", "Media Kit 2026"],
+  // Three info cards at bottom
+  const cardY = 220;
+  const cardH = 42;
+  const cardW = (W - M * 2 - 8) / 3;
+  const cards: [string, string][] = [
+    ["AUDIENCIA", "Hinchas y aficionados en México y LATAM"],
+    ["FORMATO", "Editorial, en vivo, video y podcast"],
+    ["PRESENCIA", "Web, redes, newsletter y eventos"],
   ];
-  y = 140;
-  items.forEach((it, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const cx = M + col * ((W - M * 2) / 2);
-    const cy = y + row * 22;
-    setColor(GREEN, "text");
+  cards.forEach((c, i) => {
+    const x = M + i * (cardW + 4);
+    // subtle translucent card (simulate with lighter navy)
+    set("fill", C.navyOverlay);
+    doc.roundedRect(x, cardY, cardW, cardH, 3, 3, "F");
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(7);
-    doc.text(it[0]!, cx, cy);
-    setColor("#FFFFFF", "text");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.text(it[1]!, cx, cy + 8);
-    setColor("#2A3245", "draw");
-    doc.setLineWidth(0.2);
-    doc.line(cx, cy + 14, cx + (W - M * 2) / 2 - 6, cy + 14);
+    doc.setFontSize(8);
+    set("text", C.cyan);
+    doc.text(c[0]!, x + 6, cardY + 10);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    set("text", C.white);
+    const lns = doc.splitTextToSize(c[1]!, cardW - 12);
+    doc.text(lns, x + 6, cardY + 20);
   });
 
-  // Legal
-  setColor("#6B7488", "text");
+  // Bottom rule + contact
+  set("fill", C.cyan);
+  doc.rect(M, H - 22, 10, 0.8, "F");
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  const legal = doc.splitTextToSize(
-    "Precios expresados en dólares estadounidenses (USD), referenciales y sujetos a cambio sin previo aviso. No incluyen IVA. Las tarifas finales se confirmarán mediante propuesta comercial firmada por ambas partes.",
+  doc.setFontSize(9);
+  set("text", C.white);
+  doc.text("deldeporte.com  ·  contacto@deldeporte.com", M, H - 14);
+
+  // =====================================================================
+  // PÁGINA 2 — QUIÉNES SOMOS
+  // =====================================================================
+  doc.addPage();
+  interiorHeader("Manifiesto  ·  DelDeporte.com");
+  kicker("01", "Quiénes somos", 45);
+  const y2 = displayH("Cobertura deportiva hecha con criterio editorial.", 58, 3, 30);
+  let y = lead(
+    "DelDeporte.com es un portal deportivo digital con cobertura ininterrumpida 24/7, especializado en las disciplinas de mayor audiencia en México y LATAM. Combinamos velocidad informativa, contenido multimedia y experiencias interactivas en vivo para conectar a marcas con audiencias que viven el deporte en tiempo real.",
+    y2 + 12,
     W - M * 2,
   );
-  doc.text(legal, M, H - 30);
 
-  drawFooter(10, TOTAL, true);
+  // 4 pillar cards (2x2)
+  y += 12;
+  const pillars: [string, string, [number, number, number]][] = [
+    ["Editorial", "Estándar profesional. Sin clickbait.", C.navy],
+    ["Verificación", "Política de fact-checking y correcciones pública.", C.cyan],
+    ["Transparencia", "Contenido patrocinado siempre etiquetado.", C.green],
+    ["Enfoque", "Historias útiles para audiencias apasionadas.", C.amber],
+  ];
+  const pW = (W - M * 2 - 6) / 2;
+  const pH = 44;
+  pillars.forEach((p, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const px = M + col * (pW + 6);
+    const py = y + row * (pH + 6);
+    set("fill", C.white);
+    doc.roundedRect(px, py, pW, pH, 3, 3, "F");
+    // colored dot
+    set("fill", p[2]);
+    doc.circle(px + 10, py + 12, 2.4, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    set("text", C.navy);
+    doc.text(p[0], px + 10, py + 24);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    set("text", C.inkSoft);
+    const lns = doc.splitTextToSize(p[1], pW - 20);
+    doc.text(lns, px + 10, py + 32);
+  });
+  interiorFooter(2);
+
+  // =====================================================================
+  // PÁGINA 3 — AUDIENCIA
+  // =====================================================================
+  doc.addPage();
+  interiorHeader("Audiencia  ·  DelDeporte.com");
+  kicker("02", "A quién llegamos", 45);
+  const y3 = displayH("Una audiencia que vive el deporte.", 58, 2, 30);
+  lead("Hinchas, aficionados y compradores deportivos en México y LATAM.", y3 + 10);
+
+  // 6 big stat cards (3x2) with colored dots
+  const stats: [string, string, [number, number, number]][] = [
+    ["100K – 120K", "visitas mensuales", C.navy],
+    ["75K – 80K", "usuarios únicos", C.cyan],
+    ["10K – 20K", "pico día de partido", C.green],
+    ["3K – 4K", "promedio diario", C.amber],
+    ["2:30 – 3:30", "min. tiempo promedio", C.navy],
+    ["Instagram", "@deldeporte.oficial", C.cyan],
+  ];
+  const sW = (W - M * 2 - 8) / 3;
+  const sH = 46;
+  const sy0 = y3 + 22;
+  stats.forEach((s, i) => {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const x = M + col * (sW + 4);
+    const py = sy0 + row * (sH + 4);
+    set("fill", C.white);
+    doc.roundedRect(x, py, sW, sH, 3, 3, "F");
+    set("fill", s[2]);
+    doc.circle(x + 8, py + 10, 2.2, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(s[0].length > 10 ? 15 : 20);
+    set("text", C.navy);
+    doc.text(s[0], x + 8, py + 28);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    set("text", C.inkSoft);
+    doc.text(s[1], x + 8, py + 38);
+  });
+
+  // Demographic strip
+  const dy = sy0 + 2 * (sH + 4) + 10;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  set("text", C.navy);
+  doc.text("Perfil de audiencia", M, dy);
+  set("draw", C.line);
+  doc.setLineWidth(0.2);
+  doc.line(M, dy + 4, W - M, dy + 4);
+  const demo: [string, string][] = [
+    ["EDAD", "18 – 55 años"],
+    ["GÉNERO", "72% H · 28% M"],
+    ["INTERÉS", "Fútbol, F1, NBA"],
+    ["PAÍS", "MX · LATAM"],
+  ];
+  const dW = (W - M * 2) / demo.length;
+  demo.forEach((d, i) => {
+    const x = M + i * dW;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    set("text", C.muted);
+    doc.text(d[0], x, dy + 12);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(11);
+    set("text", C.navy);
+    doc.text(d[1], x, dy + 20);
+  });
+
+  interiorFooter(3);
+
+  // =====================================================================
+  // PÁGINA 4 — DIFERENCIADORES
+  // =====================================================================
+  doc.addPage();
+  interiorHeader("Por qué elegirnos  ·  DelDeporte.com");
+  kicker("03", "Diferenciadores", 45);
+  const y4 = displayH("Cuatro razones por las que las marcas invierten con nosotros.", 58, 3, 28);
+
+  const diffs: [string, string, [number, number, number]][] = [
+    ["Marcador en vivo", "Resultados en tiempo real y calendario integrado de eventos globales.", C.green],
+    ["Chat en vivo", "Engagement altísimo durante partidos — la audiencia permanece más tiempo.", C.cyan],
+    ["Multimedia propio", "Galerías, video y podcasts originales que amplían el patrocinio de marca.", C.amber],
+    ["Macro-eventos", "Mundial 2026, GP de F1, Playoffs — cobertura con formatos dedicados.", C.navy],
+  ];
+  const dCardW = (W - M * 2 - 6) / 2;
+  const dCardH = 52;
+  const dy0 = y4 + 14;
+  diffs.forEach((d, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const x = M + col * (dCardW + 6);
+    const py = dy0 + row * (dCardH + 6);
+    set("fill", C.white);
+    doc.roundedRect(x, py, dCardW, dCardH, 3, 3, "F");
+    set("fill", d[2]);
+    doc.circle(x + 10, py + 12, 2.6, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(13);
+    set("text", C.navy);
+    doc.text(d[0], x + 10, py + 26);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    set("text", C.inkSoft);
+    const lns = doc.splitTextToSize(d[1], dCardW - 20);
+    doc.text(lns, x + 10, py + 36);
+  });
+  interiorFooter(4);
+
+  // =====================================================================
+  // PÁGINAS 5–9 — TARIFARIO (una tabla por página, filas como pill cards)
+  // =====================================================================
+  RATE_TABLES.forEach((t, idx) => {
+    doc.addPage();
+    interiorHeader(`Tarifario ${t.kicker}  ·  DelDeporte.com`);
+    kicker(`04.${t.kicker}`, t.title, 45);
+    const yT = displayH(`${t.title}.`, 58, 2, 30);
+    lead(
+      idx === 0
+        ? "Formatos, precios de referencia y detalle de inclusiones. Todo en USD, sin IVA."
+        : "Precios de referencia en USD. Tarifa final vía propuesta comercial firmada.",
+      yT + 10,
+    );
+
+    // Column header (tiny uppercase, no fill)
+    const rowY0 = yT + 26;
+    const rowH = 16;
+    const colProd = M + 4;
+    const colDet = M + 68;
+    const colPrice = W - M - 4;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    set("text", C.muted);
+    doc.text(t.headers[0]!.toUpperCase(), colProd, rowY0);
+    doc.text(t.headers[1]!.toUpperCase(), colDet, rowY0);
+    doc.text(t.headers[2]!.toUpperCase(), colPrice, rowY0, { align: "right" });
+
+    // Rows as separate white pill cards
+    t.rows.forEach((r, i) => {
+      const ry = rowY0 + 6 + i * (rowH + 4);
+      if (ry + rowH > H - 22) return;
+      set("fill", C.white);
+      doc.roundedRect(M, ry, W - M * 2, rowH, 3, 3, "F");
+      // Product (bold navy)
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      set("text", C.navy);
+      const p = doc.splitTextToSize(r[0]!, 60);
+      doc.text(p[0], colProd, ry + 10);
+      // Detail
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      set("text", C.inkSoft);
+      const d = doc.splitTextToSize(r[1]!, W - M * 2 - 68 - 40);
+      doc.text(d[0], colDet, ry + 10);
+      // Price
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      set("text", C.greenDeep);
+      doc.text(r[2]!, colPrice, ry + 10, { align: "right" });
+    });
+
+    // Legal footnote
+    const legalY = rowY0 + 6 + t.rows.length * (rowH + 4) + 8;
+    if (legalY < H - 24) {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      set("text", C.muted);
+      doc.text(
+        "Precios en USD. IVA no incluido. Descuentos por compromisos trimestrales y anuales.",
+        M,
+        legalY,
+      );
+    }
+    interiorFooter(5 + idx);
+  });
+
+  // =====================================================================
+  // PÁGINA 10 — CONVERSEMOS (mitad paper + mitad navy con cards)
+  // =====================================================================
+  doc.addPage();
+  // Top half (paper)
+  set("fill", C.paper);
+  doc.rect(0, 0, W, H, "F");
+  // Top rule
+  set("draw", C.line);
+  doc.setLineWidth(0.2);
+  doc.line(M, 22, W - M, 22);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  set("text", C.muted);
+  doc.text("CONVERSEMOS  ·  DELDEPORTE.COM", M, 17);
+
+  kicker("05", "Contacto", 45);
+  const y10 = displayH("Construyamos una campaña que valga la pena ver.", 58, 3, 30);
+  lead(
+    "Diseñamos paquetes a la medida para campañas de temporada, patrocinios de evento y alianzas anuales. Cuéntanos tu objetivo — te enviamos una propuesta.",
+    y10 + 12,
+  );
+
+  // Bottom navy section with white contact cards
+  const navyTop = 170;
+  set("fill", C.navy);
+  doc.rect(0, navyTop, W, H - navyTop, "F");
+  // Decorative circle
+  set("fill", C.navyOverlay);
+  doc.circle(W + 10, navyTop + 40, 60, "F");
+
+  const ccW = (W - M * 2 - 8) / 2;
+  const ccH = 72;
+  const ccY = navyTop + 22;
+  const contactCards: [string, string, string][] = [
+    ["Comercial", "Ventas, patrocinios y publicidad", "contacto@deldeporte.com"],
+    ["Redacción", "México · Cobertura 24/7", "deldeporte.com"],
+  ];
+  contactCards.forEach((c, i) => {
+    const x = M + i * (ccW + 8);
+    set("fill", C.white);
+    doc.roundedRect(x, ccY, ccW, ccH, 4, 4, "F");
+    set("fill", C.cyan);
+    doc.rect(x + 10, ccY + 12, 8, 1, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    set("text", C.navy);
+    doc.text(c[0], x + 10, ccY + 30);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    set("text", C.inkSoft);
+    doc.text(c[1], x + 10, ccY + 40);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    set("text", C.navy);
+    doc.text(c[2], x + 10, ccY + 60);
+  });
+
+  // Footer inside navy
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  set("text", C.white);
+  doc.text("DELDEPORTE.COM", M, H - 12);
+  doc.setFont("helvetica", "normal");
+  set("text", [180, 200, 220]);
+  doc.text("Ciudad de México  ·  LATAM  ·  2026", W - M, H - 12, { align: "right" });
 
   doc.save("DelDeporte-MediaKit-2026.pdf");
 }
