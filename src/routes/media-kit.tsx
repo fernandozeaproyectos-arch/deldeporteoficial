@@ -154,8 +154,8 @@ const DIFFS = [
 // =====================================================================
 // PDF — estilo editorial premium, minimal, con jerarquía tipográfica
 // =====================================================================
-async function loadLogoDataURL(): Promise<string> {
-  const res = await fetch(logoAsset.url);
+async function loadDataURL(url: string): Promise<string> {
+  const res = await fetch(url);
   const blob = await res.blob();
   return new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -171,7 +171,7 @@ async function generatePdf() {
   const W = 210;
   const H = 297;
   const M = 18;
-  const logo = await loadLogoDataURL();
+  const logoWhite = await loadDataURL(logoWhiteAsset.url);
 
   // ---- palette (Sinergia-style, adapted to DelDeporte green) ----
   const C = {
