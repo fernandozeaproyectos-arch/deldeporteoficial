@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type Player = {
@@ -35,14 +35,21 @@ export function MatchDetail({
   live: boolean;
 }) {
   const [section, setSection] = useState<"map" | "lineups" | "events">("map");
-  const { data, isLoading } = useQuery<Resp>({
+  const { data, isLoading, dataUpdatedAt } = useQuery<Resp>({
     queryKey: ["football-detail", league, eventId],
     queryFn: async () => {
-      const r = await fetch(`/api/public/live/football-events?league=${league}&eventId=${eventId}`);
+      const r = await fetch(
+        `/api/public/live/football-events?league=${league}&eventId=${eventId}&t=${Date.now()}`,
+        { cache: "no-store" },
+      );
       if (!r.ok) throw new Error("network");
       return r.json();
     },
-    refetchInterval: live ? 10_000 : false,
+    refetchInterval: live ? 5_000 : 30_000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    staleTime: 0,
   });
 
   return (
@@ -78,6 +85,8 @@ export function MatchDetail({
               lineups={data?.lineups ?? []}
               homeName={homeName}
               awayName={awayName}
+              live={live}
+              updatedAt={dataUpdatedAt}
             />
           )}
           {section === "lineups" && <Lineups lineups={data?.lineups ?? []} />}
@@ -98,6 +107,8 @@ type Dot = {
   title: string;
   isGoal: boolean;
   kind: string;
+  key: string;
+  fresh: boolean;
 };
 
 function zoneFor(type: string, text: string): { x: number; y: number } {
@@ -149,11 +160,15 @@ function EventsMap({
   lineups,
   homeName,
   awayName,
+  live,
+  updatedAt,
 }: {
   events: EventItem[];
   lineups: Lineup[];
   homeName: string;
   awayName: string;
+  live: boolean;
+  updatedAt: number;
 }) {
   const home = lineups.find((l) => l.homeAway === "home") ?? lineups[0];
   const away = lineups.find((l) => l.homeAway === "away") ?? lineups[1];
@@ -161,6 +176,30 @@ function EventsMap({
   const awayTeam = away?.team ?? awayName;
 
   const [filter, setFilter] = useState<"all" | "goal" | "card" | "shot">("all");
+
+  // Track which event signatures have already been seen so freshly-arrived
+  // ones can pulse briefly.
+  const seenRef = useRef<Set<string>>(new Set());
+  const [freshKeys, setFreshKeys] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const currentKeys = events.map((e, i) => `${e.minute}|${e.type}|${e.team}|${i}`);
+    const fresh = new Set<string>();
+    for (const k of currentKeys) {
+      if (!seenRef.current.has(k)) fresh.add(k);
+    }
+    if (seenRef.current.size === 0) {
+      // first load: don't flash the whole history
+      currentKeys.forEach((k) => seenRef.current.add(k));
+      return;
+    }
+    if (fresh.size > 0) {
+      currentKeys.forEach((k) => seenRef.current.add(k));
+      setFreshKeys(fresh);
+      const timeout = setTimeout(() => setFreshKeys(new Set()), 8000);
+      return () => clearTimeout(timeout);
+    }
+  }, [events]);
+
 
   const dots = useMemo<Dot[]>(() => {
     return events.map((ev, i) => {
@@ -174,6 +213,7 @@ function EventsMap({
       const jx = ((i * 37) % 7) - 3;
       const jy = ((i * 53) % 9) - 4;
       const kind = classify(ev.type, ev.isGoal);
+      const key = `${ev.minute}|${ev.type}|${ev.team}|${i}`;
       return {
         x: Math.max(2, Math.min(98, x + jx * 0.4)),
         y: Math.max(4, Math.min(96, z.y + jy)),
@@ -182,9 +222,11 @@ function EventsMap({
         title: `${ev.minute || ""} · ${ev.type} · ${ev.team}\n${ev.text}`,
         isGoal: kind === "goal",
         kind,
+        key,
+        fresh: freshKeys.has(key),
       };
     });
-  }, [events, homeTeam]);
+  }, [events, homeTeam, freshKeys]);
 
   const filtered = dots.filter((d) => filter === "all" || d.kind === filter);
 
@@ -196,26 +238,34 @@ function EventsMap({
           <span className="text-muted-foreground">← ataca · ataca →</span>
           <span className="text-foreground">{awayTeam}</span>
         </div>
-        <div className="flex gap-1">
-          {([
-            ["all", "Todos"],
-            ["goal", "Goles"],
-            ["shot", "Tiros"],
-            ["card", "Tarjetas"],
-          ] as const).map(([id, l]) => (
-            <button
-              key={id}
-              onClick={() => setFilter(id)}
-              className={cn(
-                "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                filter === id
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {l}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          {live && (
+            <span className="inline-flex items-center gap-1 rounded bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
+              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
+              En vivo · actualiza cada 5s
+            </span>
+          )}
+          <div className="flex gap-1">
+            {([
+              ["all", "Todos"],
+              ["goal", "Goles"],
+              ["shot", "Tiros"],
+              ["card", "Tarjetas"],
+            ] as const).map(([id, l]) => (
+              <button
+                key={id}
+                onClick={() => setFilter(id)}
+                className={cn(
+                  "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                  filter === id
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -230,17 +280,24 @@ function EventsMap({
           <rect x="94" y="25" width="5" height="12" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="0.4" />
         </svg>
 
-        {filtered.map((d, i) => (
+        {filtered.map((d) => (
           <div
-            key={i}
+            key={d.key}
             className="absolute -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${d.x}%`, top: `${d.y}%` }}
             title={d.title}
           >
+            {d.fresh && (
+              <span
+                className="absolute inset-0 -m-1 animate-ping rounded-full opacity-70"
+                style={{ backgroundColor: d.color }}
+              />
+            )}
             <div
               className={cn(
-                "flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold text-white shadow ring-1 ring-black/40",
-                d.isGoal && "h-6 w-6 animate-pulse ring-2 ring-white",
+                "relative flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold text-white shadow ring-1 ring-black/40 transition-transform",
+                d.isGoal && "h-6 w-6 ring-2 ring-white",
+                d.fresh && "scale-125 ring-2 ring-white",
               )}
               style={{ backgroundColor: d.color }}
             >
@@ -256,6 +313,7 @@ function EventsMap({
         )}
       </div>
 
+
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
         <Legend color="#16a34a" label="Gol" />
         <Legend color="#f97316" label="Penal" />
@@ -268,6 +326,9 @@ function EventsMap({
       <p className="mt-1 text-[10px] italic text-muted-foreground">
         Cada punto es un evento real registrado por la fuente oficial (ESPN), ubicado en la zona típica de la jugada.
         El tracking exacto de jugadores y balón requiere feeds ópticos con licencia y no está disponible en APIs públicas.
+        {updatedAt > 0 && (
+          <> · Última actualización {new Date(updatedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</>
+        )}
       </p>
     </div>
   );
