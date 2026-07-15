@@ -326,6 +326,9 @@ function EventsMap({
       <p className="mt-1 text-[10px] italic text-muted-foreground">
         Cada punto es un evento real registrado por la fuente oficial (ESPN), ubicado en la zona típica de la jugada.
         El tracking exacto de jugadores y balón requiere feeds ópticos con licencia y no está disponible en APIs públicas.
+        {updatedAt > 0 && (
+          <> · Última actualización {new Date(updatedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</>
+        )}
       </p>
     </div>
   );
