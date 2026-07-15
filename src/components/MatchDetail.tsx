@@ -158,11 +158,15 @@ function EventsMap({
   lineups,
   homeName,
   awayName,
+  live,
+  updatedAt,
 }: {
   events: EventItem[];
   lineups: Lineup[];
   homeName: string;
   awayName: string;
+  live: boolean;
+  updatedAt: number;
 }) {
   const home = lineups.find((l) => l.homeAway === "home") ?? lineups[0];
   const away = lineups.find((l) => l.homeAway === "away") ?? lineups[1];
@@ -170,6 +174,30 @@ function EventsMap({
   const awayTeam = away?.team ?? awayName;
 
   const [filter, setFilter] = useState<"all" | "goal" | "card" | "shot">("all");
+
+  // Track which event signatures have already been seen so freshly-arrived
+  // ones can pulse briefly.
+  const seenRef = useRef<Set<string>>(new Set());
+  const [freshKeys, setFreshKeys] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const currentKeys = events.map((e, i) => `${e.minute}|${e.type}|${e.team}|${i}`);
+    const fresh = new Set<string>();
+    for (const k of currentKeys) {
+      if (!seenRef.current.has(k)) fresh.add(k);
+    }
+    if (seenRef.current.size === 0) {
+      // first load: don't flash the whole history
+      currentKeys.forEach((k) => seenRef.current.add(k));
+      return;
+    }
+    if (fresh.size > 0) {
+      currentKeys.forEach((k) => seenRef.current.add(k));
+      setFreshKeys(fresh);
+      const timeout = setTimeout(() => setFreshKeys(new Set()), 8000);
+      return () => clearTimeout(timeout);
+    }
+  }, [events]);
+
 
   const dots = useMemo<Dot[]>(() => {
     return events.map((ev, i) => {
