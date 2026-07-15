@@ -211,6 +211,7 @@ function EventsMap({
       const jx = ((i * 37) % 7) - 3;
       const jy = ((i * 53) % 9) - 4;
       const kind = classify(ev.type, ev.isGoal);
+      const key = `${ev.minute}|${ev.type}|${ev.team}|${i}`;
       return {
         x: Math.max(2, Math.min(98, x + jx * 0.4)),
         y: Math.max(4, Math.min(96, z.y + jy)),
@@ -219,9 +220,11 @@ function EventsMap({
         title: `${ev.minute || ""} · ${ev.type} · ${ev.team}\n${ev.text}`,
         isGoal: kind === "goal",
         kind,
+        key,
+        fresh: freshKeys.has(key),
       };
     });
-  }, [events, homeTeam]);
+  }, [events, homeTeam, freshKeys]);
 
   const filtered = dots.filter((d) => filter === "all" || d.kind === filter);
 
