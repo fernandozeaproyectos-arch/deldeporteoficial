@@ -85,6 +85,8 @@ export function MatchDetail({
               lineups={data?.lineups ?? []}
               homeName={homeName}
               awayName={awayName}
+              live={live}
+              updatedAt={dataUpdatedAt}
             />
           )}
           {section === "lineups" && <Lineups lineups={data?.lineups ?? []} />}
