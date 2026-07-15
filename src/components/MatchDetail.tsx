@@ -35,14 +35,21 @@ export function MatchDetail({
   live: boolean;
 }) {
   const [section, setSection] = useState<"map" | "lineups" | "events">("map");
-  const { data, isLoading } = useQuery<Resp>({
+  const { data, isLoading, dataUpdatedAt } = useQuery<Resp>({
     queryKey: ["football-detail", league, eventId],
     queryFn: async () => {
-      const r = await fetch(`/api/public/live/football-events?league=${league}&eventId=${eventId}`);
+      const r = await fetch(
+        `/api/public/live/football-events?league=${league}&eventId=${eventId}&t=${Date.now()}`,
+        { cache: "no-store" },
+      );
       if (!r.ok) throw new Error("network");
       return r.json();
     },
-    refetchInterval: live ? 10_000 : false,
+    refetchInterval: live ? 5_000 : 30_000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    staleTime: 0,
   });
 
   return (
