@@ -107,6 +107,8 @@ type Dot = {
   title: string;
   isGoal: boolean;
   kind: string;
+  key: string;
+  fresh: boolean;
 };
 
 function zoneFor(type: string, text: string): { x: number; y: number } {
