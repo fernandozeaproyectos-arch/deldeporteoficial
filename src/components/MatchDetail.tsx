@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type Player = {
@@ -34,7 +34,7 @@ export function MatchDetail({
   awayName: string;
   live: boolean;
 }) {
-  const [section, setSection] = useState<"pitch" | "lineups" | "events">("pitch");
+  const [section, setSection] = useState<"map" | "lineups" | "events">("map");
   const { data, isLoading } = useQuery<Resp>({
     queryKey: ["football-detail", league, eventId],
     queryFn: async () => {
@@ -49,7 +49,7 @@ export function MatchDetail({
     <div className="border-t border-border bg-secondary/30">
       <nav className="flex gap-1 border-b border-border bg-background/60 px-3 py-2">
         {([
-          ["pitch", "Tablero"],
+          ["map", "Mapa de eventos"],
           ["lineups", "Alineaciones"],
           ["events", "Relato"],
         ] as const).map(([id, label]) => (
@@ -72,13 +72,12 @@ export function MatchDetail({
         <p className="px-3 py-4 text-xs text-muted-foreground">Cargando datos del partido…</p>
       ) : (
         <div className="px-3 py-3">
-          {section === "pitch" && (
-            <AnimatedPitch
+          {section === "map" && (
+            <EventsMap
+              events={data?.events ?? []}
               lineups={data?.lineups ?? []}
               homeName={homeName}
               awayName={awayName}
-              lastTeam={data?.lastTeam ?? null}
-              lastEvent={data?.events?.[0] ?? null}
             />
           )}
           {section === "lineups" && <Lineups lineups={data?.lineups ?? []} />}
@@ -89,234 +88,197 @@ export function MatchDetail({
   );
 }
 
-/* ─────────────── Animated pitch ─────────────── */
+/* ─────────────── Events map (real ESPN events, zoned by type) ─────────────── */
 
-function formationRows(formation: string, starters: Player[]) {
-  // formation like "4-3-3" or "4-2-3-1". First row is the GK.
-  const cleaned = (formation ?? "").replace(/[^0-9-]/g, "");
-  const counts = cleaned ? cleaned.split("-").map((n) => parseInt(n, 10)).filter((n) => n > 0) : [];
-  const outfield = counts.reduce((a, b) => a + b, 0);
-  // First player is keeper, rest in lines back→front
-  const gk = starters[0] ?? null;
-  const field = starters.slice(1, 1 + outfield);
-  if (counts.length === 0 || field.length === 0) {
-    // fallback: classic 4-3-3 even if missing data
-    return { gk, rows: chunkEven(starters.slice(1, 11), [4, 3, 3]) };
-  }
-  return { gk, rows: chunkEven(field, counts) };
+type Dot = {
+  x: number;
+  y: number;
+  color: string;
+  label: string;
+  title: string;
+  isGoal: boolean;
+  kind: string;
+};
+
+function zoneFor(type: string, text: string): { x: number; y: number } {
+  // Coordinates in the ATTACKING team's frame:
+  // x=0 own goal · x=100 opponent goal · y=0 top touchline · y=100 bottom.
+  const t = (type + " " + text).toLowerCase();
+  const left = /por la izquierda|from the left/.test(t);
+  const right = /por la derecha|from the right/.test(t);
+  const centre = /centro|center|centre/.test(t);
+  const inBox = /dentro del área|centro del área|inside the box|centre of the box/.test(t);
+  const outBox = /fuera del área|outside the box/.test(t);
+  const yBand = left ? 78 : right ? 22 : centre ? 50 : 50;
+
+  if (/gol|goal|autogol/.test(t)) return { x: 96, y: 50 };
+  if (/penal|penalty/.test(t)) return { x: 88, y: 50 };
+  if (/córner|corner/.test(t)) return { x: 99, y: left ? 96 : 4 };
+  if (/fuera de juego|offside/.test(t)) return { x: 72, y: yBand };
+  if (/tiro|attempt|shot|blocked|saved|missed/.test(t))
+    return { x: inBox ? 84 : outBox ? 74 : 80, y: yBand };
+  if (/tarjeta|amarilla|roja|yellow|red card/.test(t)) return { x: 55, y: yBand };
+  if (/tiro libre|free kick/.test(t)) return { x: 65, y: yBand };
+  if (/falta|foul|mano|hand/.test(t)) return { x: 55, y: yBand };
+  if (/saque de meta|goal kick/.test(t)) return { x: 8, y: 50 };
+  if (/saque de banda|throw/.test(t)) return { x: 50, y: left ? 96 : 4 };
+  if (/sustitución|substitution/.test(t)) return { x: 50, y: 2 };
+  return { x: 50, y: 50 };
 }
 
-function chunkEven(arr: Player[], counts: number[]): Player[][] {
-  const out: Player[][] = [];
-  let i = 0;
-  for (const c of counts) {
-    out.push(arr.slice(i, i + c));
-    i += c;
-  }
-  return out;
+function colorFor(type: string, isGoal: boolean): string {
+  if (isGoal || /gol|goal|autogol/i.test(type)) return "#16a34a";
+  if (/roja|red/i.test(type)) return "#dc2626";
+  if (/amarilla|yellow|tarjeta/i.test(type)) return "#eab308";
+  if (/penal|penalty/i.test(type)) return "#f97316";
+  if (/córner|corner/i.test(type)) return "#0ea5e9";
+  if (/tiro|attempt|shot/i.test(type)) return "#a855f7";
+  if (/sustitución|substitution/i.test(type)) return "#64748b";
+  return "#94a3b8";
 }
 
-function AnimatedPitch({
+function classify(type: string, isGoal: boolean): "goal" | "card" | "shot" | "other" {
+  if (isGoal || /gol|goal|autogol/i.test(type)) return "goal";
+  if (/tarjeta|amarilla|roja|yellow|red card/i.test(type)) return "card";
+  if (/tiro|attempt|shot/i.test(type)) return "shot";
+  return "other";
+}
+
+function EventsMap({
+  events,
   lineups,
   homeName,
   awayName,
-  lastTeam,
-  lastEvent,
 }: {
+  events: EventItem[];
   lineups: Lineup[];
   homeName: string;
   awayName: string;
-  lastTeam: string | null;
-  lastEvent: EventItem | null;
 }) {
   const home = lineups.find((l) => l.homeAway === "home") ?? lineups[0];
   const away = lineups.find((l) => l.homeAway === "away") ?? lineups[1];
+  const homeTeam = home?.team ?? homeName;
+  const awayTeam = away?.team ?? awayName;
 
-  // Ball drifts toward attacking team (last event team). Default center.
-  const ballTarget = useMemo(() => {
-    if (!lastTeam) return { x: 50, y: 50 };
-    const homeAttacking = home && (lastTeam === home.team || lastTeam.includes(home.team));
-    const awayAttacking = away && (lastTeam === away.team || lastTeam.includes(away.team));
-    if (homeAttacking) return { x: 75 + Math.random() * 10, y: 40 + Math.random() * 20 };
-    if (awayAttacking) return { x: 15 + Math.random() * 10, y: 40 + Math.random() * 20 };
-    return { x: 50, y: 50 };
-  }, [lastTeam, home?.team, away?.team, lastEvent?.minute]);
+  const [filter, setFilter] = useState<"all" | "goal" | "card" | "shot">("all");
 
-  // Animate ball over time
-  const [ball, setBall] = useState({ x: 50, y: 50 });
-  useEffect(() => {
-    let raf: number;
-    let cancelled = false;
-    const tick = () => {
-      if (cancelled) return;
-      setBall((b) => ({
-        x: b.x + (ballTarget.x - b.x) * 0.04 + (Math.random() - 0.5) * 0.6,
-        y: b.y + (ballTarget.y - b.y) * 0.04 + (Math.random() - 0.5) * 0.6,
-      }));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(raf);
-    };
-  }, [ballTarget.x, ballTarget.y]);
+  const dots = useMemo<Dot[]>(() => {
+    return events.map((ev, i) => {
+      const z = zoneFor(ev.type, ev.text);
+      const isHome =
+        !!ev.team && !!homeTeam &&
+        (ev.team === homeTeam || ev.team.includes(homeTeam) || homeTeam.includes(ev.team));
+      // Home attacks right → keep x. Away attacks left → mirror x.
+      const x = isHome ? z.x : 100 - z.x;
+      // deterministic fan-out to avoid overlap
+      const jx = ((i * 37) % 7) - 3;
+      const jy = ((i * 53) % 9) - 4;
+      const kind = classify(ev.type, ev.isGoal);
+      return {
+        x: Math.max(2, Math.min(98, x + jx * 0.4)),
+        y: Math.max(4, Math.min(96, z.y + jy)),
+        color: colorFor(ev.type, ev.isGoal),
+        label: (ev.minute || "").replace("'", ""),
+        title: `${ev.minute || ""} · ${ev.type} · ${ev.team}\n${ev.text}`,
+        isGoal: kind === "goal",
+        kind,
+      };
+    });
+  }, [events, homeTeam]);
+
+  const filtered = dots.filter((d) => filter === "all" || d.kind === filter);
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between text-[11px] font-semibold">
-        <span className="text-foreground">{home?.team ?? homeName} {home?.formation ? `· ${home.formation}` : ""}</span>
-        <span className="text-foreground">{away?.team ?? awayName} {away?.formation ? `· ${away.formation}` : ""}</span>
-      </div>
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md border border-border bg-[#1a8a3d]">
-        {/* pitch markings */}
-        <svg viewBox="0 0 100 62" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
-          <rect x="1" y="1" width="98" height="60" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="0.4" />
-          <line x1="50" y1="1" x2="50" y2="61" stroke="rgba(255,255,255,0.8)" strokeWidth="0.4" />
-          <circle cx="50" cy="31" r="6" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="0.4" />
-          <rect x="1" y="19" width="13" height="24" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="0.4" />
-          <rect x="86" y="19" width="13" height="24" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="0.4" />
-          <rect x="1" y="25" width="5" height="12" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="0.4" />
-          <rect x="94" y="25" width="5" height="12" fill="none" stroke="rgba(255,255,255,0.8)" strokeWidth="0.4" />
-        </svg>
-        {/* Home team — left half */}
-        {home && <TeamMarkers lineup={home} side="left" ball={ball} />}
-        {/* Away team — right half */}
-        {away && <TeamMarkers lineup={away} side="right" ball={ball} />}
-        {/* Ball */}
-        <div
-          className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow ring-1 ring-black/40"
-          style={{ left: `${ball.x}%`, top: `${ball.y}%`, transition: "left 120ms linear, top 120ms linear" }}
-          aria-label="balón"
-        />
-      </div>
-      {lastEvent && (
-        <div className="mt-2 text-[11px] text-muted-foreground">
-          <span className="font-bold tabular-nums text-foreground">{lastEvent.minute || "—"}</span>{" "}
-          {lastEvent.text}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center gap-2 font-semibold">
+          <span className="text-foreground">{homeTeam}</span>
+          <span className="text-muted-foreground">← ataca · ataca →</span>
+          <span className="text-foreground">{awayTeam}</span>
         </div>
-      )}
-    </div>
-  );
-}
-
-type Spot = { base: { x: number; y: number }; pos: { x: number; y: number }; player: Player; key: string };
-
-function TeamMarkers({
-  lineup,
-  side,
-  ball,
-}: {
-  lineup: Lineup;
-  side: "left" | "right";
-  ball: { x: number; y: number };
-}) {
-  const color = side === "left" ? "#c8102e" : "#1e3a8a";
-
-  // Compute formation bases once per lineup
-  const baseSpots = useMemo<Spot[]>(() => {
-    const { gk, rows } = formationRows(lineup.formation, lineup.starters);
-    const spots: Spot[] = [];
-    if (gk) {
-      const x = side === "left" ? 5 : 95;
-      spots.push({ base: { x, y: 50 }, pos: { x, y: 50 }, player: gk, key: `gk-${side}` });
-    }
-    const totalRows = rows.length;
-    rows.forEach((row, ri) => {
-      const xBase =
-        side === "left"
-          ? 10 + ((ri + 1) / (totalRows + 1)) * 38
-          : 90 - ((ri + 1) / (totalRows + 1)) * 38;
-      row.forEach((p, pi) => {
-        const y = ((pi + 1) / (row.length + 1)) * 100;
-        spots.push({
-          base: { x: xBase, y },
-          pos: { x: xBase, y },
-          player: p,
-          key: `${side}-${ri}-${pi}`,
-        });
-      });
-    });
-    return spots;
-  }, [lineup, side]);
-
-  const [spots, setSpots] = useState<Spot[]>(baseSpots);
-  // Reset when lineup changes
-  useEffect(() => {
-    setSpots(baseSpots);
-  }, [baseSpots]);
-
-  // Continuous tick: each player drifts toward (base + pull toward ball + jitter)
-  useEffect(() => {
-    let raf: number;
-    let cancelled = false;
-    let last = performance.now();
-    const tick = (now: number) => {
-      if (cancelled) return;
-      const dt = Math.min(60, now - last);
-      last = now;
-      setSpots((prev) =>
-        prev.map((s, i) => {
-          const t = now / 1000;
-          // Distance from base to ball — players closer to the ball react more
-          const dx = ball.x - s.base.x;
-          const dy = ball.y - s.base.y;
-          const dist = Math.hypot(dx, dy);
-          const pull = Math.max(0, 1 - dist / 35); // 0..1
-          // Per-player offset that wanders smoothly
-          const wanderX = Math.sin(t * 0.9 + i * 1.3) * 1.6 + Math.sin(t * 0.37 + i) * 0.8;
-          const wanderY = Math.cos(t * 0.8 + i * 1.7) * 1.6 + Math.sin(t * 0.41 + i * 0.7) * 0.8;
-          const targetX = s.base.x + dx * pull * 0.35 + wanderX;
-          const targetY = s.base.y + dy * pull * 0.35 + wanderY;
-          const k = 1 - Math.exp(-dt / 220); // ease toward target
-          return {
-            ...s,
-            pos: {
-              x: s.pos.x + (targetX - s.pos.x) * k,
-              y: s.pos.y + (targetY - s.pos.y) * k,
-            },
-          };
-        }),
-      );
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(raf);
-    };
-  }, [ball.x, ball.y]);
-
-  return (
-    <>
-      {spots.map((s) => (
-        <PlayerDot
-          key={s.key}
-          color={color}
-          x={s.pos.x}
-          y={s.pos.y}
-          label={s.player.number ? String(s.player.number) : s.player.shortName?.slice(0, 3) ?? ""}
-          name={s.player.shortName || s.player.name}
-        />
-      ))}
-    </>
-  );
-}
-
-function PlayerDot({ color, x, y, label, name }: { color: string; x: number; y: number; label: string; name: string }) {
-  return (
-    <div
-      className="group absolute -translate-x-1/2 -translate-y-1/2"
-      style={{ left: `${x}%`, top: `${y}%` }}
-      title={name}
-    >
-      <div
-        className="flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold text-white shadow ring-1 ring-black/30"
-        style={{ backgroundColor: color }}
-      >
-        {label}
+        <div className="flex gap-1">
+          {([
+            ["all", "Todos"],
+            ["goal", "Goles"],
+            ["shot", "Tiros"],
+            ["card", "Tarjetas"],
+          ] as const).map(([id, l]) => (
+            <button
+              key={id}
+              onClick={() => setFilter(id)}
+              className={cn(
+                "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                filter === id
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
       </div>
+
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md border border-border bg-[#1a8a3d]">
+        <svg viewBox="0 0 100 62" className="absolute inset-0 h-full w-full" preserveAspectRatio="none">
+          <rect x="1" y="1" width="98" height="60" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="0.4" />
+          <line x1="50" y1="1" x2="50" y2="61" stroke="rgba(255,255,255,0.85)" strokeWidth="0.4" />
+          <circle cx="50" cy="31" r="6" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="0.4" />
+          <rect x="1" y="19" width="13" height="24" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="0.4" />
+          <rect x="86" y="19" width="13" height="24" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="0.4" />
+          <rect x="1" y="25" width="5" height="12" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="0.4" />
+          <rect x="94" y="25" width="5" height="12" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="0.4" />
+        </svg>
+
+        {filtered.map((d, i) => (
+          <div
+            key={i}
+            className="absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${d.x}%`, top: `${(d.y / 100) * 62}%` }}
+            title={d.title}
+          >
+            <div
+              className={cn(
+                "flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold text-white shadow ring-1 ring-black/40",
+                d.isGoal && "h-6 w-6 animate-pulse ring-2 ring-white",
+              )}
+              style={{ backgroundColor: d.color }}
+            >
+              {d.label}
+            </div>
+          </div>
+        ))}
+
+        {filtered.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <p className="rounded bg-black/50 px-3 py-1.5 text-xs text-white">Aún no hay eventos registrados.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+        <Legend color="#16a34a" label="Gol" />
+        <Legend color="#f97316" label="Penal" />
+        <Legend color="#eab308" label="Amarilla" />
+        <Legend color="#dc2626" label="Roja" />
+        <Legend color="#a855f7" label="Tiro" />
+        <Legend color="#0ea5e9" label="Córner" />
+        <Legend color="#94a3b8" label="Falta / otros" />
+      </div>
+      <p className="mt-1 text-[10px] italic text-muted-foreground">
+        Cada punto es un evento real registrado por la fuente oficial (ESPN), ubicado en la zona típica de la jugada.
+        El tracking exacto de jugadores y balón requiere feeds ópticos con licencia y no está disponible en APIs públicas.
+      </p>
     </div>
+  );
+}
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
+      {label}
+    </span>
   );
 }
 
