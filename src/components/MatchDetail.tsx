@@ -238,26 +238,34 @@ function EventsMap({
           <span className="text-muted-foreground">← ataca · ataca →</span>
           <span className="text-foreground">{awayTeam}</span>
         </div>
-        <div className="flex gap-1">
-          {([
-            ["all", "Todos"],
-            ["goal", "Goles"],
-            ["shot", "Tiros"],
-            ["card", "Tarjetas"],
-          ] as const).map(([id, l]) => (
-            <button
-              key={id}
-              onClick={() => setFilter(id)}
-              className={cn(
-                "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                filter === id
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-secondary text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {l}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          {live && (
+            <span className="inline-flex items-center gap-1 rounded bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
+              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
+              En vivo · actualiza cada 5s
+            </span>
+          )}
+          <div className="flex gap-1">
+            {([
+              ["all", "Todos"],
+              ["goal", "Goles"],
+              ["shot", "Tiros"],
+              ["card", "Tarjetas"],
+            ] as const).map(([id, l]) => (
+              <button
+                key={id}
+                onClick={() => setFilter(id)}
+                className={cn(
+                  "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                  filter === id
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -272,17 +280,24 @@ function EventsMap({
           <rect x="94" y="25" width="5" height="12" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="0.4" />
         </svg>
 
-        {filtered.map((d, i) => (
+        {filtered.map((d) => (
           <div
-            key={i}
+            key={d.key}
             className="absolute -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${d.x}%`, top: `${d.y}%` }}
             title={d.title}
           >
+            {d.fresh && (
+              <span
+                className="absolute inset-0 -m-1 animate-ping rounded-full opacity-70"
+                style={{ backgroundColor: d.color }}
+              />
+            )}
             <div
               className={cn(
-                "flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold text-white shadow ring-1 ring-black/40",
-                d.isGoal && "h-6 w-6 animate-pulse ring-2 ring-white",
+                "relative flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold text-white shadow ring-1 ring-black/40 transition-transform",
+                d.isGoal && "h-6 w-6 ring-2 ring-white",
+                d.fresh && "scale-125 ring-2 ring-white",
               )}
               style={{ backgroundColor: d.color }}
             >
@@ -297,6 +312,7 @@ function EventsMap({
           </div>
         )}
       </div>
+
 
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
         <Legend color="#16a34a" label="Gol" />
