@@ -234,7 +234,7 @@ function EventsMap({
           <div
             key={i}
             className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${d.x}%`, top: `${(d.y / 100) * 62}%` }}
+            style={{ left: `${d.x}%`, top: `${d.y}%` }}
             title={d.title}
           >
             <div
