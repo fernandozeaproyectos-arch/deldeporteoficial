@@ -217,6 +217,15 @@ function ArticlePage() {
     <div className="min-h-screen">
       <SiteHeader />
       <article className="mx-auto max-w-3xl px-4 py-10">
+        <nav aria-label="Ruta" className="mb-4 text-xs uppercase tracking-widest text-muted-foreground">
+          <Link to="/" className="hover:text-foreground">Inicio</Link>
+          <span className="mx-2">/</span>
+          <Link to="/categoria/$slug" params={{ slug: article.category }} className="hover:text-foreground">
+            {cat?.name}
+          </Link>
+          <span className="mx-2">/</span>
+          <span className="text-foreground line-clamp-1 inline-block max-w-[60ch] align-bottom">{article.title}</span>
+        </nav>
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">
             <Link to="/categoria/$slug" params={{ slug: article.category }}>
@@ -230,7 +239,9 @@ function ArticlePage() {
         </h1>
         <p className="mt-4 text-lg md:text-xl text-muted-foreground text-balance">{article.excerpt}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-border py-3 text-xs uppercase tracking-widest text-muted-foreground">
-          <span className="font-semibold text-foreground">{article.author}</span>
+          <Link to="/autor/steven-cudriz" className="font-semibold text-foreground hover:underline">
+            {article.author}
+          </Link>
           <span>·</span>
           <time>{date}</time>
           {article.reading_time ? <><span>·</span><span>{article.reading_time} min de lectura</span></> : null}
