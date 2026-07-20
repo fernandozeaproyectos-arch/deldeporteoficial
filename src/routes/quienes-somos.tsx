@@ -39,14 +39,12 @@ function Page() {
         <h2 className="mt-10 font-display text-2xl">Razón social</h2>
         <p className="mt-3 text-base leading-relaxed text-foreground/90">
           <strong>DelDeporte Media</strong> · Sitio: <a className="text-primary underline" href="https://deldeporte.com">deldeporte.com</a>
-          <br />Responsable editorial: Redacción DelDeporte.
+          <br />Responsable editorial: <Link to="/autor/steven-cudriz" className="text-primary underline">Steven Cudriz</Link> — contacto@deldeporte.com.
         </p>
 
         <h2 className="mt-10 font-display text-2xl">Equipo editorial</h2>
         <ul className="mt-3 space-y-3 text-base text-foreground/90">
-          <li><strong>Dirección editorial</strong> — Define la línea informativa y supervisa la cobertura diaria.</li>
-          <li><strong>Mesa de redacción</strong> — Redactores especializados en fútbol, F1, NBA, NFL, tenis y motociclismo.</li>
-          <li><strong>Equipo de tiempo real</strong> — Encargado de coberturas minuto a minuto y noticias de última hora.</li>
+          <li><Link to="/autor/steven-cudriz" className="text-primary underline"><strong>Steven Cudriz</strong></Link> — Editor y redactor jefe. Define la línea informativa, coordina la mesa de tiempo real y firma la cobertura de Mundial 2026, fútbol internacional y F1.</li>
           <li><strong>Mesa de verificación</strong> — Revisa fuentes, contrasta cifras y aplica nuestra política de correcciones.</li>
         </ul>
 

@@ -34,6 +34,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as NoticiaSlugRouteImport } from './routes/noticia.$slug'
 import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
+import { Route as AutorStevenCudrizRouteImport } from './routes/autor.steven-cudriz'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
@@ -176,6 +177,11 @@ const CategoriaSlugRoute = CategoriaSlugRouteImport.update({
   path: '/categoria/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AutorStevenCudrizRoute = AutorStevenCudrizRouteImport.update({
+  id: '/autor/steven-cudriz',
+  path: '/autor/steven-cudriz',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -298,6 +304,7 @@ export interface FileRoutesByFullPath {
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
   '/videos': typeof VideosRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
@@ -340,6 +347,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
   '/videos': typeof VideosRoute
+  '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
@@ -385,6 +393,7 @@ export interface FileRoutesById {
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
   '/videos': typeof VideosRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/_authenticated/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
@@ -430,6 +439,7 @@ export interface FileRouteTypes {
     | '/terminos-de-servicio'
     | '/videos'
     | '/admin'
+    | '/autor/steven-cudriz'
     | '/categoria/$slug'
     | '/noticia/$slug'
     | '/admin/articulos'
@@ -472,6 +482,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terminos-de-servicio'
     | '/videos'
+    | '/autor/steven-cudriz'
     | '/categoria/$slug'
     | '/noticia/$slug'
     | '/admin/articulos'
@@ -516,6 +527,7 @@ export interface FileRouteTypes {
     | '/terminos-de-servicio'
     | '/videos'
     | '/_authenticated/admin'
+    | '/autor/steven-cudriz'
     | '/categoria/$slug'
     | '/noticia/$slug'
     | '/_authenticated/admin/articulos'
@@ -560,6 +572,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TerminosDeServicioRoute: typeof TerminosDeServicioRoute
   VideosRoute: typeof VideosRoute
+  AutorStevenCudrizRoute: typeof AutorStevenCudrizRoute
   CategoriaSlugRoute: typeof CategoriaSlugRoute
   NoticiaSlugRoute: typeof NoticiaSlugRoute
   ApiPublicGifsSearchRoute: typeof ApiPublicGifsSearchRoute
@@ -750,6 +763,13 @@ declare module '@tanstack/react-router' {
       path: '/categoria/$slug'
       fullPath: '/categoria/$slug'
       preLoaderRoute: typeof CategoriaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/autor/steven-cudriz': {
+      id: '/autor/steven-cudriz'
+      path: '/autor/steven-cudriz'
+      fullPath: '/autor/steven-cudriz'
+      preLoaderRoute: typeof AutorStevenCudrizRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -943,6 +963,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TerminosDeServicioRoute: TerminosDeServicioRoute,
   VideosRoute: VideosRoute,
+  AutorStevenCudrizRoute: AutorStevenCudrizRoute,
   CategoriaSlugRoute: CategoriaSlugRoute,
   NoticiaSlugRoute: NoticiaSlugRoute,
   ApiPublicGifsSearchRoute: ApiPublicGifsSearchRoute,
