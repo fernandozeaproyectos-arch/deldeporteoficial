@@ -39,7 +39,7 @@ function Page() {
         <h2 className="mt-10 font-display text-2xl">Razón social</h2>
         <p className="mt-3 text-base leading-relaxed text-foreground/90">
           <strong>DelDeporte Media</strong> · Sitio: <a className="text-primary underline" href="https://deldeporte.com">deldeporte.com</a>
-          <br />Responsable editorial: Redacción DelDeporte.
+          <br />Responsable editorial: <Link to="/autor/steven-cudriz" className="text-primary underline">Steven Cudriz</Link> — contacto@deldeporte.com.
         </p>
 
         <h2 className="mt-10 font-display text-2xl">Equipo editorial</h2>
