@@ -131,8 +131,9 @@ export const Route = createFileRoute("/noticia/$slug")({
             dateModified: a.published_at,
             author: [{
               "@type": "Person",
-              name: a.author,
-              url: `https://deldeporte.com/quienes-somos`,
+              name: "Steven Cudriz",
+              url: "https://deldeporte.com/quienes-somos",
+              jobTitle: "Editor y redactor jefe",
             }],
             publisher: {
               "@type": "NewsMediaOrganization",
@@ -144,6 +145,12 @@ export const Route = createFileRoute("/noticia/$slug")({
                 width: 600,
                 height: 230,
               },
+              foundingDate: "2025",
+              email: "contacto@deldeporte.com",
+              sameAs: [
+                "https://www.instagram.com/deldeporte.oficial/",
+                "https://www.tiktok.com/@deldeporte",
+              ],
             },
             mainEntityOfPage: url,
             ...(a.image_url ? { image: [a.image_url] } : {}),
@@ -255,19 +262,15 @@ function ArticlePage() {
           ))}
         </div>
 
-        {article.source_url && (
-          <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
-            Fuente:{" "}
-            <a
-              href={article.source_url}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              className="font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              {article.source ?? "Ver artículo original"}
-            </a>
-          </p>
-        )}
+        <p className="mt-6 border-t border-border pt-4 text-xs uppercase tracking-widest text-muted-foreground">
+          Contenido original de <span className="font-semibold text-foreground">DelDeporte.com</span> · Redacción propia ·{" "}
+          <Link to="/politica-editorial" className="underline-offset-4 hover:underline">
+            Política editorial
+          </Link>{" · "}
+          <Link to="/politica-de-correcciones" className="underline-offset-4 hover:underline">
+            Correcciones
+          </Link>
+        </p>
 
         {article.article_type === "galeria" && Array.isArray(article.gallery_images) && article.gallery_images.length > 0 && (
           <GalleryLightbox images={article.gallery_images as any} />
