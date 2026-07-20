@@ -29,6 +29,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         for (const p of [
           "/quienes-somos",
           "/contacto",
+          "/autor/steven-cudriz",
           "/politica-editorial",
           "/politica-de-verificacion",
           "/politica-de-correcciones",
