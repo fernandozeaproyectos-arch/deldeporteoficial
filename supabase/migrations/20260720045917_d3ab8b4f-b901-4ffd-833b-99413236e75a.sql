@@ -1,0 +1,2 @@
+UPDATE public.articles SET author = 'Steven Cudriz', source = NULL, source_url = NULL WHERE author IS DISTINCT FROM 'Steven Cudriz' OR source IS NOT NULL OR source_url IS NOT NULL;
+ALTER TABLE public.articles ALTER COLUMN author SET DEFAULT 'Steven Cudriz';
