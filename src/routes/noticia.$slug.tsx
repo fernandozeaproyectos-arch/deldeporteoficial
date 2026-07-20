@@ -141,9 +141,9 @@ export const Route = createFileRoute("/noticia/$slug")({
               url: "https://deldeporte.com",
               logo: {
                 "@type": "ImageObject",
-                url: "https://deldeporte.com/__l5e/assets-v1/5be73aa2-0686-4e3f-a62f-88a8c585d46c/deldeporte-logo.png",
-                width: 600,
-                height: 230,
+                url: "https://deldeporte.com/__l5e/assets-v1/02561881-04ba-40f4-996d-21e4c233e523/logo-google-news-square.png",
+                width: 1024,
+                height: 1024,
               },
               foundingDate: "2025",
               email: "contacto@deldeporte.com",
