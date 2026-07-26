@@ -11,7 +11,7 @@ export const Route = createFileRoute("/sitemap.xml")({
       GET: async () => {
         const { data: articles } = await supabaseAdmin
           .from("articles")
-          .select("slug, published_at")
+          .select("slug, published_at, category")
           
           .order("published_at", { ascending: false })
           .limit(1000);
@@ -25,7 +25,15 @@ export const Route = createFileRoute("/sitemap.xml")({
           );
         };
 
-        push("/", new Date().toISOString(), "hourly", "1.0");
+        const latestOverall = articles?.[0]?.published_at as string | undefined;
+        const latestByCategory = new Map<string, string>();
+        for (const a of articles ?? []) {
+          if (a.category && !latestByCategory.has(a.category)) {
+            latestByCategory.set(a.category, a.published_at);
+          }
+        }
+
+        push("/", latestOverall, "hourly", "1.0");
         for (const p of [
           "/quienes-somos",
           "/contacto",
@@ -37,13 +45,13 @@ export const Route = createFileRoute("/sitemap.xml")({
           "/politica-de-privacidad",
           "/terminos-de-servicio",
         ]) {
-          push(p, new Date().toISOString(), "monthly", "0.4");
+          push(p, undefined, "monthly", "0.4");
         }
         for (const p of ["/en-vivo", "/resultados", "/calendario", "/galerias", "/videos", "/podcasts"]) {
-          push(p, new Date().toISOString(), "hourly", "0.85");
+          push(p, latestOverall, "hourly", "0.85");
         }
         for (const c of CATEGORIES) {
-          push(`/categoria/${c.slug}`, new Date().toISOString(), "hourly", "0.9");
+          push(`/categoria/${c.slug}`, latestByCategory.get(c.slug), "hourly", "0.9");
         }
         for (const a of articles ?? []) {
           push(`/noticia/${a.slug}`, a.published_at, "daily", "0.8");
