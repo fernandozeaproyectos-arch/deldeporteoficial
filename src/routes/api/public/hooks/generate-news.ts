@@ -16,20 +16,57 @@ import {
 // build a coherent post (image always matches the underlying real story).
 const CATEGORY_QUERIES: Record<string, string[]> = {
   "mundial-2026": [
-    "Mexico vs Sudafrica Mundial 2026 partido inaugural",
-    "partido inaugural Mundial 2026 Azteca",
-    "Mexico Sudafrica alineacion Mundial 2026",
-    "previa Mexico Sudafrica Copa del Mundo 2026",
-    "ceremonia inauguracion Mundial 2026",
-    "Mundial 2026 FIFA hoy",
+    "Mundial 2026 FIFA noticias",
     "Copa del Mundo 2026 selecciones",
-    "sedes Mundial 2026 Estados Unidos Mexico Canada",
-    "Mundial 2026 resultados en vivo",
     "Mundial 2026 grupos calendario",
     "Mundial 2026 figuras estrellas",
-    "Mundial 2026 arbitros VAR",
+    "seleccion mexicana Mundial 2026",
+  ],
+  futbol: [
+    "LaLiga noticias hoy",
+    "Champions League resultados",
+    "Premier League noticias",
+    "fichajes futbol hoy",
+    "Liga MX jornada resultados",
+    "Serie A Italia noticias",
+  ],
+  "formula-1": [
+    "Formula 1 noticias hoy",
+    "Gran Premio F1 clasificacion",
+    "Verstappen noticias F1",
+    "escuderias Formula 1 novedades",
+  ],
+  nba: [
+    "NBA noticias hoy",
+    "NBA resultados jornada",
+    "traspasos NBA rumores",
+    "LeBron Curry Doncic noticias",
+  ],
+  tenis: [
+    "tenis ATP noticias hoy",
+    "WTA resultados torneo",
+    "Alcaraz Sinner Djokovic noticias",
+    "Grand Slam tenis novedades",
+  ],
+  nfl: [
+    "NFL noticias hoy",
+    "NFL resultados semana",
+    "Super Bowl noticias",
+    "quarterback NFL lesion",
+  ],
+  motogp: [
+    "MotoGP noticias hoy",
+    "MotoGP resultados carrera",
+    "Marc Marquez MotoGP",
+    "Ducati MotoGP novedades",
+  ],
+  historias: [
+    "historia deportiva reportaje",
+    "perfil deportista cronica",
+    "leyendas del deporte historia",
   ],
 };
+
 
 function slugify(s: string) {
   return s
