@@ -268,8 +268,8 @@ async function loadRecentParagraphSet(): Promise<Set<string>> {
   const { data } = await supabaseAdmin
     .from("articles")
     .select("content")
-    .eq("category", "mundial-2026")
     .order("published_at", { ascending: false })
+
     .limit(160);
 
   for (const row of data ?? []) {
