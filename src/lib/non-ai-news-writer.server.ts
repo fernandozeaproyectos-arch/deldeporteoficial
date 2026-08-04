@@ -1,14 +1,14 @@
 // =====================================================================
-// MOTOR DE EMULACIÓN DE REDACCIÓN HUMANA (SIN IA) — Mundial 2026
+// MOTOR DE REDACCIÓN SIN IA — enfoque "material real"
 //
-// Sistema multicapa:
-//   1) Capa SEMÁNTICA  → extrae IDEAS desde el material real.
-//   2) Capa NARRATIVA  → decide ORDEN, énfasis y estructura (no plantilla fija).
-//   3) Capa LINGÜÍSTICA → expresa con bancos masivos de aperturas, conectores,
-//      transiciones, frases de análisis y cierres reflexivos.
-//
-// Memoria editorial activa: bloquea reutilización cercana de frases, aperturas
-// y cierres. Cada noticia varía estructura, ritmo y tono.
+// Filosofía (misma que sinergiaempresarial.mx y glamouryestilo.com):
+//   • CERO frases de relleno, muletillas, aperturas o cierres de plantilla.
+//   • El cuerpo de la nota se construye EXCLUSIVAMENTE con hechos reales
+//     extraídos del material de origen (párrafos del artículo + descripción).
+//   • Si no hay material suficiente, NO se publica (devuelve null) en vez de
+//     rellenar con texto genérico que no corresponde a la noticia.
+//   • Limpieza editorial: deduplicación semántica, eliminación de párrafos
+//     contenidos en otros, borrado de ruido (cookies, newsletters, créditos).
 // =====================================================================
 
 type LiveEventType = "goal" | "red_card" | "penalty" | "var" | "kickoff" | "fulltime";
@@ -36,605 +36,180 @@ interface WrittenArticle {
   content: string;
 }
 
-// Forma del artículo: 4-6 párrafos, cada uno con 4+ renglones reales (~280-560 chars).
-export const PARAGRAPH_MIN_CHARS = 280;
-export const PARAGRAPH_MAX_CHARS = 560;
-export const ARTICLE_MIN_PARAGRAPHS = 4;
-export const ARTICLE_MAX_PARAGRAPHS = 6;
+// Forma de la nota. Párrafos de longitud periodística real, sin padding.
+export const PARAGRAPH_MIN_CHARS = 140;
+export const PARAGRAPH_MAX_CHARS = 700;
+export const ARTICLE_MIN_PARAGRAPHS = 3;
+export const ARTICLE_MAX_PARAGRAPHS = 10;
+// Mínimo de texto REAL para considerar publicable una nota.
+export const ARTICLE_MIN_CHARS = 700;
 
 // ---------------------------------------------------------------------
-// MEMORIA EDITORIAL ACTIVA (in-process)
-// ---------------------------------------------------------------------
-const RECENT_OPENERS = new Set<string>();
-const RECENT_CLOSERS = new Set<string>();
-const RECENT_CONNECTORS = new Set<string>();
-const RECENT_STRUCTURES = new Set<string>();
-const RECENT_FRAGMENTS = new Set<string>();
-const MEMORY_LIMIT = 60;
-
-function remember(set: Set<string>, key: string) {
-  if (!key) return;
-  set.add(key);
-  if (set.size > MEMORY_LIMIT) {
-    const first = set.values().next().value;
-    if (first !== undefined) set.delete(first);
-  }
-}
-
-function pickFresh(seed: string, pool: string[], memory: Set<string>): string {
-  if (pool.length === 0) return "";
-  const base = hashSeed(seed);
-  for (let i = 0; i < pool.length; i++) {
-    const cand = pool[(base + i) % pool.length]!;
-    const key = cand.slice(0, 40).toLowerCase();
-    if (!memory.has(key)) {
-      remember(memory, key);
-      return cand;
-    }
-  }
-  // Memoria saturada: evictar SOLO la entrada más antigua de este pool y reintentar.
-  // Así se preservan las últimas elecciones y se garantiza variación en ventanas cercanas.
-  const poolKeys = pool.map((p) => p.slice(0, 40).toLowerCase());
-  for (const k of memory) {
-    if (poolKeys.includes(k)) {
-      memory.delete(k);
-      break;
-    }
-  }
-  for (let i = 0; i < pool.length; i++) {
-    const cand = pool[(base + i) % pool.length]!;
-    const key = cand.slice(0, 40).toLowerCase();
-    if (!memory.has(key)) {
-      remember(memory, key);
-      return cand;
-    }
-  }
-  const fallback = pool[base % pool.length]!;
-  remember(memory, fallback.slice(0, 40).toLowerCase());
-  return fallback;
-}
-
-function hashSeed(seed: string): number {
-  let h = 0;
-  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return h + Date.now() % 9973;
-}
-
-// ---------------------------------------------------------------------
-// BANCOS LINGÜÍSTICOS
+// LIMPIEZA
 // ---------------------------------------------------------------------
 
-const OPENERS_PRE = [
-  "La agenda deportiva internacional vuelve a moverse con un tema que exige lectura pausada",
-  "En medio de un calendario apretado, el ruido competitivo se mezcla con la expectativa que rodea a cada protagonista",
-  "La temporada sigue acumulando capítulos que conviene seguir con la calma del análisis y el ritmo de la actualidad",
-  "Pocas historias del deporte se explican con un solo titular, y esta ya empieza a dejar señales claras",
-  "Hay días en los que la conversación deportiva se siente más densa que cualquier otra agenda, y este es uno de ellos",
-  "El termómetro competitivo vuelve a moverse y obliga a mirar con detenimiento lo que ocurre dentro y fuera del campo",
-  "Cuando la temporada aprieta, cada movimiento empieza a leerse con otra lupa, y este caso confirma esa lógica",
-  "La narrativa de la temporada vuelve a ensancharse con un episodio que merece más que un titular de paso",
-];
+const NOISE_RE =
+  /(suscr[ií]bete|newsletter|acepta(r)? cookies|pol[ií]tica de privacidad|derechos reservados|todos los derechos|s[íi]guenos|comparte esta|lee tambi[eé]n|te puede interesar|leer m[aá]s|advertisement|publicidad|descarga la app|reg[íi]strate gratis)/i;
 
-const OPENERS_EMOTIONAL = [
-  "Hay noticias que se sienten antes de leerse, y esta tiene precisamente ese tono",
-  "El deporte vuelve a recordar por qué las grandes historias no se explican solo con datos",
-  "Pocos contextos golpean tan fuerte como los momentos decisivos de una temporada, y este capítulo lo confirma",
-  "Una vez más, la conversación deportiva se llena de emociones que cuesta ordenar en pocas palabras",
-];
+const CREDIT_RE = /\((?:foto|imagen|cr[eé]dito|v[ií]a|fuente)\s*:?[^)]{0,60}\)/gi;
 
-const OPENERS_ANALYTIC = [
-  "Si se observa con frialdad, lo ocurrido encaja en una tendencia más amplia dentro del panorama competitivo",
-  "Más allá del impacto inmediato, conviene leer este movimiento con la perspectiva que exige una temporada larga",
-  "El detalle puede pasar desapercibido, pero contiene pistas concretas sobre cómo se está moldeando el ciclo actual",
-  "Visto en conjunto, este episodio se conecta con varias señales previas del proceso deportivo",
-];
-
-const OPENERS_LIVE = [
-  "El partido cambió de cara en cuestión de segundos y obligó a reescribir la lectura del trámite",
-  "El terreno de juego volvió a hablar con la fuerza que solo tienen los grandes escenarios",
-  "Hay momentos que detienen el reloj sin que el árbitro lo pida, y este fue uno de esos",
-  "La tensión se sintió en cada esquina del recinto antes incluso de que la jugada terminara su recorrido",
-];
-
-const CONNECTORS_INFO = [
-  "Lo cierto es que",
-  "El dato concreto indica que",
-  "En términos prácticos",
-  "Sobre el terreno deportivo",
-  "Con la información disponible",
-  "Si se ordenan los hechos",
-  "Más allá de la conversación pública",
-  "Llevado al plano competitivo",
-  "Visto en perspectiva",
-  "Con el rendimiento como referencia",
-  "En clave estrictamente deportiva",
-  "Sin perder de vista lo deportivo",
-  "Para entrar de lleno al asunto",
-  "En la fotografía de hoy",
-  "Bajo la lupa del calendario",
-];
-
-const CONNECTORS_TENSION = [
-  "Aquí es donde la historia se complica",
-  "El contraste no tarda en aparecer",
-  "Y justo en ese punto se enciende el debate",
-  "La lectura se vuelve más interesante cuando",
-  "La presión sube de inmediato porque",
-  "El matiz incómodo es que",
-  "Lo que tensa el cuadro es que",
-  "El punto que incomoda al cuerpo técnico es que",
-  "Donde aparece la grieta es en que",
-  "El nudo del asunto está en que",
-];
-
-const CONNECTORS_CONTEXT = [
-  "Para entender la dimensión real",
-  "Conviene poner contexto",
-  "Si se mira el panorama completo",
-  "El telón de fondo importa",
-  "Hay que recordar el marco general",
-  "Detrás del titular asoma un contexto que vale repasar",
-  "Antes de avanzar, conviene fijar el escenario",
-  "El paisaje competitivo aporta otra capa",
-  "Para no perder el norte de la historia",
-];
-
-const CONNECTORS_PROJECTION = [
-  "De cara a lo que viene",
-  "Pensando en los próximos pasos",
-  "En el horizonte inmediato",
-  "Lo siguiente en la agenda apunta a",
-  "El calendario inmediato deja claro que",
-  "La proyección lógica indica que",
-  "Mirando hacia adelante",
-  "En la antesala de la próxima jornada",
-  "Con la vista puesta en lo que sigue",
-  "Si se ordenan los plazos",
-];
-
-const ANALYSIS_PHRASES = [
-  "el equilibrio entre presión y oficio se vuelve determinante",
-  "las decisiones desde el banco empiezan a pesar más que cualquier dato individual",
-  "los detalles de gestión de plantel terminan inclinando la balanza",
-  "la lectura de minutos y rotaciones se transforma en un partido aparte",
-  "la cabeza de los protagonistas pesa tanto como las piernas",
-  "el manejo del vestuario aparece como la variable silenciosa más relevante",
-  "el desgaste físico y emocional se vuelve un actor invisible pero decisivo",
-  "el peso histórico de la institución empuja en cada decisión",
-];
-
-const REACTION_PHRASES = [
-  "la afición leyó la jugada como un mensaje claro hacia adentro",
-  "el ambiente en redes se polarizó en cuestión de minutos",
-  "el banco entendió de inmediato que tocaba ajustar el plan",
-  "el rival no tardó en mover sus piezas para responder",
-  "el cuerpo técnico salió a despejar dudas casi en caliente",
-  "los seguidores respondieron con un rugido difícil de medir en datos",
-  "los analistas se dividieron a la hora de interpretar lo ocurrido",
-];
-
-const CLOSERS_REFLECTIVE = [
-  "Al final, este tipo de capítulos son los que terminan moldeando la memoria de una temporada mucho antes de que se reparta el último trofeo",
-  "Habrá que ver cómo se acomoda esta historia dentro del relato global de la competencia, porque pocas cosas se quedan quietas en el deporte de élite",
-  "La temporada sigue construyéndose con episodios como este, donde lo deportivo, lo emocional y lo estratégico se mezclan sin pedir permiso",
-  "En DelDeporte seguiremos el hilo de esta historia con la calma que pide el análisis y la urgencia que reclama la actualidad",
-  "Quedará para los próximos días observar si esta señal se consolida o termina diluyéndose en el ritmo frenético del calendario",
-  "Lo que sí queda claro es que esta película todavía tiene muchas escenas por delante, y esta no será la última que valga la pena mirar dos veces",
-];
-
-const CLOSERS_PROJECTIVE = [
-  "La próxima ventana competitiva será la prueba real para confirmar si esta lectura se sostiene en la cancha",
-  "El calendario empieza a apurar definiciones y este episodio será uno de los referentes para medir el avance",
-  "Habrá que esperar la respuesta dentro del campo, donde finalmente se firman o se desmienten los relatos que circulan",
-  "Si la tendencia se mantiene, las próximas jornadas darán material suficiente para confirmar o ajustar este diagnóstico",
-];
-
-// Tails variables para evitar repetir el cierre estático de cada beat.
-const TAILS_LEAD = [
-  "El episodio entra a la conversación deportiva con peso propio y abre lecturas que conviene revisar con calma",
-  "La historia se instala en la agenda con la fuerza de los temas que no se agotan en un titular",
-  "El movimiento aterriza en un momento sensible del calendario y empuja a leerlo con doble atención",
-  "El asunto llega con suficiente densidad como para ocupar varios capítulos en los próximos días",
-  "La noticia se acomoda en el centro del tablero competitivo y obliga a reordenar prioridades informativas",
-];
-
-const TAILS_CONTEXT = [
-  "El telón de fondo combina calendario apretado, ojos críticos y una afición que mide cada gesto con lupa",
-  "El paisaje incluye exigencias acumuladas, decisiones pendientes y una vitrina internacional que magnifica cada detalle",
-  "Ese marco general convive con presiones internas, expectativas externas y una competencia que no admite ensayos",
-  "El entorno suma ruido mediático, plazos cortos y una afición que se moviliza con cada novedad",
-];
-
-const TAILS_TENSION = [
-  "Ese choque de fuerzas es el que termina dándole al capítulo su verdadero peso deportivo",
-  "Ese cruce de pulsos es lo que convierte la noticia en algo más que un episodio aislado",
-  "Allí se concentra el verdadero motor del relato y lo que justifica seguirlo de cerca",
-  "Ese punto de fricción es el que marca la diferencia entre una historia menor y un capítulo decisivo",
-];
-
-const TAILS_ANALYSIS = [
-  "Por eso conviene no quedarse en la primera impresión y revisar el episodio con el lente de una temporada larga y exigente",
-  "Por eso vale la pena sostener la mirada analítica antes de emitir veredictos apresurados sobre lo ocurrido",
-  "Ese ejercicio analítico es el que separa la noticia inmediata de la lectura competitiva más rigurosa",
-  "La conclusión exige paciencia: el dato se entiende mejor cuando se cruza con el contexto del proceso",
-];
-
-const TAILS_REACTION = [
-  "Ese pulso colectivo es parte esencial de cómo se construye la narrativa de una gran competencia",
-  "Ese eco social es el que termina dándole densidad emocional al capítulo deportivo",
-  "Las reacciones suman una capa extra que no conviene despreciar al evaluar el impacto real",
-  "Ese ruido en paralelo es parte del paisaje deportivo y condiciona la conversación de los próximos días",
-];
-
-const TAILS_PROJECTION = [
-  "Por eso la próxima actualización será clave para confirmar si el rumbo se mantiene o se ajusta",
-  "Los próximos días dirán si el movimiento se consolida o queda en una señal aislada del proceso",
-  "Habrá que ver cómo responde el plantel cuando el calendario obligue a tomar decisiones definitivas",
-  "La siguiente jornada deportiva funcionará como termómetro real de lo que hoy todavía es lectura abierta",
-];
-
-const TAILS_CLOSER = [
-  "DelDeporte mantendrá la cobertura con la mirada puesta en hechos confirmados y en el contexto que el lector necesita",
-  "DelDeporte seguirá actualizando la información con foco en lo deportivo y respeto por los datos verificados",
-  "DelDeporte continuará el seguimiento con la misma vara: hechos, contexto y lectura competitiva sin atajos",
-  "DelDeporte sostendrá el reporte con la calma del análisis y la urgencia que reclama la actualidad",
-];
-
-const CONTEXT_FALLBACKS = [
-  "el escenario competitivo ya carga con sus propias tensiones y este capítulo se inserta en ese marco",
-  "la temporada acumula presiones que vuelven más sensible cualquier movimiento de este tipo",
-  "el tramo actual del calendario viene cargado de expectativas y este episodio se acomoda en ese clima",
-  "el contexto deportivo se mueve entre exigencias y promesas que este caso vuelve a poner sobre la mesa",
-];
-
-const TENSION_FALLBACKS = [
-  "el detalle expone un punto débil que hasta ahora se había manejado en voz baja",
-  "la situación deja al descubierto una grieta que el cuerpo técnico prefería no discutir en público",
-  "el episodio empuja a la superficie un debate que venía postergándose desde hace semanas",
-  "el cuadro deja en evidencia un frente abierto que reclama respuestas concretas",
-];
-
-const LAYER_PREFIXES = [
-  "Al mismo tiempo",
-  "En paralelo",
-  "Sumado a eso",
-  "A la par",
-  "Mientras tanto",
-  "Por otro carril",
-];
-
-const LAYER_FALLBACKS = [
-  "la presión interna empuja a tomar decisiones rápidas en un escenario que no permite titubeos",
-  "el entorno competitivo no da margen para ensayos y obliga a reaccionar con criterio claro",
-  "el ritmo del calendario reduce los plazos para corregir y exige definiciones inmediatas",
-  "la exigencia de la élite pone bajo lupa cada decisión que se toma en estos días",
-];
-
-const ANALYSIS_PREFIXES = [
-  "Si se baja la mirada al detalle",
-  "Cuando se afina la lectura",
-  "Mirado con lupa",
-  "Si se desarma el episodio capa por capa",
-  "Visto en cámara lenta",
-];
-
-const ANALYSIS_FALLBACKS = [
-  "el movimiento encaja con varias señales previas del proceso deportivo",
-  "el episodio coincide con una serie de pistas que el cuerpo técnico venía dejando hace semanas",
-  "la jugada se conecta con decisiones anteriores que ahora cobran un nuevo sentido",
-  "el caso confirma una tendencia que la temporada ya venía marcando",
-];
-
-const ANALYSIS_BRIDGES = [
-  "En ese cruce",
-  "Justo allí",
-  "Bajo esa lente",
-  "Sobre ese eje",
-  "A esa altura",
-];
-
-const REACTION_PREFIXES = [
-  "Apenas se conoció el movimiento",
-  "En cuanto trascendió la noticia",
-  "A los pocos minutos de hacerse pública",
-  "Tan pronto la información circuló",
-  "Una vez confirmada la noticia",
-];
-
-const REACTION_SECOND_PREFIXES = [
-  "A esa lectura se sumó otro dato relevante",
-  "A la conversación se incorporó un matiz extra",
-  "El comentario derivó en otra capa de análisis",
-  "El debate sumó pronto un ingrediente adicional",
-];
-
-const REACTION_FALLBACKS = [
-  "la sensación de que el episodio todavía tiene capítulos por escribirse en las próximas horas",
-  "la idea de que la historia recién empieza a desarrollarse en su versión más interesante",
-  "el rumor de que detrás del titular hay decisiones que todavía no se hicieron públicas",
-  "la lectura de que el caso puede derivar en consecuencias más amplias en los próximos días",
-];
-
-const PROJECTION_BASES = [
-  "el foco se traslada a la respuesta que pueda aparecer en competencia y en las decisiones del cuerpo técnico",
-  "la atención apunta a lo que ocurra en los próximos entrenamientos y en las decisiones oficiales del equipo",
-  "la mirada se mueve hacia el desempeño en competencia y el discurso público que sostenga el equipo",
-  "la lupa se posa sobre los próximos movimientos tácticos y las definiciones que faltan en la plantilla",
-];
-
-const PROJECTION_FALLBACKS = [
-  "cada jornada acelera plazos y obliga a redefinir prioridades sobre la marcha",
-  "el calendario aprieta de tal forma que cualquier demora puede pagarse caro",
-  "el margen de maniobra se reduce con cada compromiso que pasa",
-  "la sucesión de compromisos no perdona errores en la planificación general",
-];
-
-const FILLERS = [
-  "El recorrido de una temporada nunca es lineal, y este tipo de capítulos lo recuerda con claridad: cada movimiento se conecta con decisiones previas, con expectativas acumuladas y con lecturas que van más allá del resultado puntual. En esa lectura aparece la verdadera magnitud del proceso",
-  "Una competencia de élite no se entiende solo por sus partidos, sino también por estos episodios paralelos que terminan condicionando la percepción colectiva. Cuando se ordenan los datos con calma, la fotografía se vuelve más nítida y permite anticipar escenarios sin caer en la especulación gratuita",
-  "El seguimiento informativo, cuando se sostiene con criterio, permite separar el ruido de la señal en una agenda cargada de versiones. Por eso DelDeporte insiste en la mirada deportiva, evita los rumores y se queda con lo que aporta al lector que quiere entender el fondo del asunto",
-  "Detrás de cada gran noticia deportiva hay decisiones que tardaron semanas en tomarse, conversaciones reservadas y planes que recién ahora salen a la luz. Conectar esas capas es la única manera honesta de leer una competencia que mueve presupuestos, identidades y expectativas a escala global",
-];
-
-
-// ---------------------------------------------------------------------
-// LIMPIEZA Y UTILIDADES
-// ---------------------------------------------------------------------
-
-const SOURCE_MENTION_RE = /\b(?:en|seg[uú]n|de acuerdo (?:a|con)|para|como reporta|informa|public[oó]|reporta|escribi[oó]|cit[oó])\s+(?:espn|reuters|ap|afp|bbc|sky\s*sports|marca|as\b|mundo\s*deportivo|sport\b|the\s+athletic|the\s+guardian|nyt|new\s+york\s+times|ole\b|tyc\s*sports|fox\s*sports|tudn|el\s+pa[ií]s|el\s+universal|record\b|mediotiempo|goal\.com|fifa\.com|uefa\.com)\b[,\.\s]*/gi;
-const SOURCE_TAIL_RE = /\s*[|–—-]\s*(?:espn|reuters|ap|bbc|sky sports|marca|as|fifa|uefa)\b.*$/i;
-
-function cleanText(text: string) {
+export function cleanText(text: string): string {
   return text
-    .replace(SOURCE_TAIL_RE, "")
-    .replace(SOURCE_MENTION_RE, " ")
-    .replace(/\((?:fuente|v[ií]a|cr[eé]dito|foto)\s*:?[^)]+\)/gi, " ")
-    .replace(/\s+([.,;:])/g, "$1")
+    .replace(CREDIT_RE, " ")
     .replace(/\s+/g, " ")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .replace(/^[\s"“”'·•\-–—]+/, "")
     .trim();
 }
 
-function trimTo(text: string, max: number) {
+function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function splitSentences(text: string): string[] {
+  return text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¡¿"“])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function trimTo(text: string, max: number): string {
   const clean = cleanText(text);
   if (clean.length <= max) return clean;
   const slice = clean.slice(0, max);
   const lastSpace = slice.lastIndexOf(" ");
-  return `${(lastSpace > 40 ? slice.slice(0, lastSpace) : slice).replace(/[.,;:!?-]+$/, "")}…`;
+  return (lastSpace > max * 0.5 ? slice.slice(0, lastSpace) : slice).replace(/[.,;:!?\-–—]+$/, "") + "…";
 }
 
-function lowerFirst(t: string) {
-  return t ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+function endWithStop(text: string): string {
+  const t = cleanText(text);
+  if (!t) return "";
+  return /[.!?…"”]$/.test(t) ? t : `${t}.`;
 }
 
-function sentence(t: string) {
-  const c = cleanText(t).replace(/[.!?…]+$/g, "").trim();
-  return c ? `${c}.` : "";
-}
-
-function splitSentences(text: string): string[] {
-  return cleanText(text)
-    .split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¡¿0-9])/)
-    .map((s) => sentence(s))
-    .filter((s) => s.length >= 45 && s.length <= 280);
-}
-
-function normalize(t: string) {
-  return t
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+function totalChars(paragraphs: string[]): number {
+  return paragraphs.reduce((n, p) => n + p.length, 0);
 }
 
 // ---------------------------------------------------------------------
-// CAPA SEMÁNTICA: extrae IDEAS (no frases) desde el material real.
+// COMPACTACIÓN: dedupe exacto, dedupe por prefijo y eliminación de
+// párrafos que son subcadena de otro más largo (redundancia real).
 // ---------------------------------------------------------------------
-interface Idea {
-  text: string;       // frase original limpia
-  weight: number;     // densidad informativa
-  kind: "fact" | "context" | "quote" | "stat";
-}
-
-function ideasFrom(input: SourceArticleInput): Idea[] {
-  const ideas: Idea[] = [];
+function compactParagraphs(paragraphs: string[]): string[] {
+  const cleaned: string[] = [];
   const seen = new Set<string>();
-  const blocks = [input.description ?? "", ...(input.extractedParagraphs ?? [])];
-  for (const block of blocks) {
-    for (const s of splitSentences(block)) {
-      const clean = cleanText(s);
-      const key = normalize(clean).slice(0, 110);
-      if (!key || seen.has(key)) continue;
-      if (/suscribete|publicidad|cookies|newsletter|copyright/.test(key)) continue;
-      seen.add(key);
-      const hasNum = /\d/.test(clean);
-      const hasQuote = /["“”]/.test(clean);
-      const kind: Idea["kind"] = hasQuote ? "quote" : hasNum ? "stat" : key.length > 80 ? "context" : "fact";
-      const weight = clean.length + (hasNum ? 30 : 0) + (hasQuote ? 20 : 0);
-      ideas.push({ text: clean, weight, kind });
-      if (ideas.length >= 14) break;
-    }
-    if (ideas.length >= 14) break;
-  }
-  return ideas.sort((a, b) => b.weight - a.weight);
-}
-
-// ---------------------------------------------------------------------
-// CAPA NARRATIVA: estructura variable elegida por seed.
-// ---------------------------------------------------------------------
-type Beat = "lead" | "context" | "tension" | "analysis" | "reaction" | "projection" | "closer";
-
-const STRUCTURES: Beat[][] = [
-  ["lead", "context", "analysis", "reaction", "projection"],
-  ["lead", "tension", "context", "analysis", "closer"],
-  ["lead", "analysis", "reaction", "context", "projection", "closer"],
-  ["lead", "reaction", "tension", "analysis", "projection"],
-  ["lead", "context", "tension", "reaction", "analysis", "closer"],
-  ["lead", "tension", "analysis", "projection", "closer"],
-  ["lead", "context", "reaction", "analysis", "projection", "closer"],
-];
-
-function pickStructure(seed: string): Beat[] {
-  const base = hashSeed(seed);
-  for (let i = 0; i < STRUCTURES.length; i++) {
-    const cand = STRUCTURES[(base + i) % STRUCTURES.length]!;
-    const key = cand.join(">");
-    if (!RECENT_STRUCTURES.has(key)) {
-      remember(RECENT_STRUCTURES, key);
-      return cand;
-    }
-  }
-  return STRUCTURES[base % STRUCTURES.length]!;
-}
-
-// ---------------------------------------------------------------------
-// CAPA LINGÜÍSTICA: construye párrafo según beat, con ritmo variable.
-// ---------------------------------------------------------------------
-function buildBeat(
-  beat: Beat,
-  ctx: { title: string; angle: string; ideas: Idea[]; usedIdeas: Set<number>; seed: string; mode: "pre" | "live" },
-): string {
-  const { angle, ideas, usedIdeas, seed, mode } = ctx;
-  const fact = pickIdea(ideas, usedIdeas);
-  const secondary = pickIdea(ideas, usedIdeas);
-
-  switch (beat) {
-    case "lead": {
-      // Unión de los tres pools pre + live para evitar agotar buckets pequeños.
-      const openerPool = mode === "live" ? OPENERS_LIVE : [...OPENERS_PRE, ...OPENERS_EMOTIONAL, ...OPENERS_ANALYTIC];
-      const opener = pickFresh(seed + "-op", openerPool, RECENT_OPENERS);
-      const factText = fact
-        ? `${pickFresh(seed + "-c1", CONNECTORS_INFO, RECENT_CONNECTORS)}, ${lowerFirst(fact.text)}`
-        : `${pickFresh(seed + "-c1", CONNECTORS_INFO, RECENT_CONNECTORS)}, ${lowerFirst(angle)}`;
-      return polish([opener, factText, pickFresh(seed + "-tl", TAILS_LEAD, RECENT_FRAGMENTS)]);
-    }
-    case "context": {
-      const connector = pickFresh(seed + "-cc", CONNECTORS_CONTEXT, RECENT_CONNECTORS);
-      const base = secondary
-        ? `${connector}: ${lowerFirst(secondary.text)}`
-        : `${connector}, ${pickFresh(seed + "-cf", CONTEXT_FALLBACKS, RECENT_FRAGMENTS)}`;
-      return polish([base, pickFresh(seed + "-tc", TAILS_CONTEXT, RECENT_FRAGMENTS)]);
-    }
-    case "tension": {
-      const connector = pickFresh(seed + "-ct", CONNECTORS_TENSION, RECENT_CONNECTORS);
-      const base = fact
-        ? `${connector} ${lowerFirst(fact.text)}`
-        : `${connector} ${pickFresh(seed + "-tf", TENSION_FALLBACKS, RECENT_FRAGMENTS)}`;
-      const layerPrefix = pickFresh(seed + "-lp", LAYER_PREFIXES, RECENT_FRAGMENTS);
-      const layer = secondary
-        ? `${layerPrefix}, no se puede ignorar que ${lowerFirst(secondary.text)}`
-        : `${layerPrefix}, ${pickFresh(seed + "-lf", LAYER_FALLBACKS, RECENT_FRAGMENTS)}`;
-      return polish([base, layer, pickFresh(seed + "-tt", TAILS_TENSION, RECENT_FRAGMENTS)]);
-    }
-    case "analysis": {
-      const phrase = pickFresh(seed + "-an", ANALYSIS_PHRASES, RECENT_FRAGMENTS);
-      const analysisPrefix = pickFresh(seed + "-ap", ANALYSIS_PREFIXES, RECENT_FRAGMENTS);
-      const lead = fact
-        ? `${analysisPrefix}, ${lowerFirst(fact.text)}`
-        : `${analysisPrefix}, ${pickFresh(seed + "-af", ANALYSIS_FALLBACKS, RECENT_FRAGMENTS)}`;
-      const bridge = pickFresh(seed + "-br", ANALYSIS_BRIDGES, RECENT_FRAGMENTS);
-      return polish([lead, `${bridge}, ${phrase}`, pickFresh(seed + "-ta", TAILS_ANALYSIS, RECENT_FRAGMENTS)]);
-    }
-    case "reaction": {
-      const reaction = pickFresh(seed + "-re", REACTION_PHRASES, RECENT_FRAGMENTS);
-      const reactionPrefix = pickFresh(seed + "-rp", REACTION_PREFIXES, RECENT_FRAGMENTS);
-      const base = `${reactionPrefix}, ${reaction}`;
-      const secondPrefix = pickFresh(seed + "-sp", REACTION_SECOND_PREFIXES, RECENT_FRAGMENTS);
-      const second = secondary
-        ? `${secondPrefix}: ${lowerFirst(secondary.text)}`
-        : `${secondPrefix} ${pickFresh(seed + "-rf", REACTION_FALLBACKS, RECENT_FRAGMENTS)}`;
-      return polish([base, second, pickFresh(seed + "-tr", TAILS_REACTION, RECENT_FRAGMENTS)]);
-    }
-    case "projection": {
-      const connector = pickFresh(seed + "-cp", CONNECTORS_PROJECTION, RECENT_CONNECTORS);
-      const projBase = pickFresh(seed + "-pb", PROJECTION_BASES, RECENT_FRAGMENTS);
-      const base = `${connector}, ${projBase}`;
-      const second = fact
-        ? `No conviene perder de vista que ${lowerFirst(fact.text)}, porque puede modificar el plan original`
-        : `No conviene perder de vista que ${pickFresh(seed + "-pf", PROJECTION_FALLBACKS, RECENT_FRAGMENTS)}`;
-      return polish([base, second, pickFresh(seed + "-tp", TAILS_PROJECTION, RECENT_FRAGMENTS)]);
-    }
-    case "closer": {
-      const closer = pickFresh(
-        seed + "-cl",
-        [...CLOSERS_REFLECTIVE, ...CLOSERS_PROJECTIVE],
-        RECENT_CLOSERS,
-      );
-      return polish([closer, pickFresh(seed + "-tcl", TAILS_CLOSER, RECENT_FRAGMENTS)]);
-    }
-  }
-}
-
-function pickIdea(ideas: Idea[], used: Set<number>): Idea | undefined {
-  for (let i = 0; i < ideas.length; i++) {
-    if (!used.has(i)) {
-      used.add(i);
-      return ideas[i];
-    }
-  }
-  return undefined;
-}
-
-function polish(parts: string[]): string {
-  const joined = parts.map(sentence).filter(Boolean).join(" ");
-  return joined.replace(/\s+/g, " ").trim();
-}
-
-// ---------------------------------------------------------------------
-// CONTROL DE FORMA: largo mínimo (4+ renglones) y máximo, dedupe, fillers
-// ---------------------------------------------------------------------
-function ensureParagraphLength(text: string, fillerSeed: string): string {
-  let clean = cleanText(text);
-  if (clean.length >= PARAGRAPH_MIN_CHARS && clean.length <= PARAGRAPH_MAX_CHARS) return clean;
-  if (clean.length > PARAGRAPH_MAX_CHARS) {
-    const slice = clean.slice(0, PARAGRAPH_MAX_CHARS);
-    const lastStop = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("? "), slice.lastIndexOf("! "));
-    return (lastStop > PARAGRAPH_MIN_CHARS ? slice.slice(0, lastStop + 1) : slice.replace(/[,;:\s-]+$/, "") + ".").trim();
-  }
-  // padding controlado con frases de análisis frescas
-  while (clean.length < PARAGRAPH_MIN_CHARS) {
-    const pad = pickFresh(`${fillerSeed}-${clean.length}`, ANALYSIS_PHRASES, RECENT_FRAGMENTS);
-    clean = `${clean} En ese cruce, ${pad}.`;
-    if (clean.length < PARAGRAPH_MIN_CHARS) {
-      const extra = pickFresh(`${fillerSeed}-r-${clean.length}`, REACTION_PHRASES, RECENT_FRAGMENTS);
-      clean = `${clean} A su vez, ${extra}.`;
-    }
-    if (clean.length > PARAGRAPH_MAX_CHARS) break;
-  }
-  clean = clean.replace(/\s+/g, " ").trim();
-  return clean.length > PARAGRAPH_MAX_CHARS ? clean.slice(0, PARAGRAPH_MAX_CHARS).trim() : clean;
-}
-
-export function enforceArticleShape(paragraphs: string[], seed = "seed"): string[] {
-  const cleaned = paragraphs.map((p) => cleanText(p)).filter(Boolean);
-  const seen = new Set<string>();
-  const unique: string[] = [];
-  for (const p of cleaned) {
-    const key = normalize(p).slice(0, 80);
-    if (seen.has(key)) continue;
+  for (const raw of paragraphs) {
+    const p = cleanText(raw);
+    if (p.length < 60) continue;
+    if (NOISE_RE.test(p) && p.length < 260) continue;
+    const key = normalize(p).slice(0, 160);
+    if (!key || seen.has(key)) continue;
     seen.add(key);
-    unique.push(p);
+    cleaned.push(p);
   }
-  const result = unique.map((p, i) => ensureParagraphLength(p, `${seed}-${i}`));
-  let fillerIdx = 0;
-  while (result.length < ARTICLE_MIN_PARAGRAPHS && fillerIdx < FILLERS.length) {
-    const cand = FILLERS[fillerIdx++]!;
-    const key = normalize(cand).slice(0, 80);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    result.push(ensureParagraphLength(cand, `${seed}-fill-${fillerIdx}`));
+
+  const out: string[] = [];
+  for (let i = 0; i < cleaned.length; i++) {
+    const a = normalize(cleaned[i]!);
+    let isSub = false;
+    for (let j = 0; j < cleaned.length; j++) {
+      if (i === j) continue;
+      const b = normalize(cleaned[j]!);
+      if (b.length > a.length + 20 && b.includes(a.slice(0, Math.min(120, a.length)))) {
+        isSub = true;
+        break;
+      }
+    }
+    if (!isSub) out.push(cleaned[i]!);
   }
-  return result.slice(0, ARTICLE_MAX_PARAGRAPHS);
+  return out;
+}
+
+// Divide un párrafo demasiado largo en dos por frontera de oración.
+function splitLong(paragraph: string): string[] {
+  if (paragraph.length <= PARAGRAPH_MAX_CHARS) return [paragraph];
+  const sentences = splitSentences(paragraph);
+  const chunks: string[] = [];
+  let buf = "";
+  for (const s of sentences) {
+    if (buf && (buf + " " + s).length > PARAGRAPH_MAX_CHARS) {
+      chunks.push(buf);
+      buf = s;
+    } else {
+      buf = buf ? `${buf} ${s}` : s;
+    }
+  }
+  if (buf) chunks.push(buf);
+  return chunks.length > 0 ? chunks : [paragraph.slice(0, PARAGRAPH_MAX_CHARS)];
+}
+
+// ---------------------------------------------------------------------
+// FORMA: fusiona cortos, parte largos, deduplica. NUNCA inventa texto.
+// ---------------------------------------------------------------------
+export function enforceArticleShape(paragraphs: string[], _seed = "seed"): string[] {
+  const compact = compactParagraphs(paragraphs);
+
+  // Fusiona párrafos demasiado cortos con el siguiente (evita frases sueltas).
+  const merged: string[] = [];
+  let buf = "";
+  for (const p of compact) {
+    if (!buf) {
+      buf = p;
+    } else if (buf.length < PARAGRAPH_MIN_CHARS) {
+      buf = cleanText(`${endWithStop(buf)} ${p}`);
+    } else {
+      merged.push(buf);
+      buf = p;
+    }
+  }
+  if (buf) {
+    if (buf.length < PARAGRAPH_MIN_CHARS && merged.length > 0) {
+      merged[merged.length - 1] = cleanText(`${endWithStop(merged[merged.length - 1]!)} ${buf}`);
+    } else {
+      merged.push(buf);
+    }
+  }
+
+  const shaped: string[] = [];
+  for (const p of merged) {
+    for (const chunk of splitLong(p)) {
+      const clean = endWithStop(chunk);
+      if (clean.length >= 60) shaped.push(clean);
+    }
+  }
+
+  return shaped.slice(0, ARTICLE_MAX_PARAGRAPHS);
 }
 
 export function validateArticleShape(content: string): { ok: boolean; reason?: string } {
-  const paragraphs = content.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
-  if (paragraphs.length < ARTICLE_MIN_PARAGRAPHS) return { ok: false, reason: `solo ${paragraphs.length} párrafos` };
-  if (paragraphs.length > ARTICLE_MAX_PARAGRAPHS) return { ok: false, reason: `demasiados párrafos (${paragraphs.length})` };
+  const paragraphs = content
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (paragraphs.length < ARTICLE_MIN_PARAGRAPHS) {
+    return { ok: false, reason: `solo ${paragraphs.length} párrafos` };
+  }
+  const chars = totalChars(paragraphs);
+  if (chars < ARTICLE_MIN_CHARS) {
+    return { ok: false, reason: `cuerpo corto (${chars} chars)` };
+  }
   for (const [i, p] of paragraphs.entries()) {
-    if (p.length < PARAGRAPH_MIN_CHARS - 20) return { ok: false, reason: `párrafo ${i + 1} corto (${p.length} chars)` };
-    if (p.length > PARAGRAPH_MAX_CHARS + 40) return { ok: false, reason: `párrafo ${i + 1} largo (${p.length} chars)` };
+    if (p.length > PARAGRAPH_MAX_CHARS + 80) {
+      return { ok: false, reason: `párrafo ${i + 1} largo (${p.length} chars)` };
+    }
+  }
+  // Anti-repetición: ningún párrafo puede repetirse dentro de la misma nota.
+  const keys = new Set<string>();
+  for (const p of paragraphs) {
+    const k = normalize(p).slice(0, 120);
+    if (keys.has(k)) return { ok: false, reason: "párrafos repetidos" };
+    keys.add(k);
   }
   return { ok: true };
 }
@@ -642,68 +217,91 @@ export function validateArticleShape(content: string): { ok: boolean; reason?: s
 // ---------------------------------------------------------------------
 // API PÚBLICA
 // ---------------------------------------------------------------------
+
 export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenArticle | null {
   const title = trimTo(input.title, 140);
   if (!title) return null;
 
-  const ideas = ideasFrom(input);
-  const angle = lowerFirst(title.replace(/[.!?…]+$/g, ""));
-  const seed = title + "|" + (input.description ?? "").slice(0, 40);
-  const structure = pickStructure(seed);
-  const usedIdeas = new Set<number>();
+  const description = cleanText(input.description ?? "");
+  const sourceParagraphs = (input.extractedParagraphs ?? []).map(cleanText).filter(Boolean);
 
-  const paragraphs: string[] = [];
-  for (const beat of structure) {
-    paragraphs.push(buildBeat(beat, { title, angle, ideas, usedIdeas, seed, mode: "pre" }));
+  const material: string[] = [];
+
+  // 1) Entradilla: la descripción real de la nota, si aporta algo distinto
+  // al primer párrafo del cuerpo.
+  const firstBody = sourceParagraphs[0] ?? "";
+  const descKey = normalize(description).slice(0, 80);
+  const bodyKey = normalize(firstBody).slice(0, 80);
+  if (description.length >= 80 && descKey && descKey !== bodyKey && !normalize(firstBody).includes(descKey)) {
+    material.push(description);
   }
 
-  const excerpt = trimTo(
-    input.description?.trim() ||
-      (ideas[0]?.text ?? `La agenda mundialista se mueve alrededor de ${angle}.`),
-    220,
-  );
+  // 2) Cuerpo: material real del artículo de origen.
+  material.push(...sourceParagraphs);
 
-  const shaped = enforceArticleShape(paragraphs, seed);
+  // 3) Si falta cuerpo, se completa con oraciones reales de la descripción
+  // (nunca con plantillas).
+  if (totalChars(material) < ARTICLE_MIN_CHARS && description) {
+    const sentences = splitSentences(description);
+    for (let i = 0; i < sentences.length; i += 2) {
+      const chunk = sentences.slice(i, i + 2).join(" ");
+      if (chunk.length > 60) material.push(chunk);
+      if (totalChars(material) >= ARTICLE_MIN_CHARS) break;
+    }
+  }
+
+  const shaped = enforceArticleShape(material, title);
+  if (shaped.length < ARTICLE_MIN_PARAGRAPHS) return null;
+  if (totalChars(shaped) < ARTICLE_MIN_CHARS) return null;
+
+  const excerpt = trimTo(description || shaped[0]!, 220);
+
   return { title, excerpt, content: shaped.join("\n\n") };
 }
 
+// ---------------------------------------------------------------------
+// NOTAS EN VIVO: se redactan solo con datos verificables del partido.
+// ---------------------------------------------------------------------
 export function writeLiveMatchArticleWithoutAi(input: LiveArticleInput): WrittenArticle {
-  const score = `${input.homeName} ${input.homeScore}-${input.awayScore} ${input.awayName}`;
-  const minute = input.clock ? `al ${input.clock}` : "durante el partido";
+  const { homeName, awayName, homeScore, awayScore, clock, scorer, extra, eventType } = input;
+  const score = `${homeName} ${homeScore}-${awayScore} ${awayName}`;
+  const minute = clock ? `al minuto ${clock.replace(/'/g, "")}` : "";
+  const leader =
+    homeScore === awayScore
+      ? "El marcador está igualado"
+      : `${homeScore > awayScore ? homeName : awayName} va al frente por ${Math.abs(homeScore - awayScore)}`;
 
   const titles: Record<LiveEventType, string> = {
-    goal: `${input.scorer ? `Gol de ${input.scorer}` : "Gol"}: ${score}`,
-    red_card: `Tarjeta roja en ${input.homeName} vs ${input.awayName}`,
-    penalty: `Penal señalado en ${input.homeName} vs ${input.awayName}`,
-    var: `El VAR interviene en ${input.homeName} vs ${input.awayName}`,
-    kickoff: `${input.homeName} vs ${input.awayName}: arranca el partido`,
+    goal: scorer ? `Gol de ${scorer}: ${score}` : `Gol en el partido: ${score}`,
+    red_card: `Tarjeta roja en ${homeName} vs ${awayName}`,
+    penalty: `Penal señalado en ${homeName} vs ${awayName}`,
+    var: `Revisión del VAR en ${homeName} vs ${awayName}`,
+    kickoff: `Arranca ${homeName} vs ${awayName}`,
     fulltime: `Final: ${score}`,
   };
 
-  const leadFacts: Record<LiveEventType, string> = {
-    goal: `${input.scorer ?? "El ataque"} sacudió el partido ${minute} y dejó el marcador ${score}`,
-    red_card: `Una expulsión condicionó el cruce entre ${input.homeName} y ${input.awayName} ${minute}, con marcador ${score}`,
-    penalty: `Un penal sacudió la temperatura del duelo entre ${input.homeName} y ${input.awayName} ${minute}`,
-    var: `La intervención del VAR detuvo la historia ${minute} en ${input.homeName} vs ${input.awayName}`,
-    kickoff: `${input.homeName} y ${input.awayName} ya pisan la cancha mundialista con marcador ${score}`,
-    fulltime: `El partido terminó con marcador ${score}, dejando lecturas inmediatas para el camino mundialista`,
+  const leads: Record<LiveEventType, string> = {
+    goal: `${scorer ? `${scorer} anotó` : "Cayó el gol"} ${minute} y el marcador quedó ${homeScore}-${awayScore} entre ${homeName} y ${awayName}.`,
+    red_card: `El árbitro mostró tarjeta roja ${minute} en el duelo entre ${homeName} y ${awayName}, con el marcador ${homeScore}-${awayScore}.`,
+    penalty: `El árbitro señaló penal ${minute} en ${homeName} vs ${awayName}. El marcador era ${homeScore}-${awayScore} en ese momento.`,
+    var: `La jugada se detuvo ${minute} para una revisión del VAR en ${homeName} vs ${awayName}, con el marcador ${homeScore}-${awayScore}.`,
+    kickoff: `${homeName} y ${awayName} iniciaron el partido. El marcador arranca ${homeScore}-${awayScore}.`,
+    fulltime: `El partido entre ${homeName} y ${awayName} terminó ${homeScore}-${awayScore}.`,
   };
 
-  const title = trimTo(titles[input.eventType], 140);
-  const excerpt = trimTo(`${leadFacts[input.eventType]}.`, 220);
-  const seed = `${title}|${score}|${input.eventType}`;
-  const ideas: Idea[] = [
-    { text: leadFacts[input.eventType], weight: 200, kind: "fact" },
-    ...(input.extra ? [{ text: cleanText(input.extra), weight: 120, kind: "context" as const }] : []),
-    { text: `el marcador se ubica en ${score}${input.clock ? ` con reloj en ${input.clock}` : ""}`, weight: 100, kind: "stat" },
-  ];
+  const situation =
+    eventType === "fulltime"
+      ? `${leader}. El resultado final quedó registrado como ${score}.`
+      : `${leader}${clock ? ` con el reloj en ${clock}` : ""}. El marcador se mantiene en ${score} tras la jugada.`;
 
-  const structure = pickStructure(seed);
-  const usedIdeas = new Set<number>();
-  const paragraphs = structure.map((b) =>
-    buildBeat(b, { title, angle: lowerFirst(leadFacts[input.eventType]), ideas, usedIdeas, seed, mode: "live" }),
-  );
+  const paragraphs = [leads[eventType], situation];
+  if (extra) paragraphs.push(cleanText(extra));
 
-  const shaped = enforceArticleShape(paragraphs, seed);
-  return { title, excerpt, content: shaped.join("\n\n") };
+  const content = paragraphs.map(endWithStop).filter(Boolean).join("\n\n");
+
+  return {
+    title: trimTo(titles[eventType], 140),
+    excerpt: trimTo(leads[eventType], 220),
+    content,
+  };
 }
