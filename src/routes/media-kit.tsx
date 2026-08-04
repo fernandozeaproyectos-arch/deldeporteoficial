@@ -548,6 +548,9 @@ async function generatePdf() {
         M,
         legalY,
       );
+      if (idx === RATE_TABLES.length - 1 && legalY + 6 < H - 20) {
+        doc.text("Tarifas actualizadas — vigentes desde 2026.", M, legalY + 6);
+      }
     }
     interiorFooter(pageNum);
   });
