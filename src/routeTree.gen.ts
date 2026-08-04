@@ -46,6 +46,7 @@ import { Route as ApiPublicHooksSyncInstagramRouteImport } from './routes/api/pu
 import { Route as ApiPublicHooksReprocessIgCoversRouteImport } from './routes/api/public/hooks/reprocess-ig-covers'
 import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
 import { Route as ApiPublicHooksRefreshIgTokenRouteImport } from './routes/api/public/hooks/refresh-ig-token'
+import { Route as ApiPublicHooksPublishInstagramRouteImport } from './routes/api/public/hooks/publish-instagram'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
 import { Route as ApiPublicHooksGenerateChatRouteImport } from './routes/api/public/hooks/generate-chat'
 import { Route as ApiPublicHooksDetectEventsRouteImport } from './routes/api/public/hooks/detect-events'
@@ -244,6 +245,12 @@ const ApiPublicHooksRefreshIgTokenRoute =
     path: '/api/public/hooks/refresh-ig-token',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksPublishInstagramRoute =
+  ApiPublicHooksPublishInstagramRouteImport.update({
+    id: '/api/public/hooks/publish-instagram',
+    path: '/api/public/hooks/publish-instagram',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksGenerateNewsRoute =
   ApiPublicHooksGenerateNewsRouteImport.update({
     id: '/api/public/hooks/generate-news',
@@ -315,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/detect-events': typeof ApiPublicHooksDetectEventsRoute
   '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
+  '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
@@ -358,6 +366,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/detect-events': typeof ApiPublicHooksDetectEventsRoute
   '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
+  '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
@@ -404,6 +413,7 @@ export interface FileRoutesById {
   '/api/public/hooks/detect-events': typeof ApiPublicHooksDetectEventsRoute
   '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
+  '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
@@ -450,6 +460,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/detect-events'
     | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
+    | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-ig-covers'
@@ -493,6 +504,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/detect-events'
     | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
+    | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-ig-covers'
@@ -538,6 +550,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/detect-events'
     | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
+    | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-ig-covers'
@@ -579,6 +592,7 @@ export interface RootRouteChildren {
   ApiPublicHooksDetectEventsRoute: typeof ApiPublicHooksDetectEventsRoute
   ApiPublicHooksGenerateChatRoute: typeof ApiPublicHooksGenerateChatRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
+  ApiPublicHooksPublishInstagramRoute: typeof ApiPublicHooksPublishInstagramRoute
   ApiPublicHooksRefreshIgTokenRoute: typeof ApiPublicHooksRefreshIgTokenRoute
   ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
   ApiPublicHooksReprocessIgCoversRoute: typeof ApiPublicHooksReprocessIgCoversRoute
@@ -849,6 +863,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksRefreshIgTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/publish-instagram': {
+      id: '/api/public/hooks/publish-instagram'
+      path: '/api/public/hooks/publish-instagram'
+      fullPath: '/api/public/hooks/publish-instagram'
+      preLoaderRoute: typeof ApiPublicHooksPublishInstagramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/generate-news': {
       id: '/api/public/hooks/generate-news'
       path: '/api/public/hooks/generate-news'
@@ -970,6 +991,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksDetectEventsRoute: ApiPublicHooksDetectEventsRoute,
   ApiPublicHooksGenerateChatRoute: ApiPublicHooksGenerateChatRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
+  ApiPublicHooksPublishInstagramRoute: ApiPublicHooksPublishInstagramRoute,
   ApiPublicHooksRefreshIgTokenRoute: ApiPublicHooksRefreshIgTokenRoute,
   ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
   ApiPublicHooksReprocessIgCoversRoute: ApiPublicHooksReprocessIgCoversRoute,
