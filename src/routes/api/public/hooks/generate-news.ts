@@ -16,20 +16,57 @@ import {
 // build a coherent post (image always matches the underlying real story).
 const CATEGORY_QUERIES: Record<string, string[]> = {
   "mundial-2026": [
-    "Mexico vs Sudafrica Mundial 2026 partido inaugural",
-    "partido inaugural Mundial 2026 Azteca",
-    "Mexico Sudafrica alineacion Mundial 2026",
-    "previa Mexico Sudafrica Copa del Mundo 2026",
-    "ceremonia inauguracion Mundial 2026",
-    "Mundial 2026 FIFA hoy",
+    "Mundial 2026 FIFA noticias",
     "Copa del Mundo 2026 selecciones",
-    "sedes Mundial 2026 Estados Unidos Mexico Canada",
-    "Mundial 2026 resultados en vivo",
     "Mundial 2026 grupos calendario",
     "Mundial 2026 figuras estrellas",
-    "Mundial 2026 arbitros VAR",
+    "seleccion mexicana Mundial 2026",
+  ],
+  futbol: [
+    "LaLiga noticias hoy",
+    "Champions League resultados",
+    "Premier League noticias",
+    "fichajes futbol hoy",
+    "Liga MX jornada resultados",
+    "Serie A Italia noticias",
+  ],
+  "formula-1": [
+    "Formula 1 noticias hoy",
+    "Gran Premio F1 clasificacion",
+    "Verstappen noticias F1",
+    "escuderias Formula 1 novedades",
+  ],
+  nba: [
+    "NBA noticias hoy",
+    "NBA resultados jornada",
+    "traspasos NBA rumores",
+    "LeBron Curry Doncic noticias",
+  ],
+  tenis: [
+    "tenis ATP noticias hoy",
+    "WTA resultados torneo",
+    "Alcaraz Sinner Djokovic noticias",
+    "Grand Slam tenis novedades",
+  ],
+  nfl: [
+    "NFL noticias hoy",
+    "NFL resultados semana",
+    "Super Bowl noticias",
+    "quarterback NFL lesion",
+  ],
+  motogp: [
+    "MotoGP noticias hoy",
+    "MotoGP resultados carrera",
+    "Marc Marquez MotoGP",
+    "Ducati MotoGP novedades",
+  ],
+  historias: [
+    "historia deportiva reportaje",
+    "perfil deportista cronica",
+    "leyendas del deporte historia",
   ],
 };
+
 
 function slugify(s: string) {
   return s
@@ -45,13 +82,24 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
 }
 
-// Acepta articulos relacionados con Mundial / Copa del Mundo / World Cup
-// (no exige el año literal). Confiamos en que las queries ya son mundialistas.
-const MUNDIAL_REGEX = /(mundial|copa\s*del\s*mundo|world\s*cup|fifa|seleccion|selecci[oó]n nacional)/i;
-function isMundialRelated(item: RealNewsItem): boolean {
-  const blob = `${item.title} ${item.description}`;
-  return MUNDIAL_REGEX.test(blob);
+// Relevancia por categoría: evita mezclar temas entre secciones.
+const CATEGORY_REGEX: Record<string, RegExp> = {
+  "mundial-2026": /(mundial|copa\s*del\s*mundo|world\s*cup|fifa|selecci[oó]n)/i,
+  futbol: /(f[uú]tbol|futbol|liga|laliga|premier|champions|uefa|serie\s*a|bundesliga|club|gol|fichaje|traspaso|entrenador|t[eé]cnico|equipo)/i,
+  "formula-1": /(f[oó]rmula\s*1|\bf1\b|gran\s*premio|gp\b|piloto|escuder[ií]a|clasificaci[oó]n|verstappen|hamilton|ferrari|mclaren|red\s*bull|mercedes)/i,
+  nba: /(nba|baloncesto|basquetbol|b[aá]squet|lakers|celtics|warriors|playoffs|triple|canasta)/i,
+  tenis: /(tenis|tennis|atp|wta|grand\s*slam|roland\s*garros|wimbledon|us\s*open|australian\s*open|set\b|raqueta)/i,
+  nfl: /(nfl|super\s*bowl|quarterback|touchdown|f[uú]tbol\s*americano|chiefs|patriots|packers|yardas)/i,
+  motogp: /(motogp|moto\s*gp|motociclismo|m[aá]rquez|bagnaia|ducati|yamaha|honda\s*hrc|circuito)/i,
+  historias: /.*/,
+};
+
+function isRelated(category: string, item: RealNewsItem): boolean {
+  const rx = CATEGORY_REGEX[category];
+  if (!rx) return true;
+  return rx.test(`${item.title} ${item.description}`);
 }
+
 
 interface RewrittenArticle {
   title: string;
@@ -89,12 +137,25 @@ const STOP_WORDS = new Set([
   "todos", "todas", "fueron", "estaba", "estaban",
 ]);
 
-function cleanTitleSource(raw: string): string {
+function decodeEntities(raw: string): string {
   return raw
+    .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+function cleanTitleSource(raw: string): string {
+  return decodeEntities(raw)
     .replace(/\s*[|–—-]\s*(espn|reuters|ap|bbc|sky sports|marca|as|fifa|uefa)\b.*$/i, "")
     .replace(/\s+/g, " ")
     .trim();
 }
+
 
 function normalizeParagraph(text: string): string {
   return text
@@ -160,7 +221,7 @@ async function buildArticleFromSource(
   usedParagraphs: Set<string>,
 ): Promise<RewrittenArticle | null> {
   const rawTitle = cleanTitleSource((source.title || "").trim());
-  const rawDesc = scrubSourceMentions((source.description || "").replace(/\s+/g, " ").trim());
+  const rawDesc = scrubSourceMentions(decodeEntities(source.description || "").replace(/\s+/g, " ").trim());
   if (!rawTitle) return null;
 
   // Hasta 2 intentos de extracción para conseguir material suficiente.
@@ -220,8 +281,8 @@ async function loadRecentParagraphSet(): Promise<Set<string>> {
   const { data } = await supabaseAdmin
     .from("articles")
     .select("content")
-    .eq("category", "mundial-2026")
     .order("published_at", { ascending: false })
+
     .limit(160);
 
   for (const row of data ?? []) {
@@ -239,8 +300,8 @@ async function repairShortArticles(limit = 8): Promise<string[]> {
   const { data } = await supabaseAdmin
     .from("articles")
     .select("id, title, excerpt, content, source_url")
-    .eq("category", "mundial-2026")
     .not("source_url", "is", null)
+
     .order("published_at", { ascending: false })
     .limit(80);
 
@@ -296,15 +357,36 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
   return !(t && t.length > 0);
 }
 
-// Fuente PRIMARIA: ESPN news API para Mundial 2026. Devuelve articulos reales
+// Fuente PRIMARIA: ESPN news API por categoría. Devuelve articulos reales
 // con headline, descripcion, imagen 16:9 y URL canonica — sin scraping de RSS.
-async function fetchEspnMundialNews(): Promise<RealNewsItem[]> {
-  const endpoints = [
-    "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/news?lang=es&region=mx&limit=25",
-    "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world.qualifying/news?lang=es&region=mx&limit=15",
-  ];
+const ESPN_ENDPOINTS: Record<string, string[]> = {
+  "mundial-2026": [
+    "soccer/fifa.world",
+    "soccer/fifa.world.qualifying",
+  ],
+  futbol: [
+    "soccer/uefa.champions",
+    "soccer/esp.1",
+    "soccer/eng.1",
+    "soccer/ita.1",
+    "soccer/mex.1",
+  ],
+  "formula-1": ["racing/f1"],
+  nba: ["basketball/nba"],
+  tenis: ["tennis"],
+  nfl: ["football/nfl"],
+  motogp: ["racing/f1"],
+  // Historias no usa el pool de ESPN para no robarle notas a NBA/NFL/fútbol:
+  // se alimenta solo de búsquedas de crónicas y reportajes.
+  historias: [],
+
+};
+
+async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
+  const paths = ESPN_ENDPOINTS[category] ?? [];
   const out: RealNewsItem[] = [];
-  for (const url of endpoints) {
+  for (const path of paths) {
+    const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/news?lang=es&region=mx&limit=25`;
     try {
       const res = await fetch(url, {
         headers: { "user-agent": "DelDeporte/1.0" },
@@ -359,22 +441,54 @@ async function fetchDynamicMundialQueries(): Promise<string[]> {
   return [...queries];
 }
 
+// Rotación de categorías: reparte el límite entre todas las secciones,
+// priorizando las que llevan más tiempo sin publicar.
+async function buildCategoryPlan(limit: number): Promise<string[]> {
+  const cats = Object.keys(ESPN_ENDPOINTS);
+  const lastPublished = new Map<string, number>();
+  for (const cat of cats) {
+    const { data } = await supabaseAdmin
+      .from("articles")
+      .select("published_at")
+      .eq("category", cat as never)
+      .order("published_at", { ascending: false })
+      .limit(1);
+    const ts = data?.[0]?.published_at ? Date.parse(String(data[0].published_at)) : 0;
+    lastPublished.set(cat, Number.isFinite(ts) ? ts : 0);
+  }
+  const ordered = [...cats].sort(
+    (a, b) => (lastPublished.get(a) ?? 0) - (lastPublished.get(b) ?? 0),
+  );
+  const plan: string[] = [];
+  let i = 0;
+  while (plan.length < limit) {
+    plan.push(ordered[i % ordered.length]!);
+    i += 1;
+  }
+  return plan;
+}
+
 async function runGeneration(limit = 8) {
   const created: string[] = [];
   await repairShortArticles(4);
   const usedParagraphs = await loadRecentParagraphSet();
-  // Mundial 2026 ONLY. The plataforma es 100% Mundial 2026.
-  const plan: string[] = Array.from({ length: limit }, () => "mundial-2026");
+  const plan = await buildCategoryPlan(limit);
 
-  // Pre-carga: bateria de articulos reales de ESPN (rapido y confiable).
-  const espnPool = await fetchEspnMundialNews();
+  // Pool de ESPN por categoría (se carga una vez por categoría usada).
+  const pools = new Map<string, RealNewsItem[]>();
   const dynamicMundialQueries = await fetchDynamicMundialQueries();
-  // Mezclar para variedad
-  espnPool.sort(() => Math.random() - 0.5);
 
   for (const category of plan) {
-    const queries = [...dynamicMundialQueries, ...(CATEGORY_QUERIES[category] ?? [])];
-    if (!queries) continue;
+    if (!pools.has(category)) {
+      const pool = await fetchEspnNews(category);
+      pool.sort(() => Math.random() - 0.5);
+      pools.set(category, pool);
+    }
+    const espnPool = pools.get(category)!;
+    const queries = [
+      ...(category === "mundial-2026" ? dynamicMundialQueries : []),
+      ...(CATEGORY_QUERIES[category] ?? []),
+    ];
     let source: RealNewsItem | null = null;
 
     // 1) ESPN pool (primario)
@@ -383,13 +497,14 @@ async function runGeneration(limit = 8) {
       const safe = sanitizeArticleImageUrl(candidate.image);
       if (!safe) continue;
       const withSafe = { ...candidate, image: safe };
+      if (!isRelated(category, withSafe)) continue;
       if (!(await isUniqueSource(withSafe))) continue;
       source = withSafe;
       break;
     }
 
     // 2) Fallback: scraping RSS (Bing → Google) por si ESPN se agota.
-    if (!source) {
+    if (!source && queries.length > 0) {
       const shuffled = [...queries].sort(() => Math.random() - 0.5).slice(0, 6);
       outer: for (const officialOnly of [true, false]) {
         for (const q of shuffled) {
@@ -398,7 +513,7 @@ async function runGeneration(limit = 8) {
             const safe = sanitizeArticleImageUrl(it.image);
             if (!safe) continue;
             const candidate = { ...it, image: safe };
-            if (!isMundialRelated(candidate)) continue;
+            if (!isRelated(category, candidate)) continue;
             if (!(await isUniqueSource(candidate))) continue;
             source = candidate;
             break outer;
@@ -439,6 +554,7 @@ async function runGeneration(limit = 8) {
   }
   return created;
 }
+
 
 async function purgeBadImages() {
   const { data: rows, error } = await supabaseAdmin

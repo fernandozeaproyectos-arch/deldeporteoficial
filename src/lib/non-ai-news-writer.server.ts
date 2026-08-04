@@ -105,35 +105,35 @@ function hashSeed(seed: string): number {
 // ---------------------------------------------------------------------
 
 const OPENERS_PRE = [
-  "La cuenta regresiva rumbo a la Copa del Mundo 2026 vuelve a marcar el pulso del calendario internacional",
-  "En la antesala mundialista, el ruido competitivo se mezcla con la expectativa que rodea a cada selección protagonista",
-  "El camino hacia el Mundial 2026 sigue acumulando capítulos que conviene seguir con la calma del análisis y el ritmo de la actualidad",
-  "Pocos torneos generan un magnetismo comparable al de una Copa del Mundo, y la edición 2026 ya empieza a dejar señales claras",
-  "Hay días en los que la conversación mundialista se siente más densa que cualquier otra agenda deportiva, y este es uno de ellos",
-  "El termómetro mundialista vuelve a moverse y obliga a mirar con detenimiento lo que ocurre dentro y fuera de la cancha",
-  "Cuando el Mundial se acerca, cada movimiento empieza a leerse con otra lupa, y este caso confirma esa lógica",
-  "La narrativa del Mundial 2026 vuelve a ensancharse con un episodio que merece más que un titular de paso",
+  "La agenda deportiva internacional vuelve a moverse con un tema que exige lectura pausada",
+  "En medio de un calendario apretado, el ruido competitivo se mezcla con la expectativa que rodea a cada protagonista",
+  "La temporada sigue acumulando capítulos que conviene seguir con la calma del análisis y el ritmo de la actualidad",
+  "Pocas historias del deporte se explican con un solo titular, y esta ya empieza a dejar señales claras",
+  "Hay días en los que la conversación deportiva se siente más densa que cualquier otra agenda, y este es uno de ellos",
+  "El termómetro competitivo vuelve a moverse y obliga a mirar con detenimiento lo que ocurre dentro y fuera del campo",
+  "Cuando la temporada aprieta, cada movimiento empieza a leerse con otra lupa, y este caso confirma esa lógica",
+  "La narrativa de la temporada vuelve a ensancharse con un episodio que merece más que un titular de paso",
 ];
 
 const OPENERS_EMOTIONAL = [
-  "Hay noticias mundialistas que se sienten antes de leerse, y esta tiene precisamente ese tono",
-  "El fútbol vuelve a recordar por qué los mundiales no se explican solo con datos",
-  "Pocos contextos golpean tan fuerte como la previa de una Copa del Mundo y este capítulo lo confirma",
-  "Una vez más, la conversación mundialista se llena de emociones que cuesta ordenar en pocas palabras",
+  "Hay noticias que se sienten antes de leerse, y esta tiene precisamente ese tono",
+  "El deporte vuelve a recordar por qué las grandes historias no se explican solo con datos",
+  "Pocos contextos golpean tan fuerte como los momentos decisivos de una temporada, y este capítulo lo confirma",
+  "Una vez más, la conversación deportiva se llena de emociones que cuesta ordenar en pocas palabras",
 ];
 
 const OPENERS_ANALYTIC = [
-  "Si se observa con frialdad, lo ocurrido encaja en una tendencia más amplia dentro del rumbo mundialista",
-  "Más allá del impacto inmediato, conviene leer este movimiento con la perspectiva que exige un torneo de esta dimensión",
-  "El detalle puede pasar desapercibido, pero contiene pistas concretas sobre cómo se está moldeando el Mundial 2026",
-  "Visto en conjunto, este episodio se conecta con varias señales previas del proceso rumbo a la Copa del Mundo",
+  "Si se observa con frialdad, lo ocurrido encaja en una tendencia más amplia dentro del panorama competitivo",
+  "Más allá del impacto inmediato, conviene leer este movimiento con la perspectiva que exige una temporada larga",
+  "El detalle puede pasar desapercibido, pero contiene pistas concretas sobre cómo se está moldeando el ciclo actual",
+  "Visto en conjunto, este episodio se conecta con varias señales previas del proceso deportivo",
 ];
 
 const OPENERS_LIVE = [
   "El partido cambió de cara en cuestión de segundos y obligó a reescribir la lectura del trámite",
-  "La cancha volvió a hablar con la fuerza que solo tienen los grandes escenarios del Mundial",
+  "El terreno de juego volvió a hablar con la fuerza que solo tienen los grandes escenarios",
   "Hay momentos que detienen el reloj sin que el árbitro lo pida, y este fue uno de esos",
-  "La tensión se sintió en cada esquina del estadio antes incluso de que el balón terminara su recorrido",
+  "La tensión se sintió en cada esquina del recinto antes incluso de que la jugada terminara su recorrido",
 ];
 
 const CONNECTORS_INFO = [
@@ -146,8 +146,8 @@ const CONNECTORS_INFO = [
   "Más allá de la conversación pública",
   "Llevado al plano competitivo",
   "Visto en perspectiva",
-  "Con la cancha como referencia",
-  "En clave mundialista",
+  "Con el rendimiento como referencia",
+  "En clave estrictamente deportiva",
   "Sin perder de vista lo deportivo",
   "Para entrar de lleno al asunto",
   "En la fotografía de hoy",
@@ -182,7 +182,7 @@ const CONNECTORS_CONTEXT = [
 const CONNECTORS_PROJECTION = [
   "De cara a lo que viene",
   "Pensando en los próximos pasos",
-  "En el horizonte mundialista",
+  "En el horizonte inmediato",
   "Lo siguiente en la agenda apunta a",
   "El calendario inmediato deja claro que",
   "La proyección lógica indica que",
@@ -200,7 +200,7 @@ const ANALYSIS_PHRASES = [
   "la cabeza de los protagonistas pesa tanto como las piernas",
   "el manejo del vestuario aparece como la variable silenciosa más relevante",
   "el desgaste físico y emocional se vuelve un actor invisible pero decisivo",
-  "el peso histórico de la camiseta empuja en cada decisión",
+  "el peso histórico de la institución empuja en cada decisión",
 ];
 
 const REACTION_PHRASES = [
@@ -209,39 +209,39 @@ const REACTION_PHRASES = [
   "el banco entendió de inmediato que tocaba ajustar el plan",
   "el rival no tardó en mover sus piezas para responder",
   "el cuerpo técnico salió a despejar dudas casi en caliente",
-  "los hinchas en el estadio respondieron con un rugido difícil de medir en datos",
+  "los seguidores respondieron con un rugido difícil de medir en datos",
   "los analistas se dividieron a la hora de interpretar lo ocurrido",
 ];
 
 const CLOSERS_REFLECTIVE = [
-  "Al final, este tipo de capítulos son los que terminan moldeando la memoria de un Mundial mucho antes de que se levante el trofeo",
-  "Habrá que ver cómo se acomoda esta historia dentro del relato global del torneo, porque pocas cosas se quedan quietas camino a una Copa del Mundo",
-  "El Mundial 2026 sigue construyéndose con episodios como este, donde lo deportivo, lo emocional y lo estratégico se mezclan sin pedir permiso",
-  "En DelDeporte seguiremos el hilo de esta historia con la calma que pide el análisis y la urgencia que reclama la actualidad mundialista",
+  "Al final, este tipo de capítulos son los que terminan moldeando la memoria de una temporada mucho antes de que se reparta el último trofeo",
+  "Habrá que ver cómo se acomoda esta historia dentro del relato global de la competencia, porque pocas cosas se quedan quietas en el deporte de élite",
+  "La temporada sigue construyéndose con episodios como este, donde lo deportivo, lo emocional y lo estratégico se mezclan sin pedir permiso",
+  "En DelDeporte seguiremos el hilo de esta historia con la calma que pide el análisis y la urgencia que reclama la actualidad",
   "Quedará para los próximos días observar si esta señal se consolida o termina diluyéndose en el ritmo frenético del calendario",
-  "Lo que sí queda claro es que la película mundialista todavía tiene muchas escenas por delante, y esta no será la última que valga la pena mirar dos veces",
+  "Lo que sí queda claro es que esta película todavía tiene muchas escenas por delante, y esta no será la última que valga la pena mirar dos veces",
 ];
 
 const CLOSERS_PROJECTIVE = [
   "La próxima ventana competitiva será la prueba real para confirmar si esta lectura se sostiene en la cancha",
-  "El reloj rumbo al Mundial empieza a apurar definiciones y este episodio será uno de los referentes para medir el avance",
-  "Habrá que esperar la respuesta dentro del campo, donde finalmente se firman o se desmienten los relatos que circulan en la previa",
+  "El calendario empieza a apurar definiciones y este episodio será uno de los referentes para medir el avance",
+  "Habrá que esperar la respuesta dentro del campo, donde finalmente se firman o se desmienten los relatos que circulan",
   "Si la tendencia se mantiene, las próximas jornadas darán material suficiente para confirmar o ajustar este diagnóstico",
 ];
 
 // Tails variables para evitar repetir el cierre estático de cada beat.
 const TAILS_LEAD = [
-  "El episodio entra a la conversación mundialista con peso propio y abre lecturas que conviene revisar con calma",
+  "El episodio entra a la conversación deportiva con peso propio y abre lecturas que conviene revisar con calma",
   "La historia se instala en la agenda con la fuerza de los temas que no se agotan en un titular",
   "El movimiento aterriza en un momento sensible del calendario y empuja a leerlo con doble atención",
   "El asunto llega con suficiente densidad como para ocupar varios capítulos en los próximos días",
-  "La noticia se acomoda en el centro del tablero mundialista y obliga a reordenar prioridades informativas",
+  "La noticia se acomoda en el centro del tablero competitivo y obliga a reordenar prioridades informativas",
 ];
 
 const TAILS_CONTEXT = [
-  "El telón de fondo combina calendario apretado, ojos críticos y una afición que mide cada gesto a la luz del Mundial",
+  "El telón de fondo combina calendario apretado, ojos críticos y una afición que mide cada gesto con lupa",
   "El paisaje incluye exigencias acumuladas, decisiones pendientes y una vitrina internacional que magnifica cada detalle",
-  "Ese marco general convive con presiones internas, expectativas externas y el peso de un torneo que no admite ensayos",
+  "Ese marco general convive con presiones internas, expectativas externas y una competencia que no admite ensayos",
   "El entorno suma ruido mediático, plazos cortos y una afición que se moviliza con cada novedad",
 ];
 
@@ -253,17 +253,17 @@ const TAILS_TENSION = [
 ];
 
 const TAILS_ANALYSIS = [
-  "Por eso conviene no quedarse en la primera impresión y revisar el episodio con el lente de un torneo largo y exigente",
+  "Por eso conviene no quedarse en la primera impresión y revisar el episodio con el lente de una temporada larga y exigente",
   "Por eso vale la pena sostener la mirada analítica antes de emitir veredictos apresurados sobre lo ocurrido",
   "Ese ejercicio analítico es el que separa la noticia inmediata de la lectura competitiva más rigurosa",
   "La conclusión exige paciencia: el dato se entiende mejor cuando se cruza con el contexto del proceso",
 ];
 
 const TAILS_REACTION = [
-  "Ese pulso colectivo es parte esencial de cómo se construye la narrativa de una Copa del Mundo",
+  "Ese pulso colectivo es parte esencial de cómo se construye la narrativa de una gran competencia",
   "Ese eco social es el que termina dándole densidad emocional al capítulo deportivo",
   "Las reacciones suman una capa extra que no conviene despreciar al evaluar el impacto real",
-  "Ese ruido en paralelo es parte del paisaje mundialista y condiciona la conversación de los próximos días",
+  "Ese ruido en paralelo es parte del paisaje deportivo y condiciona la conversación de los próximos días",
 ];
 
 const TAILS_PROJECTION = [
@@ -274,17 +274,17 @@ const TAILS_PROJECTION = [
 ];
 
 const TAILS_CLOSER = [
-  "DelDeporte mantendrá la cobertura con la mirada puesta en hechos confirmados y en el contexto que el lector mundialista necesita",
+  "DelDeporte mantendrá la cobertura con la mirada puesta en hechos confirmados y en el contexto que el lector necesita",
   "DelDeporte seguirá actualizando la información con foco en lo deportivo y respeto por los datos verificados",
   "DelDeporte continuará el seguimiento con la misma vara: hechos, contexto y lectura competitiva sin atajos",
-  "DelDeporte sostendrá el reporte con la calma del análisis y la urgencia que reclama una previa mundialista",
+  "DelDeporte sostendrá el reporte con la calma del análisis y la urgencia que reclama la actualidad",
 ];
 
 const CONTEXT_FALLBACKS = [
-  "el escenario rumbo al Mundial 2026 ya carga con sus propias tensiones y este capítulo se inserta en ese marco",
-  "el camino mundialista acumula presiones que vuelven más sensible cualquier movimiento de este tipo",
-  "la previa al torneo viene cargada de expectativas y este episodio se acomoda en ese clima",
-  "la antesala mundialista se mueve entre exigencias y promesas que este caso vuelve a poner sobre la mesa",
+  "el escenario competitivo ya carga con sus propias tensiones y este capítulo se inserta en ese marco",
+  "la temporada acumula presiones que vuelven más sensible cualquier movimiento de este tipo",
+  "el tramo actual del calendario viene cargado de expectativas y este episodio se acomoda en ese clima",
+  "el contexto deportivo se mueve entre exigencias y promesas que este caso vuelve a poner sobre la mesa",
 ];
 
 const TENSION_FALLBACKS = [
@@ -307,7 +307,7 @@ const LAYER_FALLBACKS = [
   "la presión interna empuja a tomar decisiones rápidas en un escenario que no permite titubeos",
   "el entorno competitivo no da margen para ensayos y obliga a reaccionar con criterio claro",
   "el ritmo del calendario reduce los plazos para corregir y exige definiciones inmediatas",
-  "la exigencia mundialista pone bajo lupa cada decisión que se toma en estos días",
+  "la exigencia de la élite pone bajo lupa cada decisión que se toma en estos días",
 ];
 
 const ANALYSIS_PREFIXES = [
@@ -319,10 +319,10 @@ const ANALYSIS_PREFIXES = [
 ];
 
 const ANALYSIS_FALLBACKS = [
-  "el movimiento encaja con varias señales previas del proceso mundialista",
+  "el movimiento encaja con varias señales previas del proceso deportivo",
   "el episodio coincide con una serie de pistas que el cuerpo técnico venía dejando hace semanas",
   "la jugada se conecta con decisiones anteriores que ahora cobran un nuevo sentido",
-  "el caso confirma una tendencia que la previa al Mundial ya venía marcando",
+  "el caso confirma una tendencia que la temporada ya venía marcando",
 ];
 
 const ANALYSIS_BRIDGES = [
@@ -356,25 +356,26 @@ const REACTION_FALLBACKS = [
 ];
 
 const PROJECTION_BASES = [
-  "el foco se traslada a la respuesta que pueda aparecer dentro del campo y en las decisiones del cuerpo técnico",
-  "la atención apunta a lo que ocurra en los próximos entrenamientos y en la lista oficial de convocados",
-  "la mirada se mueve hacia el desempeño en cancha y el discurso público que sostenga el equipo",
+  "el foco se traslada a la respuesta que pueda aparecer en competencia y en las decisiones del cuerpo técnico",
+  "la atención apunta a lo que ocurra en los próximos entrenamientos y en las decisiones oficiales del equipo",
+  "la mirada se mueve hacia el desempeño en competencia y el discurso público que sostenga el equipo",
   "la lupa se posa sobre los próximos movimientos tácticos y las definiciones que faltan en la plantilla",
 ];
 
 const PROJECTION_FALLBACKS = [
-  "cada jornada mundialista acelera plazos y obliga a redefinir prioridades sobre la marcha",
+  "cada jornada acelera plazos y obliga a redefinir prioridades sobre la marcha",
   "el calendario aprieta de tal forma que cualquier demora puede pagarse caro",
-  "el margen de maniobra se reduce con cada partido que pasa rumbo al torneo",
+  "el margen de maniobra se reduce con cada compromiso que pasa",
   "la sucesión de compromisos no perdona errores en la planificación general",
 ];
 
 const FILLERS = [
-  "El recorrido mundialista nunca es lineal, y este tipo de capítulos lo recuerda con claridad: cada movimiento se conecta con decisiones previas, con expectativas acumuladas y con lecturas que van más allá del resultado puntual. En esa lectura aparece la verdadera magnitud del torneo que se acerca",
-  "Una Copa del Mundo no se entiende solo por sus partidos, sino también por estos episodios paralelos que terminan condicionando la percepción colectiva. Cuando se ordenan los datos con calma, la fotografía se vuelve más nítida y permite anticipar escenarios sin caer en la especulación gratuita",
-  "El seguimiento informativo, cuando se sostiene con criterio, permite separar el ruido de la señal en una previa mundialista cargada de versiones. Por eso DelDeporte insiste en la mirada deportiva, evita los rumores y se queda con lo que aporta al lector que quiere entender el camino al Mundial 2026",
-  "Detrás de cada noticia mundialista hay decisiones que tardaron semanas en tomarse, conversaciones reservadas y planes que recién ahora salen a la luz. Conectar esas capas es la única manera honesta de leer un torneo que mueve presupuestos, identidades y expectativas a escala global",
+  "El recorrido de una temporada nunca es lineal, y este tipo de capítulos lo recuerda con claridad: cada movimiento se conecta con decisiones previas, con expectativas acumuladas y con lecturas que van más allá del resultado puntual. En esa lectura aparece la verdadera magnitud del proceso",
+  "Una competencia de élite no se entiende solo por sus partidos, sino también por estos episodios paralelos que terminan condicionando la percepción colectiva. Cuando se ordenan los datos con calma, la fotografía se vuelve más nítida y permite anticipar escenarios sin caer en la especulación gratuita",
+  "El seguimiento informativo, cuando se sostiene con criterio, permite separar el ruido de la señal en una agenda cargada de versiones. Por eso DelDeporte insiste en la mirada deportiva, evita los rumores y se queda con lo que aporta al lector que quiere entender el fondo del asunto",
+  "Detrás de cada gran noticia deportiva hay decisiones que tardaron semanas en tomarse, conversaciones reservadas y planes que recién ahora salen a la luz. Conectar esas capas es la única manera honesta de leer una competencia que mueve presupuestos, identidades y expectativas a escala global",
 ];
+
 
 // ---------------------------------------------------------------------
 // LIMPIEZA Y UTILIDADES

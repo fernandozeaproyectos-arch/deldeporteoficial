@@ -288,6 +288,27 @@ export type Database = {
         }
         Relationships: []
       }
+      ig_posts: {
+        Row: {
+          article_id: string
+          id: string
+          ig_media_id: string | null
+          posted_at: string
+        }
+        Insert: {
+          article_id: string
+          id?: string
+          ig_media_id?: string | null
+          posted_at?: string
+        }
+        Update: {
+          article_id?: string
+          id?: string
+          ig_media_id?: string | null
+          posted_at?: string
+        }
+        Relationships: []
+      }
       match_events: {
         Row: {
           created_at: string

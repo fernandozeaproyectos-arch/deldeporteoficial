@@ -7,9 +7,10 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>) => ({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
     redirect: typeof s.redirect === "string" ? s.redirect : "/",
   }),
+
   head: () => ({
     meta: [
       { title: "Inicia sesión — DelDeporte.com" },
