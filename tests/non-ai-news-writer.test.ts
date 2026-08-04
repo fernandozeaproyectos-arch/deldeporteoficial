@@ -1,5 +1,5 @@
-// Pruebas de anti-repetición y forma para el motor sin IA.
-// Ejecutar con: bun test src/lib/non-ai-news-writer.test.ts
+// Pruebas del motor sin IA: fidelidad al material real y cero muletillas.
+// Ejecutar con: bun test tests/non-ai-news-writer.test.ts
 import { describe, expect, test } from "bun:test";
 import {
   writeSourceArticleWithoutAi,
@@ -9,124 +9,125 @@ import {
   ARTICLE_MAX_PARAGRAPHS,
 } from "../src/lib/non-ai-news-writer.server";
 
-const TITLES = [
-  "Mexico confirma su lista preliminar rumbo al Mundial 2026",
-  "Brasil define su plan ofensivo para el debut mundialista",
-  "Argentina ajusta su mediocampo de cara a la Copa del Mundo",
-  "Alemania prueba esquema con tres centrales rumbo a 2026",
-  "Inglaterra resuelve la duda en el arco para el Mundial",
-  "Francia mantiene su columna vertebral para la Copa del Mundo",
-  "España renueva el liderazgo de su selección rumbo a 2026",
-  "Portugal define su lista de convocados para el Mundial",
-  "Uruguay confirma su estrategia defensiva mundialista",
-  "Colombia perfila su once titular para el debut en 2026",
-  "Italia define su recambio generacional rumbo al Mundial",
-  "Países Bajos ajusta detalles tácticos previos al Mundial",
+// Muletillas/plantillas que jamás deben aparecer: no pertenecen a la noticia.
+const MULETILLAS = [
+  /en ese cruce/i,
+  /no conviene perder de vista/i,
+  /conviene seguir con la calma/i,
+  /hay noticias que se sienten antes de leerse/i,
+  /la agenda deportiva internacional/i,
+  /merece m[áa]s que un titular/i,
+  /el term[óo]metro competitivo/i,
+  /a su vez,/i,
 ];
 
-// Genera un lote y devuelve metadatos por noticia para verificar variedad.
-function generateBatch(n: number) {
-  return TITLES.slice(0, n).map((title, i) => {
-    const art = writeSourceArticleWithoutAi({
-      title,
-      description: `La selección trabaja con foco mundialista y define detalles clave del proceso ${i}.`,
-      extractedParagraphs: [
-        `El cuerpo técnico revisó videos del último amistoso y marcó correcciones puntuales en la estructura defensiva ${i}.`,
-        `Los referentes del plantel transmitieron tranquilidad al grupo y reforzaron el mensaje rumbo a la Copa del Mundo.`,
-        `La preparación física entra en una fase decisiva con sesiones dobles y trabajo específico de transiciones rápidas.`,
-        `El historial reciente del equipo deja motivos para el optimismo, aunque también obliga a corregir detalles concretos.`,
-      ],
-    });
-    if (!art) throw new Error("article null");
-    const paragraphs = art.content.split(/\n\n+/);
-    return {
-      title: art.title,
-      content: art.content,
-      paragraphs,
-      // firma estructural: primeras 6 palabras de cada párrafo, en orden
-      structureSig: paragraphs.map((p) => p.split(/\s+/).slice(0, 6).join(" ").toLowerCase()).join(" || "),
-      opener: paragraphs[0]!.slice(0, 60).toLowerCase(),
-      closer: paragraphs[paragraphs.length - 1]!.slice(0, 60).toLowerCase(),
-      // ritmo: longitud de cada párrafo
-      rhythm: paragraphs.map((p) => Math.round(p.length / 50)).join("-"),
-    };
-  });
+interface Fixture {
+  title: string;
+  description: string;
+  paragraphs: string[];
 }
 
-describe("non-ai-news-writer — forma", () => {
-  test("cada noticia cumple la forma de 4-6 párrafos largos", () => {
-    const batch = generateBatch(8);
-    for (const a of batch) {
+const FIXTURES: Fixture[] = [
+  {
+    title: "Alcaraz avanza a cuartos en Melbourne tras un duelo de cuatro sets",
+    description:
+      "El español superó al australiano por 6-4, 3-6, 6-2 y 7-5 en tres horas y once minutos sobre la pista central.",
+    paragraphs: [
+      "Carlos Alcaraz resolvió el cuarto set con un quiebre en el duodécimo juego, después de haber salvado dos bolas de set con su servicio en el noveno. El español firmó 14 saques directos y 38 golpes ganadores en un partido que se estiró más de tres horas.",
+      "El australiano llegó a tener ventaja de un break en el segundo parcial y forzó a Alcaraz a defender desde el fondo, con puntos largos que dejaron al murciano pidiendo atención médica en el hombro derecho al final del tercer set.",
+      "En cuartos de final, Alcaraz enfrentará al ganador del cruce entre el número siete del ranking y el clasificado desde la qualy, un partido programado para la sesión nocturna del martes en la misma pista.",
+      "El torneo pierde así a uno de los locales que quedaban en el cuadro principal, en una edición marcada por las altas temperaturas y por tres retiros en la primera semana de competencia.",
+    ],
+  },
+  {
+    title: "Ferrari confirma el paquete de mejoras aerodinámicas para la próxima cita",
+    description:
+      "La escudería italiana llevará un nuevo fondo plano y un alerón delantero revisado al circuito, según el plan técnico presentado tras las pruebas de la semana.",
+    paragraphs: [
+      "El equipo trabajó durante seis semanas en el túnel de viento de Maranello para corregir el rebote en rectas largas que costó una décima por vuelta en las tres carreras anteriores. El nuevo fondo modifica la zona de los pontones y el difusor.",
+      "El director técnico explicó que la actualización llega antes de lo previsto porque el calendario ofrece dos circuitos consecutivos con características similares, lo que permite validar los datos en condiciones comparables.",
+      "Los dos pilotos probaron la especificación en el simulador y coincidieron en que el coche gana estabilidad en curva rápida, aunque pierde algo de tracción a la salida de las curvas lentas del tercer sector.",
+      "La escudería marcha tercera en el campeonato de constructores, a 41 puntos del segundo lugar, con nueve carreras por delante en el calendario de la temporada.",
+    ],
+  },
+];
+
+function build(f: Fixture) {
+  const art = writeSourceArticleWithoutAi({
+    title: f.title,
+    description: f.description,
+    extractedParagraphs: f.paragraphs,
+  });
+  if (!art) throw new Error(`article null: ${f.title}`);
+  return { ...art, paragraphs: art.content.split(/\n\n+/) };
+}
+
+describe("motor sin IA — forma", () => {
+  test("respeta el rango de párrafos y valida la forma", () => {
+    for (const f of FIXTURES) {
+      const a = build(f);
       expect(a.paragraphs.length).toBeGreaterThanOrEqual(ARTICLE_MIN_PARAGRAPHS);
       expect(a.paragraphs.length).toBeLessThanOrEqual(ARTICLE_MAX_PARAGRAPHS);
       const v = validateArticleShape(a.content);
-      expect(v.ok, `forma inválida: ${v.reason} en "${a.title}"`).toBe(true);
+      expect(v.ok, `forma inválida: ${v.reason}`).toBe(true);
+    }
+  });
+
+  test("no repite párrafos dentro de la misma nota", () => {
+    for (const f of FIXTURES) {
+      const a = build(f);
+      const keys = a.paragraphs.map((p) => p.slice(0, 100).toLowerCase());
+      expect(new Set(keys).size).toBe(keys.length);
     }
   });
 });
 
-describe("non-ai-news-writer — anti-repetición en ventana cercana", () => {
-  const WINDOW = 4; // ninguna repetición permitida dentro de 4 noticias seguidas
-
-  test("aperturas no se repiten en ventana de 4", () => {
-    const batch = generateBatch(10);
-    for (let i = 0; i < batch.length; i++) {
-      for (let j = i + 1; j < Math.min(i + WINDOW, batch.length); j++) {
-        expect(batch[i]!.opener, `opener repetido entre #${i} y #${j}`).not.toBe(batch[j]!.opener);
+describe("motor sin IA — cero muletillas", () => {
+  test("el contenido no contiene frases de plantilla", () => {
+    for (const f of FIXTURES) {
+      const a = build(f);
+      for (const re of MULETILLAS) {
+        expect(re.test(a.content), `muletilla ${re} en "${f.title}"`).toBe(false);
       }
     }
   });
 
-  test("cierres no se repiten en ventana de 4", () => {
-    const batch = generateBatch(10);
-    for (let i = 0; i < batch.length; i++) {
-      for (let j = i + 1; j < Math.min(i + WINDOW, batch.length); j++) {
-        expect(batch[i]!.closer, `cierre repetido entre #${i} y #${j}`).not.toBe(batch[j]!.closer);
-      }
-    }
-  });
-
-  test("firma estructural (orden de beats) no se repite en ventana de 3", () => {
-    const batch = generateBatch(10);
-    for (let i = 0; i < batch.length; i++) {
-      for (let j = i + 1; j < Math.min(i + 3, batch.length); j++) {
-        expect(batch[i]!.structureSig, `estructura repetida entre #${i} y #${j}`).not.toBe(batch[j]!.structureSig);
-      }
-    }
-  });
-
-  test("ritmo (perfil de longitudes) varía entre noticias cercanas", () => {
-    const batch = generateBatch(10);
-    // al menos 70% de pares dentro de ventana 4 deben tener ritmo distinto
-    let pairs = 0;
-    let distinct = 0;
-    for (let i = 0; i < batch.length; i++) {
-      for (let j = i + 1; j < Math.min(i + WINDOW, batch.length); j++) {
-        pairs++;
-        if (batch[i]!.rhythm !== batch[j]!.rhythm) distinct++;
-      }
-    }
-    expect(distinct / pairs).toBeGreaterThanOrEqual(0.7);
-  });
-
-  test("ningún párrafo se reusa textualmente en ventana de 5 noticias", () => {
-    const batch = generateBatch(10);
-    const lastSeen = new Map<string, number>();
-    for (let i = 0; i < batch.length; i++) {
-      for (const p of batch[i]!.paragraphs) {
-        const key = p.slice(0, 120).toLowerCase();
-        const prev = lastSeen.get(key);
-        if (prev !== undefined) {
-          expect(i - prev, `párrafo reusado entre noticia #${prev} y #${i}`).toBeGreaterThanOrEqual(5);
-        }
-        lastSeen.set(key, i);
+  test("todo el texto proviene del material real de la fuente", () => {
+    for (const f of FIXTURES) {
+      const a = build(f);
+      const sourceCorpus = `${f.description} ${f.paragraphs.join(" ")}`.toLowerCase();
+      for (const p of a.paragraphs) {
+        const head = p.slice(0, 45).toLowerCase().replace(/\s+/g, " ").trim();
+        expect(sourceCorpus.includes(head), `párrafo inventado: "${head}"`).toBe(true);
       }
     }
   });
 });
 
-describe("non-ai-news-writer — modo live", () => {
-  test("genera coberturas válidas para distintos eventos sin repetir estructura", () => {
+describe("motor sin IA — notas de distinta fuente no se parecen", () => {
+  test("no comparten ningún párrafo", () => {
+    const a = build(FIXTURES[0]!);
+    const b = build(FIXTURES[1]!);
+    const setA = new Set(a.paragraphs.map((p) => p.slice(0, 100).toLowerCase()));
+    for (const p of b.paragraphs) {
+      expect(setA.has(p.slice(0, 100).toLowerCase())).toBe(false);
+    }
+  });
+});
+
+describe("motor sin IA — material insuficiente", () => {
+  test("devuelve null en vez de rellenar con texto genérico", () => {
+    const art = writeSourceArticleWithoutAi({
+      title: "Titular sin cuerpo disponible",
+      description: "Una sola línea corta.",
+      extractedParagraphs: [],
+    });
+    expect(art).toBeNull();
+  });
+});
+
+describe("motor sin IA — modo live", () => {
+  test("redacta solo con datos verificables del partido", () => {
     const events = ["goal", "red_card", "penalty", "var", "kickoff", "fulltime"] as const;
     const arts = events.map((eventType, i) =>
       writeLiveMatchArticleWithoutAi({
@@ -137,17 +138,16 @@ describe("non-ai-news-writer — modo live", () => {
         awayScore: (i + 1) % 3,
         clock: `${20 + i * 10}'`,
         scorer: eventType === "goal" ? "Raúl Jiménez" : undefined,
-        extra: "Jugada disputada en el área grande con revisión rápida del árbitro.",
+        extra: "La jugada se disputó dentro del área grande y el árbitro la revisó en el monitor.",
       }),
     );
     const sigs = new Set<string>();
     for (const a of arts) {
-      const v = validateArticleShape(a.content);
-      expect(v.ok, `forma inválida live: ${v.reason}`).toBe(true);
-      const sig = a.content.split(/\n\n+/).map((p) => p.slice(0, 30)).join("|");
-      sigs.add(sig);
+      expect(a.content.length).toBeGreaterThan(80);
+      for (const re of MULETILLAS) expect(re.test(a.content)).toBe(false);
+      expect(a.content).toContain("México");
+      sigs.add(a.content.slice(0, 60));
     }
-    // al menos 5 de 6 firmas distintas
-    expect(sigs.size).toBeGreaterThanOrEqual(5);
+    expect(sigs.size).toBe(events.length);
   });
 });

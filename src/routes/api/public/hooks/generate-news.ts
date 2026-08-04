@@ -235,44 +235,46 @@ async function buildArticleFromSource(
     summary = await fetchAndSummarize(source.link, {
       title: rawTitle,
       description: rawDesc,
-      minParagraphs: 3,
+      minParagraphs: 2,
       maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
     });
   }
 
+  // Sin material real suficiente no se publica: preferimos no tener nota a
+  // publicar relleno genérico que no corresponde a la noticia.
+  const extracted = summary?.paragraphs ?? [];
+  if (extracted.length === 0) return null;
+
   const article = writeSourceArticleWithoutAi({
     title: rawTitle,
     description: rawDesc,
-    extractedParagraphs: summary?.paragraphs ?? [],
+    extractedParagraphs: extracted,
   });
   if (!article) return null;
 
-  // Dedupe local + registro de párrafos para próximas notas.
+  // Dedupe local + dedupe contra las notas recientes (no repetir párrafos
+  // entre noticias distintas).
   const localSeen = new Set<string>();
   const draft: string[] = [];
   for (const para of article.content.split(/\n\n+/)) {
     const norm = normalizeParagraph(para);
-    if (!norm || localSeen.has(norm)) continue;
+    if (!norm || localSeen.has(norm) || usedParagraphs.has(norm)) continue;
     localSeen.add(norm);
     draft.push(para);
   }
 
-  // Forzar 5-6 párrafos con 3-5 renglones — reparación no bloqueante.
-  let shaped = enforceArticleShape(draft, rawTitle);
-  let validation = validateArticleShape(shaped.join("\n\n"));
+  const shaped = enforceArticleShape(draft, rawTitle);
+  const validation = validateArticleShape(shaped.join("\n\n"));
   if (!validation.ok) {
-    console.warn(`[generate-news] reparando forma (${validation.reason}) en "${rawTitle.slice(0, 60)}"`);
-    shaped = enforceArticleShape(shaped, `${rawTitle}-retry`);
-    validation = validateArticleShape(shaped.join("\n\n"));
-    if (!validation.ok) {
-      console.warn(`[generate-news] forma sub-óptima tras reparación (${validation.reason}); se publica de todas formas`);
-    }
+    console.warn(`[generate-news] descartada por material insuficiente (${validation.reason}): "${rawTitle.slice(0, 60)}"`);
+    return null;
   }
 
   for (const p of shaped) usedParagraphs.add(normalizeParagraph(p));
 
   return { title: article.title, excerpt: article.excerpt, content: shaped.join("\n\n") };
 }
+
 
 
 
