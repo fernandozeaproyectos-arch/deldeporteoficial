@@ -137,12 +137,25 @@ const STOP_WORDS = new Set([
   "todos", "todas", "fueron", "estaba", "estaban",
 ]);
 
-function cleanTitleSource(raw: string): string {
+function decodeEntities(raw: string): string {
   return raw
+    .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+function cleanTitleSource(raw: string): string {
+  return decodeEntities(raw)
     .replace(/\s*[|–—-]\s*(espn|reuters|ap|bbc|sky sports|marca|as|fifa|uefa)\b.*$/i, "")
     .replace(/\s+/g, " ")
     .trim();
 }
+
 
 function normalizeParagraph(text: string): string {
   return text
