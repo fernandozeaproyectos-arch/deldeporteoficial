@@ -221,7 +221,7 @@ async function buildArticleFromSource(
   usedParagraphs: Set<string>,
 ): Promise<RewrittenArticle | null> {
   const rawTitle = cleanTitleSource((source.title || "").trim());
-  const rawDesc = scrubSourceMentions((source.description || "").replace(/\s+/g, " ").trim());
+  const rawDesc = scrubSourceMentions(decodeEntities(source.description || "").replace(/\s+/g, " ").trim());
   if (!rawTitle) return null;
 
   // Hasta 2 intentos de extracción para conseguir material suficiente.
