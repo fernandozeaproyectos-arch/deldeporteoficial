@@ -941,6 +941,9 @@ function MediaKitPage() {
           Precios expresados en dólares estadounidenses (USD), referenciales y sujetos a cambio sin previo aviso. No
           incluyen IVA. Las tarifas finales se confirmarán mediante propuesta comercial firmada por ambas partes.
         </div>
+        <p className="mt-4 text-[11px] italic" style={{ color: MUTED }}>
+          Tarifas actualizadas — vigentes desde 2026.
+        </p>
       </Section>
 
       {/* ============ CTA CIERRE ============ */}
