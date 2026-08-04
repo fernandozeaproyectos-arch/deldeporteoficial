@@ -65,10 +65,10 @@ const RATE_TABLES: {
     title: "Contenido patrocinado",
     headers: ["Producto", "Incluye", "Tarifa (USD)"],
     rows: [
-      ["Nota / resultado patrocinado", "Redacción + publicación", "$80 – $150"],
-      ["Artículo / publirreportaje", "Redacción + etiqueta transparente + difusión", "$200 – $400"],
-      ["Cobertura de evento en vivo", "Cobertura completa + chat en tiempo real", "$250 – $500"],
-      ["Entrevista / perfil", "Producción, edición y publicación", "$200 – $350"],
+      ["Nota / resultado patrocinado", "Redacción + publicación", "$145 – $270"],
+      ["Artículo / publirreportaje", "Redacción + etiqueta transparente + difusión", "$360 – $720"],
+      ["Cobertura de evento en vivo", "Cobertura completa + chat en tiempo real", "$450 – $900"],
+      ["Entrevista / perfil", "Producción, edición y publicación", "$360 – $630"],
     ],
   },
   {
@@ -77,9 +77,9 @@ const RATE_TABLES: {
     title: "Publicidad display",
     headers: ["Formato", "Ubicación", "Tarifa (USD)"],
     rows: [
-      ["Banner Home", "Página principal", "$250 – $500 /mes"],
-      ["Banner de sección", "Fútbol / F1 / NBA / Tenis / NFL / MotoGP", "$130 – $280 /mes"],
-      ["Banner en marcador en vivo", "Alta visibilidad durante partidos", "$150 – $350 /mes"],
+      ["Banner Home", "Página principal", "$450 – $900 /mes"],
+      ["Banner de sección", "Fútbol / F1 / NBA / Tenis / NFL / MotoGP", "$235 – $505 /mes"],
+      ["Banner en marcador en vivo", "Alta visibilidad durante partidos", "$270 – $630 /mes"],
     ],
   },
   {
@@ -88,9 +88,9 @@ const RATE_TABLES: {
     title: "Patrocinios de producto",
     headers: ["Producto", "Detalle", "Tarifa (USD)"],
     rows: [
-      ['"Patrocinado por" en resultados en vivo', "Presencia fija en el módulo de marcador", "$300 – $700 /mes"],
-      ["Patrocinio de calendario", "Logo / mención en el calendario deportivo", "$150 – $300 /mes"],
-      ["Mención / spot en podcast", "Lectura de marca en episodio", "$80 – $200 por episodio"],
+      ['"Patrocinado por" en resultados en vivo', "Presencia fija en el módulo de marcador", "$540 – $1,260 /mes"],
+      ["Patrocinio de calendario", "Logo / mención en el calendario deportivo", "$270 – $540 /mes"],
+      ["Mención / spot en podcast", "Lectura de marca en episodio", "$145 – $360 por episodio"],
     ],
   },
   {
@@ -99,8 +99,8 @@ const RATE_TABLES: {
     title: "Redes y newsletter",
     headers: ["Producto", "Detalle", "Tarifa (USD)"],
     rows: [
-      ["Post patrocinado IG / TikTok", "Publicación única", "$70 – $200"],
-      ["Mención en newsletter", "Espacio dedicado en boletín", "$90 – $180"],
+      ["Post patrocinado IG / TikTok", "Publicación única", "$125 – $360"],
+      ["Mención en newsletter", "Espacio dedicado en boletín", "$160 – $325"],
     ],
   },
   {
@@ -109,9 +109,9 @@ const RATE_TABLES: {
     title: "Paquetes combo",
     headers: ["Paquete", "Incluye", "Tarifa (USD)"],
     rows: [
-      ["Lanzamiento", "Nota + banner 1 mes + 1 post en redes", "$350 – $600"],
-      ["Presencia Trimestral", "3 notas + banner sección + newsletter", "$900 – $1,500"],
-      ["Alianza Anual", "Cobertura recurrente + marcador en vivo + reportes", "$4,000 – $7,000"],
+      ["Lanzamiento", "Nota + banner 1 mes + 1 post en redes", "$630 – $1,080"],
+      ["Presencia Trimestral", "3 notas + banner sección + newsletter", "$1,620 – $2,700"],
+      ["Alianza Anual", "Cobertura recurrente + marcador en vivo + reportes", "$7,200 – $12,600"],
       ["Paquete a la medida", "Combinación personalizada según objetivos", "Cotización personalizada"],
     ],
   },
