@@ -376,7 +376,10 @@ const ESPN_ENDPOINTS: Record<string, string[]> = {
   tenis: ["tennis"],
   nfl: ["football/nfl"],
   motogp: ["racing/f1"],
-  historias: ["soccer/uefa.champions", "basketball/nba", "football/nfl"],
+  // Historias no usa el pool de ESPN para no robarle notas a NBA/NFL/fútbol:
+  // se alimenta solo de búsquedas de crónicas y reportajes.
+  historias: [],
+
 };
 
 async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
