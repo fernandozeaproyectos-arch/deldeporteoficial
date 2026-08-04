@@ -22,6 +22,7 @@ import { Route as PoliticaDePrivacidadRouteImport } from './routes/politica-de-p
 import { Route as PoliticaDeCorreccionesRouteImport } from './routes/politica-de-correcciones'
 import { Route as PodcastsRouteImport } from './routes/podcasts'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
+import { Route as MediakitRouteImport } from './routes/mediakit'
 import { Route as MediaKitRouteImport } from './routes/media-kit'
 import { Route as GaleriasRouteImport } from './routes/galerias'
 import { Route as EnVivoRouteImport } from './routes/en-vivo'
@@ -117,6 +118,11 @@ const PodcastsRoute = PodcastsRouteImport.update({
 const NewsSitemapDotxmlRoute = NewsSitemapDotxmlRouteImport.update({
   id: '/news-sitemap.xml',
   path: '/news-sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MediakitRoute = MediakitRouteImport.update({
+  id: '/mediakit',
+  path: '/mediakit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MediaKitRoute = MediaKitRouteImport.update({
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/en-vivo': typeof EnVivoRoute
   '/galerias': typeof GaleriasRoute
   '/media-kit': typeof MediaKitRoute
+  '/mediakit': typeof MediakitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/podcasts': typeof PodcastsRoute
   '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
@@ -342,6 +349,7 @@ export interface FileRoutesByTo {
   '/en-vivo': typeof EnVivoRoute
   '/galerias': typeof GaleriasRoute
   '/media-kit': typeof MediaKitRoute
+  '/mediakit': typeof MediakitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/podcasts': typeof PodcastsRoute
   '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
@@ -388,6 +396,7 @@ export interface FileRoutesById {
   '/en-vivo': typeof EnVivoRoute
   '/galerias': typeof GaleriasRoute
   '/media-kit': typeof MediaKitRoute
+  '/mediakit': typeof MediakitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/podcasts': typeof PodcastsRoute
   '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
@@ -435,6 +444,7 @@ export interface FileRouteTypes {
     | '/en-vivo'
     | '/galerias'
     | '/media-kit'
+    | '/mediakit'
     | '/news-sitemap.xml'
     | '/podcasts'
     | '/politica-de-correcciones'
@@ -480,6 +490,7 @@ export interface FileRouteTypes {
     | '/en-vivo'
     | '/galerias'
     | '/media-kit'
+    | '/mediakit'
     | '/news-sitemap.xml'
     | '/podcasts'
     | '/politica-de-correcciones'
@@ -525,6 +536,7 @@ export interface FileRouteTypes {
     | '/en-vivo'
     | '/galerias'
     | '/media-kit'
+    | '/mediakit'
     | '/news-sitemap.xml'
     | '/podcasts'
     | '/politica-de-correcciones'
@@ -572,6 +584,7 @@ export interface RootRouteChildren {
   EnVivoRoute: typeof EnVivoRoute
   GaleriasRoute: typeof GaleriasRoute
   MediaKitRoute: typeof MediaKitRoute
+  MediakitRoute: typeof MediakitRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
   PodcastsRoute: typeof PodcastsRoute
   PoliticaDeCorreccionesRoute: typeof PoliticaDeCorreccionesRoute
@@ -693,6 +706,13 @@ declare module '@tanstack/react-router' {
       path: '/news-sitemap.xml'
       fullPath: '/news-sitemap.xml'
       preLoaderRoute: typeof NewsSitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mediakit': {
+      id: '/mediakit'
+      path: '/mediakit'
+      fullPath: '/mediakit'
+      preLoaderRoute: typeof MediakitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/media-kit': {
@@ -971,6 +991,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnVivoRoute: EnVivoRoute,
   GaleriasRoute: GaleriasRoute,
   MediaKitRoute: MediaKitRoute,
+  MediakitRoute: MediakitRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
   PodcastsRoute: PodcastsRoute,
   PoliticaDeCorreccionesRoute: PoliticaDeCorreccionesRoute,
@@ -1003,3 +1024,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
