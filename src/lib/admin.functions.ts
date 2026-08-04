@@ -16,11 +16,14 @@ async function assertStaff(ctx: { supabase: any; userId: string }) {
 }
 
 async function isAdmin(ctx: { supabase: any; userId: string }) {
-  const { data } = await ctx.supabase.rpc("has_role", {
-    _user_id: ctx.userId,
-    _role: "admin",
-  });
-  return data === true;
+  // RLS ("Users can see their own roles") limita esta lectura al propio usuario.
+  const { data } = await ctx.supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", ctx.userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  return !!data;
 }
 
 export const getMyRoles = createServerFn({ method: "GET" })
