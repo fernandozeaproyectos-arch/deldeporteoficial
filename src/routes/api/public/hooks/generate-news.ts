@@ -287,8 +287,8 @@ async function repairShortArticles(limit = 8): Promise<string[]> {
   const { data } = await supabaseAdmin
     .from("articles")
     .select("id, title, excerpt, content, source_url")
-    .eq("category", "mundial-2026")
     .not("source_url", "is", null)
+
     .order("published_at", { ascending: false })
     .limit(80);
 
