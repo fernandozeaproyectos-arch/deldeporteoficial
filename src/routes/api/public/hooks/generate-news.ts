@@ -296,15 +296,33 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
   return !(t && t.length > 0);
 }
 
-// Fuente PRIMARIA: ESPN news API para Mundial 2026. Devuelve articulos reales
+// Fuente PRIMARIA: ESPN news API por categoría. Devuelve articulos reales
 // con headline, descripcion, imagen 16:9 y URL canonica — sin scraping de RSS.
-async function fetchEspnMundialNews(): Promise<RealNewsItem[]> {
-  const endpoints = [
-    "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/news?lang=es&region=mx&limit=25",
-    "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world.qualifying/news?lang=es&region=mx&limit=15",
-  ];
+const ESPN_ENDPOINTS: Record<string, string[]> = {
+  "mundial-2026": [
+    "soccer/fifa.world",
+    "soccer/fifa.world.qualifying",
+  ],
+  futbol: [
+    "soccer/uefa.champions",
+    "soccer/esp.1",
+    "soccer/eng.1",
+    "soccer/ita.1",
+    "soccer/mex.1",
+  ],
+  "formula-1": ["racing/f1"],
+  nba: ["basketball/nba"],
+  tenis: ["tennis"],
+  nfl: ["football/nfl"],
+  motogp: ["racing/f1"],
+  historias: ["soccer/uefa.champions", "basketball/nba", "football/nfl"],
+};
+
+async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
+  const paths = ESPN_ENDPOINTS[category] ?? [];
   const out: RealNewsItem[] = [];
-  for (const url of endpoints) {
+  for (const path of paths) {
+    const url = `https://site.api.espn.com/apis/site/v2/sports/${path}/news?lang=es&region=mx&limit=25`;
     try {
       const res = await fetch(url, {
         headers: { "user-agent": "DelDeporte/1.0" },
@@ -359,22 +377,54 @@ async function fetchDynamicMundialQueries(): Promise<string[]> {
   return [...queries];
 }
 
+// Rotación de categorías: reparte el límite entre todas las secciones,
+// priorizando las que llevan más tiempo sin publicar.
+async function buildCategoryPlan(limit: number): Promise<string[]> {
+  const cats = Object.keys(ESPN_ENDPOINTS);
+  const lastPublished = new Map<string, number>();
+  for (const cat of cats) {
+    const { data } = await supabaseAdmin
+      .from("articles")
+      .select("published_at")
+      .eq("category", cat as never)
+      .order("published_at", { ascending: false })
+      .limit(1);
+    const ts = data?.[0]?.published_at ? Date.parse(String(data[0].published_at)) : 0;
+    lastPublished.set(cat, Number.isFinite(ts) ? ts : 0);
+  }
+  const ordered = [...cats].sort(
+    (a, b) => (lastPublished.get(a) ?? 0) - (lastPublished.get(b) ?? 0),
+  );
+  const plan: string[] = [];
+  let i = 0;
+  while (plan.length < limit) {
+    plan.push(ordered[i % ordered.length]!);
+    i += 1;
+  }
+  return plan;
+}
+
 async function runGeneration(limit = 8) {
   const created: string[] = [];
   await repairShortArticles(4);
   const usedParagraphs = await loadRecentParagraphSet();
-  // Mundial 2026 ONLY. The plataforma es 100% Mundial 2026.
-  const plan: string[] = Array.from({ length: limit }, () => "mundial-2026");
+  const plan = await buildCategoryPlan(limit);
 
-  // Pre-carga: bateria de articulos reales de ESPN (rapido y confiable).
-  const espnPool = await fetchEspnMundialNews();
+  // Pool de ESPN por categoría (se carga una vez por categoría usada).
+  const pools = new Map<string, RealNewsItem[]>();
   const dynamicMundialQueries = await fetchDynamicMundialQueries();
-  // Mezclar para variedad
-  espnPool.sort(() => Math.random() - 0.5);
 
   for (const category of plan) {
-    const queries = [...dynamicMundialQueries, ...(CATEGORY_QUERIES[category] ?? [])];
-    if (!queries) continue;
+    if (!pools.has(category)) {
+      const pool = await fetchEspnNews(category);
+      pool.sort(() => Math.random() - 0.5);
+      pools.set(category, pool);
+    }
+    const espnPool = pools.get(category)!;
+    const queries = [
+      ...(category === "mundial-2026" ? dynamicMundialQueries : []),
+      ...(CATEGORY_QUERIES[category] ?? []),
+    ];
     let source: RealNewsItem | null = null;
 
     // 1) ESPN pool (primario)
@@ -383,13 +433,14 @@ async function runGeneration(limit = 8) {
       const safe = sanitizeArticleImageUrl(candidate.image);
       if (!safe) continue;
       const withSafe = { ...candidate, image: safe };
+      if (!isRelated(category, withSafe)) continue;
       if (!(await isUniqueSource(withSafe))) continue;
       source = withSafe;
       break;
     }
 
     // 2) Fallback: scraping RSS (Bing → Google) por si ESPN se agota.
-    if (!source) {
+    if (!source && queries.length > 0) {
       const shuffled = [...queries].sort(() => Math.random() - 0.5).slice(0, 6);
       outer: for (const officialOnly of [true, false]) {
         for (const q of shuffled) {
@@ -398,7 +449,7 @@ async function runGeneration(limit = 8) {
             const safe = sanitizeArticleImageUrl(it.image);
             if (!safe) continue;
             const candidate = { ...it, image: safe };
-            if (!isMundialRelated(candidate)) continue;
+            if (!isRelated(category, candidate)) continue;
             if (!(await isUniqueSource(candidate))) continue;
             source = candidate;
             break outer;
@@ -439,6 +490,7 @@ async function runGeneration(limit = 8) {
   }
   return created;
 }
+
 
 async function purgeBadImages() {
   const { data: rows, error } = await supabaseAdmin
