@@ -45,13 +45,24 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]!;
 }
 
-// Acepta articulos relacionados con Mundial / Copa del Mundo / World Cup
-// (no exige el año literal). Confiamos en que las queries ya son mundialistas.
-const MUNDIAL_REGEX = /(mundial|copa\s*del\s*mundo|world\s*cup|fifa|seleccion|selecci[oó]n nacional)/i;
-function isMundialRelated(item: RealNewsItem): boolean {
-  const blob = `${item.title} ${item.description}`;
-  return MUNDIAL_REGEX.test(blob);
+// Relevancia por categoría: evita mezclar temas entre secciones.
+const CATEGORY_REGEX: Record<string, RegExp> = {
+  "mundial-2026": /(mundial|copa\s*del\s*mundo|world\s*cup|fifa|selecci[oó]n)/i,
+  futbol: /(f[uú]tbol|futbol|liga|laliga|premier|champions|uefa|serie\s*a|bundesliga|club|gol|fichaje|traspaso|entrenador|t[eé]cnico|equipo)/i,
+  "formula-1": /(f[oó]rmula\s*1|\bf1\b|gran\s*premio|gp\b|piloto|escuder[ií]a|clasificaci[oó]n|verstappen|hamilton|ferrari|mclaren|red\s*bull|mercedes)/i,
+  nba: /(nba|baloncesto|basquetbol|b[aá]squet|lakers|celtics|warriors|playoffs|triple|canasta)/i,
+  tenis: /(tenis|tennis|atp|wta|grand\s*slam|roland\s*garros|wimbledon|us\s*open|australian\s*open|set\b|raqueta)/i,
+  nfl: /(nfl|super\s*bowl|quarterback|touchdown|f[uú]tbol\s*americano|chiefs|patriots|packers|yardas)/i,
+  motogp: /(motogp|moto\s*gp|motociclismo|m[aá]rquez|bagnaia|ducati|yamaha|honda\s*hrc|circuito)/i,
+  historias: /.*/,
+};
+
+function isRelated(category: string, item: RealNewsItem): boolean {
+  const rx = CATEGORY_REGEX[category];
+  if (!rx) return true;
+  return rx.test(`${item.title} ${item.description}`);
 }
+
 
 interface RewrittenArticle {
   title: string;
