@@ -106,7 +106,9 @@ async function fetchRssItems(
 
 }
 
-async function bingNewsRaw(query: string): Promise<Array<{ title: string; link: string; description: string }>> {
+async function bingNewsRaw(
+  query: string,
+): Promise<Array<{ title: string; link: string; description: string; publishedAt?: string }>> {
   const bing = await fetchRssItems(
     `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=es`,
   );
