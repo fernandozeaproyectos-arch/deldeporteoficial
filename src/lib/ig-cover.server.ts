@@ -28,16 +28,38 @@ function ensureWasm(origin: string): Promise<void> {
 }
 
 
-async function fetchAsDataUrl(url: string): Promise<string> {
-  const res = await fetch(url, {
-    headers: { "user-agent": "Mozilla/5.0 DelDeporte/1.0" },
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!res.ok) throw new Error(`portada: fuente ${res.status}`);
-  const ct = res.headers.get("content-type") ?? "image/jpeg";
-  const b64 = Buffer.from(await res.arrayBuffer()).toString("base64");
-  return `data:${ct};base64,${b64}`;
+const UA = "Mozilla/5.0 DelDeporte/1.0";
+
+async function grab(url: string): Promise<{ ct: string; buf: ArrayBuffer } | null> {
+  try {
+    const res = await fetch(url, {
+      headers: { "user-agent": UA },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) return null;
+    return { ct: res.headers.get("content-type") ?? "image/jpeg", buf: await res.arrayBuffer() };
+  } catch {
+    return null;
+  }
 }
+
+/**
+ * resvg sólo decodifica PNG/JPEG/GIF. Normalizamos cualquier foto (webp, avif…)
+ * a JPEG recortado a 1080x1350 con un proxy de imágenes, y si falla usamos el
+ * original cuando ya viene en un formato compatible.
+ */
+async function fetchAsDataUrl(url: string): Promise<string> {
+  const proxied = `https://wsrv.nl/?url=${encodeURIComponent(url.replace(/^https?:\/\//, ""))}&w=${COVER_W}&h=${COVER_H}&fit=cover&a=attention&output=jpg&q=88`;
+  let got = await grab(proxied);
+  if (!got || !/jpeg|jpg|png/i.test(got.ct)) {
+    const direct = await grab(url);
+    if (direct && /jpeg|jpg|png|gif/i.test(direct.ct)) got = direct;
+  }
+  if (!got) throw new Error("portada: no se pudo descargar la foto");
+  const b64 = Buffer.from(got.buf).toString("base64");
+  return `data:${got.ct};base64,${b64}`;
+}
+
 
 /** Marco 4:5 con la foto a sangre, degradado inferior y logo abajo a la derecha. */
 function coverSvg(photoDataUrl: string): string {
