@@ -16,6 +16,22 @@ import { publishToInstagram } from "@/lib/instagram.server";
  * published/skipped → el automático no lo toca.
  * draft → usa el caption editado en el panel.
  */
+const RUMOR_RX =
+  /\b(rumor(?:es)?|se rumorea|suena para|estar[ií]a interesado|podr[ií]a fichar|podr[ií]a llegar|no confirmad[oa]|sin confirmar|presuntamente|al parecer|trascendi[oó]|especulaci[oó]n)\b/i;
+
+/** Prioridad editorial: resultados y fichajes confirmados por encima de opinión. */
+function relevance(row: { title?: unknown; excerpt?: unknown; article_type?: unknown }): number {
+  const text = `${row.title ?? ""} ${row.excerpt ?? ""}`.toLowerCase();
+  const type = String(row.article_type ?? "");
+  let score = 0;
+  if (/\b\d{1,2}\s*[-–]\s*\d{1,2}\b/.test(text)) score += 5;
+  if (/(gan[oó]|venci[oó]|derrot[oó]|campe[oó]n|clasific[oó]|r[eé]cord)/.test(text)) score += 4;
+  if (/(fichaje|firm[oó]|renov[oó]|traspaso oficial|es nuevo jugador)/.test(text)) score += 4;
+  if (type === "resultado" || type === "breaking") score += 3;
+  if (type === "opinion" || type === "columna") score -= 5;
+  return score;
+}
+
 async function igState(articleId: string): Promise<{ status: string; caption: string | null } | null> {
   const { data } = await supabaseAdmin
     .from("ig_posts" as never)
@@ -28,7 +44,7 @@ async function igState(articleId: string): Promise<{ status: string; caption: st
 async function run(limit: number, dry: boolean) {
   const { data: rows } = await supabaseAdmin
     .from("articles")
-    .select("id, slug, title, excerpt, content, category, image_url")
+    .select("id, slug, title, excerpt, content, category, image_url, source, article_type")
     .eq("status", "published" as never)
     .not("image_url", "is", null)
     .order("published_at", { ascending: false })
@@ -41,11 +57,19 @@ async function run(limit: number, dry: boolean) {
   }
 
 
-  for (const row of rows ?? []) {
+  const ordered = [...(rows ?? [])].sort((a, b) => relevance(b as never) - relevance(a as never));
+
+  for (const row of ordered) {
     if (results.length >= limit) break;
     const id = String(row.id);
     const state = await igState(id);
     if (state && (state.status === "published" || state.status === "skipped")) continue;
+
+    // Válvula de seguridad: sólo salen a Instagram notas con verificación
+    // cruzada (2+ fuentes coincidentes) y sin lenguaje de rumor.
+    const verified = /^verificado:/i.test(String(row.source ?? ""));
+    const rumor = RUMOR_RX.test(`${row.title ?? ""} ${row.excerpt ?? ""}`);
+    if (!verified || rumor) continue;
 
     const post = writeInstagramPost({
       title: String(row.title ?? ""),
