@@ -56,7 +56,6 @@ import { Route as ApiPublicHooksRefreshIgTokenRouteImport } from './routes/api/p
 import { Route as ApiPublicHooksPublishInstagramRouteImport } from './routes/api/public/hooks/publish-instagram'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
 import { Route as ApiPublicHooksGenerateChatRouteImport } from './routes/api/public/hooks/generate-chat'
-import { Route as ApiPublicHooksDetectEventsRouteImport } from './routes/api/public/hooks/detect-events'
 import { Route as ApiPublicGifsSearchRouteImport } from './routes/api/public/gifs/search'
 import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos.nuevo'
 import { Route as AuthenticatedAdminArticulosIdEditarRouteImport } from './routes/_authenticated/admin.articulos.$id.editar'
@@ -309,12 +308,6 @@ const ApiPublicHooksGenerateChatRoute =
     path: '/api/public/hooks/generate-chat',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicHooksDetectEventsRoute =
-  ApiPublicHooksDetectEventsRouteImport.update({
-    id: '/api/public/hooks/detect-events',
-    path: '/api/public/hooks/detect-events',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicGifsSearchRoute = ApiPublicGifsSearchRouteImport.update({
   id: '/api/public/gifs/search',
   path: '/api/public/gifs/search',
@@ -372,7 +365,6 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
-  '/api/public/hooks/detect-events': typeof ApiPublicHooksDetectEventsRoute
   '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
@@ -423,7 +415,6 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
-  '/api/public/hooks/detect-events': typeof ApiPublicHooksDetectEventsRoute
   '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
@@ -477,7 +468,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
-  '/api/public/hooks/detect-events': typeof ApiPublicHooksDetectEventsRoute
   '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
@@ -531,7 +521,6 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/articulos/nuevo'
     | '/api/public/gifs/search'
-    | '/api/public/hooks/detect-events'
     | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
@@ -582,7 +571,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/articulos/nuevo'
     | '/api/public/gifs/search'
-    | '/api/public/hooks/detect-events'
     | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
@@ -635,7 +623,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/_authenticated/admin/articulos/nuevo'
     | '/api/public/gifs/search'
-    | '/api/public/hooks/detect-events'
     | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
@@ -683,7 +670,6 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicGifsSearchRoute: typeof ApiPublicGifsSearchRoute
-  ApiPublicHooksDetectEventsRoute: typeof ApiPublicHooksDetectEventsRoute
   ApiPublicHooksGenerateChatRoute: typeof ApiPublicHooksGenerateChatRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
   ApiPublicHooksPublishInstagramRoute: typeof ApiPublicHooksPublishInstagramRoute
@@ -1027,13 +1013,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksGenerateChatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/detect-events': {
-      id: '/api/public/hooks/detect-events'
-      path: '/api/public/hooks/detect-events'
-      fullPath: '/api/public/hooks/detect-events'
-      preLoaderRoute: typeof ApiPublicHooksDetectEventsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/gifs/search': {
       id: '/api/public/gifs/search'
       path: '/api/public/gifs/search'
@@ -1140,7 +1119,6 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicGifsSearchRoute: ApiPublicGifsSearchRoute,
-  ApiPublicHooksDetectEventsRoute: ApiPublicHooksDetectEventsRoute,
   ApiPublicHooksGenerateChatRoute: ApiPublicHooksGenerateChatRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
   ApiPublicHooksPublishInstagramRoute: ApiPublicHooksPublishInstagramRoute,
