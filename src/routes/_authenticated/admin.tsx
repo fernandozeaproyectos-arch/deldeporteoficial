@@ -71,6 +71,7 @@ function AdminLayout() {
           <Link to="/admin" className="rounded bg-background px-3 py-1.5 font-semibold">Panel</Link>
           <Link to="/admin/articulos" className="rounded bg-background px-3 py-1.5 font-semibold">Artículos</Link>
           <Link to="/admin/articulos/nuevo" className="rounded bg-primary px-3 py-1.5 font-semibold text-primary-foreground">+ Nuevo</Link>
+          <Link to="/admin/instagram" className="rounded bg-background px-3 py-1.5 font-semibold">Instagram</Link>
           {isAdmin && <Link to="/admin/usuarios" className="rounded bg-background px-3 py-1.5 font-semibold">Usuarios</Link>}
         </div>
         <Outlet />
