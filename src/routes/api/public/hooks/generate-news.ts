@@ -15,13 +15,7 @@ import {
 // articles, and we'll use the original headline + description + og:image to
 // build a coherent post (image always matches the underlying real story).
 const CATEGORY_QUERIES: Record<string, string[]> = {
-  "mundial-2026": [
-    "Mundial 2026 FIFA noticias",
-    "Copa del Mundo 2026 selecciones",
-    "Mundial 2026 grupos calendario",
-    "Mundial 2026 figuras estrellas",
-    "seleccion mexicana Mundial 2026",
-  ],
+  // El Mundial ya terminó: no se generan más notas de esa categoría.
   futbol: [
     "LaLiga noticias hoy",
     "Champions League resultados",
