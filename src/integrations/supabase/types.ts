@@ -291,21 +291,33 @@ export type Database = {
       ig_posts: {
         Row: {
           article_id: string
+          caption: string | null
+          error: string | null
           id: string
           ig_media_id: string | null
+          image_url: string | null
           posted_at: string
+          status: string
         }
         Insert: {
           article_id: string
+          caption?: string | null
+          error?: string | null
           id?: string
           ig_media_id?: string | null
+          image_url?: string | null
           posted_at?: string
+          status?: string
         }
         Update: {
           article_id?: string
+          caption?: string | null
+          error?: string | null
           id?: string
           ig_media_id?: string | null
+          image_url?: string | null
           posted_at?: string
+          status?: string
         }
         Relationships: []
       }
