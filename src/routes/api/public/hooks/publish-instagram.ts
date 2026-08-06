@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getIgAccessToken } from "@/lib/ig-token.server";
 import { writeInstagramPost } from "@/lib/ig-post-writer.server";
 import { publishToInstagram } from "@/lib/instagram.server";
+import { coverUrlForSlug } from "@/lib/ig-cover.server";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DelDeporte → Instagram
@@ -50,7 +51,7 @@ async function run(limit: number, dry: boolean) {
     .order("published_at", { ascending: false })
     .limit(20);
 
-  const results: Array<{ slug: string; caption: string; ig_media_id?: string; error?: string }> = [];
+  const results: Array<{ slug: string; caption: string; ig_media_id?: string; error?: string; image_url?: string }> = [];
   const token = dry ? null : await getIgAccessToken();
   if (!dry && !token) {
     return { ok: false, error: "Falta IG_ACCESS_TOKEN" };
