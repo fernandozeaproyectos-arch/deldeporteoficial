@@ -413,26 +413,8 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
   return out;
 }
 
-async function fetchDynamicMundialQueries(): Promise<string[]> {
-  const { data } = await supabaseAdmin
-    .from("match_state")
-    .select("home_name, away_name, state, home_score, away_score")
-    .like("league", "fifa.world%")
-    .order("updated_at", { ascending: false })
-    .limit(8);
 
-  const queries = new Set<string>();
-  for (const row of data ?? []) {
-    const home = String(row.home_name ?? "").trim();
-    const away = String(row.away_name ?? "").trim();
-    if (!home || !away) continue;
-    queries.add(`${home} vs ${away} Mundial 2026`);
-    queries.add(`${home} ${away} resultado Mundial 2026`);
-    if (row.state === "in") queries.add(`${home} ${away} en vivo Mundial 2026`);
-    if (row.state === "post") queries.add(`${home} ${away} goles Mundial 2026`);
-  }
-  return [...queries];
-}
+
 
 // Rotación de categorías: reparte el límite entre todas las secciones,
 // priorizando las que llevan más tiempo sin publicar.
