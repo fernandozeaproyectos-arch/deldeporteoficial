@@ -67,7 +67,7 @@ export default defineTool({
     if (input.also_story !== false) {
       try {
         storyId = await createAndPublish(token, {
-          image_url: input.story_image_url ?? coverUrl,
+          image_url: storyUrl ?? coverUrl,
           media_type: "STORIES",
         });
       } catch (e) {
@@ -75,6 +75,7 @@ export default defineTool({
         console.error("[mcp] historia falló", e);
       }
     }
+
 
 
     if (input.article_id) {
