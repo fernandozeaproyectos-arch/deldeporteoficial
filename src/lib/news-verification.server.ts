@@ -20,7 +20,15 @@ export interface VerificationResult {
   resultStage: "medio tiempo" | "preliminar" | "final" | null;
   /** true si el material es un rumor / información sin confirmar. */
   unconfirmed: boolean;
+  /**
+   * true si la nota puede salir automáticamente (web + Instagram).
+   * Se bloquea sólo cuando hay contradicción de datos duros, lenguaje de rumor
+   * o un marcador todavía en juego. Una sola fuente confiable NO bloquea:
+   * la automatización no puede depender de que el contraste externo responda.
+   */
+  publishable: boolean;
 }
+
 
 const STOP = new Set([
   "para","como","desde","hasta","sobre","entre","tras","este","esta","estos","estas",
@@ -130,6 +138,9 @@ export async function verifyFacts(input: {
   const origin = input.sourceHost.replace(/^www\./, "").toLowerCase();
   if (origin) sources.add(origin);
 
+  // Un resultado todavía en juego o material de rumor nunca sale solo.
+  const blocked = unconfirmed || (resultStage !== null && resultStage !== "final");
+
   if (tokens.length < 2) {
     return {
       status: "single-source",
@@ -138,6 +149,7 @@ export async function verifyFacts(input: {
       conflicts: [],
       resultStage,
       unconfirmed,
+      publishable: !blocked,
     };
   }
 
@@ -166,6 +178,7 @@ export async function verifyFacts(input: {
       conflicts,
       resultStage,
       unconfirmed,
+      publishable: false,
     };
   }
 
@@ -177,15 +190,25 @@ export async function verifyFacts(input: {
       conflicts: [],
       resultStage,
       unconfirmed,
+      publishable: !blocked,
     };
   }
 
-  return { status: "verified", sources: [...sources], conflicts: [], resultStage, unconfirmed };
+  return {
+    status: "verified",
+    sources: [...sources],
+    conflicts: [],
+    resultStage,
+    unconfirmed,
+    publishable: !blocked,
+  };
 }
 
 /** Etiqueta legible que se guarda en la columna `source` del artículo. */
 export function verificationTag(result: VerificationResult): string {
   const list = result.sources.slice(0, 4).join(", ");
-  if (result.status === "verified" && !result.unconfirmed) return `verificado: ${list}`;
+  if (result.status === "verified" && result.publishable) return `verificado: ${list}`;
+  if (result.publishable) return `fuente unica: ${list}`;
   return `pendiente de verificación (${result.reason ?? (result.unconfirmed ? "información no confirmada" : "sin contraste")})`;
 }
+
