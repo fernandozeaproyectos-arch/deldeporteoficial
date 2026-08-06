@@ -550,7 +550,7 @@ async function runGeneration(limit = 8) {
       body: article.content,
       sourceHost: source.source,
     });
-    const publishable = verification.status === "verified" && !verification.unconfirmed;
+    const publishable = verification.publishable;
     const stageNote =
       verification.resultStage && verification.resultStage !== "final"
         ? `Marcador ${verification.resultStage}: cifra sujeta a cambios hasta el silbatazo final.\n\n`
