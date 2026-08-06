@@ -18,6 +18,19 @@ const GUIDELINES = {
     "4. Lesiones, sanciones y convocatorias confirmadas",
     "5. Opinión y análisis (última prioridad, nunca en horario pico)",
   ],
+  verificacion_cruzada: [
+    "Contrasta el suceso en 2-3 medios distintos antes de escribir.",
+    "Si los datos clave (marcador, cifra, fichaje) coinciden, procede; si se contradicen, marca la nota como 'pendiente de verificación' (status review) y pasa a la siguiente.",
+    "Nunca rellenes huecos con suposiciones: lo no confirmado se dice explícitamente como 'no confirmado'.",
+    "Etiqueta el resultado como 'medio tiempo', 'preliminar' o 'final' y actualiza la nota cuando cambie.",
+  ],
+  redaccion_original: [
+    "Prohibido copiar o parafrasear de cerca oraciones, estructura de párrafos u orden de información de otro medio.",
+    "La nota se construye desde cero a partir de los hechos verificados, con voz editorial propia.",
+    "Máximo una cita textual por nota, entrecomillada y atribuida a quien la recogió primero (ej. 'declaró a ESPN'); el resto en paráfrasis propia.",
+    "Estructura: P1 dato duro (qué pasó, quién, resultado/cifra); P2-P3 contexto y reacciones; cierre con qué sigue.",
+  ],
+
   caption_instagram: {
     longitud: "60-80 palabras",
     estructura: "Gancho con el dato más impactante en la primera línea + 2-3 líneas de contexto + cierre remitiendo a DelDeporte.com",

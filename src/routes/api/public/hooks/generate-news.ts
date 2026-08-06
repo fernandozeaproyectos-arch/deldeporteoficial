@@ -9,6 +9,8 @@ import {
   ARTICLE_MIN_PARAGRAPHS,
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
+import { verifyFacts, verificationTag } from "@/lib/news-verification.server";
+
 
 
 // Spanish-language news queries per category. Bing News will return real
@@ -540,6 +542,21 @@ async function runGeneration(limit = 8) {
     const article = await buildArticleFromSource(source, usedParagraphs);
     if (!article) continue;
 
+    // Verificación cruzada: el suceso tiene que aparecer en 2+ medios y sin
+    // marcadores contradictorios. Si no, la nota entra como "pendiente de
+    // verificación" (status review) y no llega ni a la web ni a Instagram.
+    const verification = await verifyFacts({
+      title: article.title,
+      description: article.excerpt,
+      body: article.content,
+      sourceHost: source.source,
+    });
+    const publishable = verification.status === "verified" && !verification.unconfirmed;
+    const stageNote =
+      verification.resultStage && verification.resultStage !== "final"
+        ? `Marcador ${verification.resultStage}: cifra sujeta a cambios hasta el silbatazo final.\n\n`
+        : "";
+
     const baseSlug = slugify(article.title);
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -547,19 +564,24 @@ async function runGeneration(limit = 8) {
       slug,
       title: article.title.slice(0, 180),
       excerpt: article.excerpt.slice(0, 280),
-      content: article.content,
+      content: stageNote + article.content,
       category: category as never,
       image_url: source.image,
       author: "Steven Cudriz",
-      source: null,
+      status: (publishable ? "published" : "review") as never,
+      source: verificationTag(verification).slice(0, 200),
       source_url: null,
-      featured: Math.random() < 0.2,
+      featured: publishable && Math.random() < 0.2,
     });
     if (error) {
       console.error("insert failed", error);
       continue;
     }
+    if (!publishable) {
+      console.warn(`[generate-news] pendiente de verificación: "${article.title.slice(0, 60)}" — ${verification.reason ?? "no confirmado"}`);
+    }
     created.push(slug);
+
   }
   return created;
 }
