@@ -18,11 +18,17 @@ function ensureWasm(origin: string): Promise<void> {
     ready = (async () => {
       const res = await fetch(new URL("/resvg.wasm", origin).toString());
       if (!res.ok) throw new Error(`resvg.wasm ${res.status}`);
-      await initWasm(await res.arrayBuffer());
+      try {
+        await initWasm(await res.arrayBuffer());
+      } catch (e) {
+        // En dev el módulo se recarga pero el wasm sigue inicializado.
+        if (!/already initialized/i.test(String(e))) throw e;
+      }
     })().catch((e: unknown) => {
       ready = null;
       throw e;
     });
+
   }
   return ready;
 }
