@@ -451,7 +451,7 @@ async function runGeneration(limit = 8) {
 
   // Pool de ESPN por categoría (se carga una vez por categoría usada).
   const pools = new Map<string, RealNewsItem[]>();
-  const dynamicMundialQueries = await fetchDynamicMundialQueries();
+  
 
   for (const category of plan) {
     if (!pools.has(category)) {
