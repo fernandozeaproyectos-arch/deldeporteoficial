@@ -82,7 +82,7 @@ async function ensureFont(origin: string): Promise<Uint8Array | null> {
   }
 }
 
-const CTA = "Ver noticia completa en deldeporte.com";
+const CTA = "Ver noticia completa en el perfil / deldeporte.com";
 
 /**
  * Marco 4:5: fondo desenfocado + foto COMPLETA (sin recorte ni zoom),
@@ -92,7 +92,7 @@ function coverSvg(photoDataUrl: string, blurDataUrl: string): string {
   const logoW = 300;
   const logoH = 90;
   const margin = 48;
-  const barH = 168;
+  const barH = 260;
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${COVER_W}" height="${COVER_H}" viewBox="0 0 ${COVER_W} ${COVER_H}">
   <defs>
     <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
@@ -104,7 +104,7 @@ function coverSvg(photoDataUrl: string, blurDataUrl: string): string {
   <image href="${blurDataUrl}" xlink:href="${blurDataUrl}" x="0" y="0" width="${COVER_W}" height="${COVER_H}" preserveAspectRatio="xMidYMid slice" opacity="0.75"/>
   <image href="${photoDataUrl}" xlink:href="${photoDataUrl}" x="0" y="0" width="${COVER_W}" height="${COVER_H}" preserveAspectRatio="xMidYMid meet"/>
   <rect y="${COVER_H - barH}" width="${COVER_W}" height="${barH}" fill="url(#shade)"/>
-  <text x="${margin}" y="${COVER_H - margin - 26}" font-family="Open Sans" font-size="38" font-weight="700" fill="#ffffff">${CTA}</text>
+  <text x="${margin}" y="${COVER_H - margin - logoH - 34}" font-family="Open Sans" font-size="36" font-weight="700" fill="#ffffff">${CTA}</text>
   <image href="data:image/png;base64,${LOGO_WHITE_B64}" xlink:href="data:image/png;base64,${LOGO_WHITE_B64}" x="${COVER_W - logoW - margin}" y="${COVER_H - logoH - margin}" width="${logoW}" height="${logoH}" preserveAspectRatio="xMaxYMax meet"/>
 </svg>`;
 }
