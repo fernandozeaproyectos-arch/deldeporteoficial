@@ -86,3 +86,13 @@ export async function publishToInstagram(
 
   return mediaId;
 }
+
+/** Crea un contenedor (feed o historia), espera a que esté listo y lo publica. */
+export async function createAndPublish(
+  token: string,
+  body: Record<string, unknown>,
+): Promise<string> {
+  const container = await igCall("me/media", body, token);
+  if (!container.id) throw new Error("IG create: sin container id");
+  return publishContainer(container.id, token);
+}
