@@ -1,0 +1,227 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+
+async function assertStaff(ctx: { supabase: any; userId: string }) {
+  const { data } = await ctx.supabase.from("user_roles").select("role").eq("user_id", ctx.userId);
+  const roles = (data ?? []).map((r: any) => String(r.role));
+  if (roles.length === 0) throw new Error("Forbidden");
+  return roles;
+}
+
+export interface IgQueueItem {
+  article_id: string;
+  slug: string;
+  title: string;
+  category: string;
+  image_url: string | null;
+  published_at: string;
+  caption: string;
+  ig_status: "pending" | "published" | "skipped" | "error";
+  ig_media_id: string | null;
+  posted_at: string | null;
+  ig_error: string | null;
+}
+
+/** Cola de Instagram: noticias publicadas + estado de su post. */
+export const listInstagramQueue = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { limit?: number } | undefined) => d ?? {})
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { writeInstagramPost } = await import("@/lib/ig-post-writer.server");
+
+    const limit = Math.min(Math.max(data.limit ?? 40, 1), 100);
+    const { data: rows, error } = await supabaseAdmin
+      .from("articles")
+      .select("id, slug, title, excerpt, content, category, image_url, published_at")
+      .eq("status", "published" as never)
+      .order("published_at", { ascending: false })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+
+    const ids = (rows ?? []).map((r: any) => String(r.id));
+    const { data: posts } = await supabaseAdmin
+      .from("ig_posts" as never)
+      .select("article_id, ig_media_id, posted_at, caption, status, error")
+      .in("article_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+
+    const byArticle = new Map<string, any>();
+    for (const p of (posts ?? []) as any[]) byArticle.set(String(p.article_id), p);
+
+    const items: IgQueueItem[] = (rows ?? []).map((r: any) => {
+      const post = byArticle.get(String(r.id));
+      const draft = writeInstagramPost({
+        title: String(r.title ?? ""),
+        excerpt: String(r.excerpt ?? ""),
+        content: String(r.content ?? ""),
+        category: String(r.category ?? "historias"),
+        slug: String(r.slug ?? ""),
+      }).caption;
+      return {
+        article_id: String(r.id),
+        slug: String(r.slug ?? ""),
+        title: String(r.title ?? ""),
+        category: String(r.category ?? ""),
+        image_url: r.image_url ?? null,
+        published_at: String(r.published_at ?? ""),
+        caption: post?.caption ?? draft,
+        ig_status: (post?.status as IgQueueItem["ig_status"]) ?? (post ? "published" : "pending"),
+        ig_media_id: post?.ig_media_id ?? null,
+        posted_at: post?.posted_at ?? null,
+        ig_error: post?.error ?? null,
+      };
+    });
+
+    return {
+      items,
+      stats: {
+        published: items.filter((i) => i.ig_status === "published").length,
+        pending: items.filter((i) => i.ig_status === "pending").length,
+        skipped: items.filter((i) => i.ig_status === "skipped").length,
+        error: items.filter((i) => i.ig_status === "error").length,
+      },
+    };
+  });
+
+/** Vuelve a generar el caption automático de un artículo. */
+export const regenerateIgCaption = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { articleId: string }) => z.object({ articleId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { writeInstagramPost } = await import("@/lib/ig-post-writer.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("articles")
+      .select("title, excerpt, content, category, slug")
+      .eq("id", data.articleId)
+      .maybeSingle();
+    if (error || !row) throw new Error(error?.message ?? "Artículo no encontrado");
+    return {
+      caption: writeInstagramPost({
+        title: String(row.title ?? ""),
+        excerpt: String(row.excerpt ?? ""),
+        content: String(row.content ?? ""),
+        category: String(row.category ?? "historias"),
+        slug: String(row.slug ?? ""),
+      }).caption,
+    };
+  });
+
+/** Publica ahora en Instagram el caption editado por la redacción. */
+export const publishArticleToInstagram = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { articleId: string; caption: string; imageUrl?: string; story?: boolean }) =>
+    z
+      .object({
+        articleId: z.string().uuid(),
+        caption: z.string().min(10).max(2200),
+        imageUrl: z.string().url().optional(),
+        story: z.boolean().optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getIgAccessToken } = await import("@/lib/ig-token.server");
+    const { publishToInstagram } = await import("@/lib/instagram.server");
+
+    const { data: row } = await supabaseAdmin
+      .from("articles")
+      .select("image_url")
+      .eq("id", data.articleId)
+      .maybeSingle();
+    const imageUrl = data.imageUrl ?? (row?.image_url as string | null) ?? null;
+    if (!imageUrl) throw new Error("La noticia no tiene portada; Instagram requiere imagen.");
+
+    const token = await getIgAccessToken();
+    if (!token) throw new Error("Falta el token de Instagram (IG_ACCESS_TOKEN).");
+
+    try {
+      const mediaId = await publishToInstagram(token, imageUrl, data.caption, { story: data.story });
+      await supabaseAdmin.from("ig_posts" as never).upsert(
+        {
+          article_id: data.articleId,
+          ig_media_id: mediaId,
+          caption: data.caption,
+          image_url: imageUrl,
+          status: "published",
+          error: null,
+          posted_at: new Date().toISOString(),
+        } as never,
+        { onConflict: "article_id" } as never,
+      );
+      return { ok: true, ig_media_id: mediaId };
+    } catch (e) {
+      const message = (e as Error).message;
+      await supabaseAdmin.from("ig_posts" as never).upsert(
+        {
+          article_id: data.articleId,
+          caption: data.caption,
+          image_url: imageUrl,
+          status: "error",
+          error: message.slice(0, 500),
+        } as never,
+        { onConflict: "article_id" } as never,
+      );
+      throw new Error(message);
+    }
+  });
+
+/** Marca una noticia para que el automático no la publique (o revierte). */
+export const setIgSkip = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { articleId: string; skip: boolean; caption?: string }) =>
+    z
+      .object({ articleId: z.string().uuid(), skip: z.boolean(), caption: z.string().max(2200).optional() })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (!data.skip) {
+      await supabaseAdmin
+        .from("ig_posts" as never)
+        .delete()
+        .eq("article_id", data.articleId)
+        .neq("status", "published");
+      return { ok: true, status: "pending" as const };
+    }
+    await supabaseAdmin.from("ig_posts" as never).upsert(
+      {
+        article_id: data.articleId,
+        caption: data.caption ?? null,
+        status: "skipped",
+        error: null,
+      } as never,
+      { onConflict: "article_id" } as never,
+    );
+    return { ok: true, status: "skipped" as const };
+  });
+
+/** Guarda el caption editado sin publicar (borrador para el automático). */
+export const saveIgCaption = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { articleId: string; caption: string }) =>
+    z.object({ articleId: z.string().uuid(), caption: z.string().min(10).max(2200) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: existing } = await supabaseAdmin
+      .from("ig_posts" as never)
+      .select("status")
+      .eq("article_id", data.articleId)
+      .maybeSingle();
+    if ((existing as any)?.status === "published") {
+      throw new Error("Esta noticia ya se publicó en Instagram.");
+    }
+    await supabaseAdmin.from("ig_posts" as never).upsert(
+      { article_id: data.articleId, caption: data.caption, status: "draft", error: null } as never,
+      { onConflict: "article_id" } as never,
+    );
+    return { ok: true };
+  });
