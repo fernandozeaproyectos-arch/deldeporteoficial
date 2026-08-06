@@ -54,6 +54,7 @@ function AdminLayout() {
           <NavItem to="/admin" icon={<LayoutDashboard className="h-4 w-4" />}>Panel</NavItem>
           <NavItem to="/admin/articulos" icon={<FileText className="h-4 w-4" />}>Artículos</NavItem>
           <NavItem to="/admin/articulos/nuevo" icon={<Newspaper className="h-4 w-4" />}>Nueva noticia</NavItem>
+          <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>
           {isAdmin && <NavItem to="/admin/usuarios" icon={<Users className="h-4 w-4" />}>Usuarios y roles</NavItem>}
         </nav>
         <div className="border-t p-3 space-y-1 text-sm">
