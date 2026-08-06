@@ -3,7 +3,8 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getIgAccessToken } from "@/lib/ig-token.server";
 import { writeInstagramPost } from "@/lib/ig-post-writer.server";
 import { publishToInstagram } from "@/lib/instagram.server";
-import { coverUrlForSlug } from "@/lib/ig-cover.server";
+import { coverUrlForSlug, storyUrlForSlug } from "@/lib/ig-cover.server";
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DelDeporte → Instagram

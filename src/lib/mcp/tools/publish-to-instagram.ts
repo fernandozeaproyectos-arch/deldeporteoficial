@@ -51,9 +51,11 @@ export default defineTool({
       }
     }
 
-    const { coverUrlForSlug } = await import("@/lib/ig-cover.server");
+    const { coverUrlForSlug, storyUrlForSlug } = await import("@/lib/ig-cover.server");
     const coverUrl = input.article_slug ? coverUrlForSlug(input.article_slug) : input.image_url;
+    const storyUrl = input.article_slug ? storyUrlForSlug(input.article_slug) : input.story_image_url;
     if (!coverUrl) throw new ToolError("Falta article_slug o image_url");
+
 
     const { createAndPublish } = await import("@/lib/instagram.server");
     const mediaId = await createAndPublish(token, {

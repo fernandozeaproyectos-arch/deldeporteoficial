@@ -129,7 +129,8 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
     const { getIgAccessToken } = await import("@/lib/ig-token.server");
     const { publishToInstagram } = await import("@/lib/instagram.server");
 
-    const { coverUrlForSlug } = await import("@/lib/ig-cover.server");
+    const { coverUrlForSlug, storyUrlForSlug } = await import("@/lib/ig-cover.server");
+
 
     const { data: row } = await supabaseAdmin
       .from("articles")
