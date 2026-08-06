@@ -20,7 +20,15 @@ export interface VerificationResult {
   resultStage: "medio tiempo" | "preliminar" | "final" | null;
   /** true si el material es un rumor / información sin confirmar. */
   unconfirmed: boolean;
+  /**
+   * true si la nota puede salir automáticamente (web + Instagram).
+   * Se bloquea sólo cuando hay contradicción de datos duros, lenguaje de rumor
+   * o un marcador todavía en juego. Una sola fuente confiable NO bloquea:
+   * la automatización no puede depender de que el contraste externo responda.
+   */
+  publishable: boolean;
 }
+
 
 const STOP = new Set([
   "para","como","desde","hasta","sobre","entre","tras","este","esta","estos","estas",
