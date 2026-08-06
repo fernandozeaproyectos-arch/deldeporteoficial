@@ -3,19 +3,10 @@ import { z } from "zod";
 import { supabaseForUser, runtimeEnv } from "../supabase";
 
 // Flujo nuevo de Meta: "Instagram API with Instagram Login".
-// Dominio graph.instagram.com, tokens IGAA, sin Página de Facebook.
-const IG_API = "https://graph.instagram.com/v23.0";
+// La publicación real vive en @/lib/instagram.server (espera a que el
+// contenedor esté FINISHED antes de publicar).
 
-async function igPost(path: string, body: Record<string, unknown>, token: string) {
-  const res = await fetch(`${IG_API}/${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...body, access_token: token }),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new ToolError(`Instagram ${res.status}: ${text.slice(0, 300)}`);
-  return JSON.parse(text) as { id?: string };
-}
+
 
 async function getToken(): Promise<string> {
   const { getIgAccessToken } = await import("@/lib/ig-token.server");
@@ -53,28 +44,25 @@ export default defineTool({
       }
     }
 
-    const container = await igPost("me/media", { image_url: input.image_url, caption: input.caption }, token);
-    if (!container.id) throw new ToolError("Instagram no devolvió container id");
-    const published = await igPost("me/media_publish", { creation_id: container.id }, token);
-    const mediaId = published.id ?? container.id;
+    const { createAndPublish } = await import("@/lib/instagram.server");
+    const mediaId = await createAndPublish(token, {
+      image_url: input.image_url,
+      caption: input.caption,
+    });
 
     let storyId: string | null = null;
     if (input.also_story !== false) {
       try {
-        const storyContainer = await igPost(
-          "me/media",
-          { image_url: input.story_image_url ?? input.image_url, media_type: "STORIES" },
-          token,
-        );
-        if (storyContainer.id) {
-          const storyPub = await igPost("me/media_publish", { creation_id: storyContainer.id }, token);
-          storyId = storyPub.id ?? storyContainer.id;
-        }
+        storyId = await createAndPublish(token, {
+          image_url: input.story_image_url ?? input.image_url,
+          media_type: "STORIES",
+        });
       } catch (e) {
         storyId = null;
         console.error("[mcp] historia falló", e);
       }
     }
+
 
     if (input.article_id) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
