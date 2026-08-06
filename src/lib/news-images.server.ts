@@ -63,7 +63,9 @@ export function titleToImageQuery(title: string, category?: string) {
   return query.slice(0, 140);
 }
 
-async function fetchRssItems(url: string): Promise<Array<{ title: string; link: string; description: string }>> {
+async function fetchRssItems(
+  url: string,
+): Promise<Array<{ title: string; link: string; description: string; publishedAt?: string }>> {
   try {
     const res = await fetch(url, {
       redirect: "follow",
@@ -74,7 +76,7 @@ async function fetchRssItems(url: string): Promise<Array<{ title: string; link: 
     const xml = await res.text();
     const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
     const seen = new Set<string>();
-    const out: Array<{ title: string; link: string; description: string }> = [];
+    const out: Array<{ title: string; link: string; description: string; publishedAt?: string }> = [];
     for (const match of items) {
       const block = match[1]!;
       const link = decodeEntities(block.match(/<link>([^<]+)<\/link>/)?.[1] ?? "");
@@ -86,14 +88,22 @@ async function fetchRssItems(url: string): Promise<Array<{ title: string; link: 
           .replace(/<[^>]+>/g, "")
           .trim(),
       );
+      const rawDate = (
+        block.match(/<pubDate>([^<]+)<\/pubDate>/)?.[1] ??
+        block.match(/<dc:date>([^<]+)<\/dc:date>/)?.[1] ??
+        ""
+      ).trim();
+      const parsed = rawDate ? Date.parse(rawDate) : NaN;
+      const publishedAt = Number.isFinite(parsed) ? new Date(parsed).toISOString() : undefined;
       if (!/^https?:\/\//.test(link) || seen.has(link)) continue;
       seen.add(link);
-      out.push({ title, link, description });
+      out.push({ title, link, description, publishedAt });
     }
     return out;
   } catch {
     return [];
   }
+
 }
 
 async function bingNewsRaw(query: string): Promise<Array<{ title: string; link: string; description: string }>> {
