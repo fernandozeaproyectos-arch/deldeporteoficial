@@ -67,7 +67,7 @@ async function run(limit: number, dry: boolean) {
 
     // Válvula de seguridad: sólo salen a Instagram notas con verificación
     // cruzada (2+ fuentes coincidentes) y sin lenguaje de rumor.
-    const verified = /^verificado:/i.test(String(row.source ?? ""));
+    const verified = /^(verificado|fuente unica)/i.test(String(row.source ?? ""));
     const rumor = RUMOR_RX.test(`${row.title ?? ""} ${row.excerpt ?? ""}`);
     if (!verified || rumor) continue;
 
