@@ -12,7 +12,7 @@ export const Route = createFileRoute("/autor/steven-cudriz")({
       {
         name: "description",
         content:
-          "Steven Cudriz es editor y redactor jefe de DelDeporte.com. Cobertura del Mundial FIFA 2026, fútbol internacional, Fórmula 1 y grandes competencias deportivas.",
+          "Steven Cudriz es editor y redactor jefe de DelDeporte.com. Cobertura de fútbol internacional, Fórmula 1 y grandes competencias deportivas.",
       },
       { property: "og:title", content: "Steven Cudriz — Editor y redactor jefe" },
       { property: "og:description", content: "Perfil del editor responsable de DelDeporte.com." },
@@ -88,7 +88,7 @@ function AuthorPage() {
         <h2 className="mt-10 font-display text-2xl">Sobre Steven</h2>
         <p className="mt-3 text-base leading-relaxed text-foreground/90">
           Steven Cudriz lidera la redacción de DelDeporte.com. Es responsable de la línea
-          editorial, la cobertura del Mundial FIFA 2026, el fútbol internacional, la Fórmula 1 y
+          editorial, la cobertura del fútbol internacional, la Fórmula 1 y
           las grandes competencias deportivas globales. Supervisa la mesa de tiempo real, coordina
           crónicas, análisis y reportajes, y aplica los estándares de verificación y
           correcciones del medio.
@@ -96,7 +96,7 @@ function AuthorPage() {
 
         <h2 className="mt-10 font-display text-2xl">Áreas de cobertura</h2>
         <ul className="mt-3 list-disc pl-5 space-y-1 text-base text-foreground/90">
-          <li>Mundial FIFA 2026 y selecciones nacionales</li>
+          <li>Selecciones nacionales y competiciones internacionales</li>
           <li>Fútbol europeo, sudamericano y de la Concacaf</li>
           <li>Fórmula 1</li>
           <li>NBA, NFL, tenis y motociclismo</li>

@@ -19,7 +19,7 @@ export function ScoreBar() {
   const { data, isLoading } = useQuery<Resp>({
     queryKey: ["scorebar"],
     queryFn: async () => {
-      const r = await fetch("/api/public/live/football?group=mundial-2026");
+      const r = await fetch("/api/public/live/football?group=futbol");
       if (!r.ok) throw new Error("network");
       return r.json();
     },
@@ -38,7 +38,7 @@ export function ScoreBar() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
           </span>
-          Mundial 2026
+          En vivo
         </div>
 
         <div className="min-w-0 flex-1 overflow-x-auto">
@@ -48,7 +48,7 @@ export function ScoreBar() {
             )}
             {!isLoading && matches.length === 0 && (
               <div className="px-4 py-2.5 text-xs text-muted-foreground">
-                Sin partidos del Mundial en este momento.
+                Sin partidos en este momento.
               </div>
             )}
             {matches.map((m) => (
@@ -59,7 +59,7 @@ export function ScoreBar() {
 
         <Link
           to="/categoria/$slug"
-          params={{ slug: "mundial-2026" }}
+          params={{ slug: "futbol" }}
           className="hidden lg:flex shrink-0 items-center border-l border-border px-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground hover:text-primary"
         >
           Ver todo →

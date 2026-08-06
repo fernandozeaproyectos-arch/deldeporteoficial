@@ -9,8 +9,8 @@ export function SiteFooter() {
         <div>
           <img src={logo.url} alt="DelDeporte.com" className="h-20 w-auto" />
           <p className="mt-4 max-w-sm text-sm text-muted-foreground">
-            Medio periodístico deportivo digital con cobertura 24/7 del Mundial 2026,
-            el fútbol global, la Fórmula 1, la NBA, la NFL, el tenis y el motociclismo.
+            Medio periodístico deportivo digital con cobertura 24/7 del
+            fútbol global, la Fórmula 1, la NBA, la NFL, el tenis y el motociclismo.
           </p>
           <p className="mt-3 text-xs text-muted-foreground">
             DelDeporte Media · Razón social responsable de la línea editorial.

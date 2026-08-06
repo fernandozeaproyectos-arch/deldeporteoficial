@@ -2,14 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // ESPN public scoreboard. Free, no key required.
 const LEAGUE_GROUPS: Record<string, string[]> = {
-  "mundial-2026": [
-    "fifa.world",
-    "fifa.worldq.uefa",
-    "fifa.worldq.conmebol",
-    "fifa.worldq.concacaf",
-    "fifa.worldq.afc",
-    "fifa.worldq.caf",
-  ],
   futbol: [
     "esp.1",
     "eng.1",
@@ -106,7 +98,7 @@ export const Route = createFileRoute("/api/public/live/football")({
         const group = url.searchParams.get("group") ?? "all";
         const leagues =
           group === "all"
-            ? Array.from(new Set([...LEAGUE_GROUPS["mundial-2026"], ...LEAGUE_GROUPS.futbol]))
+            ? Array.from(new Set(LEAGUE_GROUPS.futbol))
             : LEAGUE_GROUPS[group] ?? LEAGUE_GROUPS.futbol;
 
         const results = await Promise.all(leagues.map(fetchLeague));

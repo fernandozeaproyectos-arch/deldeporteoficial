@@ -64,7 +64,6 @@ const AMBIENT_BY_PERSONALITY: Record<string, string[]> = {
     "no aguanto la espera 😭",
     "esto es lo mas lindo del año 🔥",
     "me muero si pierde {team} 😭😭",
-    "el mundial me tiene mal jajaj",
     "ufff que ansiedad bro 😮‍💨",
     "no puedo con tanta emocion 😭",
   ],
@@ -120,7 +119,6 @@ const AMBIENT_BY_PERSONALITY: Record<string, string[]> = {
   experto: [
     "esto no pasaba desde 2002",
     "{team} no le gana a {away} de visita hace 12 años",
-    "ojo q en mundiales {team} arranca lento siempre",
     "el ultimo {home}-{away} fue 2014 y termino 1-1",
     "dato: {team} no pierde el primer partido desde 1998",
   ],
@@ -391,8 +389,8 @@ async function maybeRotateTopic() {
   const { data: created } = await supabaseAdmin
     .from("chat_topics" as never)
     .insert({
-      title: "Mundial 2026",
-      category: "mundial-2026",
+      title: "Deportes en vivo",
+      category: "futbol",
       is_active: true,
     } as never)
     .select()

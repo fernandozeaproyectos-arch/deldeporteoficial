@@ -17,7 +17,7 @@ import { verifyFacts, verificationTag } from "@/lib/news-verification.server";
 // articles, and we'll use the original headline + description + og:image to
 // build a coherent post (image always matches the underlying real story).
 const CATEGORY_QUERIES: Record<string, string[]> = {
-  // El Mundial ya terminó: no se generan más notas de esa categoría.
+  // Categorías activas de la rotación editorial.
   futbol: [
     "LaLiga noticias hoy",
     "Champions League resultados",
@@ -80,7 +80,6 @@ function pick<T>(arr: T[]): T {
 
 // Relevancia por categoría: evita mezclar temas entre secciones.
 const CATEGORY_REGEX: Record<string, RegExp> = {
-  "mundial-2026": /(mundial|copa\s*del\s*mundo|world\s*cup|fifa|selecci[oó]n)/i,
   futbol: /(f[uú]tbol|futbol|liga|laliga|premier|champions|uefa|serie\s*a|bundesliga|club|gol|fichaje|traspaso|entrenador|t[eé]cnico|equipo)/i,
   "formula-1": /(f[oó]rmula\s*1|\bf1\b|gran\s*premio|gp\b|piloto|escuder[ií]a|clasificaci[oó]n|verstappen|hamilton|ferrari|mclaren|red\s*bull|mercedes)/i,
   nba: /(nba|baloncesto|basquetbol|b[aá]squet|lakers|celtics|warriors|playoffs|triple|canasta)/i,
@@ -377,7 +376,7 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
 // Fuente PRIMARIA: ESPN news API por categoría. Devuelve articulos reales
 // con headline, descripcion, imagen 16:9 y URL canonica — sin scraping de RSS.
 const ESPN_ENDPOINTS: Record<string, string[]> = {
-  // Mundial 2026 fuera de rotación: el torneo terminó.
+  // Rotación por categorías deportivas activas.
   futbol: [
     "soccer/uefa.champions",
     "soccer/esp.1",

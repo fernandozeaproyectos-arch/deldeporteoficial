@@ -92,7 +92,7 @@ function useSupabaseSession(): Session {
 }
 
 function StickerPanel({ onPick, onClose }: { onPick: (s: Sticker) => void; onClose: () => void }) {
-  const [cat, setCat] = useState<StickerCategory>("mundial");
+  const [cat, setCat] = useState<StickerCategory>("reacciones");
   const list = useMemo(() => STICKERS.filter((s) => s.category === cat), [cat]);
   return (
     <div className="mb-2 overflow-hidden rounded-lg border border-border bg-secondary/60 animate-fade-in">
@@ -150,7 +150,6 @@ const GIF_SUGGESTIONS = [
   "rage",
   "shock",
   "messi",
-  "mundial",
 ];
 
 function GifPanel({ onPick, onClose }: { onPick: (g: GifResult) => void; onClose: () => void }) {
@@ -533,9 +532,6 @@ export function LiveChat({
                 <ImagePlay className="h-3.5 w-3.5" />
                 Gif
               </button>
-              <span className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground">
-                Mundial 2026
-              </span>
             </div>
             {panel === "stickers" && (
               <StickerPanel onPick={sendSticker} onClose={() => setPanel(null)} />

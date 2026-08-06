@@ -1,4 +1,4 @@
-export type StickerCategory = "mundial" | "reacciones" | "futbol" | "memes";
+export type StickerCategory = "reacciones" | "futbol" | "memes";
 
 export interface Sticker {
   id: string;
@@ -12,13 +12,6 @@ export interface Sticker {
 }
 
 export const STICKERS: Sticker[] = [
-  // 🔥 MUNDIAL 2026
-  { id: "m1", text: "VAMOS CARAJO", emoji: "🔥", category: "mundial", bg: "from-red-600 to-red-800", color: "text-white", rotate: -2 },
-  { id: "m2", text: "MUNDIAL 2026", emoji: "🏆", category: "mundial", bg: "from-yellow-400 to-orange-500", color: "text-black", rotate: 1 },
-  { id: "m3", text: "ES NUESTRA COPA", emoji: "🏆", category: "mundial", bg: "from-blue-500 to-blue-700", color: "text-white", rotate: -1 },
-  { id: "m4", text: "MUCHACHOS!!!", emoji: "🇦🇷", category: "mundial", bg: "from-sky-400 to-sky-600", color: "text-white", rotate: 2 },
-  { id: "m5", text: "FINAL ETERNA", emoji: "⚽", category: "mundial", bg: "from-emerald-500 to-emerald-700", color: "text-white" },
-  { id: "m6", text: "HASTA LA FINAL", emoji: "🔥", category: "mundial", bg: "from-fuchsia-500 to-purple-700", color: "text-white", rotate: -2 },
   // 😂 REACCIONES
   { id: "r1", text: "ESTO ES UNA LOCURA", emoji: "🤯", category: "reacciones", bg: "from-amber-400 to-red-600", color: "text-white", rotate: -3 },
   { id: "r2", text: "NO ESTOY LISTO", emoji: "😭", category: "reacciones", bg: "from-pink-500 to-rose-700", color: "text-white", rotate: 2 },
@@ -35,7 +28,7 @@ export const STICKERS: Sticker[] = [
   { id: "f4", text: "VAR LADRON", emoji: "🤬", category: "futbol", bg: "from-red-600 to-black", color: "text-white", rotate: -2 },
   { id: "f5", text: "PENAAAAAL", emoji: "🚨", category: "futbol", bg: "from-orange-500 to-red-700", color: "text-white", rotate: 1 },
   { id: "f6", text: "ATAJADON", emoji: "🧤", category: "futbol", bg: "from-cyan-500 to-blue-700", color: "text-white", rotate: -1 },
-  { id: "f7", text: "JUGADA DEL MUNDIAL", emoji: "🎯", category: "futbol", bg: "from-violet-500 to-purple-800", color: "text-white", rotate: 2 },
+  { id: "f7", text: "JUGADA DE CRACK", emoji: "🎯", category: "futbol", bg: "from-violet-500 to-purple-800", color: "text-white", rotate: 2 },
   // 💀 MEMES
   { id: "x1", text: "JAJAJAJAJA", emoji: "🤣", category: "memes", bg: "from-yellow-300 to-amber-500", color: "text-black", rotate: -2 },
   { id: "x2", text: "ESE ARQUERO?", emoji: "🤡", category: "memes", bg: "from-pink-400 to-fuchsia-600", color: "text-white", rotate: 3 },
@@ -47,7 +40,6 @@ export const STICKERS: Sticker[] = [
 ];
 
 export const STICKER_CATEGORIES: { id: StickerCategory; label: string; icon: string }[] = [
-  { id: "mundial", label: "Mundial 2026", icon: "🔥" },
   { id: "reacciones", label: "Reacciones", icon: "😂" },
   { id: "futbol", label: "Fútbol", icon: "⚽" },
   { id: "memes", label: "Memes", icon: "💀" },

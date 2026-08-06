@@ -8,7 +8,7 @@ export const Route = createFileRoute("/quienes-somos")({
   head: () => ({
     meta: [
       { title: "Quiénes somos — DelDeporte.com" },
-      { name: "description", content: "DelDeporte.com es un medio periodístico deportivo digital con cobertura del Mundial 2026, fútbol global, Fórmula 1 y los principales deportes del mundo." },
+      { name: "description", content: "DelDeporte.com es un medio periodístico deportivo digital con cobertura del fútbol global, Fórmula 1 y los principales deportes del mundo." },
       { property: "og:title", content: "Quiénes somos — DelDeporte.com" },
       { property: "og:description", content: "Medio periodístico deportivo digital independiente. Conoce nuestra misión, nuestro equipo editorial y nuestros valores." },
       { property: "og:url", content: URL },
@@ -32,7 +32,7 @@ function Page() {
         <h2 className="mt-10 font-display text-2xl">Nuestra misión</h2>
         <p className="mt-3 text-base leading-relaxed text-foreground/90">
           Producir periodismo deportivo independiente, verificado y de calidad, con coberturas en
-          vivo, crónicas, entrevistas, reportajes y análisis del Mundial FIFA 2026, el fútbol
+          vivo, crónicas, entrevistas, reportajes y análisis del fútbol
           internacional, la Fórmula 1, la NBA, la NFL, el tenis y el motociclismo.
         </p>
 
@@ -44,7 +44,7 @@ function Page() {
 
         <h2 className="mt-10 font-display text-2xl">Equipo editorial</h2>
         <ul className="mt-3 space-y-3 text-base text-foreground/90">
-          <li><Link to="/autor/steven-cudriz" className="text-primary underline"><strong>Steven Cudriz</strong></Link> — Editor y redactor jefe. Define la línea informativa, coordina la mesa de tiempo real y firma la cobertura de Mundial 2026, fútbol internacional y F1.</li>
+          <li><Link to="/autor/steven-cudriz" className="text-primary underline"><strong>Steven Cudriz</strong></Link> — Editor y redactor jefe. Define la línea informativa, coordina la mesa de tiempo real y firma la cobertura de fútbol internacional y F1.</li>
           <li><strong>Mesa de verificación</strong> — Revisa fuentes, contrasta cifras y aplica nuestra política de correcciones.</li>
         </ul>
 

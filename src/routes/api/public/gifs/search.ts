@@ -7,7 +7,6 @@ const GIPHY_KEY = process.env.GIPHY_API_KEY || "dc6zaTOxFJmzC";
 const TRENDING_FALLBACK = [
   "world cup celebration",
   "soccer goal",
-  "futbol mundial",
   "messi celebration",
   "football crazy",
 ];
@@ -47,7 +46,7 @@ export const Route = createFileRoute("/api/public/gifs/search")({
           const limit = Math.min(24, Math.max(8, Number(url.searchParams.get("limit") || 20)));
           let gifs;
           if (!q) {
-            // Trending → biased to mundial/football
+            // Trending → biased to football
             const term = TRENDING_FALLBACK[Math.floor(Math.random() * TRENDING_FALLBACK.length)]!;
             gifs = await callGiphy("search", { q: term, limit: String(limit) });
           } else {

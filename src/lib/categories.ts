@@ -1,5 +1,4 @@
 export type CategorySlug =
-  | "mundial-2026"
   | "futbol"
   | "formula-1"
   | "nba"
@@ -17,13 +16,6 @@ export interface CategoryMeta {
 }
 
 export const CATEGORIES: CategoryMeta[] = [
-  {
-    slug: "mundial-2026",
-    name: "Mundial 2026",
-    short: "Mundial",
-    description: "Todo el camino rumbo a la Copa del Mundo de Estados Unidos, México y Canadá.",
-    accent: "gold",
-  },
   {
     slug: "futbol",
     name: "Fútbol",
@@ -63,7 +55,7 @@ export const CATEGORIES: CategoryMeta[] = [
     slug: "motogp",
     name: "MotoGP",
     short: "MotoGP",
-    description: "El mundial de motociclismo más rápido del planeta.",
+    description: "El campeonato de motociclismo más rápido del planeta.",
     accent: "red",
   },
   {

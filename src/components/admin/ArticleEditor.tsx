@@ -27,7 +27,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     slug: initial?.slug ?? "",
     excerpt: initial?.excerpt ?? "",
     content: initial?.content ?? "",
-    category: initial?.category ?? "mundial-2026",
+    category: initial?.category ?? "futbol",
     article_type: initial?.article_type ?? "cronica",
     status: initial?.status ?? "draft",
     image_url: initial?.image_url ?? "",

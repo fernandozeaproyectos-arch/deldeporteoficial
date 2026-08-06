@@ -51,7 +51,7 @@ const GUIDELINES = {
     paleta: "Blanco, negro/navy y acento verde de la marca. Overlays sólo como franja plana, nunca degradados sobre el rostro.",
   },
   cadencia: "4 publicaciones al día: mañana, medio día, tarde-noche post-partidos y noche (hora de México).",
-  categorias_validas: ["mundial-2026", "futbol", "formula-1", "historias", "nba", "tenis", "nfl", "motogp"],
+  categorias_validas: ["futbol", "formula-1", "historias", "nba", "tenis", "nfl", "motogp"],
   tipos_de_articulo: [
     "breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna",
   ],

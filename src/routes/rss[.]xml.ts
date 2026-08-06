@@ -49,7 +49,7 @@ export const Route = createFileRoute("/rss.xml")({
     <title>DelDeporte.com</title>
     <link>${BASE_URL}</link>
     <atom:link href="${BASE_URL}/rss.xml" rel="self" type="application/rss+xml" />
-    <description>Noticias deportivas: Mundial 2026, fútbol y Fórmula 1.</description>
+    <description>Noticias deportivas: fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP.</description>
     <language>es</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
 ${items}

@@ -27,7 +27,6 @@ const CLOSERS = [
 const BASE_TAGS = ["#DelDeporte", "#Deportes", "#Noticias"];
 
 const CATEGORY_TAGS: Record<string, string[]> = {
-  "mundial-2026": ["#Mundial2026", "#CopaDelMundo", "#FIFA", "#Futbol", "#Seleccion", "#Eliminatorias"],
   futbol: ["#Futbol", "#LaLiga", "#Champions", "#PremierLeague", "#SerieA", "#LigaMX"],
   "formula-1": ["#Formula1", "#F1", "#GranPremio", "#Motorsport", "#Pitlane", "#Paddock"],
   nba: ["#NBA", "#Basquetbol", "#Basketball", "#Hoops", "#Playoffs", "#Duela"],
