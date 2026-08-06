@@ -80,7 +80,6 @@ function pick<T>(arr: T[]): T {
 
 // Relevancia por categoría: evita mezclar temas entre secciones.
 const CATEGORY_REGEX: Record<string, RegExp> = {
-  "mundial-2026": /(mundial|copa\s*del\s*mundo|world\s*cup|fifa|selecci[oó]n)/i,
   futbol: /(f[uú]tbol|futbol|liga|laliga|premier|champions|uefa|serie\s*a|bundesliga|club|gol|fichaje|traspaso|entrenador|t[eé]cnico|equipo)/i,
   "formula-1": /(f[oó]rmula\s*1|\bf1\b|gran\s*premio|gp\b|piloto|escuder[ií]a|clasificaci[oó]n|verstappen|hamilton|ferrari|mclaren|red\s*bull|mercedes)/i,
   nba: /(nba|baloncesto|basquetbol|b[aá]squet|lakers|celtics|warriors|playoffs|triple|canasta)/i,

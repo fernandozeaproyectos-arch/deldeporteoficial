@@ -2,7 +2,7 @@ import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser } from "../supabase";
 
-const CATEGORIES = ["mundial-2026","futbol","formula-1","historias","nba","tenis","nfl","motogp"] as const;
+const CATEGORIES = ["futbol","formula-1","historias","nba","tenis","nfl","motogp"] as const;
 const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 
 function slugify(input: string) {

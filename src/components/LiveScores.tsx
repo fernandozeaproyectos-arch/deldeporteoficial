@@ -53,10 +53,9 @@ type F1Resp = {
   }>;
 };
 
-type Tab = "mundial-2026" | "futbol" | "formula-1";
+type Tab = "futbol" | "formula-1";
 
 const TAB_META: Record<Tab, { label: string; short: string }> = {
-  "mundial-2026": { label: "Mundial 2026", short: "Mundial" },
   futbol: { label: "Fútbol", short: "Fútbol" },
   "formula-1": { label: "Fórmula 1", short: "F1" },
 };
@@ -64,7 +63,7 @@ const TAB_META: Record<Tab, { label: string; short: string }> = {
 export function LiveScores({
   variant = "full",
   defaultTab,
-  tabs = ["mundial-2026", "futbol", "formula-1"],
+  tabs = ["futbol", "formula-1"],
 }: {
   variant?: "full" | "compact";
   defaultTab?: Tab;
@@ -121,7 +120,7 @@ export function LiveScores({
 
 /* ─────────────────────────── FÚTBOL ─────────────────────────── */
 
-function FootballPanel({ group }: { group: "mundial-2026" | "futbol" }) {
+function FootballPanel({ group }: { group: "futbol" }) {
   const { data, isLoading, isError } = useQuery<FootballResp>({
     queryKey: ["live-football", group],
     queryFn: async () => {

@@ -30,7 +30,7 @@ export const Route = createFileRoute("/mediakit")({
       {
         property: "og:description",
         content:
-          "Portal deportivo 24/7. Cobertura del Mundial 2026, F1, NBA, tenis, NFL y MotoGP. Descarga el Media Kit en PDF.",
+          "Portal deportivo 24/7. Cobertura de fútbol, F1, NBA, tenis, NFL y MotoGP. Descarga el Media Kit en PDF.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -147,7 +147,7 @@ const DIFFS = [
   {
     icon: Trophy,
     title: "Cobertura de macro-eventos",
-    body: "Mundial 2026, Grandes Premios, Playoffs — presencia con formatos dedicados.",
+    body: "Grandes torneos, Grandes Premios, Playoffs — presencia con formatos dedicados.",
   },
 ];
 
@@ -304,7 +304,7 @@ async function generatePdf() {
   doc.setFontSize(12);
   set("text", C.softWhite);
   const sub = doc.splitTextToSize(
-    "Portal deportivo digital 24/7 — Mundial 2026, F1, NBA, tenis y más. México y LATAM.",
+    "Portal deportivo digital 24/7 — fútbol, F1, NBA, tenis y más. México y LATAM.",
     W - M * 2 - 30,
   );
   doc.text(sub, M, 195);
@@ -476,7 +476,7 @@ async function generatePdf() {
     ["Marcador en vivo", "Resultados en tiempo real y calendario integrado de eventos globales.", C.green],
     ["Chat en vivo", "Engagement altísimo durante partidos — la audiencia permanece más tiempo.", C.navy],
     ["Multimedia propio", "Galerías, video y podcasts originales que amplían el patrocinio de marca.", C.amber],
-    ["Macro-eventos", "Mundial 2026, GP de F1, Playoffs — cobertura con formatos dedicados.", C.navyDeep],
+    ["Macro-eventos", "Grandes torneos, GP de F1, Playoffs — cobertura con formatos dedicados.", C.navyDeep],
   ];
   const dCardW = (W - M * 2 - 6) / 2;
   const dCardH = 52;
@@ -705,7 +705,7 @@ function MediaKitPage() {
                 className="mt-8 max-w-xl text-base leading-relaxed sm:text-lg"
                 style={{ color: INK_SOFT }}
               >
-                Portal deportivo digital con cobertura ininterrumpida. Mundial 2026, Fórmula 1, NBA, tenis, NFL y MotoGP —
+                Portal deportivo digital con cobertura ininterrumpida. Fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP —
                 donde tu marca se encuentra con audiencias que viven el deporte en tiempo real.
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-3">

@@ -52,9 +52,6 @@ export function titleToImageQuery(title: string, category?: string) {
     query += " Formula 1";
   }
 
-  if (category === "mundial-2026" && !/\b(mundial|world cup|copa del mundo|2026)\b/i.test(query)) {
-    query += " World Cup 2026";
-  }
 
   if (category === "futbol" && !/\b(futbol|football|soccer|liga|premier|serie a|bundesliga)\b/i.test(query)) {
     query += " football";

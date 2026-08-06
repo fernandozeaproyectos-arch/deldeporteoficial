@@ -34,7 +34,7 @@ function Page() {
           <li>Transcribir audio y video de ruedas de prensa.</li>
           <li>Sugerir titulares, subtítulos y resúmenes que un editor revisa antes de publicar.</li>
           <li>Asistir tareas técnicas: corrección ortográfica, traducción, etiquetado de imágenes, generación de metadatos SEO.</li>
-          <li>Cobertura automatizada de partidos del Mundial 2026 a partir de eventos oficiales detectados en tiempo real (goles, tarjetas, VAR).</li>
+          <li>Cobertura automatizada de partidos a partir de eventos oficiales detectados en tiempo real (goles, tarjetas, VAR).</li>
         </ul>
 
         <h2 className="mt-8 font-display text-2xl">Para qué NO usamos IA</h2>
@@ -48,7 +48,7 @@ function Page() {
         <p className="mt-3">Todo contenido asistido por IA pasa por un editor humano antes de su publicación, con responsabilidad editorial completa. Los errores generados por la herramienta son tratados igual que cualquier otro error y corregidos según nuestra política de correcciones.</p>
 
         <h2 className="mt-8 font-display text-2xl">Transparencia</h2>
-        <p className="mt-3">Cuando un artículo es producido principalmente con asistencia automatizada (por ejemplo, los flashes de eventos en vivo del Mundial 2026), se indica claramente en el cuerpo del texto. Los proveedores de modelos que utilizamos pueden actualizarse con el tiempo.</p>
+        <p className="mt-3">Cuando un artículo es producido principalmente con asistencia automatizada (por ejemplo, los flashes de eventos en vivo), se indica claramente en el cuerpo del texto. Los proveedores de modelos que utilizamos pueden actualizarse con el tiempo.</p>
       </article>
       <SiteFooter />
     </div>

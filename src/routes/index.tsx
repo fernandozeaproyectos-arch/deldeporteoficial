@@ -21,17 +21,17 @@ const feedQuery = queryOptions({
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DelDeporte.com — Mundial 2026, fútbol, F1, NBA, Tenis y más" },
+      { title: "DelDeporte.com — Fútbol, F1, NBA, Tenis, NFL y MotoGP" },
       {
         name: "description",
         content:
-          "Portal de noticias deportivas con cobertura 24/7: Mundial 2026, fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP. Marcadores en vivo y relatos minuto a minuto.",
+          "Portal de noticias deportivas con cobertura 24/7: fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP. Marcadores en vivo y relatos minuto a minuto.",
       },
       { property: "og:title", content: "DelDeporte.com — Tu portal deportivo" },
       {
         property: "og:description",
         content:
-          "Cobertura del Mundial 2026, fútbol, F1, NBA, tenis y más con marcadores en vivo.",
+          "Cobertura de fútbol, F1, NBA, tenis y más con marcadores en vivo.",
       },
       { property: "og:url", content: "https://deldeporte.com/" },
       { property: "og:image", content: "https://deldeporte.com/og-default.jpg" },
@@ -49,21 +49,7 @@ function Home() {
 
   const sliderArticles = articles.slice(0, 6);
   const related = articles.slice(6, 11); // 5 related at slider height
-  const mundialBase = articles.filter((a) => a.category === "mundial-2026");
-  const mundialRegex = /mundial|world cup|fifa|usa\s*2026|seleccion|selección|eliminator|clasificator/i;
-  const mundialFillers = articles.filter(
-    (a) =>
-      a.category !== "mundial-2026" &&
-      !mundialBase.some((m) => m.id === a.id) &&
-      (mundialRegex.test(a.title) || mundialRegex.test(a.excerpt ?? "")),
-  );
-  const mundialAll = [...mundialBase, ...mundialFillers];
-  const mundial = mundialAll.slice(0, 6);
-  const futbolBase = articles.filter((a) => a.category === "futbol").slice(0, 6);
-  // Si no hay futbol "no-mundial", llenamos con mas noticias del Mundial 2026
-  const futbol = futbolBase.length > 0 ? futbolBase : mundialAll.slice(6, 12);
-  const futbolSectionTitle = futbolBase.length > 0 ? "Fútbol" : "Más del Mundial 2026";
-  const futbolSectionSlug = futbolBase.length > 0 ? "futbol" : "mundial-2026";
+  const futbol = articles.filter((a) => a.category === "futbol").slice(0, 6);
   const f1 = articles.filter((a) => a.category === "formula-1").slice(0, 4);
   const nba = articles.filter((a) => a.category === "nba").slice(0, 4);
   const tenis = articles.filter((a) => a.category === "tenis").slice(0, 4);
@@ -131,33 +117,12 @@ function Home() {
               </div>
             </section>
 
-            {/* Mundial 2026 — flagship */}
-            {mundial.length > 0 && (
-              <section className="mx-auto max-w-[1400px] px-4 mt-12">
-                <SectionTitle title="Mundial 2026" slug="mundial-2026" subtitle="Camino a USA · México · Canadá" />
-                <div className="mt-6 grid gap-6 lg:grid-cols-12">
-                  <div className="lg:col-span-8">
-                    <div className="grid gap-6 md:grid-cols-2">
-                      {mundial.map((a, i) => (
-                        <ArticleCard key={a.id} article={a} size={i === 0 ? "lg" : "md"} />
-                      ))}
-                    </div>
-                  </div>
-                  <aside className="lg:col-span-4">
-                    <div className="lg:sticky lg:top-20">
-                      <LiveScores variant="compact" tabs={["mundial-2026"]} />
-                    </div>
-                  </aside>
-                </div>
-              </section>
-            )}
-
             {/* Fútbol */}
             <section className="mx-auto max-w-[1400px] px-4 mt-12 grid gap-8 lg:grid-cols-12">
               <div className="lg:col-span-8">
                 {futbol.length > 0 && (
                   <>
-                    <SectionTitle title={futbolSectionTitle} slug={futbolSectionSlug} />
+                    <SectionTitle title="Fútbol" slug="futbol" />
                     <div className="mt-5 grid gap-6 md:grid-cols-2">
                       {futbol.map((a) => (
                         <ArticleCard key={a.id} article={a} size="md" />
@@ -167,6 +132,7 @@ function Home() {
                 )}
               </div>
               <aside className="lg:col-span-4 space-y-6">
+                <LiveScores variant="compact" />
                 {sidebar.length > 0 && (
                   <div className="rounded-lg border border-border bg-card p-4">
                     <h3 className="mb-3 border-b border-border pb-2 font-display text-base font-bold uppercase tracking-wider">

@@ -92,7 +92,6 @@
             "category": {
               "type": "string",
               "enum": [
-                "mundial-2026",
                 "futbol",
                 "formula-1",
                 "historias",
@@ -187,7 +186,6 @@
             "category": {
               "type": "string",
               "enum": [
-                "mundial-2026",
                 "futbol",
                 "formula-1",
                 "historias",

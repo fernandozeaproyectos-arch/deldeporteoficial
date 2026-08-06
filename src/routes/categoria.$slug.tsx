@@ -7,13 +7,12 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 
-const LIVE_TABS: Record<string, "mundial-2026" | "futbol" | "formula-1"> = {
-  "mundial-2026": "mundial-2026",
+const LIVE_TABS: Record<string, "futbol" | "formula-1"> = {
   futbol: "futbol",
   "formula-1": "formula-1",
 };
 
-const VALID = ["mundial-2026", "futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias"] as const;
+const VALID = ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias"] as const;
 
 const catQuery = (slug: CategorySlug) =>
   queryOptions({

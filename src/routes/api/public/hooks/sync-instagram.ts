@@ -30,7 +30,6 @@ interface IGMediaItem {
 }
 
 const CATEGORY_KEYWORDS: Record<CategorySlug, string[]> = {
-  "mundial-2026": ["mundial 2026", "copa del mundo", "fifa world cup", "eliminatorias"],
   "futbol": [
     "fútbol", "futbol", "laliga", "la liga", "premier", "champions",
     "uefa", "serie a", "bundesliga", "messi", "cristiano", "ronaldo",
