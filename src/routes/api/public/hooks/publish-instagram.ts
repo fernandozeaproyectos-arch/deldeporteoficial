@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getIgAccessToken } from "@/lib/ig-token.server";
 import { writeInstagramPost } from "@/lib/ig-post-writer.server";
+import { publishToInstagram } from "@/lib/instagram.server";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DelDeporte → Instagram
@@ -10,44 +11,18 @@ import { writeInstagramPost } from "@/lib/ig-post-writer.server";
 // ?dry=1 devuelve la vista previa del caption sin publicar.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Instagram API with Instagram Login (graph.instagram.com, tokens IGAA).
-const IG_GRAPH = "https://graph.instagram.com/v23.0";
-
-async function alreadyPosted(articleId: string): Promise<boolean> {
+/**
+ * Estado del post en la cola editorial:
+ * published/skipped → el automático no lo toca.
+ * draft → usa el caption editado en el panel.
+ */
+async function igState(articleId: string): Promise<{ status: string; caption: string | null } | null> {
   const { data } = await supabaseAdmin
     .from("ig_posts" as never)
-    .select("article_id")
+    .select("status, caption")
     .eq("article_id", articleId)
     .maybeSingle();
-  return Boolean(data);
-}
-
-async function igCall(path: string, body: Record<string, unknown>, token: string) {
-  const res = await fetch(`${IG_GRAPH}/${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...body, access_token: token }),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`IG ${path} ${res.status}: ${text.slice(0, 300)}`);
-  return JSON.parse(text) as { id?: string };
-}
-
-async function publishToInstagram(token: string, imageUrl: string, caption: string) {
-  const container = await igCall("me/media", { image_url: imageUrl, caption }, token);
-  if (!container.id) throw new Error("IG create: sin container id");
-  const published = await igCall("me/media_publish", { creation_id: container.id }, token);
-  const mediaId = published.id ?? container.id;
-
-  // Historia con la misma portada (no bloquea la publicación de feed si falla).
-  try {
-    const story = await igCall("me/media", { image_url: imageUrl, media_type: "STORIES" }, token);
-    if (story.id) await igCall("me/media_publish", { creation_id: story.id }, token);
-  } catch (e) {
-    console.error("[ig] historia falló", e);
-  }
-
-  return mediaId;
+  return (data as { status: string; caption: string | null } | null) ?? null;
 }
 
 async function run(limit: number, dry: boolean) {
@@ -69,7 +44,8 @@ async function run(limit: number, dry: boolean) {
   for (const row of rows ?? []) {
     if (results.length >= limit) break;
     const id = String(row.id);
-    if (await alreadyPosted(id)) continue;
+    const state = await igState(id);
+    if (state && (state.status === "published" || state.status === "skipped")) continue;
 
     const post = writeInstagramPost({
       title: String(row.title ?? ""),
@@ -79,20 +55,35 @@ async function run(limit: number, dry: boolean) {
       slug: String(row.slug ?? ""),
     });
 
+    const caption = state?.caption?.trim() ? state.caption.trim() : post.caption;
+
     if (dry) {
-      results.push({ slug: String(row.slug), caption: post.caption });
+      results.push({ slug: String(row.slug), caption });
       continue;
     }
 
     try {
-      const mediaId = await publishToInstagram(token!, String(row.image_url), post.caption);
-      await supabaseAdmin.from("ig_posts" as never).insert({
-        article_id: id,
-        ig_media_id: mediaId,
-      } as never);
-      results.push({ slug: String(row.slug), caption: post.caption, ig_media_id: mediaId });
+      const mediaId = await publishToInstagram(token!, String(row.image_url), caption);
+      await supabaseAdmin.from("ig_posts" as never).upsert(
+        {
+          article_id: id,
+          ig_media_id: mediaId,
+          caption,
+          image_url: String(row.image_url),
+          status: "published",
+          error: null,
+          posted_at: new Date().toISOString(),
+        } as never,
+        { onConflict: "article_id" } as never,
+      );
+      results.push({ slug: String(row.slug), caption, ig_media_id: mediaId });
     } catch (e) {
-      results.push({ slug: String(row.slug), caption: post.caption, error: (e as Error).message });
+      const message = (e as Error).message;
+      await supabaseAdmin.from("ig_posts" as never).upsert(
+        { article_id: id, caption, image_url: String(row.image_url), status: "error", error: message.slice(0, 500) } as never,
+        { onConflict: "article_id" } as never,
+      );
+      results.push({ slug: String(row.slug), caption, error: message });
     }
   }
 

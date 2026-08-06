@@ -1,0 +1,275 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import {
+  listInstagramQueue,
+  publishArticleToInstagram,
+  regenerateIgCaption,
+  saveIgCaption,
+  setIgSkip,
+} from "@/lib/instagram.functions";
+import { Instagram, RefreshCw, Send, EyeOff, Save, CheckCircle2, AlertTriangle } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/admin/instagram")({
+  head: () => ({ meta: [{ title: "Instagram · DelDeporte CMS" }, { name: "robots", content: "noindex,nofollow" }] }),
+  component: AdminInstagram,
+});
+
+type Filter = "all" | "pending" | "published" | "skipped" | "error";
+
+function AdminInstagram() {
+  const fetchQueue = useServerFn(listInstagramQueue);
+  const publishFn = useServerFn(publishArticleToInstagram);
+  const regenFn = useServerFn(regenerateIgCaption);
+  const saveFn = useServerFn(saveIgCaption);
+  const skipFn = useServerFn(setIgSkip);
+  const qc = useQueryClient();
+
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [caption, setCaption] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [withStory, setWithStory] = useState(true);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["ig-queue"],
+    queryFn: () => fetchQueue({ data: { limit: 60 } }),
+    refetchInterval: 60_000,
+  });
+
+  const items = data?.items ?? [];
+  const stats = data?.stats;
+
+  const filtered = useMemo(() => {
+    if (filter === "all") return items;
+    if (filter === "pending") return items.filter((i) => i.ig_status === "pending" || i.ig_status === ("draft" as any));
+    return items.filter((i) => i.ig_status === filter);
+  }, [items, filter]);
+
+  const current = items.find((i) => i.article_id === selected) ?? null;
+
+  function open(id: string) {
+    const item = items.find((i) => i.article_id === id);
+    setSelected(id);
+    setCaption(item?.caption ?? "");
+  }
+
+  const words = caption.trim() ? caption.trim().split(/\s+/).length : 0;
+  const hashtags = (caption.match(/#[\wÁÉÍÓÚÑáéíóúñ]+/g) ?? []).length;
+
+  async function run(fn: () => Promise<unknown>, ok: string) {
+    setBusy(true);
+    try {
+      await fn();
+      toast.success(ok);
+      await qc.invalidateQueries({ queryKey: ["ig-queue"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold">
+            <Instagram className="h-6 w-6 text-primary" /> Instagram
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Revisa y edita cada publicación antes de lanzarla a @deldeporte.oficial.
+          </p>
+        </div>
+        <button
+          onClick={() => qc.invalidateQueries({ queryKey: ["ig-queue"] })}
+          className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold"
+        >
+          <RefreshCw className="h-4 w-4" /> Actualizar
+        </button>
+      </header>
+
+      <div className="grid gap-3 md:grid-cols-4">
+        <Stat label="Publicadas" value={stats?.published ?? 0} />
+        <Stat label="Pendientes" value={stats?.pending ?? 0} />
+        <Stat label="Omitidas" value={stats?.skipped ?? 0} />
+        <Stat label="Con error" value={stats?.error ?? 0} />
+      </div>
+
+      <div className="flex flex-wrap gap-2 text-xs">
+        {(["all", "pending", "published", "skipped", "error"] as Filter[]).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`rounded px-3 py-1.5 font-semibold ${
+              filter === f ? "bg-primary text-primary-foreground" : "bg-background border"
+            }`}
+          >
+            {f === "all" ? "Todas" : f === "pending" ? "Pendientes" : f === "published" ? "Publicadas" : f === "skipped" ? "Omitidas" : "Errores"}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
+        <section className="rounded-lg border bg-background">
+          <header className="border-b px-4 py-3 text-sm font-semibold">Noticias publicadas ({filtered.length})</header>
+          <ul className="divide-y">
+            {isLoading && <li className="px-4 py-6 text-sm text-muted-foreground">Cargando…</li>}
+            {!isLoading && filtered.length === 0 && (
+              <li className="px-4 py-6 text-center text-sm text-muted-foreground">Nada por aquí.</li>
+            )}
+            {filtered.map((i) => (
+              <li key={i.article_id}>
+                <button
+                  onClick={() => open(i.article_id)}
+                  className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary/50 ${
+                    selected === i.article_id ? "bg-secondary" : ""
+                  }`}
+                >
+                  {i.image_url ? (
+                    <img src={i.image_url} alt="" className="h-12 w-12 rounded object-cover" loading="lazy" />
+                  ) : (
+                    <span className="flex h-12 w-12 items-center justify-center rounded bg-secondary text-[10px] text-muted-foreground">
+                      sin foto
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{i.title}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {i.category} · {new Date(i.published_at).toLocaleString("es-MX", { timeZone: "America/Mexico_City" })}
+                    </span>
+                  </span>
+                  <StatusBadge status={i.ig_status} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <aside className="rounded-lg border bg-background p-4">
+          {!current && <p className="text-sm text-muted-foreground">Selecciona una noticia para editar su publicación.</p>}
+          {current && (
+            <div className="space-y-3">
+              {current.image_url && (
+                <img src={current.image_url} alt="" className="aspect-square w-full rounded-md object-cover" />
+              )}
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>{words} palabras · {hashtags} hashtags · {caption.length}/2200</span>
+                <StatusBadge status={current.ig_status} />
+              </div>
+              <textarea
+                value={caption}
+                onChange={(e) => setCaption(e.target.value)}
+                rows={14}
+                className="w-full rounded-md border bg-background p-3 text-sm leading-relaxed"
+                placeholder="Texto de la publicación…"
+              />
+              {current.ig_error && (
+                <p className="flex items-start gap-2 rounded bg-destructive/10 p-2 text-xs text-destructive">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {current.ig_error}
+                </p>
+              )}
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <input type="checkbox" checked={withStory} onChange={(e) => setWithStory(e.target.checked)} />
+                Publicar también en Historias
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      const r = await regenFn({ data: { articleId: current.article_id } });
+                      setCaption(r.caption);
+                    }, "Texto regenerado")
+                  }
+                  className="flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                >
+                  <RefreshCw className="h-4 w-4" /> Regenerar
+                </button>
+                <button
+                  disabled={busy || current.ig_status === "published"}
+                  onClick={() => run(() => saveFn({ data: { articleId: current.article_id, caption } }), "Borrador guardado")}
+                  className="flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                >
+                  <Save className="h-4 w-4" /> Guardar
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    run(
+                      () =>
+                        skipFn({
+                          data: {
+                            articleId: current.article_id,
+                            skip: current.ig_status !== "skipped",
+                            caption,
+                          },
+                        }),
+                      current.ig_status === "skipped" ? "Vuelve a la cola" : "Noticia omitida",
+                    )
+                  }
+                  className="flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold disabled:opacity-50"
+                >
+                  <EyeOff className="h-4 w-4" /> {current.ig_status === "skipped" ? "Reactivar" : "Omitir"}
+                </button>
+                <button
+                  disabled={busy || current.ig_status === "published" || !current.image_url}
+                  onClick={() =>
+                    run(
+                      () =>
+                        publishFn({
+                          data: { articleId: current.article_id, caption, story: withStory },
+                        }),
+                      "Publicado en Instagram",
+                    )
+                  }
+                  className="flex items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                >
+                  <Send className="h-4 w-4" /> Publicar
+                </button>
+              </div>
+              {current.ig_media_id && (
+                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-primary" /> ID en Instagram: {current.ig_media_id}
+                </p>
+              )}
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-lg border bg-background p-4">
+      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="mt-1 text-2xl font-bold">{value}</div>
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, string> = {
+    published: "bg-primary/10 text-primary",
+    pending: "bg-secondary text-foreground/70",
+    draft: "bg-amber-500/10 text-amber-600",
+    skipped: "bg-muted text-muted-foreground",
+    error: "bg-destructive/10 text-destructive",
+  };
+  const label: Record<string, string> = {
+    published: "publicado",
+    pending: "pendiente",
+    draft: "borrador",
+    skipped: "omitido",
+    error: "error",
+  };
+  return (
+    <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${map[status] ?? map["pending"]}`}>
+      {label[status] ?? status}
+    </span>
+  );
+}
