@@ -80,20 +80,22 @@ async function run(limit: number, dry: boolean) {
     });
 
     const caption = state?.caption?.trim() ? state.caption.trim() : post.caption;
+    // Portada 4:5 (1080x1350) renderizada con el logo de DelDeporte.
+    const coverUrl = coverUrlForSlug(String(row.slug));
 
     if (dry) {
-      results.push({ slug: String(row.slug), caption });
+      results.push({ slug: String(row.slug), caption, image_url: coverUrl });
       continue;
     }
 
     try {
-      const mediaId = await publishToInstagram(token!, String(row.image_url), caption);
+      const mediaId = await publishToInstagram(token!, coverUrl, caption);
       await supabaseAdmin.from("ig_posts" as never).upsert(
         {
           article_id: id,
           ig_media_id: mediaId,
           caption,
-          image_url: String(row.image_url),
+          image_url: coverUrl,
           status: "published",
           error: null,
           posted_at: new Date().toISOString(),
@@ -104,7 +106,8 @@ async function run(limit: number, dry: boolean) {
     } catch (e) {
       const message = (e as Error).message;
       await supabaseAdmin.from("ig_posts" as never).upsert(
-        { article_id: id, caption, image_url: String(row.image_url), status: "error", error: message.slice(0, 500) } as never,
+        { article_id: id, caption, image_url: coverUrl, status: "error", error: message.slice(0, 500) } as never,
+
         { onConflict: "article_id" } as never,
       );
       results.push({ slug: String(row.slug), caption, error: message });
