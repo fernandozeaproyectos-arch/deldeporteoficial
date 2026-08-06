@@ -3,19 +3,10 @@ import { z } from "zod";
 import { supabaseForUser, runtimeEnv } from "../supabase";
 
 // Flujo nuevo de Meta: "Instagram API with Instagram Login".
-// Dominio graph.instagram.com, tokens IGAA, sin Página de Facebook.
-const IG_API = "https://graph.instagram.com/v23.0";
+// La publicación real vive en @/lib/instagram.server (espera a que el
+// contenedor esté FINISHED antes de publicar).
 
-async function igPost(path: string, body: Record<string, unknown>, token: string) {
-  const res = await fetch(`${IG_API}/${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...body, access_token: token }),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new ToolError(`Instagram ${res.status}: ${text.slice(0, 300)}`);
-  return JSON.parse(text) as { id?: string };
-}
+
 
 async function getToken(): Promise<string> {
   const { getIgAccessToken } = await import("@/lib/ig-token.server");
