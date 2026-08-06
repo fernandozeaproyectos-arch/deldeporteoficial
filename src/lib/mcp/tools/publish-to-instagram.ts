@@ -19,11 +19,11 @@ export default defineTool({
   name: "publish_to_instagram",
   title: "Publicar en Instagram",
   description:
-    "Publica una imagen con caption en el feed de @deldeporte.oficial y, opcionalmente, la misma imagen en Historias. La portada debe respetar las reglas de diseño de get_brand_guidelines (foto sin tapar, titular corto en zona de respiro, logo en esquina inferior derecha).",
+    "Publica una imagen con caption en el feed de @deldeporte.oficial y, opcionalmente, una historia 9:16 generada automáticamente con la misma foto, logo y CTA posicionado más arriba para no tapar el logo. La portada debe respetar las reglas de diseño de get_brand_guidelines (foto sin tapar, titular corto en zona de respiro, logo en esquina inferior derecha).",
   inputSchema: {
     article_slug: z
       .string()
-      .describe("Slug de la nota. Si se envía, la portada 4:5 (1080x1350) con el logo se genera automáticamente.")
+      .describe("Slug de la nota. Si se envía, la portada 4:5 (1080x1350) y la historia 9:16 (1080x1920) con el logo se generan automáticamente.")
       .optional(),
     image_url: z
       .string()
@@ -32,8 +32,12 @@ export default defineTool({
     caption: z.string().describe("Caption de 60-80 palabras, sin emojis, con 8-10 hashtags al final."),
     article_id: z.string().describe("UUID de la nota asociada, para no repetir publicaciones.").optional(),
     also_story: z.boolean().describe("Sube también la imagen a Historias. Por defecto true.").optional(),
-    story_image_url: z.string().describe("URL 9:16 para la historia; si se omite se usa image_url.").optional(),
+    story_image_url: z
+      .string()
+      .describe("URL 9:16 para la historia; si se omite y se envía article_slug se genera automáticamente.")
+      .optional(),
   },
+
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   handler: async (input, ctx) => {
     if (!ctx.isAuthenticated()) throw new ToolError("No autenticado");
@@ -51,9 +55,11 @@ export default defineTool({
       }
     }
 
-    const { coverUrlForSlug } = await import("@/lib/ig-cover.server");
+    const { coverUrlForSlug, storyUrlForSlug } = await import("@/lib/ig-cover.server");
     const coverUrl = input.article_slug ? coverUrlForSlug(input.article_slug) : input.image_url;
+    const storyUrl = input.article_slug ? storyUrlForSlug(input.article_slug) : input.story_image_url;
     if (!coverUrl) throw new ToolError("Falta article_slug o image_url");
+
 
     const { createAndPublish } = await import("@/lib/instagram.server");
     const mediaId = await createAndPublish(token, {
@@ -65,7 +71,7 @@ export default defineTool({
     if (input.also_story !== false) {
       try {
         storyId = await createAndPublish(token, {
-          image_url: input.story_image_url ?? coverUrl,
+          image_url: storyUrl ?? coverUrl,
           media_type: "STORIES",
         });
       } catch (e) {
@@ -73,6 +79,7 @@ export default defineTool({
         console.error("[mcp] historia falló", e);
       }
     }
+
 
 
     if (input.article_id) {

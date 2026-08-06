@@ -153,12 +153,22 @@ function AdminInstagram() {
           {current && (
             <div className="space-y-3">
               {current.image_url && (
-                <img
-                  src={`/api/public/ig-cover/${encodeURIComponent(current.slug)}.png`}
-                  alt="Portada de Instagram"
-                  className="aspect-[4/5] w-full rounded-md object-cover"
-                />
+                <>
+                  <img
+                    src={`/api/public/ig-cover/${encodeURIComponent(current.slug)}.png`}
+                    alt="Portada de Instagram"
+                    className="aspect-[4/5] w-full rounded-md object-cover"
+                  />
+                  {withStory && (
+                    <img
+                      src={`/api/public/ig-story/${encodeURIComponent(current.slug)}.png`}
+                      alt="Historia de Instagram"
+                      className="aspect-[9/16] w-full rounded-md object-cover"
+                    />
+                  )}
+                </>
               )}
+
 
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>{words} palabras · {hashtags} hashtags · {caption.length}/2200</span>

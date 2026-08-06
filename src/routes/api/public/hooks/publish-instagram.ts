@@ -3,7 +3,8 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getIgAccessToken } from "@/lib/ig-token.server";
 import { writeInstagramPost } from "@/lib/ig-post-writer.server";
 import { publishToInstagram } from "@/lib/instagram.server";
-import { coverUrlForSlug } from "@/lib/ig-cover.server";
+import { coverUrlForSlug, storyUrlForSlug } from "@/lib/ig-cover.server";
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DelDeporte → Instagram
@@ -51,7 +52,8 @@ async function run(limit: number, dry: boolean) {
     .order("published_at", { ascending: false })
     .limit(20);
 
-  const results: Array<{ slug: string; caption: string; ig_media_id?: string; error?: string; image_url?: string }> = [];
+  const results: Array<{ slug: string; caption: string; ig_media_id?: string; error?: string; image_url?: string; story_url?: string }> = [];
+
   const token = dry ? null : await getIgAccessToken();
   if (!dry && !token) {
     return { ok: false, error: "Falta IG_ACCESS_TOKEN" };
@@ -81,16 +83,19 @@ async function run(limit: number, dry: boolean) {
     });
 
     const caption = state?.caption?.trim() ? state.caption.trim() : post.caption;
-    // Portada 4:5 (1080x1350) renderizada con el logo de DelDeporte.
+    // Portada 4:5 (1080x1350) e historia 9:16 (1080x1920) con el logo de DelDeporte.
     const coverUrl = coverUrlForSlug(String(row.slug));
+    const storyUrl = storyUrlForSlug(String(row.slug));
 
     if (dry) {
-      results.push({ slug: String(row.slug), caption, image_url: coverUrl });
+      results.push({ slug: String(row.slug), caption, image_url: coverUrl, story_url: storyUrl });
       continue;
     }
 
+
     try {
-      const mediaId = await publishToInstagram(token!, coverUrl, caption);
+      const mediaId = await publishToInstagram(token!, coverUrl, caption, { storyImageUrl: storyUrl });
+
       await supabaseAdmin.from("ig_posts" as never).upsert(
         {
           article_id: id,

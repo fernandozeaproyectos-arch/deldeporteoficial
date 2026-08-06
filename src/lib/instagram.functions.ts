@@ -129,7 +129,8 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
     const { getIgAccessToken } = await import("@/lib/ig-token.server");
     const { publishToInstagram } = await import("@/lib/instagram.server");
 
-    const { coverUrlForSlug } = await import("@/lib/ig-cover.server");
+    const { coverUrlForSlug, storyUrlForSlug } = await import("@/lib/ig-cover.server");
+
 
     const { data: row } = await supabaseAdmin
       .from("articles")
@@ -139,13 +140,18 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
     if (!row?.image_url) throw new Error("La noticia no tiene portada; Instagram requiere imagen.");
     // Siempre se publica la portada 4:5 con el logo de DelDeporte.
     const imageUrl = data.imageUrl ?? coverUrlForSlug(String(row.slug));
+    const storyImageUrl = data.story !== false ? storyUrlForSlug(String(row.slug)) : undefined;
 
 
     const token = await getIgAccessToken();
     if (!token) throw new Error("Falta el token de Instagram (IG_ACCESS_TOKEN).");
 
     try {
-      const mediaId = await publishToInstagram(token, imageUrl, data.caption, { story: data.story });
+      const mediaId = await publishToInstagram(token, imageUrl, data.caption, {
+        story: data.story,
+        storyImageUrl,
+      });
+
       await supabaseAdmin.from("ig_posts" as never).upsert(
         {
           article_id: data.articleId,

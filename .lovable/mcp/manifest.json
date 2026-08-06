@@ -225,7 +225,7 @@
       {
         "name": "publish_to_instagram",
         "title": "Publicar en Instagram",
-        "description": "Publica una imagen con caption en el feed de @deldeporte.oficial y, opcionalmente, la misma imagen en Historias. La portada debe respetar las reglas de diseño de get_brand_guidelines (foto sin tapar, titular corto en zona de respiro, logo en esquina inferior derecha).",
+        "description": "Publica una imagen con caption en el feed de @deldeporte.oficial y, opcionalmente, una historia 9:16 generada automáticamente con la misma foto, logo y CTA posicionado más arriba para no tapar el logo. La portada debe respetar las reglas de diseño de get_brand_guidelines (foto sin tapar, titular corto en zona de respiro, logo en esquina inferior derecha).",
         "annotations": {
           "readOnlyHint": false,
           "destructiveHint": false,
@@ -236,7 +236,7 @@
           "properties": {
             "article_slug": {
               "type": "string",
-              "description": "Slug de la nota. Si se envía, la portada 4:5 (1080x1350) con el logo se genera automáticamente."
+              "description": "Slug de la nota. Si se envía, la portada 4:5 (1080x1350) y la historia 9:16 (1080x1920) con el logo se generan automáticamente."
             },
             "image_url": {
               "type": "string",
@@ -256,7 +256,7 @@
             },
             "story_image_url": {
               "type": "string",
-              "description": "URL 9:16 para la historia; si se omite se usa image_url."
+              "description": "URL 9:16 para la historia; si se omite y se envía article_slug se genera automáticamente."
             }
           },
           "required": [
