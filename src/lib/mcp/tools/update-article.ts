@@ -1,0 +1,45 @@
+import { defineTool, ToolError } from "@lovable.dev/mcp-js";
+import { z } from "zod";
+import { supabaseForUser } from "../supabase";
+
+const CATEGORIES = ["mundial-2026","futbol","formula-1","historias","nba","tenis","nfl","motogp"] as const;
+
+export default defineTool({
+  name: "update_article",
+  title: "Actualizar nota",
+  description: "Actualiza campos de una nota existente de DelDeporte.com (por id o slug).",
+  inputSchema: {
+    id: z.string().describe("UUID de la nota.").optional(),
+    slug: z.string().describe("Slug de la nota, alternativa al id.").optional(),
+    title: z.string().optional(),
+    excerpt: z.string().optional(),
+    content: z.string().optional(),
+    category: z.enum(CATEGORIES).optional(),
+    image_url: z.string().optional(),
+    status: z.enum(["draft", "review", "published", "archived"]).optional(),
+    seo_title: z.string().optional(),
+    seo_description: z.string().optional(),
+    featured: z.boolean().optional(),
+  },
+  annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+  handler: async (input, ctx) => {
+    if (!ctx.isAuthenticated()) throw new ToolError("No autenticado");
+    if (!input.id && !input.slug) throw new ToolError("Debes indicar id o slug");
+    const supabase = supabaseForUser(ctx);
+
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    for (const key of [
+      "title","excerpt","content","category","image_url","status","seo_title","seo_description","featured",
+    ] as const) {
+      if (input[key] !== undefined) patch[key] = input[key];
+    }
+
+    let query = supabase.from("articles").update(patch as never);
+    query = input.id ? query.eq("id", input.id) : query.eq("slug", input.slug!);
+    const { data, error } = await query.select("id, slug, status").maybeSingle();
+    if (error) return { content: [{ type: "text", text: error.message }], isError: true };
+    if (!data) return { content: [{ type: "text", text: "Nota no encontrada o sin permisos" }], isError: true };
+
+    return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: { article: data } };
+  },
+});
