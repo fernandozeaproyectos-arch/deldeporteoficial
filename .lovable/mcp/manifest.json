@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "sdk_version": "0.26.1",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://fndtbjkftzrdeubxsean.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "del-deporte",
+      "version": "0.1.0",
+      "title": "Del Deporte"
+    },
+    "tools": [
+      {
+        "name": "get_brand_guidelines",
+        "title": "Guía editorial y de diseño",
+        "description": "Devuelve el tono editorial, reglas de redacción, reglas estrictas de diseño de portadas y formato de captions de DelDeporte.com.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_recent_articles",
+        "title": "Listar notas recientes",
+        "description": "Lista las notas más recientes de DelDeporte.com. Permite filtrar por estado, categoría y excluir las que ya se publicaron en Instagram (pending_instagram).",
+        "annotations": {
+          "readOnlyHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "description": "Cantidad de notas a devolver (1-50)."
+            },
+            "status": {
+              "type": "string",
+              "description": "draft | review | scheduled | published | archived"
+            },
+            "category": {
+              "type": "string",
+              "description": "Categoría del sitio, p. ej. futbol o nba."
+            },
+            "pending_instagram": {
+              "type": "boolean",
+              "description": "Si es true, sólo devuelve notas publicadas que aún NO se han publicado en Instagram."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "publish_article",
+        "title": "Publicar nota",
+        "description": "Crea una nota en DelDeporte.com. Respeta la guía editorial: datos duros, sin sensacionalismo y sin información no confirmada.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "Titular, máximo ~90 caracteres."
+            },
+            "excerpt": {
+              "type": "string",
+              "description": "Entradilla de 1-2 frases."
+            },
+            "content": {
+              "type": "string",
+              "description": "Cuerpo en texto plano o markdown, mínimo 4 párrafos."
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "mundial-2026",
+                "futbol",
+                "formula-1",
+                "historias",
+                "nba",
+                "tenis",
+                "nfl",
+                "motogp"
+              ]
+            },
+            "article_type": {
+              "type": "string",
+              "enum": [
+                "breaking",
+                "live",
+                "cronica",
+                "entrevista",
+                "reportaje",
+                "opinion",
+                "resultado",
+                "galeria",
+                "video",
+                "podcast",
+                "columna"
+              ]
+            },
+            "slug": {
+              "type": "string",
+              "description": "Slug opcional; si se omite se genera del título."
+            },
+            "image_url": {
+              "type": "string",
+              "description": "URL absoluta de la portada."
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "review",
+                "published"
+              ]
+            },
+            "seo_title": {
+              "type": "string"
+            },
+            "seo_description": {
+              "type": "string"
+            },
+            "featured": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "title",
+            "excerpt",
+            "content",
+            "category"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "update_article",
+        "title": "Actualizar nota",
+        "description": "Actualiza campos de una nota existente de DelDeporte.com (por id o slug).",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "UUID de la nota."
+            },
+            "slug": {
+              "type": "string",
+              "description": "Slug de la nota, alternativa al id."
+            },
+            "title": {
+              "type": "string"
+            },
+            "excerpt": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "mundial-2026",
+                "futbol",
+                "formula-1",
+                "historias",
+                "nba",
+                "tenis",
+                "nfl",
+                "motogp"
+              ]
+            },
+            "image_url": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "review",
+                "published",
+                "archived"
+              ]
+            },
+            "seo_title": {
+              "type": "string"
+            },
+            "seo_description": {
+              "type": "string"
+            },
+            "featured": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "publish_to_instagram",
+        "title": "Publicar en Instagram",
+        "description": "Publica una imagen con caption en el feed de @deldeporte.oficial y, opcionalmente, la misma imagen en Historias. La portada debe respetar las reglas de diseño de get_brand_guidelines (foto sin tapar, titular corto en zona de respiro, logo en esquina inferior derecha).",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "image_url": {
+              "type": "string",
+              "description": "URL pública absoluta de la portada 1:1 (1080x1080)."
+            },
+            "caption": {
+              "type": "string",
+              "description": "Caption de 60-80 palabras, sin emojis, con 8-10 hashtags al final."
+            },
+            "article_id": {
+              "type": "string",
+              "description": "UUID de la nota asociada, para no repetir publicaciones."
+            },
+            "also_story": {
+              "type": "boolean",
+              "description": "Sube también la imagen a Historias. Por defecto true."
+            },
+            "story_image_url": {
+              "type": "string",
+              "description": "URL 9:16 para la historia; si se omite se usa image_url."
+            }
+          },
+          "required": [
+            "image_url",
+            "caption"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
