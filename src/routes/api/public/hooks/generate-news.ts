@@ -9,6 +9,8 @@ import {
   ARTICLE_MIN_PARAGRAPHS,
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
+import { verifyFacts, verificationTag } from "@/lib/news-verification.server";
+
 
 
 // Spanish-language news queries per category. Bing News will return real
