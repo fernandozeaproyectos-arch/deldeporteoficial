@@ -8,7 +8,7 @@ import { renderCoverPng } from "@/lib/ig-cover.server";
 export const Route = createFileRoute("/api/public/ig-cover/$slug")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         const slug = String(params.slug).replace(/\.png$/i, "");
         const { data } = await supabaseAdmin
           .from("articles")
@@ -20,7 +20,8 @@ export const Route = createFileRoute("/api/public/ig-cover/$slug")({
         if (!src) return new Response("sin imagen", { status: 404 });
 
         try {
-          const png = await renderCoverPng(src);
+          const png = await renderCoverPng(src, new URL(request.url).origin);
+
           return new Response(png as unknown as BodyInit, {
             headers: {
               "content-type": "image/png",
