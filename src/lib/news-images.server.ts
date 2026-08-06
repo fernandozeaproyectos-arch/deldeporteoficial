@@ -191,6 +191,8 @@ export interface RealNewsItem {
   link: string;
   image: string;
   source: string;
+  /** Fecha de publicacion de la fuente original (ISO), si la expone. */
+  publishedAt?: string;
 }
 
 // Whitelist de fuentes oficiales / medios deportivos verificados.
