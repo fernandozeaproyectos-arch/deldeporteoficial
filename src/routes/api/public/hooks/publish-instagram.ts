@@ -52,7 +52,8 @@ async function run(limit: number, dry: boolean) {
     .order("published_at", { ascending: false })
     .limit(20);
 
-  const results: Array<{ slug: string; caption: string; ig_media_id?: string; error?: string; image_url?: string }> = [];
+  const results: Array<{ slug: string; caption: string; ig_media_id?: string; error?: string; image_url?: string; story_url?: string }> = [];
+
   const token = dry ? null : await getIgAccessToken();
   if (!dry && !token) {
     return { ok: false, error: "Falta IG_ACCESS_TOKEN" };
@@ -87,9 +88,10 @@ async function run(limit: number, dry: boolean) {
     const storyUrl = storyUrlForSlug(String(row.slug));
 
     if (dry) {
-      results.push({ slug: String(row.slug), caption, image_url: coverUrl });
+      results.push({ slug: String(row.slug), caption, image_url: coverUrl, story_url: storyUrl });
       continue;
     }
+
 
     try {
       const mediaId = await publishToInstagram(token!, coverUrl, caption, { storyImageUrl: storyUrl });
