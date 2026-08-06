@@ -281,7 +281,14 @@ export async function fetchRealNewsItems(
       if (!articleOk || !imgOk) continue;
     }
     const source = host.replace(/^www\./, "");
-    out.push({ title: item.title, description: item.description, link: item.link, image, source });
+    out.push({
+      title: item.title,
+      description: item.description,
+      link: item.link,
+      image,
+      source,
+      publishedAt: item.publishedAt,
+    });
   }
   return out;
 }
