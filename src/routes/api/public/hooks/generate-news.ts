@@ -479,7 +479,6 @@ async function runGeneration(limit = 8) {
     }
     const espnPool = pools.get(category)!;
     const queries = [
-      ...(category === "mundial-2026" ? dynamicMundialQueries : []),
       ...(CATEGORY_QUERIES[category] ?? []),
     ];
     let source: RealNewsItem | null = null;
