@@ -356,10 +356,7 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
 // Fuente PRIMARIA: ESPN news API por categoría. Devuelve articulos reales
 // con headline, descripcion, imagen 16:9 y URL canonica — sin scraping de RSS.
 const ESPN_ENDPOINTS: Record<string, string[]> = {
-  "mundial-2026": [
-    "soccer/fifa.world",
-    "soccer/fifa.world.qualifying",
-  ],
+  // Mundial 2026 fuera de rotación: el torneo terminó.
   futbol: [
     "soccer/uefa.champions",
     "soccer/esp.1",
