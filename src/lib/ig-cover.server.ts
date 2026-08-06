@@ -7,23 +7,26 @@
 
 import { Buffer } from "node:buffer";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
-// @ts-expect-error - el bundler entrega el módulo WebAssembly ya compilado
-import wasmModule from "@resvg/resvg-wasm/index_bg.wasm";
 import { LOGO_WHITE_B64 } from "./ig-logo";
 
 export const COVER_W = 1080;
 export const COVER_H = 1350; // 4:5
 
 let ready: Promise<void> | null = null;
-function ensureWasm(): Promise<void> {
+function ensureWasm(origin: string): Promise<void> {
   if (!ready) {
-    ready = initWasm(wasmModule as WebAssembly.Module).catch((e: unknown) => {
+    ready = (async () => {
+      const res = await fetch(new URL("/resvg.wasm", origin).toString());
+      if (!res.ok) throw new Error(`resvg.wasm ${res.status}`);
+      await initWasm(await res.arrayBuffer());
+    })().catch((e: unknown) => {
       ready = null;
       throw e;
     });
   }
   return ready;
 }
+
 
 async function fetchAsDataUrl(url: string): Promise<string> {
   const res = await fetch(url, {
