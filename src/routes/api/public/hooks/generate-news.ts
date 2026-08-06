@@ -532,7 +532,7 @@ async function runGeneration(limit = 8) {
 
 
     if (!source) {
-      console.warn(`[generate-news] no real source with image for ${category}`);
+      console.warn(`[generate-news] sin fuente reciente (<=${FRESH_HOURS_MAX}h) para ${category}`);
       continue;
     }
 
