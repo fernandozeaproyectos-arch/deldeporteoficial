@@ -403,8 +403,11 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
               /\.(jpg|jpeg|png)$/i.test(u),
           )
           .sort((a, b) => Number(/_16-9\./i.test(b)) - Number(/_16-9\./i.test(a)))[0];
+        const rawDate = String(a?.published ?? a?.lastModified ?? "").trim();
+        const ts = rawDate ? Date.parse(rawDate) : NaN;
+        const publishedAt = Number.isFinite(ts) ? new Date(ts).toISOString() : undefined;
         if (!title || !link || /\/video\//i.test(link) || !image) continue;
-        out.push({ title, description, link, image, source: "espn.com" });
+        out.push({ title, description, link, image, source: "espn.com", publishedAt });
       }
     } catch {
       /* swallow */
