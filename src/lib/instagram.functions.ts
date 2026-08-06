@@ -129,13 +129,17 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
     const { getIgAccessToken } = await import("@/lib/ig-token.server");
     const { publishToInstagram } = await import("@/lib/instagram.server");
 
+    const { coverUrlForSlug } = await import("@/lib/ig-cover.server");
+
     const { data: row } = await supabaseAdmin
       .from("articles")
-      .select("image_url")
+      .select("slug, image_url")
       .eq("id", data.articleId)
       .maybeSingle();
-    const imageUrl = data.imageUrl ?? (row?.image_url as string | null) ?? null;
-    if (!imageUrl) throw new Error("La noticia no tiene portada; Instagram requiere imagen.");
+    if (!row?.image_url) throw new Error("La noticia no tiene portada; Instagram requiere imagen.");
+    // Siempre se publica la portada 4:5 con el logo de DelDeporte.
+    const imageUrl = data.imageUrl ?? coverUrlForSlug(String(row.slug));
+
 
     const token = await getIgAccessToken();
     if (!token) throw new Error("Falta el token de Instagram (IG_ACCESS_TOKEN).");

@@ -49,6 +49,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as ApiPublicLiveFootballEventsRouteImport } from './routes/api/public/live/football-events'
 import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/live/football'
 import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1'
+import { Route as ApiPublicIgCoverSlugRouteImport } from './routes/api/public/ig-cover/$slug'
 import { Route as ApiPublicHooksSyncInstagramRouteImport } from './routes/api/public/hooks/sync-instagram'
 import { Route as ApiPublicHooksReprocessIgCoversRouteImport } from './routes/api/public/hooks/reprocess-ig-covers'
 import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
@@ -266,6 +267,11 @@ const ApiPublicLiveF1Route = ApiPublicLiveF1RouteImport.update({
   path: '/api/public/live/f1',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicIgCoverSlugRoute = ApiPublicIgCoverSlugRouteImport.update({
+  id: '/api/public/ig-cover/$slug',
+  path: '/api/public/ig-cover/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksSyncInstagramRoute =
   ApiPublicHooksSyncInstagramRouteImport.update({
     id: '/api/public/hooks/sync-instagram',
@@ -372,6 +378,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
+  '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
@@ -422,6 +429,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
+  '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
@@ -475,6 +483,7 @@ export interface FileRoutesById {
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
+  '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
@@ -528,6 +537,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-ig-covers'
     | '/api/public/hooks/sync-instagram'
+    | '/api/public/ig-cover/$slug'
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
@@ -578,6 +588,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-ig-covers'
     | '/api/public/hooks/sync-instagram'
+    | '/api/public/ig-cover/$slug'
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
@@ -630,6 +641,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-ig-covers'
     | '/api/public/hooks/sync-instagram'
+    | '/api/public/ig-cover/$slug'
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
@@ -677,6 +689,7 @@ export interface RootRouteChildren {
   ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
   ApiPublicHooksReprocessIgCoversRoute: typeof ApiPublicHooksReprocessIgCoversRoute
   ApiPublicHooksSyncInstagramRoute: typeof ApiPublicHooksSyncInstagramRoute
+  ApiPublicIgCoverSlugRoute: typeof ApiPublicIgCoverSlugRoute
   ApiPublicLiveF1Route: typeof ApiPublicLiveF1Route
   ApiPublicLiveFootballRoute: typeof ApiPublicLiveFootballRoute
   ApiPublicLiveFootballEventsRoute: typeof ApiPublicLiveFootballEventsRoute
@@ -964,6 +977,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLiveF1RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ig-cover/$slug': {
+      id: '/api/public/ig-cover/$slug'
+      path: '/api/public/ig-cover/$slug'
+      fullPath: '/api/public/ig-cover/$slug'
+      preLoaderRoute: typeof ApiPublicIgCoverSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/sync-instagram': {
       id: '/api/public/hooks/sync-instagram'
       path: '/api/public/hooks/sync-instagram'
@@ -1126,6 +1146,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
   ApiPublicHooksReprocessIgCoversRoute: ApiPublicHooksReprocessIgCoversRoute,
   ApiPublicHooksSyncInstagramRoute: ApiPublicHooksSyncInstagramRoute,
+  ApiPublicIgCoverSlugRoute: ApiPublicIgCoverSlugRoute,
   ApiPublicLiveF1Route: ApiPublicLiveF1Route,
   ApiPublicLiveFootballRoute: ApiPublicLiveFootballRoute,
   ApiPublicLiveFootballEventsRoute: ApiPublicLiveFootballEventsRoute,

@@ -21,7 +21,14 @@ export default defineTool({
   description:
     "Publica una imagen con caption en el feed de @deldeporte.oficial y, opcionalmente, la misma imagen en Historias. La portada debe respetar las reglas de diseño de get_brand_guidelines (foto sin tapar, titular corto en zona de respiro, logo en esquina inferior derecha).",
   inputSchema: {
-    image_url: z.string().describe("URL pública absoluta de la portada 1:1 (1080x1080)."),
+    article_slug: z
+      .string()
+      .describe("Slug de la nota. Si se envía, la portada 4:5 (1080x1350) con el logo se genera automáticamente.")
+      .optional(),
+    image_url: z
+      .string()
+      .describe("URL pública absoluta de la portada 4:5 (1080x1350). Opcional si se envía article_slug.")
+      .optional(),
     caption: z.string().describe("Caption de 60-80 palabras, sin emojis, con 8-10 hashtags al final."),
     article_id: z.string().describe("UUID de la nota asociada, para no repetir publicaciones.").optional(),
     also_story: z.boolean().describe("Sube también la imagen a Historias. Por defecto true.").optional(),
@@ -44,9 +51,13 @@ export default defineTool({
       }
     }
 
+    const { coverUrlForSlug } = await import("@/lib/ig-cover.server");
+    const coverUrl = input.article_slug ? coverUrlForSlug(input.article_slug) : input.image_url;
+    if (!coverUrl) throw new ToolError("Falta article_slug o image_url");
+
     const { createAndPublish } = await import("@/lib/instagram.server");
     const mediaId = await createAndPublish(token, {
-      image_url: input.image_url,
+      image_url: coverUrl,
       caption: input.caption,
     });
 
@@ -54,7 +65,7 @@ export default defineTool({
     if (input.also_story !== false) {
       try {
         storyId = await createAndPublish(token, {
-          image_url: input.story_image_url ?? input.image_url,
+          image_url: input.story_image_url ?? coverUrl,
           media_type: "STORIES",
         });
       } catch (e) {
