@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-rout
 import { useEffect } from "react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
-import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink } from "lucide-react";
+import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Panel · DelDeporte.com" }, { name: "robots", content: "noindex,nofollow" }] }),
