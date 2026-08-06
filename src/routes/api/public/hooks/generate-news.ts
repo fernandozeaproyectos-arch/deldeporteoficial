@@ -478,7 +478,8 @@ async function runGeneration(limit = 8) {
   for (const category of plan) {
     if (!pools.has(category)) {
       const pool = await fetchEspnNews(category);
-      pool.sort(() => Math.random() - 0.5);
+      // Lo más reciente primero: nunca reciclamos notas antiguas.
+      pool.sort((a, b) => Date.parse(b.publishedAt ?? "0") - Date.parse(a.publishedAt ?? "0"));
       pools.set(category, pool);
     }
     const espnPool = pools.get(category)!;
@@ -487,36 +488,48 @@ async function runGeneration(limit = 8) {
     ];
     let source: RealNewsItem | null = null;
 
-    // 1) ESPN pool (primario)
-    while (espnPool.length > 0) {
-      const candidate = espnPool.shift()!;
-      const safe = sanitizeArticleImageUrl(candidate.image);
-      if (!safe) continue;
-      const withSafe = { ...candidate, image: safe };
-      if (!isRelated(category, withSafe)) continue;
-      if (!(await isUniqueSource(withSafe))) continue;
-      source = withSafe;
-      break;
-    }
+    for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
+      // 1) ESPN pool (primario)
+      const rest: RealNewsItem[] = [];
+      while (espnPool.length > 0 && !source) {
+        const candidate = espnPool.shift()!;
+        const safe = sanitizeArticleImageUrl(candidate.image);
+        if (!safe) continue;
+        const withSafe = { ...candidate, image: safe };
+        if (!isFresh(withSafe, maxHours)) {
+          // Puede servir en la ventana ampliada, no lo tiramos todavía.
+          if (sourceAgeHours(withSafe) !== null) rest.push(candidate);
+          continue;
+        }
+        if (!isRelated(category, withSafe)) continue;
+        if (!(await isUniqueSource(withSafe))) continue;
+        source = withSafe;
+      }
+      espnPool.unshift(...rest);
 
-    // 2) Fallback: scraping RSS (Bing → Google) por si ESPN se agota.
-    if (!source && queries.length > 0) {
-      const shuffled = [...queries].sort(() => Math.random() - 0.5).slice(0, 6);
-      outer: for (const officialOnly of [true, false]) {
-        for (const q of shuffled) {
-          const items = await fetchRealNewsItems(q, 6, { officialOnly });
-          for (const it of items) {
-            const safe = sanitizeArticleImageUrl(it.image);
-            if (!safe) continue;
-            const candidate = { ...it, image: safe };
-            if (!isRelated(category, candidate)) continue;
-            if (!(await isUniqueSource(candidate))) continue;
-            source = candidate;
-            break outer;
+      // 2) Fallback: scraping RSS (Bing → Google) por si ESPN se agota.
+      if (!source && queries.length > 0) {
+        const shuffled = [...queries].sort(() => Math.random() - 0.5).slice(0, 6);
+        outer: for (const officialOnly of [true, false]) {
+          for (const q of shuffled) {
+            const items = await fetchRealNewsItems(q, 6, { officialOnly });
+            for (const it of items) {
+              const safe = sanitizeArticleImageUrl(it.image);
+              if (!safe) continue;
+              const candidate = { ...it, image: safe };
+              if (!isFresh(candidate, maxHours)) continue;
+              if (!isRelated(category, candidate)) continue;
+              if (!(await isUniqueSource(candidate))) continue;
+              source = candidate;
+              break outer;
+            }
           }
         }
       }
+
+      if (source) break;
     }
+
 
     if (!source) {
       console.warn(`[generate-news] no real source with image for ${category}`);
