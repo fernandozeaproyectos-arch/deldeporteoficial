@@ -85,7 +85,7 @@ async function run(limit: number, dry: boolean) {
     }
 
     try {
-      const mediaId = await publishToInstagram(token!, igUserId, String(row.image_url), post.caption);
+      const mediaId = await publishToInstagram(token!, String(row.image_url), post.caption);
       await supabaseAdmin.from("ig_posts" as never).insert({
         article_id: id,
         ig_media_id: mediaId,
