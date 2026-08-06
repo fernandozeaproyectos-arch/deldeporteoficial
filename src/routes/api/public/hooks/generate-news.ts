@@ -15,13 +15,7 @@ import {
 // articles, and we'll use the original headline + description + og:image to
 // build a coherent post (image always matches the underlying real story).
 const CATEGORY_QUERIES: Record<string, string[]> = {
-  "mundial-2026": [
-    "Mundial 2026 FIFA noticias",
-    "Copa del Mundo 2026 selecciones",
-    "Mundial 2026 grupos calendario",
-    "Mundial 2026 figuras estrellas",
-    "seleccion mexicana Mundial 2026",
-  ],
+  // El Mundial ya terminó: no se generan más notas de esa categoría.
   futbol: [
     "LaLiga noticias hoy",
     "Champions League resultados",
@@ -362,10 +356,7 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
 // Fuente PRIMARIA: ESPN news API por categoría. Devuelve articulos reales
 // con headline, descripcion, imagen 16:9 y URL canonica — sin scraping de RSS.
 const ESPN_ENDPOINTS: Record<string, string[]> = {
-  "mundial-2026": [
-    "soccer/fifa.world",
-    "soccer/fifa.world.qualifying",
-  ],
+  // Mundial 2026 fuera de rotación: el torneo terminó.
   futbol: [
     "soccer/uefa.champions",
     "soccer/esp.1",
@@ -422,26 +413,8 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
   return out;
 }
 
-async function fetchDynamicMundialQueries(): Promise<string[]> {
-  const { data } = await supabaseAdmin
-    .from("match_state")
-    .select("home_name, away_name, state, home_score, away_score")
-    .like("league", "fifa.world%")
-    .order("updated_at", { ascending: false })
-    .limit(8);
 
-  const queries = new Set<string>();
-  for (const row of data ?? []) {
-    const home = String(row.home_name ?? "").trim();
-    const away = String(row.away_name ?? "").trim();
-    if (!home || !away) continue;
-    queries.add(`${home} vs ${away} Mundial 2026`);
-    queries.add(`${home} ${away} resultado Mundial 2026`);
-    if (row.state === "in") queries.add(`${home} ${away} en vivo Mundial 2026`);
-    if (row.state === "post") queries.add(`${home} ${away} goles Mundial 2026`);
-  }
-  return [...queries];
-}
+
 
 // Rotación de categorías: reparte el límite entre todas las secciones,
 // priorizando las que llevan más tiempo sin publicar.
@@ -478,7 +451,7 @@ async function runGeneration(limit = 8) {
 
   // Pool de ESPN por categoría (se carga una vez por categoría usada).
   const pools = new Map<string, RealNewsItem[]>();
-  const dynamicMundialQueries = await fetchDynamicMundialQueries();
+  
 
   for (const category of plan) {
     if (!pools.has(category)) {
@@ -488,7 +461,6 @@ async function runGeneration(limit = 8) {
     }
     const espnPool = pools.get(category)!;
     const queries = [
-      ...(category === "mundial-2026" ? dynamicMundialQueries : []),
       ...(CATEGORY_QUERIES[category] ?? []),
     ];
     let source: RealNewsItem | null = null;
