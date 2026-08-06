@@ -138,6 +138,9 @@ export async function verifyFacts(input: {
   const origin = input.sourceHost.replace(/^www\./, "").toLowerCase();
   if (origin) sources.add(origin);
 
+  // Un resultado todavía en juego o material de rumor nunca sale solo.
+  const blocked = unconfirmed || (resultStage !== null && resultStage !== "final");
+
   if (tokens.length < 2) {
     return {
       status: "single-source",
@@ -146,6 +149,7 @@ export async function verifyFacts(input: {
       conflicts: [],
       resultStage,
       unconfirmed,
+      publishable: !blocked,
     };
   }
 
@@ -174,6 +178,7 @@ export async function verifyFacts(input: {
       conflicts,
       resultStage,
       unconfirmed,
+      publishable: false,
     };
   }
 
@@ -185,15 +190,25 @@ export async function verifyFacts(input: {
       conflicts: [],
       resultStage,
       unconfirmed,
+      publishable: !blocked,
     };
   }
 
-  return { status: "verified", sources: [...sources], conflicts: [], resultStage, unconfirmed };
+  return {
+    status: "verified",
+    sources: [...sources],
+    conflicts: [],
+    resultStage,
+    unconfirmed,
+    publishable: !blocked,
+  };
 }
 
 /** Etiqueta legible que se guarda en la columna `source` del artículo. */
 export function verificationTag(result: VerificationResult): string {
   const list = result.sources.slice(0, 4).join(", ");
-  if (result.status === "verified" && !result.unconfirmed) return `verificado: ${list}`;
+  if (result.status === "verified" && result.publishable) return `verificado: ${list}`;
+  if (result.publishable) return `fuente unica: ${list}`;
   return `pendiente de verificación (${result.reason ?? (result.unconfirmed ? "información no confirmada" : "sin contraste")})`;
 }
+
