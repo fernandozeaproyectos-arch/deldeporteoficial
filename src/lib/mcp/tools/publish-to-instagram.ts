@@ -53,28 +53,25 @@ export default defineTool({
       }
     }
 
-    const container = await igPost("me/media", { image_url: input.image_url, caption: input.caption }, token);
-    if (!container.id) throw new ToolError("Instagram no devolvió container id");
-    const published = await igPost("me/media_publish", { creation_id: container.id }, token);
-    const mediaId = published.id ?? container.id;
+    const { createAndPublish } = await import("@/lib/instagram.server");
+    const mediaId = await createAndPublish(token, {
+      image_url: input.image_url,
+      caption: input.caption,
+    });
 
     let storyId: string | null = null;
     if (input.also_story !== false) {
       try {
-        const storyContainer = await igPost(
-          "me/media",
-          { image_url: input.story_image_url ?? input.image_url, media_type: "STORIES" },
-          token,
-        );
-        if (storyContainer.id) {
-          const storyPub = await igPost("me/media_publish", { creation_id: storyContainer.id }, token);
-          storyId = storyPub.id ?? storyContainer.id;
-        }
+        storyId = await createAndPublish(token, {
+          image_url: input.story_image_url ?? input.image_url,
+          media_type: "STORIES",
+        });
       } catch (e) {
         storyId = null;
         console.error("[mcp] historia falló", e);
       }
     }
+
 
     if (input.article_id) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
