@@ -341,6 +341,25 @@ async function repairShortArticles(limit = 8): Promise<string[]> {
   return repaired;
 }
 
+// Antigüedad máxima aceptada para una fuente. Nada de reciclar notas viejas:
+// primero se intenta con material de las últimas 24 h y, si no hay nada nuevo
+// en esa categoría, se amplía la ventana hasta 48 h como máximo.
+const FRESH_HOURS_STRICT = 24;
+const FRESH_HOURS_MAX = 48;
+
+function sourceAgeHours(item: RealNewsItem): number | null {
+  if (!item.publishedAt) return null;
+  const ts = Date.parse(item.publishedAt);
+  if (!Number.isFinite(ts)) return null;
+  return (Date.now() - ts) / 3_600_000;
+}
+
+function isFresh(item: RealNewsItem, maxHours: number): boolean {
+  const age = sourceAgeHours(item);
+  if (age === null) return false; // sin fecha verificable no se publica
+  return age >= -2 && age <= maxHours;
+}
+
 async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
   if (!item?.image) return false;
   // De-dupe SOLO por titulo. No descartamos por imagen porque varias notas
