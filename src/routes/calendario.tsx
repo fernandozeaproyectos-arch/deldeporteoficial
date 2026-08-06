@@ -5,10 +5,10 @@ import { Calendar } from "lucide-react";
 
 // Static placeholder calendar — replace with API once events are wired up.
 const UPCOMING = [
-  { date: "2026-06-11", competition: "Mundial 2026", match: "México vs. Canadá", venue: "Estadio Azteca" },
-  { date: "2026-06-12", competition: "Mundial 2026", match: "España vs. Argentina", venue: "MetLife Stadium" },
-  { date: "2026-06-13", competition: "Mundial 2026", match: "Brasil vs. Francia", venue: "SoFi Stadium" },
-  { date: "2026-06-14", competition: "Mundial 2026", match: "Inglaterra vs. Países Bajos", venue: "AT&T Stadium" },
+  { date: "2026-08-08", competition: "LaLiga", match: "Real Madrid vs. Sevilla", venue: "Santiago Bernabéu" },
+  { date: "2026-08-09", competition: "Premier League", match: "Arsenal vs. Manchester City", venue: "Emirates Stadium" },
+  { date: "2026-08-09", competition: "Fórmula 1", match: "Gran Premio de Hungría", venue: "Hungaroring" },
+  { date: "2026-08-10", competition: "Liga MX", match: "América vs. Chivas", venue: "Estadio Azteca" },
 ];
 
 export const Route = createFileRoute("/calendario")({
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/calendario")({
         { title: "Calendario deportivo | DelDeporte.com" },
         { name: "description", content: "Próximos partidos, grandes premios y eventos deportivos." },
         { property: "og:title", content: "Calendario — DelDeporte.com" },
-        { property: "og:description", content: "Agenda completa del deporte mundial." },
+        { property: "og:description", content: "Agenda completa del deporte internacional." },
         { property: "og:url", content: url },
       ],
       links: [{ rel: "canonical", href: url }],

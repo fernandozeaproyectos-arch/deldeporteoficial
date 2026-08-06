@@ -17,7 +17,7 @@ import { verifyFacts, verificationTag } from "@/lib/news-verification.server";
 // articles, and we'll use the original headline + description + og:image to
 // build a coherent post (image always matches the underlying real story).
 const CATEGORY_QUERIES: Record<string, string[]> = {
-  // El Mundial ya terminó: no se generan más notas de esa categoría.
+  // Categorías activas de la rotación editorial.
   futbol: [
     "LaLiga noticias hoy",
     "Champions League resultados",
@@ -376,7 +376,7 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
 // Fuente PRIMARIA: ESPN news API por categoría. Devuelve articulos reales
 // con headline, descripcion, imagen 16:9 y URL canonica — sin scraping de RSS.
 const ESPN_ENDPOINTS: Record<string, string[]> = {
-  // Mundial 2026 fuera de rotación: el torneo terminó.
+  // Rotación por categorías deportivas activas.
   futbol: [
     "soccer/uefa.champions",
     "soccer/esp.1",

@@ -193,7 +193,7 @@ export interface RealNewsItem {
 }
 
 // Whitelist de fuentes oficiales / medios deportivos verificados.
-// Solo de aqui sale info para Mundial 2026.
+// Solo de aqui sale info deportiva verificada.
 export const OFFICIAL_SOURCES = [
   "fifa.com",
   "es.fifa.com",
