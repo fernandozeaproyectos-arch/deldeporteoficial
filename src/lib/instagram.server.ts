@@ -64,12 +64,12 @@ async function publishContainer(containerId: string, token: string): Promise<str
   throw lastErr instanceof Error ? lastErr : new Error("IG publish falló");
 }
 
-/** Publica la portada + caption en el feed y replica la portada en Historias. */
+/** Publica la portada + caption en el feed y, opcionalmente, una historia 9:16. */
 export async function publishToInstagram(
   token: string,
   imageUrl: string,
   caption: string,
-  opts: { story?: boolean } = {},
+  opts: { story?: boolean; storyImageUrl?: string } = {},
 ): Promise<string> {
   const container = await igCall("me/media", { image_url: imageUrl, caption }, token);
   if (!container.id) throw new Error("IG create: sin container id");
@@ -77,7 +77,11 @@ export async function publishToInstagram(
 
   if (opts.story !== false) {
     try {
-      const story = await igCall("me/media", { image_url: imageUrl, media_type: "STORIES" }, token);
+      const story = await igCall(
+        "me/media",
+        { image_url: opts.storyImageUrl ?? imageUrl, media_type: "STORIES" },
+        token,
+      );
       if (story.id) await publishContainer(story.id, token);
     } catch (e) {
       console.error("[ig] historia falló", e);
@@ -86,6 +90,7 @@ export async function publishToInstagram(
 
   return mediaId;
 }
+
 
 /** Crea un contenedor (feed o historia), espera a que esté listo y lo publica. */
 export async function createAndPublish(
