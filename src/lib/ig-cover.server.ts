@@ -59,8 +59,9 @@ function coverSvg(photoDataUrl: string): string {
 }
 
 /** Devuelve el PNG 1080x1350 con logo listo para subir a Instagram. */
-export async function renderCoverPng(sourceUrl: string): Promise<Uint8Array> {
-  await ensureWasm();
+export async function renderCoverPng(sourceUrl: string, origin: string): Promise<Uint8Array> {
+  await ensureWasm(origin);
+
   const photo = await fetchAsDataUrl(sourceUrl);
   const resvg = new Resvg(coverSvg(photo), {
     fitTo: { mode: "width", value: COVER_W },
