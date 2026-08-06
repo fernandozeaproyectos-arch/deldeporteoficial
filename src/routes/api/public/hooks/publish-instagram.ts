@@ -10,7 +10,8 @@ import { writeInstagramPost } from "@/lib/ig-post-writer.server";
 // ?dry=1 devuelve la vista previa del caption sin publicar.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const IG_GRAPH = "https://graph.facebook.com/v21.0";
+// Instagram API with Instagram Login (graph.instagram.com, tokens IGAA).
+const IG_GRAPH = "https://graph.instagram.com/v23.0";
 
 async function alreadyPosted(articleId: string): Promise<boolean> {
   const { data } = await supabaseAdmin
@@ -21,25 +22,32 @@ async function alreadyPosted(articleId: string): Promise<boolean> {
   return Boolean(data);
 }
 
-async function publishToInstagram(token: string, igUserId: string, imageUrl: string, caption: string) {
-  const createRes = await fetch(`${IG_GRAPH}/${igUserId}/media`, {
+async function igCall(path: string, body: Record<string, unknown>, token: string) {
+  const res = await fetch(`${IG_GRAPH}/${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ image_url: imageUrl, caption, access_token: token }),
+    body: JSON.stringify({ ...body, access_token: token }),
   });
-  const createBody = await createRes.text();
-  if (!createRes.ok) throw new Error(`IG create ${createRes.status}: ${createBody.slice(0, 300)}`);
-  const containerId = (JSON.parse(createBody) as { id?: string }).id;
-  if (!containerId) throw new Error("IG create: sin container id");
+  const text = await res.text();
+  if (!res.ok) throw new Error(`IG ${path} ${res.status}: ${text.slice(0, 300)}`);
+  return JSON.parse(text) as { id?: string };
+}
 
-  const pubRes = await fetch(`${IG_GRAPH}/${igUserId}/media_publish`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ creation_id: containerId, access_token: token }),
-  });
-  const pubBody = await pubRes.text();
-  if (!pubRes.ok) throw new Error(`IG publish ${pubRes.status}: ${pubBody.slice(0, 300)}`);
-  return (JSON.parse(pubBody) as { id?: string }).id ?? containerId;
+async function publishToInstagram(token: string, imageUrl: string, caption: string) {
+  const container = await igCall("me/media", { image_url: imageUrl, caption }, token);
+  if (!container.id) throw new Error("IG create: sin container id");
+  const published = await igCall("me/media_publish", { creation_id: container.id }, token);
+  const mediaId = published.id ?? container.id;
+
+  // Historia con la misma portada (no bloquea la publicación de feed si falla).
+  try {
+    const story = await igCall("me/media", { image_url: imageUrl, media_type: "STORIES" }, token);
+    if (story.id) await igCall("me/media_publish", { creation_id: story.id }, token);
+  } catch (e) {
+    console.error("[ig] historia falló", e);
+  }
+
+  return mediaId;
 }
 
 async function run(limit: number, dry: boolean) {
@@ -53,10 +61,10 @@ async function run(limit: number, dry: boolean) {
 
   const results: Array<{ slug: string; caption: string; ig_media_id?: string; error?: string }> = [];
   const token = dry ? null : await getIgAccessToken();
-  const igUserId = process.env["IG_BUSINESS_ACCOUNT_ID"] ?? "";
-  if (!dry && (!token || !igUserId)) {
-    return { ok: false, error: "Faltan IG_ACCESS_TOKEN o IG_BUSINESS_ACCOUNT_ID" };
+  if (!dry && !token) {
+    return { ok: false, error: "Falta IG_ACCESS_TOKEN" };
   }
+
 
   for (const row of rows ?? []) {
     if (results.length >= limit) break;
