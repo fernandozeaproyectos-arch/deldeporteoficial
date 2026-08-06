@@ -17,35 +17,24 @@ export interface IgPost {
   hashtags: string[];
 }
 
-const HOOKS: Record<string, string[]> = {
-  "mundial-2026": ["Rumbo al Mundial", "Camino a 2026", "Fiebre mundialista"],
-  futbol: ["Lo último del fútbol", "En el césped", "Balón en juego"],
-  "formula-1": ["A fondo en la F1", "Semáforo en verde", "Vuelta rápida"],
-  nba: ["Desde la duela", "Ritmo NBA", "Últimos minutos"],
-  tenis: ["Punto de quiebre", "Desde la pista", "Match point"],
-  nfl: ["Cuarta y gol", "Desde el emparrillado", "Snap inicial"],
-  motogp: ["A todo gas", "Curva cerrada", "Semáforo apagado"],
-  historias: ["La historia detrás", "Más allá del marcador", "Crónica del día"],
-};
-
 const CLOSERS = [
-  "Lee la nota completa en DelDeporte.com",
+  "La nota completa, en DelDeporte.com",
   "Historia completa en DelDeporte.com",
-  "Todos los detalles en DelDeporte.com",
+  "Todos los detalles, en DelDeporte.com",
   "Seguimos la cobertura en DelDeporte.com",
 ];
 
 const BASE_TAGS = ["#DelDeporte", "#Deportes", "#Noticias"];
 
 const CATEGORY_TAGS: Record<string, string[]> = {
-  "mundial-2026": ["#Mundial2026", "#CopaDelMundo", "#FIFA", "#Futbol"],
-  futbol: ["#Futbol", "#LaLiga", "#Champions", "#PremierLeague"],
-  "formula-1": ["#Formula1", "#F1", "#GranPremio", "#Motorsport"],
-  nba: ["#NBA", "#Basquetbol", "#Basketball", "#Hoops"],
-  tenis: ["#Tenis", "#ATP", "#WTA", "#GrandSlam"],
-  nfl: ["#NFL", "#FutbolAmericano", "#Touchdown", "#SuperBowl"],
-  motogp: ["#MotoGP", "#Motociclismo", "#Racing", "#Velocidad"],
-  historias: ["#Historias", "#Cronica", "#Deporte", "#Reportaje"],
+  "mundial-2026": ["#Mundial2026", "#CopaDelMundo", "#FIFA", "#Futbol", "#Seleccion", "#Eliminatorias"],
+  futbol: ["#Futbol", "#LaLiga", "#Champions", "#PremierLeague", "#SerieA", "#LigaMX"],
+  "formula-1": ["#Formula1", "#F1", "#GranPremio", "#Motorsport", "#Pitlane", "#Paddock"],
+  nba: ["#NBA", "#Basquetbol", "#Basketball", "#Hoops", "#Playoffs", "#Duela"],
+  tenis: ["#Tenis", "#ATP", "#WTA", "#GrandSlam", "#Roland Garros".replace(" ", ""), "#Wimbledon"],
+  nfl: ["#NFL", "#FutbolAmericano", "#Touchdown", "#SuperBowl", "#Quarterback", "#Gridiron"],
+  motogp: ["#MotoGP", "#Motociclismo", "#Racing", "#Velocidad", "#Circuito", "#Moto"],
+  historias: ["#Historias", "#Cronica", "#Deporte", "#Reportaje", "#Analisis", "#Datos"],
 };
 
 function pick<T>(arr: T[], seed: number): T {
@@ -58,9 +47,20 @@ function hashOf(s: string): number {
   return h;
 }
 
-function firstParagraph(content: string): string {
-  const p = content.split(/\n\n+/).find((x) => x.trim().length > 60) ?? "";
-  return p.replace(/\s+/g, " ").trim();
+function stripEmoji(text: string): string {
+  return text.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s{2,}/g, " ").trim();
+}
+
+function sentences(text: string): string[] {
+  return text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 30);
+}
+
+function wordCount(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
 }
 
 function clamp(text: string, max: number): string {
@@ -70,30 +70,37 @@ function clamp(text: string, max: number): string {
   return cut.slice(0, stop > 60 ? stop : max).replace(/[,;:\s]+$/, "") + "…";
 }
 
+/**
+ * Caption editorial de 60-80 palabras, sin emojis, con 8-10 hashtags.
+ * Gancho = titular; desarrollo = frases reales del cuerpo, sin repetir la entradilla.
+ */
 export function writeInstagramPost(input: IgPostInput): IgPost {
   const seed = hashOf(input.slug || input.title);
-  const hook = pick(HOOKS[input.category] ?? HOOKS["historias"]!, seed);
   const closer = pick(CLOSERS, seed >> 3);
 
-  const lead = clamp(input.excerpt.replace(/\s+/g, " ").trim(), 220);
-  const body = clamp(firstParagraph(input.content), 320);
+  const title = stripEmoji(input.title.trim()).replace(/[.!]+$/, "");
+  const lead = stripEmoji(input.excerpt);
+  const pool = [...sentences(lead), ...sentences(stripEmoji(input.content))];
 
-  const hashtags = [...BASE_TAGS, ...(CATEGORY_TAGS[input.category] ?? [])].slice(0, 8);
+  const seen = new Set<string>();
+  const body: string[] = [];
+  let words = wordCount(title);
+  for (const s of pool) {
+    const key = s.slice(0, 60).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (words >= 68) break;
+    body.push(s);
+    words += wordCount(s);
+  }
 
-  const caption = [
-    `${hook.toUpperCase()} — ${input.title.trim()}`,
-    "",
-    lead,
-    body && body !== lead ? `\n${body}` : "",
-    "",
-    `🔗 ${closer}`,
-    "",
-    hashtags.join(" "),
-  ]
-    .filter((line) => line !== undefined)
+  const hashtags = [...BASE_TAGS, ...(CATEGORY_TAGS[input.category] ?? CATEGORY_TAGS["historias"]!)].slice(0, 10);
+
+  const caption = [title, "", clamp(body.join(" "), 520), "", closer, "", hashtags.join(" ")]
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
   return { caption: clamp(caption, 2100), hashtags };
 }
+
