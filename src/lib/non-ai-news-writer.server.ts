@@ -11,6 +11,16 @@
 //     contenidos en otros, borrado de ruido (cookies, newsletters, créditos).
 // =====================================================================
 
+import {
+  sanitizeText,
+  dedupeSimilar,
+  dedupeSentences,
+  hasHtmlArtifacts,
+  hasRepeatedSentences,
+  filterOnTopic,
+  detectTopicDrift,
+} from "./content-quality";
+
 type LiveEventType = "goal" | "red_card" | "penalty" | "var" | "kickoff" | "fulltime";
 
 interface SourceArticleInput {
@@ -54,7 +64,7 @@ const NOISE_RE =
 const CREDIT_RE = /\((?:foto|imagen|cr[eé]dito|v[ií]a|fuente)\s*:?[^)]{0,60}\)/gi;
 
 export function cleanText(text: string): string {
-  return text
+  return sanitizeText(text)
     .replace(CREDIT_RE, " ")
     .replace(/\s+/g, " ")
     .replace(/\s+([.,;:!?])/g, "$1")
@@ -105,7 +115,7 @@ function compactParagraphs(paragraphs: string[]): string[] {
   const cleaned: string[] = [];
   const seen = new Set<string>();
   for (const raw of paragraphs) {
-    const p = cleanText(raw);
+    const p = dedupeSentences(cleanText(raw));
     if (p.length < 60) continue;
     if (NOISE_RE.test(p) && p.length < 260) continue;
     const key = normalize(p).slice(0, 160);
@@ -113,6 +123,7 @@ function compactParagraphs(paragraphs: string[]): string[] {
     seen.add(key);
     cleaned.push(p);
   }
+
 
   const out: string[] = [];
   for (let i = 0; i < cleaned.length; i++) {
@@ -187,7 +198,7 @@ export function enforceArticleShape(paragraphs: string[], _seed = "seed"): strin
   return shaped.slice(0, ARTICLE_MAX_PARAGRAPHS);
 }
 
-export function validateArticleShape(content: string): { ok: boolean; reason?: string } {
+export function validateArticleShape(content: string, topicText = ""): { ok: boolean; reason?: string } {
   const paragraphs = content
     .split(/\n\n+/)
     .map((p) => p.trim())
@@ -211,8 +222,15 @@ export function validateArticleShape(content: string): { ok: boolean; reason?: s
     if (keys.has(k)) return { ok: false, reason: "párrafos repetidos" };
     keys.add(k);
   }
+  if (hasHtmlArtifacts(content)) return { ok: false, reason: "entidades HTML sin decodificar" };
+  if (hasRepeatedSentences(content)) return { ok: false, reason: "frases repetidas dentro de la nota" };
+  if (topicText) {
+    const drift = detectTopicDrift(topicText, content);
+    if (drift) return { ok: false, reason: drift };
+  }
   return { ok: true };
 }
+
 
 // ---------------------------------------------------------------------
 // API PÚBLICA
@@ -223,7 +241,15 @@ export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenA
   if (!title) return null;
 
   const description = cleanText(input.description ?? "");
-  const sourceParagraphs = (input.extractedParagraphs ?? []).map(cleanText).filter(Boolean);
+  // Sólo material que habla del mismo tema del titular: fuera navegación del
+  // sitio de origen y teasers de otras noticias.
+  const sourceParagraphs = dedupeSimilar(
+    filterOnTopic(
+      title,
+      description,
+      (input.extractedParagraphs ?? []).map(cleanText).filter(Boolean),
+    ),
+  );
 
   const material: string[] = [];
 
@@ -250,14 +276,21 @@ export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenA
     }
   }
 
-  const shaped = enforceArticleShape(material, title);
+  const shaped = dedupeSimilar(enforceArticleShape(material, title));
   if (shaped.length < ARTICLE_MIN_PARAGRAPHS) return null;
   if (totalChars(shaped) < ARTICLE_MIN_CHARS) return null;
 
-  const excerpt = trimTo(description || shaped[0]!, 220);
+  const content = shaped.join("\n\n");
+  // Red de seguridad final: si tras la limpieza el cuerpo sigue mezclando
+  // temas o repitiendo frases, la nota NO se redacta.
+  const shape = validateArticleShape(content, `${title} ${description}`);
+  if (!shape.ok) return null;
 
-  return { title, excerpt, content: shaped.join("\n\n") };
+  const excerpt = trimTo(dedupeSentences(description || shaped[0]!), 220);
+
+  return { title, excerpt, content };
 }
+
 
 // ---------------------------------------------------------------------
 // NOTAS EN VIVO: se redactan solo con datos verificables del partido.

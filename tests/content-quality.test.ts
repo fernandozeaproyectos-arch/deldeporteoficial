@@ -1,0 +1,95 @@
+// Pruebas de la puerta de calidad: entidades HTML, frases repetidas y mezcla
+// de noticias distintas. Ejecutar con: bun test tests/content-quality.test.ts
+import { describe, expect, test } from "bun:test";
+import {
+  decodeHtmlEntities,
+  hasHtmlArtifacts,
+  dedupeSentences,
+  hasRepeatedSentences,
+  detectTopicDrift,
+  reviewArticleQuality,
+  reviewCaptionQuality,
+} from "../src/lib/content-quality";
+
+describe("entidades HTML", () => {
+  test("decodifica nombradas, decimales y hexadecimales", () => {
+    const out = decodeHtmlEntities(
+      "Zion Suzuki, arquero japon&eacute;s, podr&iacute;a cambiar de club &amp; ma&ntilde;ana &#8220;fichar&#x00e1;&#8221;",
+    );
+    expect(out).toBe("Zion Suzuki, arquero japonés, podría cambiar de club & mañana “fichará”");
+    expect(hasHtmlArtifacts(out)).toBe(false);
+  });
+
+  test("detecta texto sin decodificar", () => {
+    expect(hasHtmlArtifacts("inter&eacute;s de un grande")).toBe(true);
+  });
+});
+
+describe("frases repetidas", () => {
+  const repetido =
+    "Liverpool prepara una oferta por Bradley Barcola del PSG. Liverpool prepara una oferta por Bradley Barcola del PSG. El club francés pide 150 millones de euros.";
+
+  test("las detecta", () => {
+    expect(hasRepeatedSentences(repetido)).toBe(true);
+  });
+
+  test("las elimina", () => {
+    const limpio = dedupeSentences(repetido);
+    expect(hasRepeatedSentences(limpio)).toBe(false);
+    expect(limpio).toContain("150 millones");
+  });
+});
+
+describe("mezcla de noticias", () => {
+  test("detecta teaser de otra nota dentro del cuerpo", () => {
+    const drift = detectTopicDrift(
+      "CRACK de Francia que la rompió en el Mundial ficharía por Liverpool",
+      "Liverpool prepara una oferta de 115 millones por Bradley Barcola, extremo del PSG y de la selección de Francia.\n\nFÚTBOL MUNDIAL Zion Suzuki, arquero japonés de curioso origen, ficharía por GIGANTE de Europa.",
+    );
+    expect(drift).not.toBeNull();
+  });
+
+  test("no marca una nota coherente", () => {
+    const drift = detectTopicDrift(
+      "Ferrari confirma su paquete de mejoras aerodinámicas. La escudería italiana llevará un nuevo fondo plano al circuito.",
+      "La escudería italiana llevará un nuevo fondo plano al circuito.\n\nEl director técnico explicó que la actualización llega antes de lo previsto por el calendario.",
+    );
+    expect(drift).toBeNull();
+  });
+});
+
+describe("puerta de calidad", () => {
+  test("bloquea una nota con HTML, repeticiones y otra noticia dentro", () => {
+    const report = reviewArticleQuality({
+      title: "CRACK de Francia que la rompió en el Mundial ficharía por Liverpool",
+      excerpt: "La llegada del franc&eacute;s a la Premier League ser&iacute;a un fichaje r&eacute;cord.",
+      content:
+        "Inicio » Fútbol Mundial » - Por: Mauro Marcalaya | Foto: Equipe de France\n\nFÚTBOL MUNDIAL Zion Suzuki, arquero japon&eacute;s de curioso origen, ficharía por GIGANTE de Europa.\n\nLiverpool prepara una oferta.",
+    });
+    expect(report.ok).toBe(false);
+    expect(hasHtmlArtifacts(report.clean.content)).toBe(false);
+  });
+
+  test("deja pasar una nota limpia y coherente", () => {
+    const content = [
+      "Liverpool prepara una oferta cercana a los 115 millones de euros por Bradley Barcola, extremo del Paris Saint-Germain, según el estado actual de la negociación entre ambos clubes europeos.",
+      "El conjunto parisino mantiene una postura firme y sitúa el precio del internacional francés en 150 millones de euros, cifra con la que ha tasado al futbolista de cara a esta ventana de transferencias.",
+      "De concretarse, la operación situaría a Barcola entre los fichajes más caros en la historia de la Premier League y reforzaría el ataque del equipo de Anfield para la próxima temporada del campeonato inglés.",
+      "El extremo, formado en la cantera del Olympique de Lyon, disputó esta campaña 34 encuentros oficiales con el conjunto parisino y participó de forma directa en 21 goles entre anotaciones y asistencias.",
+    ].join("\n\n");
+    const report = reviewArticleQuality({
+      title: "Liverpool prepara una oferta de 115 millones por Bradley Barcola",
+      excerpt: "El conjunto de Anfield negocia con el Paris Saint-Germain por el extremo internacional francés.",
+      content,
+    });
+    expect(report.ok).toBe(true);
+  });
+
+  test("bloquea un caption que mezcla otra noticia", () => {
+    const check = reviewCaptionQuality(
+      "Liverpool prepara una oferta por Barcola.\n\nFÚTBOL MUNDIAL Zion Suzuki, arquero japonés de curioso origen, ficharía por GIGANTE de Europa.\n\n#DelDeporte #Futbol",
+      "Liverpool prepara una oferta de 115 millones por Bradley Barcola",
+    );
+    expect(check.ok).toBe(false);
+  });
+});

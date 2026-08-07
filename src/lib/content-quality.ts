@@ -1,0 +1,320 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Calidad de contenido — capa única compartida por TODO el pipeline
+// (web: publish_article / update_article / generate-news, y captions de IG).
+//
+// Resuelve de raíz los tres defectos detectados:
+//   1. Entidades HTML sin decodificar (&eacute;, &ntilde;, &#8220;…).
+//   2. Mezcla de noticias distintas en una misma nota (teasers y navegación
+//      del sitio de origen que se colaban como párrafos).
+//   3. Frases/párrafos repetidos (misma idea dicha dos veces).
+// Además expone un validador que BLOQUEA la publicación si algo de lo
+// anterior sigue presente.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── 1. Decodificación completa de entidades HTML ─────────────────────────────
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú",
+  Aacute: "Á", Eacute: "É", Iacute: "Í", Oacute: "Ó", Uacute: "Ú",
+  agrave: "à", egrave: "è", igrave: "ì", ograve: "ò", ugrave: "ù",
+  Agrave: "À", Egrave: "È", Igrave: "Ì", Ograve: "Ò", Ugrave: "Ù",
+  acirc: "â", ecirc: "ê", icirc: "î", ocirc: "ô", ucirc: "û",
+  Acirc: "Â", Ecirc: "Ê", Icirc: "Î", Ocirc: "Ô", Ucirc: "Û",
+  auml: "ä", euml: "ë", iuml: "ï", ouml: "ö", uuml: "ü",
+  Auml: "Ä", Euml: "Ë", Iuml: "Ï", Ouml: "Ö", Uuml: "Ü",
+  ntilde: "ñ", Ntilde: "Ñ", atilde: "ã", otilde: "õ", Atilde: "Ã", Otilde: "Õ",
+  ccedil: "ç", Ccedil: "Ç", aring: "å", Aring: "Å", oslash: "ø", Oslash: "Ø",
+  szlig: "ß", yacute: "ý", yuml: "ÿ",
+  ordf: "ª", ordm: "º", iquest: "¿", iexcl: "¡", deg: "°", middot: "·",
+  laquo: "«", raquo: "»", ldquo: "“", rdquo: "”", lsquo: "‘", rsquo: "’",
+  sbquo: "‚", bdquo: "„", hellip: "…", ndash: "–", mdash: "—", minus: "−",
+  bull: "•", dagger: "†", permil: "‰", prime: "′", Prime: "″",
+  euro: "€", pound: "£", yen: "¥", cent: "¢", curren: "¤",
+  copy: "©", reg: "®", trade: "™", sect: "§", para: "¶",
+  times: "×", divide: "÷", plusmn: "±", frac12: "½", frac14: "¼", frac34: "¾",
+  sup1: "¹", sup2: "²", sup3: "³", micro: "µ",
+  larr: "←", uarr: "↑", rarr: "→", darr: "↓", harr: "↔",
+  ensp: " ", emsp: " ", thinsp: " ", zwnj: "", zwj: "", shy: "",
+};
+
+/** Decodifica entidades nombradas, decimales y hexadecimales (multi-pasada). */
+export function decodeHtmlEntities(input: string): string {
+  let out = input;
+  for (let pass = 0; pass < 3 && /&[#a-zA-Z]/.test(out); pass += 1) {
+    out = out
+      .replace(/&#[xX]([0-9a-fA-F]+);?/g, (_m, hex: string) => safeCodePoint(parseInt(hex, 16)))
+      .replace(/&#(\d+);?/g, (_m, dec: string) => safeCodePoint(Number(dec)))
+      .replace(/&([a-zA-Z][a-zA-Z0-9]{1,9});/g, (m, name: string) => NAMED_ENTITIES[name] ?? m);
+  }
+  return out;
+}
+
+function safeCodePoint(code: number): string {
+  if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) return "";
+  try {
+    return String.fromCodePoint(code);
+  } catch {
+    return "";
+  }
+}
+
+/** true si quedan entidades HTML sin decodificar en el texto. */
+export function hasHtmlArtifacts(text: string): boolean {
+  return /&(?:[a-zA-Z][a-zA-Z0-9]{1,9}|#\d+|#[xX][0-9a-fA-F]+);/.test(text) || /<\/?[a-z][^>]*>/i.test(text);
+}
+
+// ── 2. Coherencia temática (una nota = un tema) ──────────────────────────────
+
+const STOP = new Set([
+  "para","como","desde","hasta","sobre","entre","tras","este","esta","estos","estas",
+  "pero","porque","cuando","mientras","luego","tambien","muy","mas","menos","todo",
+  "todos","todas","fueron","estaba","estaban","contra","cada","donde","ante","hacia",
+  "sera","sus","con","del","las","los","una","uno","por","que","the","and","its",
+  "futbol","deporte","deportes","mundial","noticias","club","equipo","jugador","partido",
+]);
+
+function norm(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function contentTokens(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const w of norm(text).split(" ")) {
+    if (w.length < 4 || STOP.has(w)) continue;
+    out.add(w);
+  }
+  return out;
+}
+
+function overlap(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  let hits = 0;
+  for (const t of a) if (b.has(t)) hits += 1;
+  return hits / Math.min(a.size, b.size);
+}
+
+/** Rastros de navegación / teaser de otra nota dentro del HTML de origen. */
+const CHROME_RE =
+  /(inicio\s*»|»\s*f[úu]tbol|\|\s*foto:|video:\s|por:\s+[A-ZÁÉÍÓÚÑ]|lee tambi[eé]n|te puede interesar|mira tambi[eé]n|not[ai] relacionad|leer m[aá]s)/i;
+
+/** Teaser de OTRA noticia: sección en mayúsculas seguida de un titular. */
+const TEASER_RE =
+  /\b[A-ZÁÉÍÓÚÑ]{4,}(?:\s+[A-ZÁÉÍÓÚÑ]{3,}){0,3}\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+[\s,].*\b(fichar[íi]a|podr[íi]a fichar|ficha por|es nuevo|llegar[íi]a a)\b/;
+
+/**
+ * Deja sólo el material que habla del MISMO tema del titular y elimina
+ * navegación y teasers de otras notas.
+ */
+export function filterOnTopic(
+  title: string,
+  description: string,
+  paragraphs: string[],
+): string[] {
+  const topic = contentTokens(`${title} ${description}`);
+  if (topic.size === 0) return paragraphs;
+
+  const kept: string[] = [];
+  for (const raw of paragraphs) {
+    const p = raw.trim();
+    if (!p) continue;
+    // Fuera navegación del sitio de origen.
+    if (CHROME_RE.test(p)) {
+      const cut = p.replace(CHROME_RE, " ").replace(/\s+/g, " ").trim();
+      if (cut.length < 160 || overlap(contentTokens(cut), topic) === 0) continue;
+    }
+    // Fuera teasers de OTRA noticia.
+    if (TEASER_RE.test(p) && overlap(contentTokens(p), topic) < 0.34) continue;
+    // Fuera párrafos que no comparten nada con el tema ni con lo ya aceptado.
+    const toks = contentTokens(p);
+    if (
+      overlap(toks, topic) === 0 &&
+      (kept.length === 0 || overlap(toks, contentTokens(kept.join(" "))) < 0.1)
+    ) {
+      continue;
+    }
+    kept.push(p);
+  }
+
+  return kept.length >= 2 ? kept : paragraphs;
+}
+
+/** Detecta si el cuerpo mezcla dos noticias distintas. */
+export function detectTopicDrift(topicText: string, content: string): string | null {
+  const topic = contentTokens(topicText);
+  if (topic.size < 3) return null;
+  const paragraphs = content.split(/\n\n+/).map((p) => p.trim()).filter((p) => p.length > 40);
+  if (paragraphs.length < 2) return null;
+  // El cuerpo, en conjunto, tiene que hablar del tema del titular.
+  if (overlap(topic, contentTokens(content)) === 0) {
+    return "el cuerpo no habla del tema del titular";
+  }
+  for (const p of paragraphs) {
+    if (CHROME_RE.test(p)) return "el cuerpo contiene navegación o teasers del sitio de origen";
+    if (TEASER_RE.test(p) && overlap(contentTokens(p), topic) < 0.34) {
+      return "el cuerpo mezcla otra noticia distinta";
+    }
+  }
+  return null;
+}
+
+
+// ── 3. Deduplicación por similitud (frases y párrafos) ───────────────────────
+
+function similarity(a: string, b: string): number {
+  const ta = contentTokens(a);
+  const tb = contentTokens(b);
+  return overlap(ta, tb);
+}
+
+/** Elimina párrafos que repiten lo mismo que otro anterior. */
+export function dedupeSimilar(paragraphs: string[], threshold = 0.72): string[] {
+  const out: string[] = [];
+  for (const p of paragraphs) {
+    const dup = out.some((q) => {
+      const nq = norm(q);
+      const np = norm(p);
+      return nq.includes(np) || np.includes(nq) || similarity(p, q) >= threshold;
+    });
+    if (!dup) out.push(p);
+  }
+  return out;
+}
+
+export function splitSentencesEs(text: string): string[] {
+  return text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?…])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** Elimina frases repetidas dentro de un mismo texto (caption o párrafo). */
+export function dedupeSentences(text: string, threshold = 0.75): string {
+  const kept: string[] = [];
+  for (const s of splitSentencesEs(text)) {
+    const ns = norm(s);
+    if (ns.length < 12) {
+      kept.push(s);
+      continue;
+    }
+    const dup = kept.some((q) => {
+      const nq = norm(q);
+      return nq === ns || nq.includes(ns) || ns.includes(nq) || similarity(s, q) >= threshold;
+    });
+    if (!dup) kept.push(s);
+  }
+  return kept.join(" ");
+}
+
+/** true si el texto repite frases (para el validador). */
+export function hasRepeatedSentences(text: string): boolean {
+  const sentences = splitSentencesEs(text).filter((s) => norm(s).length >= 40);
+  for (let i = 0; i < sentences.length; i += 1) {
+    for (let j = i + 1; j < sentences.length; j += 1) {
+      const a = norm(sentences[i]!);
+      const b = norm(sentences[j]!);
+      if (a === b || a.includes(b) || b.includes(a) || similarity(sentences[i]!, sentences[j]!) >= 0.85) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// ── 4. Saneado + validación de publicación ───────────────────────────────────
+
+/** Limpieza integral de un texto libre antes de guardarlo o publicarlo. */
+export function sanitizeText(text: string): string {
+  return decodeHtmlEntities(text)
+    .replace(/<\/?[a-z][^>]*>/gi, " ")
+    .replace(/[ \t\u00a0]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export interface QualityIssue {
+  field: "title" | "excerpt" | "content" | "caption";
+  problem: string;
+}
+
+export interface QualityReport {
+  ok: boolean;
+  issues: QualityIssue[];
+  /** Versión saneada lista para guardar (entidades decodificadas, sin repeticiones). */
+  clean: { title: string; excerpt: string; content: string };
+}
+
+/**
+ * Puerta de calidad OBLIGATORIA antes de escribir en la base o publicar en IG.
+ * Devuelve el texto saneado y la lista de problemas que impiden publicar.
+ */
+export function reviewArticleQuality(input: {
+  title: string;
+  excerpt: string;
+  content: string;
+}): QualityReport {
+  const title = sanitizeText(input.title);
+  const excerpt = dedupeSentences(sanitizeText(input.excerpt));
+  const paragraphs = dedupeSimilar(
+    filterOnTopic(
+      title,
+      excerpt,
+      sanitizeText(input.content)
+        .split(/\n\n+/)
+        .map((p) => dedupeSentences(p.trim()))
+        .filter(Boolean),
+    ),
+  );
+  const content = paragraphs.join("\n\n");
+
+  const issues: QualityIssue[] = [];
+  if (hasHtmlArtifacts(title)) issues.push({ field: "title", problem: "entidades HTML sin decodificar" });
+  if (hasHtmlArtifacts(excerpt)) issues.push({ field: "excerpt", problem: "entidades HTML sin decodificar" });
+  if (hasHtmlArtifacts(content)) issues.push({ field: "content", problem: "entidades HTML sin decodificar" });
+  if (title.trim().length < 20) issues.push({ field: "title", problem: "titular demasiado corto" });
+  if (excerpt.trim().length < 60) issues.push({ field: "excerpt", problem: "entradilla demasiado corta" });
+  if (paragraphs.length < 3) issues.push({ field: "content", problem: `sólo ${paragraphs.length} párrafos` });
+  if (content.length < 700) issues.push({ field: "content", problem: `cuerpo corto (${content.length} caracteres)` });
+  if (hasRepeatedSentences(content)) issues.push({ field: "content", problem: "frases repetidas dentro de la nota" });
+  const drift = detectTopicDrift(`${title} ${excerpt}`, content);
+  if (drift) issues.push({ field: "content", problem: drift });
+
+  return { ok: issues.length === 0, issues, clean: { title, excerpt, content } };
+}
+
+/** Puerta de calidad para captions de Instagram. */
+export function reviewCaptionQuality(
+  caption: string,
+  articleTitle: string,
+): { ok: boolean; issues: QualityIssue[]; clean: string } {
+  const lines = sanitizeText(caption).split("\n");
+  const hashtagLine = lines.filter((l) => /^#/.test(l.trim())).join(" ");
+  const body = lines.filter((l) => !/^#/.test(l.trim())).join("\n");
+  const cleanBody = body
+    .split(/\n+/)
+    .map((l) => dedupeSentences(l.trim()))
+    .filter(Boolean)
+    .join("\n\n");
+  const clean = [cleanBody, hashtagLine].filter(Boolean).join("\n\n").trim();
+
+  const issues: QualityIssue[] = [];
+  if (hasHtmlArtifacts(clean)) issues.push({ field: "caption", problem: "entidades HTML sin decodificar" });
+  if (hasRepeatedSentences(cleanBody)) issues.push({ field: "caption", problem: "frases repetidas" });
+  if (clean.length < 80) issues.push({ field: "caption", problem: "caption demasiado corto" });
+  const drift = detectTopicDrift(sanitizeText(articleTitle), cleanBody);
+  if (drift) issues.push({ field: "caption", problem: drift });
+
+  return { ok: issues.length === 0, issues, clean };
+}
+
+export function issuesToText(issues: QualityIssue[]): string {
+  return issues.map((i) => `${i.field}: ${i.problem}`).join("; ");
+}

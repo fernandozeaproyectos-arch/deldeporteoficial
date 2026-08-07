@@ -40,22 +40,37 @@ export default defineTool({
     const status = input.status ?? "published";
     const now = new Date().toISOString();
 
+    // Puerta de calidad obligatoria: sin entidades HTML, sin frases repetidas
+    // y sin mezcla de temas. Si falla, la nota no se crea.
+    const { reviewArticleQuality, issuesToText, sanitizeText } = await import("@/lib/content-quality");
+    const quality = reviewArticleQuality({
+      title: input.title,
+      excerpt: input.excerpt,
+      content: input.content,
+    });
+    if (!quality.ok) {
+      throw new ToolError(
+        `La nota no cumple la guía editorial: ${issuesToText(quality.issues)}. Corrige y vuelve a enviarla.`,
+      );
+    }
+
     const row = {
-      title: input.title.trim(),
-      slug: input.slug?.trim() || slugify(input.title),
-      excerpt: input.excerpt.trim(),
-      content: input.content.trim(),
+      title: quality.clean.title,
+      slug: input.slug?.trim() || slugify(quality.clean.title),
+      excerpt: quality.clean.excerpt,
+      content: quality.clean.content,
       category: input.category,
       article_type: input.article_type ?? "cronica",
       status,
       image_url: input.image_url ?? null,
-      seo_title: input.seo_title ?? null,
-      seo_description: input.seo_description ?? null,
+      seo_title: input.seo_title ? sanitizeText(input.seo_title) : null,
+      seo_description: input.seo_description ? sanitizeText(input.seo_description) : null,
       featured: input.featured ?? false,
       author_id: ctx.getUserId(),
       published_at: now,
       updated_at: now,
     };
+
 
     const { data, error } = await supabase.from("articles").insert(row as never).select("id, slug").single();
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };

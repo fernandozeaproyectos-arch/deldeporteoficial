@@ -10,6 +10,7 @@ import {
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
 import { verifyFacts, verificationTag } from "@/lib/news-verification.server";
+import { decodeHtmlEntities, reviewArticleQuality, issuesToText } from "@/lib/content-quality";
 
 
 
@@ -133,16 +134,9 @@ const STOP_WORDS = new Set([
 ]);
 
 function decodeEntities(raw: string): string {
-  return raw
-    .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
+  return decodeHtmlEntities(raw);
 }
+
 
 function cleanTitleSource(raw: string): string {
   return decodeEntities(raw)
@@ -259,7 +253,7 @@ async function buildArticleFromSource(
   }
 
   const shaped = enforceArticleShape(draft, rawTitle);
-  const validation = validateArticleShape(shaped.join("\n\n"));
+  const validation = validateArticleShape(shaped.join("\n\n"), `${rawTitle} ${rawDesc}`);
   if (!validation.ok) {
     console.warn(`[generate-news] descartada por material insuficiente (${validation.reason}): "${rawTitle.slice(0, 60)}"`);
     return null;
@@ -541,13 +535,24 @@ async function runGeneration(limit = 8) {
     const article = await buildArticleFromSource(source, usedParagraphs);
     if (!article) continue;
 
+    // PUERTA DE CALIDAD (obligatoria): entidades HTML, frases repetidas y
+    // mezcla de temas. Si no pasa, la nota NO se escribe en la base.
+    const quality = reviewArticleQuality(article);
+    if (!quality.ok) {
+      console.warn(
+        `[generate-news] bloqueada por calidad (${issuesToText(quality.issues)}): "${article.title.slice(0, 60)}"`,
+      );
+      continue;
+    }
+    const clean = quality.clean;
+
     // Verificación cruzada: el suceso tiene que aparecer en 2+ medios y sin
     // marcadores contradictorios. Si no, la nota entra como "pendiente de
     // verificación" (status review) y no llega ni a la web ni a Instagram.
     const verification = await verifyFacts({
-      title: article.title,
-      description: article.excerpt,
-      body: article.content,
+      title: clean.title,
+      description: clean.excerpt,
+      body: clean.content,
       sourceHost: source.source,
     });
     const publishable = verification.publishable;
@@ -556,14 +561,14 @@ async function runGeneration(limit = 8) {
         ? `Marcador ${verification.resultStage}: cifra sujeta a cambios hasta el silbatazo final.\n\n`
         : "";
 
-    const baseSlug = slugify(article.title);
+    const baseSlug = slugify(clean.title);
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
-      title: article.title.slice(0, 180),
-      excerpt: article.excerpt.slice(0, 280),
-      content: stageNote + article.content,
+      title: clean.title.slice(0, 180),
+      excerpt: clean.excerpt.slice(0, 280),
+      content: stageNote + clean.content,
       category: category as never,
       image_url: source.image,
       author: "Steven Cudriz",

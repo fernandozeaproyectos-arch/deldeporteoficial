@@ -128,16 +128,24 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getIgAccessToken } = await import("@/lib/ig-token.server");
     const { publishToInstagram } = await import("@/lib/instagram.server");
+    const { reviewCaptionQuality, issuesToText } = await import("@/lib/content-quality");
 
     const { coverUrlForSlug, storyUrlForSlug } = await import("@/lib/ig-cover.server");
 
 
     const { data: row } = await supabaseAdmin
       .from("articles")
-      .select("slug, image_url")
+      .select("slug, title, image_url")
       .eq("id", data.articleId)
       .maybeSingle();
     if (!row?.image_url) throw new Error("La noticia no tiene portada; Instagram requiere imagen.");
+
+    // Puerta de calidad: el caption no puede llevar HTML sin decodificar,
+    // frases repetidas ni mezclar otra noticia.
+    const check = reviewCaptionQuality(data.caption, String(row.title ?? ""));
+    if (!check.ok) throw new Error(`Caption bloqueado — ${issuesToText(check.issues)}`);
+    const caption = check.clean;
+
     // Siempre se publica la portada 4:5 con el logo de DelDeporte.
     const imageUrl = data.imageUrl ?? coverUrlForSlug(String(row.slug));
     const storyImageUrl = data.story !== false ? storyUrlForSlug(String(row.slug)) : undefined;
@@ -147,7 +155,7 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
     if (!token) throw new Error("Falta el token de Instagram (IG_ACCESS_TOKEN).");
 
     try {
-      const mediaId = await publishToInstagram(token, imageUrl, data.caption, {
+      const mediaId = await publishToInstagram(token, imageUrl, caption, {
         story: data.story,
         storyImageUrl,
       });
@@ -156,7 +164,7 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
         {
           article_id: data.articleId,
           ig_media_id: mediaId,
-          caption: data.caption,
+          caption,
           image_url: imageUrl,
           status: "published",
           error: null,
@@ -170,7 +178,7 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
       await supabaseAdmin.from("ig_posts" as never).upsert(
         {
           article_id: data.articleId,
-          caption: data.caption,
+          caption,
           image_url: imageUrl,
           status: "error",
           error: message.slice(0, 500),

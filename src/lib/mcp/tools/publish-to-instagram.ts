@@ -44,6 +44,23 @@ export default defineTool({
     const supabase = supabaseForUser(ctx);
     const token = await getToken();
 
+    // Puerta de calidad del caption: sin HTML sin decodificar, sin frases
+    // repetidas y sin mezclar otra noticia distinta a la del artículo.
+    const { reviewCaptionQuality, issuesToText } = await import("@/lib/content-quality");
+    let referenceTitle = "";
+    if (input.article_slug || input.article_id) {
+      const { data: art } = await (input.article_id
+        ? supabase.from("articles").select("title").eq("id", input.article_id)
+        : supabase.from("articles").select("title").eq("slug", input.article_slug!)
+      ).maybeSingle();
+      referenceTitle = String(art?.title ?? "");
+    }
+    const captionCheck = reviewCaptionQuality(input.caption, referenceTitle);
+    if (!captionCheck.ok) {
+      throw new ToolError(`Caption bloqueado: ${issuesToText(captionCheck.issues)}.`);
+    }
+    const caption = captionCheck.clean;
+
     if (input.article_id) {
       const { data: existing } = await supabase
         .from("ig_posts")
@@ -64,7 +81,7 @@ export default defineTool({
     const { createAndPublish } = await import("@/lib/instagram.server");
     const mediaId = await createAndPublish(token, {
       image_url: coverUrl,
-      caption: input.caption,
+      caption,
     });
 
     let storyId: string | null = null;
