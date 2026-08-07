@@ -1,0 +1,1 @@
+UPDATE public.articles SET status='review' WHERE status='published' AND (content ~ '&[a-z]+;' OR content ILIKE '%Inicio »%');
