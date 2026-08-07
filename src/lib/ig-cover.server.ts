@@ -208,7 +208,7 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   <rect width="${STORY_W}" height="${STORY_H}" fill="url(#bg)"/>
 
   <path d="M138 380 L138 250 M138 250 L104 288 M138 250 L172 288" stroke="${GOLD}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <text x="205" y="330" font-family="Open Sans" font-size="34" font-weight="700" letter-spacing="2" fill="#ffffff">TOCA EL PERFIL PARA VER LA PUBLICACIÓN</text>
+  <text x="205" y="328" font-family="Open Sans" font-size="30" font-weight="700" letter-spacing="2" fill="#ffffff">TOCA EL PERFIL PARA VER LA PUBLICACIÓN</text>
 
   <rect x="${cardX}" y="${photoY}" width="${cardW}" height="${cardBottom - photoY}" rx="10" fill="#ffffff" fill-opacity="0.06"/>
   <svg x="${cardX}" y="${photoY}" width="${cardW}" height="${photoH}" viewBox="0 0 ${cardW} ${photoH}">
