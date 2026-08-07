@@ -179,8 +179,8 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   <text x="${cardX + pad}" y="${cardBottom - 34}" font-family="${FONT}" font-size="24" font-weight="bold" letter-spacing="4" fill="#ffffff" opacity="0.85">DELDEPORTE</text>
   <text x="${cardX + cardW - pad}" y="${cardBottom - 34}" text-anchor="end" font-family="${FONT}" font-size="24" font-weight="bold" fill="${GOLD}">deldeporte.com</text>
 
-  <rect x="230" y="${cardBottom + 70}" width="620" height="96" rx="48" fill="${GOLD}"/>
-  <text x="540" y="${cardBottom + 130}" text-anchor="middle" font-family="${FONT}" font-size="30" font-weight="bold" letter-spacing="2" fill="${INK}">VER LA PUBLICACIÓN EN EL PERFIL</text>
+  <rect x="170" y="${cardBottom + 70}" width="740" height="96" rx="48" fill="${GOLD}"/>
+  <text x="540" y="${cardBottom + 130}" text-anchor="middle" font-family="${FONT}" font-size="30" font-weight="bold" fill="${INK}">VER LA PUBLICACIÓN EN EL PERFIL</text>
   <text x="540" y="${cardBottom + 230}" text-anchor="middle" font-family="${FONT}" font-size="32" font-weight="bold" fill="#ffffff">@deldeporte.oficial</text>
   ${logoTag(STORY_W - 320, STORY_H - 150, 260, 78)}
 </svg>`;
