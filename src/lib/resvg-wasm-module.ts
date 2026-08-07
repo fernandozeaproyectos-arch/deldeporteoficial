@@ -1,4 +1,5 @@
-// Import estático del binario wasm: en el runtime de producción no se permite
-// compilar WebAssembly desde bytes obtenidos en tiempo de ejecución.
-import wasmModule from "@resvg/resvg-wasm/index_bg.wasm";
+// Import estático del binario wasm: el runtime de producción no permite
+// compilar WebAssembly desde bytes descargados en caliente.
+import wasmModule from "./resvg.wasm";
+
 export default wasmModule as unknown as WebAssembly.Module;
