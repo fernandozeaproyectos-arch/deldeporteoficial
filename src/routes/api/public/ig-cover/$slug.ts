@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/public/ig-cover/$slug")({
         const slug = String(params.slug).replace(/\.png$/i, "");
         const { data } = await supabaseAdmin
           .from("articles")
-          .select("image_url")
+          .select("image_url, title, category")
           .eq("slug", slug)
           .maybeSingle();
 
@@ -20,7 +20,10 @@ export const Route = createFileRoute("/api/public/ig-cover/$slug")({
         if (!src) return new Response("sin imagen", { status: 404 });
 
         try {
-          const png = await renderCoverPng(src, new URL(request.url).origin);
+          const png = await renderCoverPng(src, new URL(request.url).origin, {
+            title: String(data?.title ?? ""),
+            category: String(data?.category ?? "deportes"),
+          });
 
           return new Response(png as unknown as BodyInit, {
             headers: {
