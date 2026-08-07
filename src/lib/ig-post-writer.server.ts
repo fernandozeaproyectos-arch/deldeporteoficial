@@ -4,6 +4,8 @@
 // desarrollo, cierre y hashtags por categoría. Cero costo, cero dependencias.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { sanitizeText, dedupeSentences, dedupeSimilar, filterOnTopic } from "./content-quality";
+
 export interface IgPostInput {
   title: string;
   excerpt: string;
@@ -47,7 +49,10 @@ function hashOf(s: string): number {
 }
 
 function stripEmoji(text: string): string {
-  return text.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s{2,}/g, " ").trim();
+  return sanitizeText(text)
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 function sentences(text: string): string[] {
@@ -79,7 +84,12 @@ export function writeInstagramPost(input: IgPostInput): IgPost {
 
   const title = stripEmoji(input.title.trim()).replace(/[.!]+$/, "");
   const lead = stripEmoji(input.excerpt);
-  const pool = [...sentences(lead), ...sentences(stripEmoji(input.content))];
+  // Sólo material del mismo tema del titular y sin frases repetidas: el
+  // caption se hereda del artículo ya validado, nunca mezcla otra noticia.
+  const onTopic = dedupeSimilar(
+    filterOnTopic(title, lead, [lead, ...stripEmoji(input.content).split(/\n\n+/)].filter(Boolean)),
+  );
+  const pool = sentences(dedupeSentences(onTopic.join(" ")));
 
   const seen = new Set<string>();
   const body: string[] = [];
@@ -95,10 +105,11 @@ export function writeInstagramPost(input: IgPostInput): IgPost {
 
   const hashtags = [...BASE_TAGS, ...(CATEGORY_TAGS[input.category] ?? CATEGORY_TAGS["historias"]!)].slice(0, 10);
 
-  const caption = [title, "", clamp(body.join(" "), 520), "", closer, "", hashtags.join(" ")]
+  const caption = [title, "", clamp(dedupeSentences(body.join(" ")), 520), "", closer, "", hashtags.join(" ")]
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+
 
   return { caption: clamp(caption, 2100), hashtags };
 }

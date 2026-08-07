@@ -26,6 +26,7 @@ export default defineTool({
     if (!ctx.isAuthenticated()) throw new ToolError("No autenticado");
     if (!input.id && !input.slug) throw new ToolError("Debes indicar id o slug");
     const supabase = supabaseForUser(ctx);
+    const { reviewArticleQuality, issuesToText, sanitizeText } = await import("@/lib/content-quality");
 
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     for (const key of [
@@ -33,6 +34,30 @@ export default defineTool({
     ] as const) {
       if (input[key] !== undefined) patch[key] = input[key];
     }
+
+    // Si se toca el texto, la versión resultante debe pasar la puerta de calidad.
+    if (input.title || input.excerpt || input.content) {
+      const { data: current } = await (input.id
+        ? supabase.from("articles").select("title, excerpt, content").eq("id", input.id)
+        : supabase.from("articles").select("title, excerpt, content").eq("slug", input.slug!)
+      ).maybeSingle();
+      const merged = {
+        title: input.title ?? String(current?.title ?? ""),
+        excerpt: input.excerpt ?? String(current?.excerpt ?? ""),
+        content: input.content ?? String(current?.content ?? ""),
+      };
+      const quality = reviewArticleQuality(merged);
+      if (!quality.ok) {
+        throw new ToolError(
+          `La actualización no cumple la guía editorial: ${issuesToText(quality.issues)}.`,
+        );
+      }
+      if (input.title) patch.title = quality.clean.title;
+      if (input.excerpt) patch.excerpt = quality.clean.excerpt;
+      if (input.content) patch.content = quality.clean.content;
+    }
+    if (input.seo_title) patch.seo_title = sanitizeText(input.seo_title);
+    if (input.seo_description) patch.seo_description = sanitizeText(input.seo_description);
 
     let query = supabase.from("articles").update(patch as never);
     query = input.id ? query.eq("id", input.id) : query.eq("slug", input.slug!);

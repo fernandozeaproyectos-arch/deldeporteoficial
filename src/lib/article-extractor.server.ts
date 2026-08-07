@@ -20,17 +20,12 @@ const TARGET_MAX = 520;
 const HARD_MIN = 40;
 const HARD_MAX = 900;
 
+import { decodeHtmlEntities, filterOnTopic } from "./content-quality";
+
 function decodeEntities(s: string) {
-  return s
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+  return decodeHtmlEntities(s);
 }
+
 
 function stripTags(html: string): string {
   return html
@@ -152,8 +147,14 @@ export async function fetchAndSummarize(
     });
     if (!res.ok) return null;
     const html = (await res.text()).slice(0, 800_000);
-    const paragraphs = extractParagraphs(html);
+    // Sólo párrafos del MISMO tema: fuera navegación y teasers de otras notas.
+    const paragraphs = filterOnTopic(
+      opts.title ?? "",
+      opts.description ?? "",
+      extractParagraphs(html),
+    );
     if (paragraphs.length < 2) return null;
+
 
     const min = opts.minParagraphs ?? 4;
     const max = opts.maxParagraphs ?? 6;

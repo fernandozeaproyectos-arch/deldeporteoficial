@@ -4,6 +4,7 @@ import { getIgAccessToken } from "@/lib/ig-token.server";
 import { writeInstagramPost } from "@/lib/ig-post-writer.server";
 import { publishToInstagram } from "@/lib/instagram.server";
 import { coverUrlForSlug, storyUrlForSlug } from "@/lib/ig-cover.server";
+import { reviewArticleQuality, reviewCaptionQuality, issuesToText } from "@/lib/content-quality";
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -74,15 +75,32 @@ async function run(limit: number, dry: boolean) {
     const rumor = RUMOR_RX.test(`${row.title ?? ""} ${row.excerpt ?? ""}`);
     if (!verified || rumor) continue;
 
-    const post = writeInstagramPost({
+    // La nota debe pasar la puerta de calidad antes de convertirse en post.
+    const quality = reviewArticleQuality({
       title: String(row.title ?? ""),
       excerpt: String(row.excerpt ?? ""),
       content: String(row.content ?? ""),
+    });
+    if (!quality.ok) {
+      console.warn(`[ig] bloqueada por calidad (${issuesToText(quality.issues)}): ${row.slug}`);
+      continue;
+    }
+
+    const post = writeInstagramPost({
+      title: quality.clean.title,
+      excerpt: quality.clean.excerpt,
+      content: quality.clean.content,
       category: String(row.category ?? "historias"),
       slug: String(row.slug ?? ""),
     });
 
-    const caption = state?.caption?.trim() ? state.caption.trim() : post.caption;
+    const draftCaption = state?.caption?.trim() ? state.caption.trim() : post.caption;
+    const captionCheck = reviewCaptionQuality(draftCaption, quality.clean.title);
+    if (!captionCheck.ok) {
+      console.warn(`[ig] caption bloqueado (${issuesToText(captionCheck.issues)}): ${row.slug}`);
+      continue;
+    }
+    const caption = captionCheck.clean;
     // Portada 4:5 (1080x1350) e historia 9:16 (1080x1920) con el logo de DelDeporte.
     const coverUrl = coverUrlForSlug(String(row.slug));
     const storyUrl = storyUrlForSlug(String(row.slug));

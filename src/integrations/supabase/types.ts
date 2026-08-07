@@ -446,6 +446,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      decode_html_entities: { Args: { txt: string }; Returns: string }
       publish_scheduled_articles: { Args: never; Returns: undefined }
     }
     Enums: {
