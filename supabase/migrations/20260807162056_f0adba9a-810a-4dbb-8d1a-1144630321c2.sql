@@ -1,0 +1,1 @@
+DELETE FROM public.ig_posts WHERE status = 'error';
