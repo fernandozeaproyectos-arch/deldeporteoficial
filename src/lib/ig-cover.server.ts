@@ -1,13 +1,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Portadas e Historias de Instagram DelDeporte.
-// Toda imagen que sale a Instagram se normaliza al ratio correspondiente
-// (feed 4:5 / historia 9:16), incluye el TITULAR de la nota y lleva SIEMPRE
-// el logo de la web.
-// El render es local (SVG → PNG con resvg-wasm): no usa IA ni consume créditos.
+// El diseño se compone como SVG (foto + categoría + TITULAR + logo) y se
+// rasteriza a JPEG con el CDN de imágenes wsrv.nl, que es el que Instagram
+// descarga. No usa IA, no consume créditos y no depende de WebAssembly
+// (el runtime de producción no permite compilar wasm en caliente).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { Buffer } from "node:buffer";
-import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import { LOGO_WHITE_B64 } from "./ig-logo";
 
 export const COVER_W = 1080;
@@ -18,38 +17,11 @@ export const STORY_H = 1920; // 9:16
 
 // Paleta de la web
 const INK = "#04140b";
-const INK_2 = "#0a2416";
+const INK_2 = "#0d3320";
 const GREEN = "#2f9e5b";
 const GOLD = "#e0ad3c";
 
-let ready: Promise<void> | null = null;
-function ensureWasm(origin: string): Promise<void> {
-  if (!ready) {
-    ready = (async () => {
-      // 1) Módulo importado en build: única vía permitida en producción
-      //    (el runtime no deja compilar wasm desde bytes en caliente).
-      try {
-        const mod = (await import("./resvg-wasm-module")).default;
-        await initWasm(mod);
-        return;
-      } catch (e) {
-        if (/already initialized/i.test(String(e))) return;
-        // 2) Fallback para desarrollo local.
-        const res = await fetch(new URL("/resvg.wasm", origin).toString());
-        if (!res.ok) throw new Error(`resvg.wasm ${res.status}`);
-        try {
-          await initWasm(await res.arrayBuffer());
-        } catch (e2) {
-          if (!/already initialized/i.test(String(e2))) throw e2;
-        }
-      }
-    })().catch((e: unknown) => {
-      ready = null;
-      throw e;
-    });
-  }
-  return ready;
-}
+const FONT = "DejaVu Sans, Liberation Sans, Arial, sans-serif";
 
 const UA = "Mozilla/5.0 DelDeporte/1.0";
 
@@ -67,7 +39,7 @@ async function grab(url: string): Promise<{ ct: string; buf: ArrayBuffer } | nul
 }
 
 /**
- * resvg sólo decodifica PNG/JPEG/GIF. Normalizamos la foto a JPEG con un proxy.
+ * Normaliza la foto a JPEG con el proxy de imágenes y la incrusta como data URL.
  * `mode` = "contain" (foto completa, sin recorte ni zoom) o "blur" (fondo).
  */
 async function fetchAsDataUrl(url: string, mode: "contain" | "blur", w: number, h: number): Promise<string> {
@@ -86,19 +58,6 @@ async function fetchAsDataUrl(url: string, mode: "contain" | "blur", w: number, 
   return `data:${got.ct};base64,${b64}`;
 }
 
-let fontBuf: Uint8Array | null = null;
-async function ensureFont(origin: string): Promise<Uint8Array | null> {
-  if (fontBuf) return fontBuf;
-  try {
-    const res = await fetch(new URL("/ig-font.ttf", origin).toString());
-    if (!res.ok) return null;
-    fontBuf = new Uint8Array(await res.arrayBuffer());
-    return fontBuf;
-  } catch {
-    return null;
-  }
-}
-
 function esc(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -109,7 +68,7 @@ function esc(s: string): string {
 
 /** Reparte el titular en líneas según un ancho máximo aproximado. */
 function wrap(text: string, fontSize: number, maxWidth: number, maxLines: number): string[] {
-  const perChar = fontSize * 0.6; // Open Sans Bold en mayúsculas
+  const perChar = fontSize * 0.62; // bold en mayúsculas
   const maxChars = Math.max(8, Math.floor(maxWidth / perChar));
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
@@ -126,9 +85,9 @@ function wrap(text: string, fontSize: number, maxWidth: number, maxLines: number
   }
   if (lines.length < maxLines && cur) lines.push(cur);
   if (lines.length === maxLines) {
-    const last = lines[maxLines - 1]!;
     const consumed = lines.join(" ").length;
     if (consumed < text.length - 1) {
+      const last = lines[maxLines - 1]!;
       lines[maxLines - 1] = `${last.slice(0, Math.max(0, maxChars - 1)).replace(/[\s,.;:]+$/, "")}…`;
     }
   }
@@ -139,16 +98,16 @@ function tspans(lines: string[], x: number, y: number, lh: number, size: number,
   return lines
     .map(
       (l, i) =>
-        `<text x="${x}" y="${y + i * lh}" font-family="Open Sans" font-size="${size}" font-weight="700" fill="${fill}">${esc(l)}</text>`,
+        `<text x="${x}" y="${y + i * lh}" font-family="${FONT}" font-size="${size}" font-weight="bold" fill="${fill}">${esc(l)}</text>`,
     )
     .join("\n  ");
 }
 
 function chip(x: number, y: number, label: string): string {
-  const t = label.toUpperCase();
-  const w = Math.max(120, t.length * 15 + 40);
-  return `<rect x="${x}" y="${y}" width="${w}" height="46" rx="6" fill="${GOLD}"/>
-  <text x="${x + 20}" y="${y + 32}" font-family="Open Sans" font-size="24" font-weight="700" letter-spacing="2" fill="${INK}">${esc(t)}</text>`;
+  const t = label.replace(/-/g, " ").toUpperCase();
+  const w = Math.max(120, t.length * 17 + 44);
+  return `<rect x="${x}" y="${y}" width="${w}" height="48" rx="6" fill="${GOLD}"/>
+  <text x="${x + 22}" y="${y + 34}" font-family="${FONT}" font-size="24" font-weight="bold" letter-spacing="2" fill="${INK}">${esc(t)}</text>`;
 }
 
 const logoTag = (x: number, y: number, w: number, h: number) =>
@@ -161,8 +120,7 @@ const logoTag = (x: number, y: number, w: number, h: number) =>
 function coverSvg(photo: string, blur: string, title: string, category: string): string {
   const photoH = 800;
   const pad = 64;
-  const lines = wrap(title.toUpperCase(), 58, COVER_W - pad * 2, 4);
-  const titleY = photoH + 150;
+  const lines = wrap(title.toUpperCase(), 56, COVER_W - pad * 2, 4);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${COVER_W}" height="${COVER_H}" viewBox="0 0 ${COVER_W} ${COVER_H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -177,9 +135,9 @@ function coverSvg(photo: string, blur: string, title: string, category: string):
   </svg>
   <rect x="0" y="${photoH}" width="${COVER_W}" height="8" fill="${GREEN}"/>
   ${chip(pad, photoH + 50, category)}
-  ${tspans(lines, pad, titleY + 40, 72, 58)}
-  <text x="${pad}" y="${COVER_H - 66}" font-family="Open Sans" font-size="28" font-weight="700" letter-spacing="4" fill="${GOLD}">DELDEPORTE.COM</text>
-  ${logoTag(COVER_W - 280 - pad, COVER_H - 110, 280, 84)}
+  ${tspans(lines, pad, photoH + 190, 72, 56)}
+  <text x="${pad}" y="${COVER_H - 66}" font-family="${FONT}" font-size="28" font-weight="bold" letter-spacing="4" fill="${GOLD}">DELDEPORTE.COM</text>
+  ${logoTag(COVER_W - 280 - pad, COVER_H - 112, 280, 84)}
 </svg>`;
 }
 
@@ -201,14 +159,14 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${STORY_W}" height="${STORY_H}" viewBox="0 0 ${STORY_W} ${STORY_H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0" stop-color="#0d3320"/>
+      <stop offset="0" stop-color="${INK_2}"/>
       <stop offset="1" stop-color="${INK}"/>
     </linearGradient>
   </defs>
   <rect width="${STORY_W}" height="${STORY_H}" fill="url(#bg)"/>
 
   <path d="M138 380 L138 250 M138 250 L104 288 M138 250 L172 288" stroke="${GOLD}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <text x="205" y="328" font-family="Open Sans" font-size="30" font-weight="700" letter-spacing="2" fill="#ffffff">TOCA EL PERFIL PARA VER LA PUBLICACIÓN</text>
+  <text x="205" y="328" font-family="${FONT}" font-size="29" font-weight="bold" letter-spacing="2" fill="#ffffff">TOCA EL PERFIL PARA VER LA PUBLICACIÓN</text>
 
   <rect x="${cardX}" y="${photoY}" width="${cardW}" height="${cardBottom - photoY}" rx="10" fill="#ffffff" fill-opacity="0.06"/>
   <svg x="${cardX}" y="${photoY}" width="${cardW}" height="${photoH}" viewBox="0 0 ${cardW} ${photoH}">
@@ -218,68 +176,59 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   <rect x="${cardX}" y="${photoY + photoH}" width="${cardW}" height="8" fill="${GREEN}"/>
   ${chip(cardX + pad, chipY, category)}
   ${tspans(lines, cardX + pad, titleY, 58, 46)}
-  <text x="${cardX + pad}" y="${cardBottom - 34}" font-family="Open Sans" font-size="24" font-weight="700" letter-spacing="4" fill="#ffffff" opacity="0.85">DELDEPORTE</text>
-  <text x="${cardX + cardW - pad}" y="${cardBottom - 34}" text-anchor="end" font-family="Open Sans" font-size="24" font-weight="700" fill="${GOLD}">deldeporte.com</text>
+  <text x="${cardX + pad}" y="${cardBottom - 34}" font-family="${FONT}" font-size="24" font-weight="bold" letter-spacing="4" fill="#ffffff" opacity="0.85">DELDEPORTE</text>
+  <text x="${cardX + cardW - pad}" y="${cardBottom - 34}" text-anchor="end" font-family="${FONT}" font-size="24" font-weight="bold" fill="${GOLD}">deldeporte.com</text>
 
   <rect x="230" y="${cardBottom + 70}" width="620" height="96" rx="48" fill="${GOLD}"/>
-  <text x="540" y="${cardBottom + 130}" text-anchor="middle" font-family="Open Sans" font-size="32" font-weight="700" letter-spacing="2" fill="${INK}">VER LA PUBLICACIÓN EN EL PERFIL</text>
-  <text x="540" y="${cardBottom + 230}" text-anchor="middle" font-family="Open Sans" font-size="32" font-weight="700" fill="#ffffff">@deldeporte.oficial</text>
-  ${logoTag(STORY_W - 260 - 60, STORY_H - 150, 260, 78)}
+  <text x="540" y="${cardBottom + 130}" text-anchor="middle" font-family="${FONT}" font-size="30" font-weight="bold" letter-spacing="2" fill="${INK}">VER LA PUBLICACIÓN EN EL PERFIL</text>
+  <text x="540" y="${cardBottom + 230}" text-anchor="middle" font-family="${FONT}" font-size="32" font-weight="bold" fill="#ffffff">@deldeporte.oficial</text>
+  ${logoTag(STORY_W - 320, STORY_H - 150, 260, 78)}
 </svg>`;
-}
-
-/** Renderiza un SVG a PNG usando resvg-wasm. */
-async function renderSvgToPng(svg: string, width: number, origin: string): Promise<Uint8Array> {
-  await ensureWasm(origin);
-  const font = await ensureFont(origin);
-  const resvg = new Resvg(svg, {
-    fitTo: { mode: "width", value: width },
-    ...(font
-      ? { font: { fontBuffers: [font], defaultFontFamily: "Open Sans", loadSystemFonts: false } }
-      : {}),
-  });
-  return resvg.render().asPng();
 }
 
 export type CoverMeta = { title?: string; category?: string };
 
-/** Devuelve el PNG 1080x1350 con titular y logo listo para subir a Instagram. */
-export async function renderCoverPng(
-  sourceUrl: string,
-  origin: string,
-  meta: CoverMeta = {},
-): Promise<Uint8Array> {
+/** SVG de la portada 4:5 (1080x1350) con foto, categoría, titular y logo. */
+export async function buildCoverSvg(sourceUrl: string, meta: CoverMeta = {}): Promise<string> {
   const [photo, blur] = await Promise.all([
     fetchAsDataUrl(sourceUrl, "contain", COVER_W, 800),
     fetchAsDataUrl(sourceUrl, "blur", COVER_W, 800).catch(() => ""),
   ]);
-  const svg = coverSvg(photo, blur || photo, meta.title ?? "", meta.category ?? "deportes");
-  return renderSvgToPng(svg, COVER_W, origin);
+  return coverSvg(photo, blur || photo, meta.title ?? "", meta.category ?? "deportes");
 }
 
-/** Devuelve el PNG 1080x1920 con titular y logo listo para subir a Historias. */
-export async function renderStoryPng(
-  sourceUrl: string,
-  origin: string,
-  meta: CoverMeta = {},
-): Promise<Uint8Array> {
+/** SVG de la historia 9:16 (1080x1920). */
+export async function buildStorySvg(sourceUrl: string, meta: CoverMeta = {}): Promise<string> {
   const [photo, blur] = await Promise.all([
     fetchAsDataUrl(sourceUrl, "contain", 920, 560),
     fetchAsDataUrl(sourceUrl, "blur", 920, 560).catch(() => ""),
   ]);
-  const svg = storySvg(photo, blur || photo, meta.title ?? "", meta.category ?? "deportes");
-  return renderSvgToPng(svg, STORY_W, origin);
+  return storySvg(photo, blur || photo, meta.title ?? "", meta.category ?? "deportes");
 }
 
-/**
- * URL pública absoluta de la portada 4:5 de una nota.
- * Instagram descarga la imagen desde aquí, así que siempre es el dominio público.
- */
-export function coverUrlForSlug(slug: string, origin = "https://deldeporte.com"): string {
-  return `${origin.replace(/\/$/, "")}/api/public/ig-cover/${encodeURIComponent(slug)}.png`;
+const PUBLIC_ORIGIN = "https://deldeporte.com";
+
+/** Rasteriza un SVG público a JPEG mediante el CDN de imágenes. */
+function raster(svgUrl: string, w: number, h: number): string {
+  return `https://wsrv.nl/?url=${encodeURIComponent(svgUrl.replace(/^https?:\/\//, ""))}&w=${w}&h=${h}&fit=cover&output=jpg&q=92`;
 }
 
-/** URL pública absoluta de la historia 9:16 de una nota. */
-export function storyUrlForSlug(slug: string, origin = "https://deldeporte.com"): string {
-  return `${origin.replace(/\/$/, "")}/api/public/ig-story/${encodeURIComponent(slug)}.png`;
+/** URL pública absoluta del SVG de la portada. */
+export function coverSvgUrlForSlug(slug: string, origin = PUBLIC_ORIGIN): string {
+  return `${origin.replace(/\/$/, "")}/api/public/ig-cover/${encodeURIComponent(slug)}.svg`;
+}
+
+/** URL pública absoluta del SVG de la historia. */
+export function storySvgUrlForSlug(slug: string, origin = PUBLIC_ORIGIN): string {
+  return `${origin.replace(/\/$/, "")}/api/public/ig-story/${encodeURIComponent(slug)}.svg`;
+}
+
+/** URL de imagen 4:5 lista para Instagram. */
+export function coverUrlForSlug(slug: string, origin = PUBLIC_ORIGIN): string {
+  return raster(coverSvgUrlForSlug(slug, origin), COVER_W, COVER_H);
+}
+
+/** URL de imagen 9:16 lista para Historias. */
+export function storyUrlForSlug(slug: string, origin = PUBLIC_ORIGIN): string {
+  return raster(storySvgUrlForSlug(slug, origin), STORY_W, STORY_H);
 }
