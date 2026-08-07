@@ -149,7 +149,7 @@ export function filterOnTopic(
 export function detectTopicDrift(topicText: string, content: string): string | null {
   const topic = contentTokens(topicText);
   if (topic.size < 3) return null;
-  const paragraphs = content.split(/\n\n+/).map((p) => p.trim()).filter((p) => p.length > 80);
+  const paragraphs = content.split(/\n\n+/).map((p) => p.trim()).filter((p) => p.length > 40);
   if (paragraphs.length < 2) return null;
   // El cuerpo, en conjunto, tiene que hablar del tema del titular.
   if (overlap(topic, contentTokens(content)) === 0) {
