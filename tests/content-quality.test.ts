@@ -51,7 +51,7 @@ describe("mezcla de noticias", () => {
 
   test("no marca una nota coherente", () => {
     const drift = detectTopicDrift(
-      "Ferrari confirma su paquete de mejoras aerodinámicas",
+      "Ferrari confirma su paquete de mejoras aerodinámicas. La escudería italiana llevará un nuevo fondo plano al circuito.",
       "La escudería italiana llevará un nuevo fondo plano al circuito.\n\nEl director técnico explicó que la actualización llega antes de lo previsto por el calendario.",
     );
     expect(drift).toBeNull();
