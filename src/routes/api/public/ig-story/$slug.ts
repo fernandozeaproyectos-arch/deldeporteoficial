@@ -1,19 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { renderStoryPng } from "@/lib/ig-cover.server";
+import { buildStorySvg } from "@/lib/ig-cover.server";
 
-// Historia 9:16 (1080x1920) con el logo de DelDeporte para una nota concreta.
-// El texto de llamado a la acción se renderiza más arriba que en el feed
-// para no tapar al logo cuando se comparta como Historia.
+// Historia 9:16 (1080x1920) con foto, categoría, titular, botón y logo.
+// Se sirve como SVG; el CDN de imágenes lo convierte a JPEG para Instagram.
 
 export const Route = createFileRoute("/api/public/ig-story/$slug")({
   server: {
     handlers: {
-      GET: async ({ params, request }) => {
-        const slug = String(params.slug).replace(/\.png$/i, "");
+      GET: async ({ params }) => {
+        const slug = String(params.slug).replace(/\.(svg|png|jpg)$/i, "");
         const { data } = await supabaseAdmin
           .from("articles")
-          .select("image_url")
+          .select("image_url, title, category")
           .eq("slug", slug)
           .maybeSingle();
 
@@ -21,11 +20,13 @@ export const Route = createFileRoute("/api/public/ig-story/$slug")({
         if (!src) return new Response("sin imagen", { status: 404 });
 
         try {
-          const png = await renderStoryPng(src, new URL(request.url).origin);
-
-          return new Response(png as unknown as BodyInit, {
+          const svg = await buildStorySvg(src, {
+            title: String(data?.title ?? ""),
+            category: String(data?.category ?? "deportes"),
+          });
+          return new Response(svg, {
             headers: {
-              "content-type": "image/png",
+              "content-type": "image/svg+xml; charset=utf-8",
               "cache-control": "public, max-age=86400",
             },
           });

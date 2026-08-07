@@ -155,13 +155,13 @@ function AdminInstagram() {
               {current.image_url && (
                 <>
                   <img
-                    src={`/api/public/ig-cover/${encodeURIComponent(current.slug)}.png`}
+                    src={`/api/public/ig-cover/${encodeURIComponent(current.slug)}.svg`}
                     alt="Portada de Instagram"
                     className="aspect-[4/5] w-full rounded-md object-cover"
                   />
                   {withStory && (
                     <img
-                      src={`/api/public/ig-story/${encodeURIComponent(current.slug)}.png`}
+                      src={`/api/public/ig-story/${encodeURIComponent(current.slug)}.svg`}
                       alt="Historia de Instagram"
                       className="aspect-[9/16] w-full rounded-md object-cover"
                     />
