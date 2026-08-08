@@ -256,7 +256,8 @@ const PHOTO_CREDIT_PATTERNS: RegExp[] = [
 /** Barra de metadata del sitio de origen: fecha, hora, lectura, comentarios. */
 const SOURCE_META_PATTERNS: RegExp[] = [
   /\b\d{1,2}\s+de\s+[a-záéíóú]+\s+de\s+\d{4}(?:\s*[,·|-]?\s*\d{1,2}[:.]\d{2}\s*(?:h|hs|horas|AM|PM|am|pm)?)?(?:\s*(?:CET|CEST|GMT|UTC|ET|MX|BRT|ARG)\b)?/g,
-  /\b\d{1,2}[:.]\d{2}\s*(?:CET|CEST|GMT|UTC|ET)\b/gi,
+  // Hora sólo cuando va pegada a la barra de metadata (lectura/comentarios).
+  /\b\d{1,2}[:.]\d{2}\s*(?:CET|CEST|GMT|UTC)\s*(?=\d{1,3}\s*min|Sin\s+comentarios|\d{1,4}\s+comentarios)/gi,
   /\b\d{1,3}\s*min(?:utos)?\s+(?:de\s+)?lectura\b/gi,
   /\b(?:Sin\s+comentarios|\d{1,4}\s+comentarios?)\b/gi,
   /\b(?:Actualizado|Publicado)\s+(?:el\s+)?\d{1,2}[^\n.]{0,40}/gi,
@@ -314,8 +315,7 @@ export function hasPhotoCredit(text: string): boolean {
 export function hasSourceMeta(text: string): boolean {
   return (
     /\b\d{1,3}\s*min(?:utos)?\s+(?:de\s+)?lectura\b/i.test(text) ||
-    /\b(?:Sin\s+comentarios|\d{1,4}\s+comentarios?)\b/i.test(text) ||
-    /\b\d{1,2}[:.]\d{2}\s*(?:CET|CEST|GMT|UTC)\b/i.test(text)
+    /\b(?:Sin\s+comentarios|\d{1,4}\s+comentarios?)\b/i.test(text)
   );
 }
 
