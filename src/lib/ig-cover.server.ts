@@ -215,7 +215,7 @@ function coverSvg(photo: string, blur: string, title: string, category: string):
   </svg>
   <rect x="0" y="${photoH}" width="${COVER_W}" height="8" fill="${GREEN}"/>
   ${chip(pad, photoH + 50, category)}
-  ${tspans(lines, pad, photoH + 190, 72, 56)}
+  ${tspans(fit.lines, pad, photoH + 190, fit.lineHeight, fit.size, maxW)}
   <text x="${pad}" y="${COVER_H - 66}" font-family="${FONT}" font-size="28" font-weight="bold" letter-spacing="4" fill="${GOLD}">DELDEPORTE.COM</text>
   ${logoTag(COVER_W - 280 - pad, COVER_H - 112, 280, 84)}
 </svg>`;
