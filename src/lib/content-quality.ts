@@ -390,7 +390,7 @@ export function reviewCaptionQuality(
   caption: string,
   articleTitle: string,
 ): { ok: boolean; issues: QualityIssue[]; clean: string } {
-  const lines = sanitizeText(caption).split("\n");
+  const lines = sanitizeText(caption, { allowSocialTags: true }).split("\n");
   const hashtagLine = lines.filter((l) => /^#/.test(l.trim())).join(" ");
   const body = lines.filter((l) => !/^#/.test(l.trim())).join("\n");
   const cleanBody = body
@@ -404,6 +404,9 @@ export function reviewCaptionQuality(
   if (hasHtmlArtifacts(clean)) issues.push({ field: "caption", problem: "entidades HTML sin decodificar" });
   if (hasRepeatedSentences(cleanBody)) issues.push({ field: "caption", problem: "frases repetidas" });
   if (clean.length < 80) issues.push({ field: "caption", problem: "caption demasiado corto" });
+  if (hasSocialEmbed(cleanBody)) issues.push({ field: "caption", problem: "embed crudo de redes en el cuerpo" });
+  if (hasPhotoCredit(clean)) issues.push({ field: "caption", problem: "crédito de foto/agencia en el texto" });
+  if (hasSourceMeta(clean)) issues.push({ field: "caption", problem: "metadata del medio de origen" });
   const drift = detectTopicDrift(sanitizeText(articleTitle), cleanBody);
   if (drift) issues.push({ field: "caption", problem: drift });
 
