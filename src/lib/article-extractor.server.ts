@@ -147,12 +147,13 @@ export async function fetchAndSummarize(
     });
     if (!res.ok) return null;
     const html = (await res.text()).slice(0, 800_000);
+    // Limpieza en el momento de la ingesta: entidades, embeds de redes,
+    // créditos de agencia y barra de metadata del medio de origen.
+    const cleaned = extractParagraphs(html)
+      .map((p) => stripSourceNoise(decodeHtmlEntities(p)))
+      .filter((p) => p.length > 60);
     // Sólo párrafos del MISMO tema: fuera navegación y teasers de otras notas.
-    const paragraphs = filterOnTopic(
-      opts.title ?? "",
-      opts.description ?? "",
-      extractParagraphs(html),
-    );
+    const paragraphs = filterOnTopic(opts.title ?? "", opts.description ?? "", cleaned);
     if (paragraphs.length < 2) return null;
 
 
