@@ -9,6 +9,10 @@ import {
   detectTopicDrift,
   reviewArticleQuality,
   reviewCaptionQuality,
+  sanitizeText,
+  hasSocialEmbed,
+  hasPhotoCredit,
+  hasSourceMeta,
 } from "../src/lib/content-quality";
 
 describe("entidades HTML", () => {
