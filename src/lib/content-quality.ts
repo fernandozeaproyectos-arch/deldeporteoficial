@@ -374,6 +374,11 @@ export function reviewArticleQuality(input: {
   if (paragraphs.length < 3) issues.push({ field: "content", problem: `sólo ${paragraphs.length} párrafos` });
   if (content.length < 700) issues.push({ field: "content", problem: `cuerpo corto (${content.length} caracteres)` });
   if (hasRepeatedSentences(content)) issues.push({ field: "content", problem: "frases repetidas dentro de la nota" });
+  for (const [field, text] of [["title", title], ["excerpt", excerpt], ["content", content]] as const) {
+    if (hasSocialEmbed(text)) issues.push({ field, problem: "embed crudo de redes (mención, hashtag o enlace)" });
+    if (hasPhotoCredit(text)) issues.push({ field, problem: "crédito de foto/agencia dentro del texto" });
+    if (hasSourceMeta(text)) issues.push({ field, problem: "metadata del medio de origen (fecha/lectura/comentarios)" });
+  }
   const drift = detectTopicDrift(`${title} ${excerpt}`, content);
   if (drift) issues.push({ field: "content", problem: drift });
 
