@@ -256,7 +256,7 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   </svg>
   <rect x="${cardX}" y="${photoY + photoH}" width="${cardW}" height="8" fill="${GREEN}"/>
   ${chip(cardX + pad, chipY, category)}
-  ${tspans(lines, cardX + pad, titleY, 58, 46)}
+  ${tspans(fit.lines, cardX + pad, titleY, fit.lineHeight, fit.size, maxW)}
   <text x="${cardX + pad}" y="${cardBottom - 34}" font-family="${FONT}" font-size="24" font-weight="bold" letter-spacing="4" fill="#ffffff" opacity="0.85">DELDEPORTE</text>
   <text x="${cardX + cardW - pad}" y="${cardBottom - 34}" text-anchor="end" font-family="${FONT}" font-size="24" font-weight="bold" fill="${GOLD}">deldeporte.com</text>
 
