@@ -20,7 +20,7 @@ const TARGET_MAX = 520;
 const HARD_MIN = 40;
 const HARD_MAX = 900;
 
-import { decodeHtmlEntities, filterOnTopic } from "./content-quality";
+import { decodeHtmlEntities, filterOnTopic, stripSourceNoise } from "./content-quality";
 
 function decodeEntities(s: string) {
   return decodeHtmlEntities(s);
