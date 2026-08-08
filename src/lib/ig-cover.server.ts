@@ -198,8 +198,9 @@ const logoTag = (x: number, y: number, w: number, h: number) =>
  */
 function coverSvg(photo: string, blur: string, title: string, category: string): string {
   const photoH = 800;
-  const pad = 64;
-  const lines = wrap(title.toUpperCase(), 56, COVER_W - pad * 2, 4);
+  const pad = 88; // ~8% de margen seguro a cada lado
+  const maxW = COVER_W - pad * 2;
+  const fit = fitText(title.toUpperCase(), maxW, 4, 56, 36);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${COVER_W}" height="${COVER_H}" viewBox="0 0 ${COVER_W} ${COVER_H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
