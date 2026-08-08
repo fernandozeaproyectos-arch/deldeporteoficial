@@ -236,8 +236,8 @@ const SOCIAL_EMBED_PATTERNS: RegExp[] = [
   /\b(?:https?:\/\/)?(?:pic\.twitter\.com|t\.co|x\.com|twitter\.com|instagram\.com|fb\.watch|facebook\.com|tiktok\.com|youtu\.be)\/\S+/gi,
   // "— Nombre (@handle) 8 de agosto de 2026" (pie de tuit embebido).
   /[—–-]\s*[^\n]{0,60}\(@[A-Za-z0-9_.]{2,30}\)[^\n]{0,40}/g,
-  // Frases en inglés típicas del tuit incrustado con menciones.
-  /[^.\n]*@[A-Za-z0-9_.]{2,30}[^.\n]*(?:#[A-Za-z0-9_]{2,30})[^.\n]*\.?/g,
+  // Tramo de tuit incrustado: de la primera mención al último hashtag del run.
+  /@[A-Za-z0-9_.]{2,30}[^.\n]{0,200}?#[A-Za-z0-9_]{2,40}/g,
   // Menciones sueltas restantes.
   /(?:^|\s)@[A-Za-z0-9_.]{2,30}\b/g,
   // Hashtags sueltos dentro del cuerpo.
