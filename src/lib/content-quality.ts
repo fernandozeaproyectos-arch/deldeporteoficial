@@ -269,14 +269,22 @@ function applyAll(text: string, patterns: RegExp[]): string {
   return out;
 }
 
+export interface StripOptions {
+  /** true en captions de IG: se permiten hashtags/menciones propios. */
+  allowSocialTags?: boolean;
+}
+
 /** Elimina embeds, créditos de agencia y metadata del medio de origen. */
-export function stripSourceNoise(text: string): string {
-  let out = applyAll(text, SOCIAL_EMBED_PATTERNS);
+export function stripSourceNoise(text: string, opts: StripOptions = {}): string {
+  const social = opts.allowSocialTags ? SOCIAL_EMBED_PATTERNS.slice(0, 1) : SOCIAL_EMBED_PATTERNS;
+  let out = applyAll(text, social);
   out = applyAll(out, PHOTO_CREDIT_PATTERNS);
   out = applyAll(out, SOURCE_META_PATTERNS);
-  return out
+  if (!opts.allowSocialTags) {
     // emojis/pictogramas sueltos típicos de tuits
-    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/gu, " ")
+    out = out.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/gu, " ");
+  }
+  return out
     .replace(/[ \t\u00a0]{2,}/g, " ")
     .replace(/\s+([,.;:])/g, "$1")
     .replace(/([,;:])\s*\1+/g, "$1")
@@ -285,12 +293,13 @@ export function stripSourceNoise(text: string): string {
     .trim();
 }
 
-export function hasSocialEmbed(text: string): boolean {
-  return (
-    /(?:pic\.twitter\.com|t\.co\/|x\.com\/|twitter\.com\/|instagram\.com\/p\/|tiktok\.com\/)/i.test(text) ||
-    /(?:^|\s)@[A-Za-z0-9_.]{2,30}\b/.test(text) ||
-    /(?:^|\s)#[A-Za-z0-9_]{2,40}\b/.test(text)
-  );
+/** Embeds crudos: enlaces de plataformas siempre; menciones/hashtags sólo en cuerpo web. */
+export function hasSocialEmbed(text: string, opts: StripOptions = {}): boolean {
+  if (/(?:pic\.twitter\.com|t\.co\/|x\.com\/|twitter\.com\/|instagram\.com\/p\/|tiktok\.com\/)/i.test(text)) {
+    return true;
+  }
+  if (opts.allowSocialTags) return false;
+  return /(?:^|\s)@[A-Za-z0-9_.]{2,30}\b/.test(text) || /(?:^|\s)#[A-Za-z0-9_]{2,40}\b/.test(text);
 }
 
 export function hasPhotoCredit(text: string): boolean {
@@ -313,11 +322,8 @@ export function hasSourceMeta(text: string): boolean {
 // ── 5. Saneado + validación de publicación ───────────────────────────────────
 
 /** Limpieza integral de un texto libre antes de guardarlo o publicarlo. */
-export function sanitizeText(text: string): string {
-  return stripSourceNoise(
-    decodeHtmlEntities(text)
-      .replace(/<\/?[a-z][^>]*>/gi, " "),
-  )
+export function sanitizeText(text: string, opts: StripOptions = {}): string {
+  return stripSourceNoise(decodeHtmlEntities(text).replace(/<\/?[a-z][^>]*>/gi, " "), opts)
     .replace(/[ \t\u00a0]+/g, " ")
     .replace(/ ?\n ?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
