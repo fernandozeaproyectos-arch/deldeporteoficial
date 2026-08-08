@@ -9,6 +9,10 @@ import {
   detectTopicDrift,
   reviewArticleQuality,
   reviewCaptionQuality,
+  sanitizeText,
+  hasSocialEmbed,
+  hasPhotoCredit,
+  hasSourceMeta,
 } from "../src/lib/content-quality";
 
 describe("entidades HTML", () => {
@@ -91,5 +95,44 @@ describe("puerta de calidad", () => {
       "Liverpool prepara una oferta de 115 millones por Bradley Barcola",
     );
     expect(check.ok).toBe(false);
+  });
+});
+
+// ── Residuos reales de scraping reportados en producción ─────────────────────
+describe("residuos de scraping", () => {
+  test("elimina embeds crudos de Twitter", () => {
+    const t = sanitizeText(
+      "Marc Márquez acabó noveno. 👀 @alexmarquez73 gets to P4 as @marcmarquez93 now is in P8 #BritishGP 🇬🇧 pic.twitter.com/pbGCb1aOA3 En cabeza, Bezzecchi completaba otra carrera.",
+    );
+    expect(t).not.toMatch(/@alexmarquez73|pic\.twitter\.com|#BritishGP/);
+    expect(t).toContain("Bezzecchi");
+    expect(hasSocialEmbed(t)).toBe(false);
+  });
+
+  test("elimina créditos de foto pegados al texto", () => {
+    const t = sanitizeText(
+      "Ai Ogura y Marco Bezzecchi completaron el podio / Gold & Goose Photography Jorge Martín volvió a imponer su ley en Silverstone.",
+    );
+    expect(t).not.toMatch(/Photography/);
+    expect(hasPhotoCredit(t)).toBe(false);
+    expect(t).toContain("Silverstone");
+  });
+
+  test("elimina la barra de metadata del medio de origen", () => {
+    const t = sanitizeText(
+      "\"Si hubiese querido no se le escapa este fichaje\" 08 de agosto de 2026 08:00 CET 6 min lectura Sin comentarios Rodri Hernández está siendo el gran nombre del mercado.",
+    );
+    expect(t).not.toMatch(/min lectura|Sin comentarios|CET/);
+    expect(hasSourceMeta(t)).toBe(false);
+    expect(t).toContain("Rodri Hernández");
+  });
+
+  test("el caption de IG conserva sus hashtags propios", () => {
+    const r = reviewCaptionQuality(
+      "Jorge Martín ganó la carrera esprint del Gran Premio de Gran Bretaña de MotoGP en Silverstone y recorta distancia en el campeonato del mundo tras una prueba de supervivencia.\n\n#MotoGP #Silverstone #JorgeMartin",
+      "Jorge Martín impone su ley en Silverstone en una esprint de supervivencia",
+    );
+    expect(r.clean).toContain("#MotoGP");
+    expect(r.ok).toBe(true);
   });
 });
