@@ -228,12 +228,96 @@ export function hasRepeatedSentences(text: string): boolean {
   return false;
 }
 
-// ── 4. Saneado + validación de publicación ───────────────────────────────────
+// ── 4. Residuos de scraping: embeds, créditos de foto y metadata de la fuente ─
+
+/** Embeds crudos de redes sociales (tuits, IG) pegados en el cuerpo. */
+const SOCIAL_EMBED_PATTERNS: RegExp[] = [
+  // Enlaces crudos de plataformas.
+  /\b(?:https?:\/\/)?(?:pic\.twitter\.com|t\.co|x\.com|twitter\.com|instagram\.com|fb\.watch|facebook\.com|tiktok\.com|youtu\.be)\/\S+/gi,
+  // "— Nombre (@handle) 8 de agosto de 2026" (pie de tuit embebido).
+  /[—–-]\s*[^\n]{0,60}\(@[A-Za-z0-9_.]{2,30}\)[^\n]{0,40}/g,
+  // Frases en inglés típicas del tuit incrustado con menciones.
+  /[^.\n]*@[A-Za-z0-9_.]{2,30}[^.\n]*(?:#[A-Za-z0-9_]{2,30})[^.\n]*\.?/g,
+  // Menciones sueltas restantes.
+  /(?:^|\s)@[A-Za-z0-9_.]{2,30}\b/g,
+  // Hashtags sueltos dentro del cuerpo.
+  /(?:^|\s)#[A-Za-z0-9_]{2,40}\b/g,
+];
+
+/** Créditos de foto o agencia insertados a mitad de oración. */
+const PHOTO_CREDIT_PATTERNS: RegExp[] = [
+  /\(\s*(?:Getty(?:\s+Images)?|EFE|AP|AFP|Reuters|Imago|Europa\s+Press|Shutterstock)\s*\)/gi,
+  /\b(?:Foto|Fotos|Imagen|Im[aá]genes|Cr[eé]dito|Cr[eé]ditos|Fotograf[íi]a)\s*[:/]\s*[^\n.]{0,60}/gi,
+  /\b[A-ZÁÉÍÓÚÑ][\w'&.\-]*(?:\s+(?:&|and)\s+[A-ZÁÉÍÓÚÑ][\w'.\-]*)?(?:\s+[A-ZÁÉÍÓÚÑ][\w'.\-]*)?\s+Photography\b/g,
+  /\b(?:Getty\s+Images|Europa\s+Press|Imago\s+Images)\b/g,
+  /\s\/\s(?=[A-ZÁÉÍÓÚÑ][\w'&.\-]*\s+Photography\b)/g,
+];
+
+/** Barra de metadata del sitio de origen: fecha, hora, lectura, comentarios. */
+const SOURCE_META_PATTERNS: RegExp[] = [
+  /\b\d{1,2}\s+de\s+[a-záéíóú]+\s+de\s+\d{4}(?:\s*[,·|-]?\s*\d{1,2}[:.]\d{2}\s*(?:h|hs|horas|AM|PM|am|pm)?)?(?:\s*(?:CET|CEST|GMT|UTC|ET|MX|BRT|ARG)\b)?/g,
+  /\b\d{1,2}[:.]\d{2}\s*(?:CET|CEST|GMT|UTC|ET)\b/gi,
+  /\b\d{1,3}\s*min(?:utos)?\s+(?:de\s+)?lectura\b/gi,
+  /\b(?:Sin\s+comentarios|\d{1,4}\s+comentarios?)\b/gi,
+  /\b(?:Actualizado|Publicado)\s+(?:el\s+)?\d{1,2}[^\n.]{0,40}/gi,
+  /\b(?:Compartir|Comparte|Comentar|Seguir leyendo|Suscr[íi]bete)\b\s*/gi,
+];
+
+function applyAll(text: string, patterns: RegExp[]): string {
+  let out = text;
+  for (const re of patterns) out = out.replace(re, " ");
+  return out;
+}
+
+/** Elimina embeds, créditos de agencia y metadata del medio de origen. */
+export function stripSourceNoise(text: string): string {
+  let out = applyAll(text, SOCIAL_EMBED_PATTERNS);
+  out = applyAll(out, PHOTO_CREDIT_PATTERNS);
+  out = applyAll(out, SOURCE_META_PATTERNS);
+  return out
+    // emojis/pictogramas sueltos típicos de tuits
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/gu, " ")
+    .replace(/[ \t\u00a0]{2,}/g, " ")
+    .replace(/\s+([,.;:])/g, "$1")
+    .replace(/([,;:])\s*\1+/g, "$1")
+    .replace(/(^|\n)\s*[,.;:/|-]+\s*/g, "$1")
+    .replace(/\.\s*\./g, ".")
+    .trim();
+}
+
+export function hasSocialEmbed(text: string): boolean {
+  return (
+    /(?:pic\.twitter\.com|t\.co\/|x\.com\/|twitter\.com\/|instagram\.com\/p\/|tiktok\.com\/)/i.test(text) ||
+    /(?:^|\s)@[A-Za-z0-9_.]{2,30}\b/.test(text) ||
+    /(?:^|\s)#[A-Za-z0-9_]{2,40}\b/.test(text)
+  );
+}
+
+export function hasPhotoCredit(text: string): boolean {
+  return (
+    /\b[A-ZÁÉÍÓÚÑ][\w'&.\-]*(?:\s+&\s+[A-ZÁÉÍÓÚÑ][\w'.\-]*)?\s+Photography\b/.test(text) ||
+    /\(\s*(?:Getty(?:\s+Images)?|EFE|AP|AFP|Reuters|Imago|Europa\s+Press)\s*\)/i.test(text) ||
+    /\b(?:Foto|Fotograf[íi]a|Cr[eé]dito)\s*[:/]\s*\S/i.test(text) ||
+    /\bGetty\s+Images\b/.test(text)
+  );
+}
+
+export function hasSourceMeta(text: string): boolean {
+  return (
+    /\b\d{1,3}\s*min(?:utos)?\s+(?:de\s+)?lectura\b/i.test(text) ||
+    /\b(?:Sin\s+comentarios|\d{1,4}\s+comentarios?)\b/i.test(text) ||
+    /\b\d{1,2}[:.]\d{2}\s*(?:CET|CEST|GMT|UTC)\b/i.test(text)
+  );
+}
+
+// ── 5. Saneado + validación de publicación ───────────────────────────────────
 
 /** Limpieza integral de un texto libre antes de guardarlo o publicarlo. */
 export function sanitizeText(text: string): string {
-  return decodeHtmlEntities(text)
-    .replace(/<\/?[a-z][^>]*>/gi, " ")
+  return stripSourceNoise(
+    decodeHtmlEntities(text)
+      .replace(/<\/?[a-z][^>]*>/gi, " "),
+  )
     .replace(/[ \t\u00a0]+/g, " ")
     .replace(/ ?\n ?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
