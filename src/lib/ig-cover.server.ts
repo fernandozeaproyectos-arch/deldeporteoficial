@@ -230,11 +230,12 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   const cardW = STORY_W - cardX * 2; // 920
   const photoY = 470;
   const photoH = 560;
-  const pad = 36;
-  const lines = wrap(title.toUpperCase(), 46, cardW - pad * 2, 4);
+  const pad = 40; // margen seguro dentro de la tarjeta
+  const maxW = cardW - pad * 2;
+  const fit = fitText(title.toUpperCase(), maxW, 4, 46, 32);
   const chipY = photoY + photoH + 40;
   const titleY = chipY + 100;
-  const cardBottom = titleY + lines.length * 58 + 90;
+  const cardBottom = titleY + fit.lines.length * fit.lineHeight + 90;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${STORY_W}" height="${STORY_H}" viewBox="0 0 ${STORY_W} ${STORY_H}">
   <defs>
