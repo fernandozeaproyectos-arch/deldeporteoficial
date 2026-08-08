@@ -66,42 +66,121 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** Reparte el titular en líneas según un ancho máximo aproximado. */
-function wrap(text: string, fontSize: number, maxWidth: number, maxLines: number): string[] {
-  const perChar = fontSize * 0.62; // bold en mayúsculas
-  const maxChars = Math.max(8, Math.floor(maxWidth / perChar));
+// ── Métrica de texto ────────────────────────────────────────────────────────
+// Anchos aproximados (em) de DejaVu Sans Bold. Sirven para medir el titular
+// ANTES de renderizarlo y garantizar que nunca se salga del área segura.
+const W_DEFAULT = 0.72;
+const W_MAP: Record<string, number> = {
+  I: 0.36, J: 0.5, L: 0.6, T: 0.68, F: 0.61, E: 0.68, P: 0.68, B: 0.76, S: 0.7,
+  A: 0.77, C: 0.76, D: 0.83, G: 0.83, H: 0.84, K: 0.78, M: 0.99, N: 0.84,
+  O: 0.85, Q: 0.85, R: 0.77, U: 0.83, V: 0.77, W: 1.09, X: 0.77, Y: 0.73, Z: 0.7,
+  " ": 0.35, ".": 0.37, ",": 0.37, ":": 0.4, ";": 0.4, "-": 0.42, "–": 0.7, "—": 1,
+  "“": 0.5, "”": 0.5, '"': 0.55, "'": 0.31, "¿": 0.55, "?": 0.58, "¡": 0.37,
+  "!": 0.37, "(": 0.46, ")": 0.46, "%": 1.14, "/": 0.46, "…": 1,
+  "0": 0.7, "1": 0.7, "2": 0.7, "3": 0.7, "4": 0.7, "5": 0.7, "6": 0.7, "7": 0.7, "8": 0.7, "9": 0.7,
+};
+
+/** Ancho estimado en px de un texto en negrita al tamaño dado. */
+function measure(text: string, fontSize: number): number {
+  let em = 0;
+  for (const ch of text) em += W_MAP[ch] ?? (ch >= "a" && ch <= "z" ? 0.65 : W_DEFAULT);
+  return em * fontSize;
+}
+
+/** Corta una palabra demasiado larga en trozos que sí caben (último recurso). */
+function splitLongWord(word: string, size: number, maxWidth: number): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const ch of word) {
+    if (cur && measure(cur + ch, size) > maxWidth) {
+      out.push(cur);
+      cur = ch;
+    } else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** Reparte el titular en líneas midiendo el ancho real (wrap por palabra). */
+function wrapMeasured(text: string, size: number, maxWidth: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let cur = "";
   for (const w of words) {
-    const next = cur ? `${cur} ${w}` : w;
-    if (next.length > maxChars && cur) {
-      lines.push(cur);
-      cur = w;
-      if (lines.length === maxLines) break;
-    } else {
-      cur = next;
+    const pieces = measure(w, size) > maxWidth ? splitLongWord(w, size, maxWidth) : [w];
+    for (const p of pieces) {
+      const next = cur ? `${cur} ${p}` : p;
+      if (cur && measure(next, size) > maxWidth) {
+        lines.push(cur);
+        cur = p;
+      } else cur = next;
     }
   }
-  if (lines.length < maxLines && cur) lines.push(cur);
-  if (lines.length === maxLines) {
-    const consumed = lines.join(" ").length;
-    if (consumed < text.length - 1) {
-      const last = lines[maxLines - 1]!;
-      lines[maxLines - 1] = `${last.slice(0, Math.max(0, maxChars - 1)).replace(/[\s,.;:]+$/, "")}…`;
-    }
-  }
+  if (cur) lines.push(cur);
   return lines;
 }
 
-function tspans(lines: string[], x: number, y: number, lh: number, size: number, fill = "#ffffff"): string {
+/** Trunca por palabra completa con "…" sin exceder el ancho disponible. */
+function truncateLine(line: string, size: number, maxWidth: number): string {
+  let words = line.split(" ");
+  while (words.length > 1 && measure(`${words.join(" ")}…`, size) > maxWidth) words.pop();
+  let out = `${words.join(" ").replace(/[\s,.;:]+$/, "")}…`;
+  while (out.length > 2 && measure(out, size) > maxWidth) out = `${out.slice(0, -2)}…`;
+  return out;
+}
+
+export type FittedText = { lines: string[]; size: number; lineHeight: number };
+
+/**
+ * Ajuste automático: reduce el tamaño de fuente dentro del rango hasta que el
+ * titular quepa completo en `maxLines`. Si aun al mínimo no cabe, trunca de
+ * forma inteligente. Garantiza que ninguna línea supere `maxWidth`.
+ */
+function fitText(
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+  maxSize: number,
+  minSize = 36,
+  step = 2,
+): FittedText {
+  const clean = text.replace(/\s+/g, " ").trim();
+  let fallback: FittedText | null = null;
+  for (let size = maxSize; size >= minSize; size -= step) {
+    const lines = wrapMeasured(clean, size, maxWidth);
+    if (lines.length <= maxLines) return { lines, size, lineHeight: Math.round(size * 1.28) };
+    if (size === minSize) {
+      const kept = lines.slice(0, maxLines);
+      kept[maxLines - 1] = truncateLine(kept[maxLines - 1]!, size, maxWidth);
+      fallback = { lines: kept, size, lineHeight: Math.round(size * 1.28) };
+    }
+  }
+  return fallback!;
+}
+
+/**
+ * Validación final: ninguna línea puede exceder el ancho seguro. Si alguna lo
+ * hace (métrica imprecisa en fuentes exóticas), se comprime tipográficamente
+ * con textLength para que jamás se corte en el borde del canvas.
+ */
+function tspans(
+  lines: string[],
+  x: number,
+  y: number,
+  lh: number,
+  size: number,
+  maxWidth: number,
+  fill = "#ffffff",
+): string {
   return lines
-    .map(
-      (l, i) =>
-        `<text x="${x}" y="${y + i * lh}" font-family="${FONT}" font-size="${size}" font-weight="bold" fill="${fill}">${esc(l)}</text>`,
-    )
+    .map((l, i) => {
+      const w = measure(l, size);
+      const clamp = w > maxWidth ? ` textLength="${Math.round(maxWidth)}" lengthAdjust="spacingAndGlyphs"` : "";
+      return `<text x="${x}" y="${y + i * lh}" font-family="${FONT}" font-size="${size}" font-weight="bold" fill="${fill}"${clamp}>${esc(l)}</text>`;
+    })
     .join("\n  ");
 }
+
 
 function chip(x: number, y: number, label: string): string {
   const t = label.replace(/-/g, " ").toUpperCase();
@@ -119,8 +198,9 @@ const logoTag = (x: number, y: number, w: number, h: number) =>
  */
 function coverSvg(photo: string, blur: string, title: string, category: string): string {
   const photoH = 800;
-  const pad = 64;
-  const lines = wrap(title.toUpperCase(), 56, COVER_W - pad * 2, 4);
+  const pad = 88; // ~8% de margen seguro a cada lado
+  const maxW = COVER_W - pad * 2;
+  const fit = fitText(title.toUpperCase(), maxW, 4, 56, 36);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${COVER_W}" height="${COVER_H}" viewBox="0 0 ${COVER_W} ${COVER_H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -135,7 +215,7 @@ function coverSvg(photo: string, blur: string, title: string, category: string):
   </svg>
   <rect x="0" y="${photoH}" width="${COVER_W}" height="8" fill="${GREEN}"/>
   ${chip(pad, photoH + 50, category)}
-  ${tspans(lines, pad, photoH + 190, 72, 56)}
+  ${tspans(fit.lines, pad, photoH + 190, fit.lineHeight, fit.size, maxW)}
   <text x="${pad}" y="${COVER_H - 66}" font-family="${FONT}" font-size="28" font-weight="bold" letter-spacing="4" fill="${GOLD}">DELDEPORTE.COM</text>
   ${logoTag(COVER_W - 280 - pad, COVER_H - 112, 280, 84)}
 </svg>`;
@@ -150,11 +230,12 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   const cardW = STORY_W - cardX * 2; // 920
   const photoY = 470;
   const photoH = 560;
-  const pad = 36;
-  const lines = wrap(title.toUpperCase(), 46, cardW - pad * 2, 4);
+  const pad = 40; // margen seguro dentro de la tarjeta
+  const maxW = cardW - pad * 2;
+  const fit = fitText(title.toUpperCase(), maxW, 4, 46, 32);
   const chipY = photoY + photoH + 40;
   const titleY = chipY + 100;
-  const cardBottom = titleY + lines.length * 58 + 90;
+  const cardBottom = titleY + fit.lines.length * fit.lineHeight + 90;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${STORY_W}" height="${STORY_H}" viewBox="0 0 ${STORY_W} ${STORY_H}">
   <defs>
@@ -175,7 +256,7 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   </svg>
   <rect x="${cardX}" y="${photoY + photoH}" width="${cardW}" height="8" fill="${GREEN}"/>
   ${chip(cardX + pad, chipY, category)}
-  ${tspans(lines, cardX + pad, titleY, 58, 46)}
+  ${tspans(fit.lines, cardX + pad, titleY, fit.lineHeight, fit.size, maxW)}
   <text x="${cardX + pad}" y="${cardBottom - 34}" font-family="${FONT}" font-size="24" font-weight="bold" letter-spacing="4" fill="#ffffff" opacity="0.85">DELDEPORTE</text>
   <text x="${cardX + cardW - pad}" y="${cardBottom - 34}" text-anchor="end" font-family="${FONT}" font-size="24" font-weight="bold" fill="${GOLD}">deldeporte.com</text>
 
