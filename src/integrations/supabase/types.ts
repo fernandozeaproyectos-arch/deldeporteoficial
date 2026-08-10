@@ -158,6 +158,33 @@ export type Database = {
           },
         ]
       }
+      chat_bans: {
+        Row: {
+          banned_until: string | null
+          created_at: string
+          created_by: string | null
+          reason: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          banned_until?: string | null
+          created_at?: string
+          created_by?: string | null
+          reason?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          banned_until?: string | null
+          created_at?: string
+          created_by?: string | null
+          reason?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           author_color: string
@@ -165,9 +192,13 @@ export type Database = {
           author_type: Database["public"]["Enums"]["chat_author_type"]
           content: string
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
           id: string
+          is_staff: boolean
           media: Json | null
           persona_id: string | null
+          pinned: boolean
           reply_to: string | null
           team: string | null
           topic_id: string | null
@@ -179,9 +210,13 @@ export type Database = {
           author_type: Database["public"]["Enums"]["chat_author_type"]
           content?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
+          is_staff?: boolean
           media?: Json | null
           persona_id?: string | null
+          pinned?: boolean
           reply_to?: string | null
           team?: string | null
           topic_id?: string | null
@@ -193,9 +228,13 @@ export type Database = {
           author_type?: Database["public"]["Enums"]["chat_author_type"]
           content?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
           id?: string
+          is_staff?: boolean
           media?: Json | null
           persona_id?: string | null
+          pinned?: boolean
           reply_to?: string | null
           team?: string | null
           topic_id?: string | null
@@ -260,6 +299,47 @@ export type Database = {
           team?: string | null
         }
         Relationships: []
+      }
+      chat_reports: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          reason: string
+          reporter_id: string
+          resolved_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          reason?: string
+          reporter_id: string
+          resolved_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chat_topics: {
         Row: {
@@ -446,6 +526,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      chat_leaderboard: {
+        Args: { _days?: number; _limit?: number }
+        Returns: {
+          author_color: string
+          author_name: string
+          messages: number
+          user_id: string
+        }[]
+      }
       decode_html_entities: { Args: { txt: string }; Returns: string }
       publish_scheduled_articles: { Args: never; Returns: undefined }
     }
