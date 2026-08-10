@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { moderateMessage, RATE_LIMIT } from "@/lib/chat-moderation";
 
 const COLOR_PALETTE = [
   "#1a8a3d", "#c8102e", "#1e3a8a", "#f59e0b", "#7c3aed",
@@ -12,119 +13,73 @@ function colorFor(seed: string) {
   return COLOR_PALETTE[Math.abs(h) % COLOR_PALETTE.length]!;
 }
 
+const MESSAGE_FIELDS =
+  "id, author_type, author_name, author_color, team, content, media, created_at, user_id, is_staff, pinned";
+
+async function assertModerator(context: any) {
+  const { data } = await context.supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", context.userId);
+  const roles = (data ?? []).map((r: any) => r.role as string);
+  if (!roles.includes("admin") && !roles.includes("editor")) throw new Error("Forbidden");
+  return roles;
+}
+
 export const getRecentChatMessages = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("chat_messages" as never)
-    .select("id, author_type, author_name, author_color, team, content, media, created_at, persona_id, user_id")
+    .select(MESSAGE_FIELDS)
+    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(80);
   if (error) {
     console.error("getRecentChatMessages", error);
-    return { messages: [] as any[] };
+    return { messages: [] as any[], pinned: null as any };
   }
-  return { messages: ((data as any[]) ?? []).reverse() };
+  const messages = ((data as any[]) ?? []).reverse();
+  const pinned = messages.filter((m) => m.pinned).slice(-1)[0] ?? null;
+  return { messages, pinned };
 });
 
-export const getActiveChatTopic = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("chat_topics" as never)
-    .select("id, title, category, article_slug, created_at")
-    .eq("is_active", true)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return { topic: (data as any) ?? null };
-});
-
-/**
- * Realistic "online" counter:
- * - Base 15-80 in calm periods
- * - 80-250 with an active live match
- * - 150-400 surge in the 90s after a goal/penal/red/var event
- * - Drifts smoothly (no round numbers, slight up/down jitter, deterministic
- *   per ~6s window so consecutive polls don't whiplash)
- */
-export const getChatStats = createServerFn({ method: "GET" }).handler(async () => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const oneMinAgo = new Date(Date.now() - 60_000).toISOString();
-  const ninetySecAgo = new Date(Date.now() - 90_000).toISOString();
-
-  const [msgs, liveMatches, recentEvents] = await Promise.all([
-    supabaseAdmin
-      .from("chat_messages" as never)
-      .select("id", { count: "exact", head: true })
-      .gte("created_at", oneMinAgo),
-    supabaseAdmin
-      .from("match_state" as never)
-      .select("home_name,away_name,state")
-      .eq("state", "in"),
-    supabaseAdmin
-      .from("match_events" as never)
-      .select("event_type,created_at")
-      .gte("created_at", ninetySecAgo)
-      .order("created_at", { ascending: false })
-      .limit(5),
-  ]);
-
-  const msgsPerMin = msgs.count ?? 0;
-  const liveCount = ((liveMatches.data as any[]) ?? []).length;
-  const events = (recentEvents.data as any[]) ?? [];
-
-  // Big-name selections that draw a bigger audience.
-  const BIG_TEAMS = ["Argentina", "Brasil", "España", "France", "Francia", "Inglaterra", "England", "Alemania", "Germany", "Portugal", "México", "Mexico", "USA", "Uruguay", "Colombia"];
-  const isBigMatch = ((liveMatches.data as any[]) ?? []).some((m) =>
-    BIG_TEAMS.some((t) => (m.home_name ?? "").includes(t) || (m.away_name ?? "").includes(t)),
-  );
-
-  // Seed slot — changes every ~6s so the number drifts smoothly between polls
-  const slot = Math.floor(Date.now() / 6000);
-  const rand = (n: number) => {
-    // tiny seeded PRNG so the same slot returns same number
-    let x = (slot * 9301 + n * 49297) % 233280;
-    return (x / 233280);
+/** Tema del momento derivado de eventos deportivos reales en curso. */
+export const getLiveChatTopic = createServerFn({ method: "GET" }).handler(async () => {
+  const { getLiveSnapshot } = await import("@/lib/live-events.server");
+  const snap = await getLiveSnapshot();
+  return {
+    topic: snap.topic,
+    live: snap.live.map((e) => ({ id: e.id, title: e.title, leagueName: e.leagueName, detail: e.detail })),
+    next: snap.next ? { title: snap.next.title, leagueName: snap.next.leagueName, date: snap.next.date } : null,
   };
-
-  // Base by context
-  let base: number;
-  if (liveCount === 0) {
-    base = 18 + Math.floor(rand(1) * 55); // 18..72
-  } else if (isBigMatch) {
-    base = 95 + Math.floor(rand(2) * 140); // 95..234
-  } else {
-    base = 38 + Math.floor(rand(3) * 95); // 38..132
-  }
-
-  // Recent-event surge (goal > penalty > red > var)
-  const weights: Record<string, number> = { goal: 1, penalty: 0.7, red_card: 0.55, var: 0.4 };
-  let surge = 0;
-  for (const ev of events) {
-    const ageSec = (Date.now() - new Date(ev.created_at).getTime()) / 1000;
-    if (ageSec > 90) continue;
-    const decay = Math.max(0, 1 - ageSec / 90);
-    const w = weights[ev.event_type] ?? 0.3;
-    surge += Math.floor((90 + rand(10 + ageSec) * 110) * w * decay);
-  }
-
-  // Chat activity nudge (more msg/min → a few more onlookers)
-  const chatNudge = Math.min(40, Math.floor(msgsPerMin * 2.5));
-
-  let online = base + surge + chatNudge;
-
-  // Clamp to spec
-  online = Math.max(15, Math.min(400, online));
-
-  // Avoid suspiciously round numbers (100, 200, 250, 300, 400, etc.)
-  if (online % 50 === 0 || online % 100 === 0) {
-    online += Math.floor(rand(99) * 7) - 3; // ±3 jitter
-  }
-  // Final tiny jitter so consecutive polls look organic
-  online += Math.floor(rand(50) * 5) - 2;
-  online = Math.max(15, Math.min(400, online));
-
-  return { msgsPerMin, online };
 });
+
+/** "Fan del mes": participantes más activos de los últimos 30 días. */
+export const getChatLeaderboard = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("chat_leaderboard" as never, {
+    _days: 30,
+    _limit: 5,
+  } as never);
+  if (error) {
+    console.error("getChatLeaderboard", error);
+    return { top: [] as any[] };
+  }
+  return { top: (data as any[]) ?? [] };
+});
+
+export const getMyChatStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase
+      .from("chat_bans")
+      .select("reason, banned_until")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    const ban = data as any;
+    const active = !!ban && (!ban.banned_until || new Date(ban.banned_until) > new Date());
+    return { banned: active, reason: ban?.reason ?? null, until: ban?.banned_until ?? null };
+  });
 
 export const postChatMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -166,6 +121,10 @@ export const postChatMessage = createServerFn({ method: "POST" })
       }
     }
     if (!content && !media) throw new Error("Empty");
+    if (content) {
+      const verdict = moderateMessage(content);
+      if (!verdict.ok) throw new Error(verdict.reason ?? "Mensaje no permitido");
+    }
     return {
       content,
       media,
@@ -175,15 +134,33 @@ export const postChatMessage = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId, claims } = context as any;
+
+    // Anti-flood: máximo N mensajes por ventana.
+    const since = new Date(Date.now() - RATE_LIMIT.windowSeconds * 1000).toISOString();
+    const { count } = await supabase
+      .from("chat_messages")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("created_at", since);
+    if ((count ?? 0) >= RATE_LIMIT.messages) {
+      throw new Error(
+        `Vas muy rápido: máximo ${RATE_LIMIT.messages} mensajes por minuto.`,
+      );
+    }
+
     const meta = (claims?.user_metadata ?? {}) as Record<string, any>;
+    const { data: roleRows } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+    const roles = (roleRows ?? []).map((r: any) => r.role as string);
+    const isStaff = roles.includes("admin") || roles.includes("editor") || roles.includes("redactor");
+
     const fallbackName =
       data.alias ||
       meta.alias ||
       meta.full_name ||
       meta.name ||
       (claims?.email ? String(claims.email).split("@")[0] : "Aficionado");
-    const author_name = String(fallbackName).slice(0, 32);
-    const author_color = meta.color || colorFor(userId);
+    const author_name = isStaff ? "DelDeporte Staff" : String(fallbackName).slice(0, 32);
+    const author_color = isStaff ? "#c8102e" : meta.color || colorFor(userId);
     const team = data.team || meta.favorite_team || null;
 
     const { data: inserted, error } = await supabase
@@ -196,9 +173,118 @@ export const postChatMessage = createServerFn({ method: "POST" })
         team,
         content: data.content,
         media: data.media,
+        is_staff: isStaff,
       } as never)
-      .select()
+      .select(MESSAGE_FIELDS)
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (/row-level security/i.test(error.message)) {
+        throw new Error("Tu cuenta está suspendida temporalmente del chat.");
+      }
+      throw new Error(error.message);
+    }
     return { message: inserted };
+  });
+
+export const reportChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { messageId: string; reason?: string }) => ({
+    messageId: String(d.messageId),
+    reason: String(d.reason ?? "otro").slice(0, 60),
+  }))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("chat_reports").insert({
+      message_id: data.messageId,
+      reporter_id: context.userId,
+      reason: data.reason,
+    } as never);
+    if (error && !/duplicate key/i.test(error.message)) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/* ───────────────── Moderación (staff) ───────────────── */
+
+export const listChatModeration = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertModerator(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [reports, messages, bans] = await Promise.all([
+      supabaseAdmin
+        .from("chat_reports" as never)
+        .select("id, message_id, reporter_id, reason, status, created_at")
+        .eq("status", "pending")
+        .order("created_at", { ascending: false })
+        .limit(50),
+      supabaseAdmin
+        .from("chat_messages" as never)
+        .select(`${MESSAGE_FIELDS}, deleted_at`)
+        .order("created_at", { ascending: false })
+        .limit(60),
+      supabaseAdmin
+        .from("chat_bans" as never)
+        .select("user_id, reason, banned_until, created_at")
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
+    return {
+      reports: (reports.data as any[]) ?? [],
+      messages: (messages.data as any[]) ?? [],
+      bans: (bans.data as any[]) ?? [],
+    };
+  });
+
+export const moderateChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { messageId: string; action: "delete" | "restore" | "pin" | "unpin" }) => d)
+  .handler(async ({ data, context }) => {
+    await assertModerator(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> =
+      data.action === "delete"
+        ? { deleted_at: new Date().toISOString(), deleted_by: context.userId, pinned: false }
+        : data.action === "restore"
+          ? { deleted_at: null, deleted_by: null }
+          : { pinned: data.action === "pin" };
+    if (data.action === "pin") {
+      await supabaseAdmin.from("chat_messages" as never).update({ pinned: false } as never).eq("pinned", true);
+    }
+    const { error } = await supabaseAdmin
+      .from("chat_messages" as never)
+      .update(patch as never)
+      .eq("id", data.messageId);
+    if (error) throw new Error(error.message);
+    await supabaseAdmin
+      .from("chat_reports" as never)
+      .update({ status: "resolved", resolved_by: context.userId } as never)
+      .eq("message_id", data.messageId);
+    return { ok: true };
+  });
+
+export const setChatBan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { userId: string; hours?: number | null; reason?: string; remove?: boolean }) => d)
+  .handler(async ({ data, context }) => {
+    await assertModerator(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (data.remove) {
+      const { error } = await supabaseAdmin.from("chat_bans" as never).delete().eq("user_id", data.userId);
+      if (error) throw new Error(error.message);
+      return { ok: true };
+    }
+    const until =
+      data.hours && data.hours > 0
+        ? new Date(Date.now() + data.hours * 3600_000).toISOString()
+        : null;
+    const { error } = await supabaseAdmin.from("chat_bans" as never).upsert(
+      {
+        user_id: data.userId,
+        reason: (data.reason ?? "Incumplimiento de las reglas").slice(0, 200),
+        banned_until: until,
+        created_by: context.userId,
+      } as never,
+      { onConflict: "user_id" } as never,
+    );
+    if (error) throw new Error(error.message);
+    return { ok: true };
   });
