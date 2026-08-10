@@ -41,6 +41,8 @@ type ChatMessage = {
     title?: string;
   } | null;
   created_at: string;
+  is_staff?: boolean;
+  pinned?: boolean;
 };
 
 type GifResult = {
