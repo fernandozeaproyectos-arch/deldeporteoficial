@@ -643,7 +643,9 @@ export function LiveChat({
           </>
         )}
         <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-muted-foreground">
-          <span>Mandá stickers, gifs y mensajes · sin insultos pesados</span>
+          <button type="button" onClick={() => setShowRules(true)} className="underline-offset-2 hover:underline">
+            Respeta las reglas de la comunidad
+          </button>
           <span className="tabular-nums">{text.length}/500</span>
         </div>
       </form>
@@ -651,34 +653,45 @@ export function LiveChat({
   );
 }
 
-function ChatBubble({ m }: { m: ChatMessage }) {
-  const isBot = m.author_type === "bot";
-  const isAi = m.author_type === "ai";
+function ChatBubble({ m, onReport }: { m: ChatMessage; onReport: (id: string) => void }) {
+  const isStaff = !!(m as any).is_staff;
   const media = m.media ?? null;
   return (
-    <div className="flex gap-2.5">
+    <div className="group flex gap-2.5">
       <div
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
         style={{ backgroundColor: m.author_color || "#1a8a3d" }}
       >
-        {isBot ? <Bot className="h-4 w-4" /> : initial(m.author_name)}
+        {isStaff ? <ShieldCheck className="h-4 w-4" /> : initial(m.author_name)}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-1.5">
           <span
-            className={`text-xs font-bold ${isBot ? "text-primary" : ""}`}
-            style={!isBot ? { color: m.author_color } : undefined}
+            className={`text-xs font-bold ${isStaff ? "text-primary" : ""}`}
+            style={!isStaff ? { color: m.author_color } : undefined}
           >
             {m.author_name}
           </span>
-          {isBot && (
+          {isStaff && (
             <span className="rounded bg-primary/10 px-1 text-[9px] font-bold uppercase tracking-widest text-primary">
-              MOD
+              Staff
             </span>
           )}
-          {/* Nationality/team intentionally hidden in UI to keep rivalries playful */}
-          <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">
-            {formatTime(m.created_at)}
+          <span className="ml-auto flex items-center gap-1.5">
+            {!m.id.startsWith("tmp-") && (
+              <button
+                type="button"
+                onClick={() => onReport(m.id)}
+                title="Reportar mensaje"
+                aria-label="Reportar mensaje"
+                className="opacity-0 transition group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-primary"
+              >
+                <Flag className="h-3 w-3" />
+              </button>
+            )}
+            <span className="text-[10px] tabular-nums text-muted-foreground">
+              {formatTime(m.created_at)}
+            </span>
           </span>
         </div>
         {m.content && (
