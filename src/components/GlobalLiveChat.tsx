@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X, Minus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { LiveChat } from "./LiveChat";
+import { getLiveChatTopic } from "@/lib/chat.functions";
 
 const STORAGE_KEY = "dd_chat_open";
+const NOTIFIED_KEY = "dd_chat_notified_events";
 
 export function GlobalLiveChat() {
   const [mounted, setMounted] = useState(false);
@@ -22,6 +27,37 @@ export function GlobalLiveChat() {
       localStorage.setItem(STORAGE_KEY, open ? "1" : "0");
     } catch {}
   }, [open, mounted]);
+
+  // Aviso en sitio cuando arranca un evento en vivo relevante.
+  const fetchTopic = useServerFn(getLiveChatTopic);
+  const { data: topicData } = useQuery({
+    queryKey: ["chat-topic-live"],
+    queryFn: () => fetchTopic(),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    enabled: mounted,
+  });
+  const notified = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!mounted || open) return;
+    const live = topicData?.live ?? [];
+    if (live.length === 0) return;
+    let seen: string[] = [];
+    try {
+      seen = JSON.parse(sessionStorage.getItem(NOTIFIED_KEY) ?? "[]");
+    } catch {}
+    const fresh = live.find((e) => !seen.includes(e.id) && !notified.current.has(e.id));
+    if (!fresh) return;
+    notified.current.add(fresh.id);
+    try {
+      sessionStorage.setItem(NOTIFIED_KEY, JSON.stringify([...seen, fresh.id].slice(-40)));
+    } catch {}
+    toast(`En vivo: ${fresh.title}`, {
+      description: `${fresh.leagueName} · únete al chat y comenta el partido`,
+      action: { label: "Entrar al chat", onClick: () => setOpen(true) },
+      duration: 10_000,
+    });
+  }, [topicData, mounted, open]);
 
   if (!mounted) return null;
 

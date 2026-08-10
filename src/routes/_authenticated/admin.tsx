@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-rout
 import { useEffect } from "react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
-import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram } from "lucide-react";
+import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [{ title: "Panel · DelDeporte.com" }, { name: "robots", content: "noindex,nofollow" }] }),
@@ -55,6 +55,8 @@ function AdminLayout() {
           <NavItem to="/admin/articulos" icon={<FileText className="h-4 w-4" />}>Artículos</NavItem>
           <NavItem to="/admin/articulos/nuevo" icon={<Newspaper className="h-4 w-4" />}>Nueva noticia</NavItem>
           <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>
+          <NavItem to="/admin/chat" icon={<MessageSquare className="h-4 w-4" />}>Chat y moderación</NavItem>
+
           {isAdmin && <NavItem to="/admin/usuarios" icon={<Users className="h-4 w-4" />}>Usuarios y roles</NavItem>}
         </nav>
         <div className="border-t p-3 space-y-1 text-sm">

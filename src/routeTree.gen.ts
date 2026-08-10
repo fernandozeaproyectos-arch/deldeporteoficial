@@ -43,6 +43,7 @@ import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
 import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authenticated/admin.instagram'
+import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
 import { Route as AuthenticatedAdminArticulosRouteImport } from './routes/_authenticated/admin.articulos'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
@@ -57,7 +58,6 @@ import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/pu
 import { Route as ApiPublicHooksRefreshIgTokenRouteImport } from './routes/api/public/hooks/refresh-ig-token'
 import { Route as ApiPublicHooksPublishInstagramRouteImport } from './routes/api/public/hooks/publish-instagram'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
-import { Route as ApiPublicHooksGenerateChatRouteImport } from './routes/api/public/hooks/generate-chat'
 import { Route as ApiPublicGifsSearchRouteImport } from './routes/api/public/gifs/search'
 import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos.nuevo'
 import { Route as AuthenticatedAdminArticulosIdEditarRouteImport } from './routes/_authenticated/admin.articulos.$id.editar'
@@ -235,6 +235,11 @@ const AuthenticatedAdminInstagramRoute =
     path: '/instagram',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminChatRoute = AuthenticatedAdminChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminArticulosRoute =
   AuthenticatedAdminArticulosRouteImport.update({
     id: '/articulos',
@@ -314,12 +319,6 @@ const ApiPublicHooksGenerateNewsRoute =
     path: '/api/public/hooks/generate-news',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicHooksGenerateChatRoute =
-  ApiPublicHooksGenerateChatRouteImport.update({
-    id: '/api/public/hooks/generate-chat',
-    path: '/api/public/hooks/generate-chat',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicGifsSearchRoute = ApiPublicGifsSearchRouteImport.update({
   id: '/api/public/gifs/search',
   path: '/api/public/gifs/search',
@@ -372,12 +371,12 @@ export interface FileRoutesByFullPath {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
+  '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
-  '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
@@ -424,12 +423,12 @@ export interface FileRoutesByTo {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
+  '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
-  '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
@@ -479,12 +478,12 @@ export interface FileRoutesById {
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
+  '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
-  '/api/public/hooks/generate-chat': typeof ApiPublicHooksGenerateChatRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
@@ -534,12 +533,12 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/articulos'
+    | '/admin/chat'
     | '/admin/instagram'
     | '/admin/usuarios'
     | '/admin/'
     | '/admin/articulos/nuevo'
     | '/api/public/gifs/search'
-    | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
@@ -586,12 +585,12 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/articulos'
+    | '/admin/chat'
     | '/admin/instagram'
     | '/admin/usuarios'
     | '/admin'
     | '/admin/articulos/nuevo'
     | '/api/public/gifs/search'
-    | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
@@ -640,12 +639,12 @@ export interface FileRouteTypes {
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/articulos'
+    | '/_authenticated/admin/chat'
     | '/_authenticated/admin/instagram'
     | '/_authenticated/admin/usuarios'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/articulos/nuevo'
     | '/api/public/gifs/search'
-    | '/api/public/hooks/generate-chat'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
@@ -694,7 +693,6 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicGifsSearchRoute: typeof ApiPublicGifsSearchRoute
-  ApiPublicHooksGenerateChatRoute: typeof ApiPublicHooksGenerateChatRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
   ApiPublicHooksPublishInstagramRoute: typeof ApiPublicHooksPublishInstagramRoute
   ApiPublicHooksRefreshIgTokenRoute: typeof ApiPublicHooksRefreshIgTokenRoute
@@ -948,6 +946,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminInstagramRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/chat': {
+      id: '/_authenticated/admin/chat'
+      path: '/chat'
+      fullPath: '/admin/chat'
+      preLoaderRoute: typeof AuthenticatedAdminChatRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/articulos': {
       id: '/_authenticated/admin/articulos'
       path: '/articulos'
@@ -1046,13 +1051,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksGenerateNewsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/generate-chat': {
-      id: '/api/public/hooks/generate-chat'
-      path: '/api/public/hooks/generate-chat'
-      fullPath: '/api/public/hooks/generate-chat'
-      preLoaderRoute: typeof ApiPublicHooksGenerateChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/gifs/search': {
       id: '/api/public/gifs/search'
       path: '/api/public/gifs/search'
@@ -1097,6 +1095,7 @@ const AuthenticatedAdminArticulosRouteWithChildren =
 
 interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminArticulosRoute: typeof AuthenticatedAdminArticulosRouteWithChildren
+  AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminInstagramRoute: typeof AuthenticatedAdminInstagramRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -1105,6 +1104,7 @@ interface AuthenticatedAdminRouteChildren {
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminArticulosRoute:
     AuthenticatedAdminArticulosRouteWithChildren,
+  AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminInstagramRoute: AuthenticatedAdminInstagramRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
@@ -1159,7 +1159,6 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicGifsSearchRoute: ApiPublicGifsSearchRoute,
-  ApiPublicHooksGenerateChatRoute: ApiPublicHooksGenerateChatRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
   ApiPublicHooksPublishInstagramRoute: ApiPublicHooksPublishInstagramRoute,
   ApiPublicHooksRefreshIgTokenRoute: ApiPublicHooksRefreshIgTokenRoute,
