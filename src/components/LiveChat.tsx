@@ -257,9 +257,11 @@ function GifPanel({ onPick, onClose }: { onPick: (g: GifResult) => void; onClose
 export function LiveChat({
   className = "",
   onSignIn,
+  onClose,
 }: {
   className?: string;
   onSignIn?: () => void;
+  onClose?: () => void;
 }) {
   const session = useSupabaseSession();
   const fetchMsgs = useServerFn(getRecentChatMessages);
@@ -505,6 +507,16 @@ export function LiveChat({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest">
                 <span className="live-dot" /> En vivo
               </span>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Cerrar chat"
+                className="rounded-full bg-background/15 p-1 hover:bg-background/25"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             )}
           </div>
         </div>

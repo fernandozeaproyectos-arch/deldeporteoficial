@@ -104,24 +104,7 @@ export function GlobalLiveChat() {
           style={{ maxHeight: maxH ? `${maxH}px` : "calc(100dvh - 5rem)" }}
         >
           <div className="relative flex h-full flex-col overflow-hidden rounded-lg shadow-elegant">
-            <div className="absolute right-2 top-2 z-20 flex gap-1">
-              <button
-                onClick={() => setOpen(false)}
-                aria-label="Minimizar chat"
-                className="rounded-full bg-background/80 p-1.5 text-foreground hover:bg-background"
-                title="Minimizar"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => setOpen(false)}
-                aria-label="Cerrar chat"
-                className="rounded-full bg-background/80 p-1.5 text-foreground hover:bg-background"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <LiveChat className="h-full" />
+            <LiveChat className="h-full" onClose={() => setOpen(false)} />
           </div>
         </div>
       )}
@@ -131,14 +114,7 @@ export function GlobalLiveChat() {
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
           <div className="absolute inset-x-0 bottom-0 top-[max(3rem,env(safe-area-inset-top))] flex flex-col overflow-hidden rounded-t-2xl bg-card">
-            <button
-              onClick={() => setOpen(false)}
-              aria-label="Cerrar"
-              className="absolute right-2 top-2 z-10 rounded-full bg-background/80 p-1.5 hover:bg-background"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <LiveChat className="h-full rounded-none border-0" onSignIn={() => setOpen(false)} />
+            <LiveChat className="h-full rounded-none border-0" onSignIn={() => setOpen(false)} onClose={() => setOpen(false)} />
           </div>
         </div>
       )}
