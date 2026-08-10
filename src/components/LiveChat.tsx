@@ -257,9 +257,11 @@ function GifPanel({ onPick, onClose }: { onPick: (g: GifResult) => void; onClose
 export function LiveChat({
   className = "",
   onSignIn,
+  onClose,
 }: {
   className?: string;
   onSignIn?: () => void;
+  onClose?: () => void;
 }) {
   const session = useSupabaseSession();
   const fetchMsgs = useServerFn(getRecentChatMessages);
@@ -487,13 +489,13 @@ export function LiveChat({
   return (
     <div className={`flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-elegant ${className}`}>
       {/* Header */}
-      <div className="border-b border-border bg-foreground text-background">
-        <div className="flex items-center justify-between px-3 py-2">
-          <div className="flex items-center gap-2 font-display text-sm tracking-widest uppercase">
-            <Flame className="h-4 w-4 text-accent" />
-            Chat en vivo
+      <div className="shrink-0 border-b border-border bg-foreground text-background">
+        <div className="flex items-center justify-between gap-2 px-3 py-2">
+          <div className="flex min-w-0 items-center gap-2 font-display text-sm tracking-widest uppercase">
+            <Flame className="h-4 w-4 shrink-0 text-accent" />
+            <span className="truncate">Chat en vivo</span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setShowRules((v) => !v)}
@@ -505,6 +507,16 @@ export function LiveChat({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest">
                 <span className="live-dot" /> En vivo
               </span>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Cerrar chat"
+                className="rounded-full bg-background/15 p-1 hover:bg-background/25"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             )}
           </div>
         </div>
@@ -548,7 +560,7 @@ export function LiveChat({
       )}
 
       {/* Messages */}
-      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-secondary/40 px-3 py-3">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-secondary/40 px-3 py-3">
         {messages.length === 0 && (
           <div className="py-12 text-center text-xs text-muted-foreground">
             Todavía no hay mensajes. <span className="font-bold text-foreground">Sé el primero en comentar.</span>
@@ -560,7 +572,7 @@ export function LiveChat({
       </div>
 
       {/* Composer */}
-      <form onSubmit={handleSend} className="border-t border-border bg-background p-2">
+      <form onSubmit={handleSend} className="shrink-0 border-t border-border bg-background p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         {!session.userId ? (
           <button
             type="button"
@@ -742,7 +754,7 @@ function Modal({ children, onClose }: { children: ReactNode; onClose: () => void
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 top-12 flex flex-col overflow-hidden rounded-t-2xl bg-card">
+      <div className="absolute inset-x-0 bottom-0 top-[max(3rem,env(safe-area-inset-top))] flex flex-col overflow-hidden rounded-t-2xl bg-card">
         <button
           onClick={onClose}
           aria-label="Cerrar"
