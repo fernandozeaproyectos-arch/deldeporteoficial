@@ -61,6 +61,24 @@ export function GlobalLiveChat() {
     });
   }, [topicData, mounted, open]);
 
+  // Mantiene el panel dentro del área visible, debajo del encabezado fijo.
+  const [maxH, setMaxH] = useState<number | null>(null);
+  useEffect(() => {
+    if (!mounted || !open) return;
+    const compute = () => {
+      const header = document.querySelector("header");
+      const bottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+      setMaxH(Math.max(320, window.innerHeight - bottom - 24));
+    };
+    compute();
+    window.addEventListener("resize", compute);
+    window.addEventListener("scroll", compute, { passive: true });
+    return () => {
+      window.removeEventListener("resize", compute);
+      window.removeEventListener("scroll", compute);
+    };
+  }, [mounted, open]);
+
   // Evita que el widget flotante se encime con el chat de la página /chat.
   if (!mounted || pathname === "/chat" || pathname.startsWith("/chat/")) return null;
 
@@ -82,7 +100,9 @@ export function GlobalLiveChat() {
 
       {/* Desktop docked panel */}
       {open && (
-        <div className="fixed bottom-4 right-4 z-50 hidden lg:flex h-[600px] max-h-[calc(100dvh-5rem)] w-[min(380px,calc(100vw-2rem))] flex-col">
+        <div className="fixed bottom-4 right-4 z-50 hidden lg:flex h-[600px] w-[min(380px,calc(100vw-2rem))] flex-col"
+          style={{ maxHeight: maxH ? `${maxH}px` : "calc(100dvh - 5rem)" }}
+        >
           <div className="relative flex h-full flex-col overflow-hidden rounded-lg shadow-elegant">
             <div className="absolute right-2 top-2 z-20 flex gap-1">
               <button
