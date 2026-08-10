@@ -490,12 +490,12 @@ export function LiveChat({
     <div className={`flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-elegant ${className}`}>
       {/* Header */}
       <div className="shrink-0 border-b border-border bg-foreground text-background">
-        <div className="flex items-center justify-between px-3 py-2">
-          <div className="flex items-center gap-2 font-display text-sm tracking-widest uppercase">
-            <Flame className="h-4 w-4 text-accent" />
-            Chat en vivo
+        <div className="flex items-center justify-between gap-2 px-3 py-2">
+          <div className="flex min-w-0 items-center gap-2 font-display text-sm tracking-widest uppercase">
+            <Flame className="h-4 w-4 shrink-0 text-accent" />
+            <span className="truncate">Chat en vivo</span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setShowRules((v) => !v)}
