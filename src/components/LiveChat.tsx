@@ -260,31 +260,34 @@ export function LiveChat({
 }) {
   const session = useSupabaseSession();
   const fetchMsgs = useServerFn(getRecentChatMessages);
-  const fetchTopic = useServerFn(getActiveChatTopic);
-  const fetchStats = useServerFn(getChatStats);
+  const fetchTopic = useServerFn(getLiveChatTopic);
+  const fetchTop = useServerFn(getChatLeaderboard);
   const sendMsg = useServerFn(postChatMessage);
+  const reportMsg = useServerFn(reportChatMessage);
 
   const { data: initialData } = useQuery({
     queryKey: ["chat-initial"],
     queryFn: () => fetchMsgs(),
     refetchOnWindowFocus: true,
-    refetchInterval: 5_000,
-    staleTime: 2_000,
+    refetchInterval: 15_000,
+    staleTime: 5_000,
   });
   const { data: topicData } = useQuery({
-    queryKey: ["chat-topic"],
+    queryKey: ["chat-topic-live"],
     queryFn: () => fetchTopic(),
-    refetchInterval: 15_000,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
   });
-  const { data: statsData } = useQuery({
-    queryKey: ["chat-stats"],
-    queryFn: () => fetchStats(),
-    refetchInterval: 5_000,
-    staleTime: 2_000,
+  const { data: topData } = useQuery({
+    queryKey: ["chat-leaderboard"],
+    queryFn: () => fetchTop(),
+    refetchInterval: 300_000,
+    staleTime: 120_000,
   });
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [typing, setTyping] = useState<string | null>(null);
+  const [online, setOnline] = useState(0);
+  const [showRules, setShowRules] = useState(false);
   useEffect(() => {
     if (!initialData?.messages) return;
     const incoming = initialData.messages as ChatMessage[];
@@ -294,9 +297,7 @@ export function LiveChat({
       const byId = new Map<string, ChatMessage>();
       for (const m of incoming) byId.set(m.id, m);
       for (const m of prev) {
-        // Keep optimistic temp messages and any realtime messages not yet in the
-        // server response.
-        if (!byId.has(m.id)) byId.set(m.id, m);
+        if (m.id.startsWith("tmp-") && !byId.has(m.id)) byId.set(m.id, m);
       }
       return Array.from(byId.values())
         .sort((a, b) => a.created_at.localeCompare(b.created_at))
@@ -304,24 +305,29 @@ export function LiveChat({
     });
   }, [initialData]);
 
+  // Mensajes en tiempo real (inserciones y moderación)
   useEffect(() => {
-    const channelName = `chat_messages_live_${Math.random().toString(36).slice(2)}`;
     const channel = supabase
-      .channel(channelName)
+      .channel(`chat_messages_live_${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes" as any,
         { event: "INSERT", schema: "public", table: "chat_messages" },
         (payload: any) => {
           const m = payload.new as ChatMessage;
-          setMessages((prev) => {
-            if (prev.some((x) => x.id === m.id)) return prev;
-            const next = [...prev, m].slice(-120);
-            return next;
-          });
-          if (m.author_type !== "user") {
-            setTyping(m.author_name);
-            setTimeout(() => setTyping(null), 1800);
-          }
+          if ((m as any).deleted_at) return;
+          setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m].slice(-120)));
+        },
+      )
+      .on(
+        "postgres_changes" as any,
+        { event: "UPDATE", schema: "public", table: "chat_messages" },
+        (payload: any) => {
+          const m = payload.new as ChatMessage & { deleted_at?: string | null };
+          setMessages((prev) =>
+            m.deleted_at
+              ? prev.filter((x) => x.id !== m.id)
+              : prev.map((x) => (x.id === m.id ? { ...x, ...m } : x)),
+          );
         },
       )
       .subscribe();
@@ -329,6 +335,41 @@ export function LiveChat({
       supabase.removeChannel(channel);
     };
   }, []);
+
+  // Conectados REALES vía presencia (una pestaña abierta = un participante)
+  useEffect(() => {
+    const key =
+      session.userId ??
+      `guest-${Math.random().toString(36).slice(2)}`;
+    const channel = supabase.channel("chat-presence", {
+      config: { presence: { key } },
+    });
+    channel
+      .on("presence", { event: "sync" }, () => {
+        setOnline(Object.keys(channel.presenceState()).length);
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void channel.track({ at: new Date().toISOString() });
+        }
+      });
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session.userId]);
+
+  async function handleReport(id: string) {
+    if (!session.userId) {
+      requireLogin();
+      return;
+    }
+    try {
+      await reportMsg({ data: { messageId: id, reason: "inapropiado" } });
+      toast.success("Gracias, el equipo revisará este mensaje.");
+    } catch (err: any) {
+      toast.error(err?.message ?? "No se pudo enviar el reporte");
+    }
+  }
 
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
