@@ -72,7 +72,7 @@ export function GlobalLiveChat() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir chat en vivo"
-          className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90"
+          className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90"
         >
           <MessageCircle className="h-5 w-5" />
           <span className="hidden sm:inline">Chat en vivo</span>
@@ -82,7 +82,7 @@ export function GlobalLiveChat() {
 
       {/* Desktop docked panel */}
       {open && (
-        <div className="fixed bottom-4 right-4 z-40 hidden lg:flex h-[600px] max-h-[calc(100dvh-5rem)] w-[min(380px,calc(100vw-2rem))] flex-col">
+        <div className="fixed bottom-4 right-4 z-50 hidden lg:flex h-[600px] max-h-[calc(100dvh-5rem)] w-[min(380px,calc(100vw-2rem))] flex-col">
           <div className="relative flex h-full flex-col overflow-hidden rounded-lg shadow-elegant">
             <div className="absolute right-2 top-2 z-20 flex gap-1">
               <button
