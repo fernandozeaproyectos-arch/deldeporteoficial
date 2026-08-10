@@ -15,6 +15,7 @@ import {
   reportChatMessage,
 } from "@/lib/chat.functions";
 import { COMMUNITY_RULES } from "@/lib/chat-moderation";
+import { subscribeToChatPresence } from "@/lib/chat-presence";
 import { toast } from "sonner";
 import {
   STICKERS,
@@ -338,27 +339,11 @@ export function LiveChat({
     };
   }, []);
 
-  // Conectados REALES vía presencia (una pestaña abierta = un participante)
+  // Una sola conexión compartida evita volver a registrar callbacks después
+  // de subscribe() cuando existen varias instancias del chat o React reconecta efectos.
   useEffect(() => {
-    const key =
-      session.userId ??
-      `guest-${Math.random().toString(36).slice(2)}`;
-    const channel = supabase.channel("chat-presence", {
-      config: { presence: { key } },
-    });
-    channel
-      .on("presence", { event: "sync" }, () => {
-        setOnline(Object.keys(channel.presenceState()).length);
-      })
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          void channel.track({ at: new Date().toISOString() });
-        }
-      });
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [session.userId]);
+    return subscribeToChatPresence(setOnline);
+  }, []);
 
   async function handleReport(id: string) {
     if (!session.userId) {
