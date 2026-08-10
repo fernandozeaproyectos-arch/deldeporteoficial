@@ -1,30 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { moderateMessage, RATE_LIMIT } from "@/lib/chat-moderation";
+import { colorFor, MESSAGE_FIELDS, assertModerator } from "@/lib/chat-helpers";
 
-const COLOR_PALETTE = [
-  "#1a8a3d", "#c8102e", "#1e3a8a", "#f59e0b", "#7c3aed",
-  "#0ea5e9", "#e35305", "#16a34a", "#db2777", "#0f766e",
-];
-
-function colorFor(seed: string) {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
-  return COLOR_PALETTE[Math.abs(h) % COLOR_PALETTE.length]!;
-}
-
-const MESSAGE_FIELDS =
-  "id, author_type, author_name, author_color, team, content, media, created_at, user_id, is_staff, pinned";
-
-async function assertModerator(context: any) {
-  const { data } = await context.supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", context.userId);
-  const roles = (data ?? []).map((r: any) => r.role as string);
-  if (!roles.includes("admin") && !roles.includes("editor")) throw new Error("Forbidden");
-  return roles;
-}
 
 export const getRecentChatMessages = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
