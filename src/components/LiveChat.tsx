@@ -494,8 +494,8 @@ export function LiveChat({
   }
 
   const topic = topicData?.topic;
-  const online = statsData?.online ?? 0;
-  const mpm = statsData?.msgsPerMin ?? 0;
+  const pinned = messages.filter((m) => (m as any).pinned).slice(-1)[0] ?? null;
+  const topFan = topData?.top?.[0] ?? null;
 
   return (
     <div className={`flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-elegant ${className}`}>
@@ -506,39 +506,70 @@ export function LiveChat({
             <Flame className="h-4 w-4 text-accent" />
             Chat en vivo
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest">
-            <span className="live-dot" /> En vivo
-          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowRules((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-full bg-background/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest hover:bg-background/25"
+            >
+              <Info className="h-3 w-3" /> Reglas
+            </button>
+            {topic?.live && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest">
+                <span className="live-dot" /> En vivo
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex items-center justify-between gap-2 px-3 pb-2 text-[11px] text-background/80">
-          <span className="tabular-nums">👥 {online.toLocaleString("es-ES")} conectados</span>
-          <span className="tabular-nums">💬 {mpm}/min</span>
+          <span className="tabular-nums">
+            👥 {online.toLocaleString("es-ES")} {online === 1 ? "conectado" : "conectados"}
+          </span>
+          {topFan && (
+            <span className="inline-flex items-center gap-1 text-accent">
+              <Trophy className="h-3 w-3" /> Fan del mes: {topFan.author_name}
+            </span>
+          )}
         </div>
         {topic && (
-          <Link
-            to={topic.article_slug ? "/noticia/$slug" : "/"}
-            params={topic.article_slug ? { slug: topic.article_slug } : undefined as any}
-            className="block border-t border-background/10 bg-foreground/95 px-3 py-2 text-[11px] leading-snug hover:bg-foreground"
-          >
+          <div className="border-t border-background/10 bg-foreground/95 px-3 py-2 text-[11px] leading-snug">
             <span className="font-bold uppercase tracking-widest text-accent">Tema del momento</span>
             <div className="line-clamp-2 text-sm font-semibold text-background">{topic.title}</div>
-          </Link>
+            <div className="text-[11px] text-background/70">{topic.subtitle}</div>
+          </div>
+        )}
+        {showRules && (
+          <div className="border-t border-background/10 bg-foreground px-3 py-2 text-[11px] text-background/85">
+            <div className="mb-1 font-bold uppercase tracking-widest text-accent">Reglas de la comunidad</div>
+            <ul className="list-disc space-y-0.5 pl-4">
+              {COMMUNITY_RULES.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
+
+      {pinned && (
+        <div className="flex items-start gap-2 border-b border-border bg-accent/10 px-3 py-2 text-xs">
+          <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+          <div>
+            <span className="font-bold">{pinned.author_name}: </span>
+            <span className="text-foreground">{pinned.content}</span>
+          </div>
+        </div>
+      )}
 
       {/* Messages */}
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-secondary/40 px-3 py-3">
         {messages.length === 0 && (
           <div className="py-12 text-center text-xs text-muted-foreground">
-            Conectando al chat…
+            Todavía no hay mensajes. <span className="font-bold text-foreground">Sé el primero en comentar.</span>
           </div>
         )}
         {messages.map((m) => (
-          <ChatBubble key={m.id} m={m} />
+          <ChatBubble key={m.id} m={m} onReport={handleReport} />
         ))}
-        {typing && (
-          <div className="text-[11px] italic text-muted-foreground">{typing} está escribiendo…</div>
-        )}
       </div>
 
       {/* Composer */}
