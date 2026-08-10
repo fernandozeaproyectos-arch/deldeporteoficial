@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { MessageCircle, X, Minus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -10,6 +11,7 @@ const STORAGE_KEY = "dd_chat_open";
 const NOTIFIED_KEY = "dd_chat_notified_events";
 
 export function GlobalLiveChat() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -59,7 +61,8 @@ export function GlobalLiveChat() {
     });
   }, [topicData, mounted, open]);
 
-  if (!mounted) return null;
+  // Evita que el widget flotante se encime con el chat de la página /chat.
+  if (!mounted || pathname === "/chat" || pathname.startsWith("/chat/")) return null;
 
   return (
     <>
@@ -79,7 +82,7 @@ export function GlobalLiveChat() {
 
       {/* Desktop docked panel */}
       {open && (
-        <div className="fixed bottom-4 right-4 z-40 hidden lg:flex h-[600px] max-h-[calc(100vh-2rem)] w-[380px] flex-col">
+        <div className="fixed bottom-4 right-4 z-40 hidden lg:flex h-[600px] max-h-[calc(100dvh-5rem)] w-[min(380px,calc(100vw-2rem))] flex-col">
           <div className="relative flex h-full flex-col overflow-hidden rounded-lg shadow-elegant">
             <div className="absolute right-2 top-2 z-20 flex gap-1">
               <button
@@ -107,7 +110,7 @@ export function GlobalLiveChat() {
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 top-12 flex flex-col overflow-hidden rounded-t-2xl bg-card">
+          <div className="absolute inset-x-0 bottom-0 top-[max(3rem,env(safe-area-inset-top))] flex flex-col overflow-hidden rounded-t-2xl bg-card">
             <button
               onClick={() => setOpen(false)}
               aria-label="Cerrar"
