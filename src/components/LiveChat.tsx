@@ -2,14 +2,19 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { MessageCircle, X, Send, Flame, Bot, Sticker as StickerIcon, ImagePlay, Search } from "lucide-react";
+import {
+  MessageCircle, X, Send, Flame, Sticker as StickerIcon, ImagePlay, Search,
+  ShieldCheck, Flag, Info, Pin, Trophy,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   getRecentChatMessages,
-  getActiveChatTopic,
-  getChatStats,
+  getLiveChatTopic,
+  getChatLeaderboard,
   postChatMessage,
+  reportChatMessage,
 } from "@/lib/chat.functions";
+import { COMMUNITY_RULES } from "@/lib/chat-moderation";
 import { toast } from "sonner";
 import {
   STICKERS,
