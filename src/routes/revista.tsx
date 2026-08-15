@@ -629,28 +629,27 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
   }
 
 
-  if (page.kind === "section") {
+  if (page.kind === "datos") {
     return (
       <PageShell>
         <div className="flex h-full flex-col p-[7%]">
-          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">Sección</div>
+          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">El dato</div>
           <h2 className="mt-1 font-display text-[clamp(1.3rem,2.6vw,2.2rem)] uppercase">{page.name}</h2>
-          <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-hidden">
+          <div className="mt-4 grid min-h-0 flex-1 gap-3" style={{ gridTemplateRows: `repeat(${page.articles.length}, minmax(0, 1fr))` }}>
             {page.articles.map((a) => (
               <Link
                 key={a.id}
                 to="/noticia/$slug"
                 params={{ slug: a.slug }}
-                className="flex gap-3 border-b border-white/10 pb-2"
+                className="relative flex min-h-0 flex-col justify-center overflow-hidden rounded-sm bg-[#0d2c1e] p-[4%] pl-[5%]"
               >
-                {a.image_url && (
-                  <img src={a.image_url} alt={a.title} className="h-12 w-16 shrink-0 rounded object-cover" />
-                )}
-                <div className="min-w-0">
-                  <div className="line-clamp-2 text-[clamp(0.68rem,0.95vw,0.9rem)] font-semibold">{a.title}</div>
-                  <div className="mt-0.5 text-[0.58rem] uppercase tracking-widest text-white/40">
-                    {fmtDate(a.published_at)}
-                  </div>
+                <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
+                <div className="text-[0.5rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">El dato</div>
+                <p className="mt-1 line-clamp-4 font-display text-[clamp(0.8rem,1.3vw,1.15rem)] leading-snug text-white">
+                  {a.excerpt || a.body[0] || a.title}
+                </p>
+                <div className="mt-1 line-clamp-1 text-[0.55rem] uppercase tracking-widest text-white/45">
+                  {a.title} · {fmtDate(a.published_at)}
                 </div>
               </Link>
             ))}
@@ -658,6 +657,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
         </div>
       </PageShell>
     );
+
   }
 
   return (
