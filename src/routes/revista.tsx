@@ -384,7 +384,8 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     doc.text(s.name.toUpperCase(), M, 44);
 
     let col = 0;
-    let sy = 62;
+    let secTop = 62;
+    let sy = secTop;
     const place = (need: number) => {
       if (sy + need <= BOTTOM) return;
       col += 1;
@@ -392,9 +393,11 @@ async function generateMagazinePdf(issue: MagazineIssue) {
         doc.addPage();
         chrome(`${s.name} · continuación`);
         col = 0;
+        secTop = TOP;
       }
-      sy = TOP;
+      sy = secTop;
     };
+
 
     s.articles.forEach((a) => {
       const t = doc.splitTextToSize(a.title, COL_W) as string[];
