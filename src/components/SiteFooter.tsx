@@ -32,6 +32,8 @@ export function SiteFooter() {
           <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">El medio</h4>
           <ul className="space-y-2 text-sm">
             <li><Link to="/quienes-somos" className="hover:text-primary">Quiénes somos</Link></li>
+            <li><Link to="/revista" className="hover:text-primary">Revista digital</Link></li>
+            <li><Link to="/mediakit" className="hover:text-primary">Media Kit</Link></li>
             <li><Link to="/contacto" className="hover:text-primary">Contacto</Link></li>
             <li><a className="hover:text-primary" href="mailto:contacto@deldeporte.com">contacto@deldeporte.com</a></li>
             <li><a className="hover:text-primary" target="_blank" rel="noreferrer noopener" href="https://www.instagram.com/deldeporte.oficial/">Instagram</a></li>
