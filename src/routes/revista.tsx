@@ -240,9 +240,52 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     doc.addImage(img.data, "JPEG", x + (w - dw) / 2, y + (h - dh) / 2, dw, dh, undefined, "FAST");
   };
 
+  /** Recuadro de cita destacada "El dato" (nunca deja hueco en blanco). */
+  const drawDato = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    quote: string,
+    footer: string,
+    label = "EL DATO",
+  ) => {
+    fill([13, 44, 30]);
+    doc.rect(x, y, w, h, "F");
+    fill(C.green);
+    doc.rect(x, y, 2.2, h, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    text(C.gold);
+    doc.text(label, x + 8, y + 9);
+
+    const innerW = w - 16;
+    let size = Math.min(17, Math.max(10, h * 0.34));
+    let lines: string[] = [];
+    for (;;) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(size);
+      lines = doc.splitTextToSize(quote, innerW) as string[];
+      if (lines.length * size * 0.48 <= h - 24 || size <= 9) break;
+      size -= 0.5;
+    }
+    text(C.white);
+    const lead = size * 0.48;
+    const blockH = lines.length * lead;
+    let ty = y + 14 + Math.max(0, (h - 24 - blockH) / 2) + lead * 0.8;
+    for (const ln of lines) {
+      doc.text(ln, x + 8, ty);
+      ty += lead;
+    }
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    text(C.muted);
+    doc.text(footer.toUpperCase().slice(0, 70), x + 8, y + h - 6);
+  };
+
   /**
    * Two-column flowing text with automatic page breaks (sistema de columnas).
-   * Returns nothing: it consumes as many pages as the article needs.
+   * Devuelve dónde terminó para poder rellenar el espacio sobrante.
    */
   const flowColumns = (
     paragraphs: string[],
@@ -257,14 +300,18 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     const nextColumn = () => {
       col += 1;
       if (col > 1) {
+        const from = pageNo;
         doc.addPage();
-        chrome(`${opts.kicker} · continuación`);
+        chrome(opts.kicker);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.5);
+        text(C.gold);
+        doc.text(`VIENE DE LA PÁG. ${String(from).padStart(2, "0")}`, M, 26);
         col = 0;
-        colTop = TOP;
+        colTop = TOP + 4;
       }
       y = colTop;
     };
-
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(size);
@@ -283,7 +330,9 @@ async function generateMagazinePdf(issue: MagazineIssue) {
       }
       y += lead * 0.6;
     }
+    return { col, y };
   };
+
 
   // ── PORTADA ─────────────────────────────────────────────────────────
   pageNo = 1;
