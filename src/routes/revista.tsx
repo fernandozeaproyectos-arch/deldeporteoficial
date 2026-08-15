@@ -493,42 +493,70 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
 
   if (page.kind === "feature") {
     const a = page.article;
-    const plain = a.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const first = page.part === 1;
     return (
       <PageShell>
         <div className="flex h-full flex-col">
-          {a.image_url && (
-            <div className="relative h-[38%] w-full shrink-0 overflow-hidden">
+          {first && a.image_url && (
+            <div className="relative h-[34%] w-full shrink-0 overflow-hidden">
               <img src={a.image_url} alt={a.title} className="h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f1c] to-transparent" />
             </div>
           )}
-          <div className="flex min-h-0 flex-1 flex-col p-[6%] pt-[3%]">
-            <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">
-              {CATEGORY_MAP[a.category]?.name ?? a.category}
+          <div className="flex min-h-0 flex-1 flex-col p-[6%] pt-[3.5%]">
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">
+                {CATEGORY_MAP[a.category]?.name ?? a.category}
+              </div>
+              {page.parts > 1 && (
+                <div className="text-[0.5rem] uppercase tracking-widest text-white/35">
+                  {page.part}/{page.parts}
+                </div>
+              )}
             </div>
-            <h3 className="mt-2 font-display text-[clamp(1.05rem,2.1vw,1.9rem)] leading-[1.05]">{a.title}</h3>
-            <div className="mt-1 text-[0.6rem] uppercase tracking-widest text-white/45">
-              {a.author} · {fmtDate(a.published_at)}
+            {first ? (
+              <>
+                <h3 className="mt-2 font-display text-[clamp(1.05rem,2.1vw,1.9rem)] leading-[1.05]">
+                  {a.title}
+                </h3>
+                <div className="mt-1 text-[0.6rem] uppercase tracking-widest text-white/45">
+                  {a.author} · {fmtDate(a.published_at)}
+                </div>
+              </>
+            ) : (
+              <div className="mt-1 line-clamp-1 text-[0.62rem] uppercase tracking-widest text-white/45">
+                {a.title}
+              </div>
+            )}
+            <div className="mt-3 min-h-0 flex-1 overflow-hidden [column-gap:1.1rem] md:[column-count:2]">
+              {page.text.map((p, i) => (
+                <p
+                  key={i}
+                  className={`mb-2 break-inside-avoid text-justify text-[clamp(0.62rem,0.85vw,0.8rem)] leading-relaxed ${
+                    first && i === 0 ? "font-medium text-white/90" : "text-white/70"
+                  }`}
+                >
+                  {p}
+                </p>
+              ))}
             </div>
-            <p className="mt-3 text-[clamp(0.68rem,0.95vw,0.9rem)] text-white/85">{a.excerpt}</p>
-            <p className="mt-2 line-clamp-[10] text-[clamp(0.62rem,0.85vw,0.82rem)] leading-relaxed text-white/60">
-              {plain}
-            </p>
-            <div className="mt-auto pt-3">
-              <Link
-                to="/noticia/$slug"
-                params={{ slug: a.slug }}
-                className="text-[0.6rem] font-bold uppercase tracking-[0.2em] text-primary hover:underline"
-              >
-                Leer nota completa →
-              </Link>
-            </div>
+            {page.part === page.parts && (
+              <div className="shrink-0 pt-2">
+                <Link
+                  to="/noticia/$slug"
+                  params={{ slug: a.slug }}
+                  className="text-[0.6rem] font-bold uppercase tracking-[0.2em] text-primary hover:underline"
+                >
+                  Leer nota completa →
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </PageShell>
     );
   }
+
 
   if (page.kind === "section") {
     return (
