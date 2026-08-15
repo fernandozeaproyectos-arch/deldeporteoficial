@@ -417,8 +417,8 @@ async function generateMagazinePdf(issue: MagazineIssue) {
   );
 
   // ── REPORTAJES (texto completo en columnas) ─────────────────────────
-  feats.forEach((a, i) => {
-    const cat = CATEGORY_MAP[a.category]?.name ?? a.category;
+  queue.forEach(({ article: a, kicker }, i) => {
+    const cat = kicker;
     doc.addPage();
     chrome(cat);
     let py = TOP;
@@ -449,62 +449,43 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     doc.line(M, py, W - M, py);
     py += 8;
 
-    const paras = [a.excerpt, ...plainText(a.content).split(/\n{2,}/)].filter(Boolean) as string[];
-    flowColumns(paras, { kicker: a.title.slice(0, 40), startY: py });
+    const paras = [a.excerpt, ...a.body].filter(Boolean) as string[];
+    const end = flowColumns(paras, { kicker: cat, startY: py });
+
+    // Relleno del hueco final: recuadro "El dato" con una frase de la nota.
+    const freeTop = end.y + 4;
+    const freeH = BOTTOM - freeTop;
+    if (end.col === 1 && freeH > 34) {
+      const quote =
+        (a.body.join(" ").match(/[^.!?]{60,180}[.!?]/g) ?? [a.excerpt ?? a.title])[0]!.trim();
+      drawDato(COL_X[1]!, freeTop, COL_W, Math.min(freeH, 86), quote, `${cat} · ${fmtDate(a.published_at)}`);
+    }
   });
 
-  // ── SECCIONES ───────────────────────────────────────────────────────
+  // ── EL DATO (notas breves, sin espacios vacíos) ─────────────────────
   issue.sections.forEach((s) => {
-    doc.addPage();
-    chrome(s.name);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(28);
-    text(C.white);
-    doc.text(s.name.toUpperCase(), M, 44);
-
-    let col = 0;
-    let secTop = 62;
-    let sy = secTop;
-    const place = (need: number) => {
-      if (sy + need <= BOTTOM) return;
-      col += 1;
-      if (col > 1) {
-        doc.addPage();
-        chrome(`${s.name} · continuación`);
-        col = 0;
-        secTop = TOP;
-      }
-      sy = secTop;
-    };
-
-
-    s.articles.forEach((a) => {
+    const briefs = s.briefs.filter((b) => b.id !== issue.cover?.id);
+    for (let i = 0; i < briefs.length; i += 3) {
+      const group = briefs.slice(i, i + 3);
+      doc.addPage();
+      chrome(`${s.name} · El dato`);
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(11.5);
-      const t = doc.splitTextToSize(a.title, COL_W) as string[];
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.8);
-      const e = (doc.splitTextToSize(a.excerpt ?? "", COL_W) as string[]).slice(0, 6);
-      place(t.length * 5.4 + e.length * 4.4 + 14);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11.5);
+      doc.setFontSize(28);
       text(C.white);
-      t.forEach((ln, j) => doc.text(ln, COL_X[col]!, sy + j * 5.4));
+      doc.text(s.name.toUpperCase(), M, 44);
 
-      sy += t.length * 5.4 + 2;
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.8);
-      text(C.soft);
-      e.forEach((ln, j) => doc.text(ln, COL_X[col]!, sy + j * 4.4));
-      sy += e.length * 4.4 + 2;
-      doc.setFontSize(7.5);
-      text(C.muted);
-      doc.text(fmtDate(a.published_at).toUpperCase(), COL_X[col]!, sy);
-      sy += 3;
-      draw(C.line);
-      doc.line(COL_X[col]!, sy, COL_X[col]! + COL_W, sy);
-      sy += 8;
-    });
+      const top = 56;
+      const gap = 6;
+      const totalH = BOTTOM - top;
+      const boxH = (totalH - gap * (group.length - 1)) / group.length;
+      group.forEach((a, j) => {
+        const by = top + j * (boxH + gap);
+        const quote = (a.excerpt || a.body[0] || a.title).trim();
+        drawDato(M, by, W - M * 2, boxH, quote, `${a.title} · ${fmtDate(a.published_at)}`);
+      });
+    }
+  });
+
   });
 
   doc.save(`revista-deldeporte-${issue.month}.pdf`);
