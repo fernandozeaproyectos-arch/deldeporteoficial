@@ -55,17 +55,22 @@ function fmtDate(iso: string) {
 }
 
 type Page =
-  | { kind: "cover"; article: ArticleRow | null }
+  | { kind: "cover"; article: MagazineArticle | null }
   | { kind: "index" }
-  | { kind: "feature"; article: ArticleRow; n: number; part: number; parts: number; text: string[] }
-  | { kind: "section"; name: string; articles: ArticleRow[] }
+  | {
+      kind: "feature";
+      article: MagazineArticle;
+      kicker: string;
+      part: number;
+      parts: number;
+      text: string[];
+    }
+  | { kind: "datos"; name: string; articles: MagazineArticle[] }
   | { kind: "back" };
 
 /** Splits an article body into page-sized chunks (sistema de columnas). */
-function chunkArticle(article: ArticleRow): string[][] {
-  const paras = [article.excerpt, ...plainText(article.content).split(/\n{2,}/)]
-    .map((p) => (p ?? "").trim())
-    .filter(Boolean);
+function chunkArticle(article: MagazineArticle): string[][] {
+  const paras = [article.excerpt, ...article.body].map((p) => (p ?? "").trim()).filter(Boolean);
   const chunks: string[][] = [];
   let current: string[] = [];
   let count = 0;
@@ -84,21 +89,45 @@ function chunkArticle(article: ArticleRow): string[][] {
   return chunks.length ? chunks : [[article.excerpt ?? ""]];
 }
 
+/** Todas las notas con cuerpo completo, en orden de aparición en la revista. */
+export function featureQueue(issue: MagazineIssue): { article: MagazineArticle; kicker: string }[] {
+  const out: { article: MagazineArticle; kicker: string }[] = [];
+  for (const a of [issue.cover, ...issue.featured].filter(Boolean) as MagazineArticle[]) {
+    out.push({ article: a, kicker: CATEGORY_MAP[a.category]?.name ?? a.category });
+  }
+  for (const s of issue.sections) {
+    for (const a of s.features) out.push({ article: a, kicker: s.name });
+  }
+  return out;
+}
+
+function chunk<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
 function buildPages(issue: MagazineIssue): Page[] {
   const pages: Page[] = [{ kind: "cover", article: issue.cover }, { kind: "index" }];
-  const feats = [issue.cover, ...issue.featured].filter(Boolean) as ArticleRow[];
-  feats.forEach((a, i) => {
-    const chunks = chunkArticle(a);
+  const queue = featureQueue(issue);
+  const coverId = issue.cover?.id;
+  queue.forEach(({ article, kicker }) => {
+    const chunks = chunkArticle(article);
     chunks.forEach((text, j) =>
-      pages.push({ kind: "feature", article: a, n: i + 1, part: j + 1, parts: chunks.length, text }),
+      pages.push({ kind: "feature", article, kicker, part: j + 1, parts: chunks.length, text }),
     );
   });
-  issue.sections.forEach((s) => pages.push({ kind: "section", name: s.name, articles: s.articles }));
+  issue.sections.forEach((s) => {
+    for (const group of chunk(s.briefs.filter((b) => b.id !== coverId), 3)) {
+      pages.push({ kind: "datos", name: s.name, articles: group });
+    }
+  });
   pages.push({ kind: "back" });
   // flipbook works in spreads → keep an even count
   if (pages.length % 2 !== 0) pages.splice(pages.length - 1, 0, { kind: "index" });
   return pages;
 }
+
 
 
 // ── PDF ────────────────────────────────────────────────────────────────
