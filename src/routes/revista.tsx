@@ -17,9 +17,9 @@ import logoWhiteAsset from "@/assets/deldeporte-logo-white.png.asset.json";
 
 export const Route = createFileRoute("/revista")({
   component: RevistaPage,
-  validateSearch: (s: Record<string, unknown>) => ({
-    mes: typeof s['mes'] === "string" ? (s['mes'] as string) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): { mes?: string } =>
+    typeof s['mes'] === "string" ? { mes: s['mes'] as string } : {},
+
   loaderDeps: ({ search }) => ({ mes: search.mes }),
   loader: ({ deps }) => getMagazineIssue({ data: { month: deps.mes } }),
   head: () => ({
