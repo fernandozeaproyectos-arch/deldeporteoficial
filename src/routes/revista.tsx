@@ -57,20 +57,49 @@ function fmtDate(iso: string) {
 type Page =
   | { kind: "cover"; article: ArticleRow | null }
   | { kind: "index" }
-  | { kind: "feature"; article: ArticleRow; n: number }
+  | { kind: "feature"; article: ArticleRow; n: number; part: number; parts: number; text: string[] }
   | { kind: "section"; name: string; articles: ArticleRow[] }
   | { kind: "back" };
 
+/** Splits an article body into page-sized chunks (sistema de columnas). */
+function chunkArticle(article: ArticleRow): string[][] {
+  const paras = [article.excerpt, ...plainText(article.content).split(/\n{2,}/)]
+    .map((p) => (p ?? "").trim())
+    .filter(Boolean);
+  const chunks: string[][] = [];
+  let current: string[] = [];
+  let count = 0;
+  let limit = 780; // first page shares space with image + headline
+  for (const p of paras) {
+    if (count > 0 && count + p.length > limit) {
+      chunks.push(current);
+      current = [];
+      count = 0;
+      limit = 1700;
+    }
+    current.push(p);
+    count += p.length;
+  }
+  if (current.length) chunks.push(current);
+  return chunks.length ? chunks : [[article.excerpt ?? ""]];
+}
+
 function buildPages(issue: MagazineIssue): Page[] {
   const pages: Page[] = [{ kind: "cover", article: issue.cover }, { kind: "index" }];
-  if (issue.cover) pages.push({ kind: "feature", article: issue.cover, n: 1 });
-  issue.featured.forEach((a, i) => pages.push({ kind: "feature", article: a, n: i + 2 }));
+  const feats = [issue.cover, ...issue.featured].filter(Boolean) as ArticleRow[];
+  feats.forEach((a, i) => {
+    const chunks = chunkArticle(a);
+    chunks.forEach((text, j) =>
+      pages.push({ kind: "feature", article: a, n: i + 1, part: j + 1, parts: chunks.length, text }),
+    );
+  });
   issue.sections.forEach((s) => pages.push({ kind: "section", name: s.name, articles: s.articles }));
   pages.push({ kind: "back" });
   // flipbook works in spreads → keep an even count
   if (pages.length % 2 !== 0) pages.splice(pages.length - 1, 0, { kind: "index" });
   return pages;
 }
+
 
 // ── PDF ────────────────────────────────────────────────────────────────
 interface LoadedImage {
