@@ -1,5 +1,6 @@
 import { CATEGORIES, type CategorySlug } from "./categories";
 import type { ArticleRow } from "./articles.functions";
+import { cleanForMagazine, type MagazineArticle } from "./magazine-content.server";
 
 export const MONTHS_ES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -9,15 +10,18 @@ export const MONTHS_ES = [
 export interface MagazineSection {
   category: string;
   name: string;
-  articles: ArticleRow[];
+  /** Notas con cuerpo completo: reportaje a dos columnas con foto. */
+  features: MagazineArticle[];
+  /** Notas breves: recuadro de cita destacada "El dato". */
+  briefs: MagazineArticle[];
 }
 
 export interface MagazineIssue {
   month: string;
   label: string;
   editionNo: string;
-  cover: ArticleRow | null;
-  featured: ArticleRow[];
+  cover: MagazineArticle | null;
+  featured: MagazineArticle[];
   sections: MagazineSection[];
   total: number;
 }
@@ -48,17 +52,20 @@ export function editionNumber(month: string): string {
 
 /** Picks cover + featured + per-category sections from a month's articles. */
 export function buildIssue(month: string, rows: ArticleRow[]): MagazineIssue {
-  const withImage = rows.filter((r) => !!r.image_url);
+  const clean = rows.map(cleanForMagazine);
+  const withImage = clean.filter((r) => !!r.image_url);
   const cover =
+    withImage.find((r) => r.featured && r.full) ??
     withImage.find((r) => r.featured) ??
+    withImage.find((r) => r.full) ??
     withImage[0] ??
-    rows[0] ??
+    clean[0] ??
     null;
 
-  const rest = rows.filter((r) => r.id !== cover?.id);
+  const rest = clean.filter((r) => r.id !== cover?.id);
   const featured = [
-    ...rest.filter((r) => r.featured && r.image_url),
-    ...rest.filter((r) => !r.featured && r.image_url),
+    ...rest.filter((r) => r.featured && r.image_url && r.full),
+    ...rest.filter((r) => !r.featured && r.image_url && r.full),
   ].slice(0, 4);
 
   const featuredIds = new Set(featured.map((f) => f.id));
@@ -67,9 +74,13 @@ export function buildIssue(month: string, rows: ArticleRow[]): MagazineIssue {
     const list = rest.filter(
       (r) => r.category === (cat.slug as CategorySlug) && !featuredIds.has(r.id),
     );
-    if (list.length) {
-      sections.push({ category: cat.slug, name: cat.name, articles: list.slice(0, 6) });
-    }
+    if (!list.length) continue;
+    sections.push({
+      category: cat.slug,
+      name: cat.name,
+      features: list.filter((r) => r.full).slice(0, 8),
+      briefs: list.filter((r) => !r.full).slice(0, 12),
+    });
   }
 
   return {
@@ -79,6 +90,6 @@ export function buildIssue(month: string, rows: ArticleRow[]): MagazineIssue {
     cover,
     featured,
     sections,
-    total: rows.length,
+    total: clean.length,
   };
 }

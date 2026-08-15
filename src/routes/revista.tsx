@@ -10,9 +10,10 @@ import {
   Minimize2,
 } from "lucide-react";
 import { getMagazineIssue } from "@/lib/magazine.functions";
-import type { ArticleRow } from "@/lib/articles.functions";
+import type { MagazineArticle } from "@/lib/magazine-content.server";
 import type { MagazineIssue } from "@/lib/magazine.server";
 import { CATEGORY_MAP } from "@/lib/categories";
+
 import logoWhiteAsset from "@/assets/deldeporte-logo-white.png.asset.json";
 
 export const Route = createFileRoute("/revista")({
@@ -55,17 +56,22 @@ function fmtDate(iso: string) {
 }
 
 type Page =
-  | { kind: "cover"; article: ArticleRow | null }
+  | { kind: "cover"; article: MagazineArticle | null }
   | { kind: "index" }
-  | { kind: "feature"; article: ArticleRow; n: number; part: number; parts: number; text: string[] }
-  | { kind: "section"; name: string; articles: ArticleRow[] }
+  | {
+      kind: "feature";
+      article: MagazineArticle;
+      kicker: string;
+      part: number;
+      parts: number;
+      text: string[];
+    }
+  | { kind: "datos"; name: string; articles: MagazineArticle[] }
   | { kind: "back" };
 
 /** Splits an article body into page-sized chunks (sistema de columnas). */
-function chunkArticle(article: ArticleRow): string[][] {
-  const paras = [article.excerpt, ...plainText(article.content).split(/\n{2,}/)]
-    .map((p) => (p ?? "").trim())
-    .filter(Boolean);
+function chunkArticle(article: MagazineArticle): string[][] {
+  const paras = [article.excerpt, ...article.body].map((p) => (p ?? "").trim()).filter(Boolean);
   const chunks: string[][] = [];
   let current: string[] = [];
   let count = 0;
@@ -84,21 +90,45 @@ function chunkArticle(article: ArticleRow): string[][] {
   return chunks.length ? chunks : [[article.excerpt ?? ""]];
 }
 
+/** Todas las notas con cuerpo completo, en orden de aparición en la revista. */
+export function featureQueue(issue: MagazineIssue): { article: MagazineArticle; kicker: string }[] {
+  const out: { article: MagazineArticle; kicker: string }[] = [];
+  for (const a of [issue.cover, ...issue.featured].filter(Boolean) as MagazineArticle[]) {
+    out.push({ article: a, kicker: CATEGORY_MAP[a.category]?.name ?? a.category });
+  }
+  for (const s of issue.sections) {
+    for (const a of s.features) out.push({ article: a, kicker: s.name });
+  }
+  return out;
+}
+
+function chunk<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
 function buildPages(issue: MagazineIssue): Page[] {
   const pages: Page[] = [{ kind: "cover", article: issue.cover }, { kind: "index" }];
-  const feats = [issue.cover, ...issue.featured].filter(Boolean) as ArticleRow[];
-  feats.forEach((a, i) => {
-    const chunks = chunkArticle(a);
+  const queue = featureQueue(issue);
+  const coverId = issue.cover?.id;
+  queue.forEach(({ article, kicker }) => {
+    const chunks = chunkArticle(article);
     chunks.forEach((text, j) =>
-      pages.push({ kind: "feature", article: a, n: i + 1, part: j + 1, parts: chunks.length, text }),
+      pages.push({ kind: "feature", article, kicker, part: j + 1, parts: chunks.length, text }),
     );
   });
-  issue.sections.forEach((s) => pages.push({ kind: "section", name: s.name, articles: s.articles }));
+  issue.sections.forEach((s) => {
+    for (const group of chunk(s.briefs.filter((b) => b.id !== coverId), 3)) {
+      pages.push({ kind: "datos", name: s.name, articles: group });
+    }
+  });
   pages.push({ kind: "back" });
   // flipbook works in spreads → keep an even count
   if (pages.length % 2 !== 0) pages.splice(pages.length - 1, 0, { kind: "index" });
   return pages;
 }
+
 
 
 // ── PDF ────────────────────────────────────────────────────────────────
@@ -171,11 +201,14 @@ async function generateMagazinePdf(issue: MagazineIssue) {
   const text = (c: [number, number, number]) => doc.setTextColor(c[0], c[1], c[2]);
   const draw = (c: [number, number, number]) => doc.setDrawColor(c[0], c[1], c[2]);
 
-  const feats = [issue.cover, ...issue.featured].filter(Boolean) as ArticleRow[];
+  const queue = featureQueue(issue);
   const [logo, ...imgs] = await Promise.all([
     loadImage(logoWhiteAsset.url),
-    ...feats.map((a) => (a.image_url ? loadImage(proxy(a.image_url, 1400)) : Promise.resolve(null))),
+    ...queue.map(({ article: a }) =>
+      a.image_url ? loadImage(proxy(a.image_url, 1400)) : Promise.resolve(null),
+    ),
   ]);
+
 
   let pageNo = 0;
   const chrome = (kicker: string) => {
@@ -207,9 +240,52 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     doc.addImage(img.data, "JPEG", x + (w - dw) / 2, y + (h - dh) / 2, dw, dh, undefined, "FAST");
   };
 
+  /** Recuadro de cita destacada "El dato" (nunca deja hueco en blanco). */
+  const drawDato = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    quote: string,
+    footer: string,
+    label = "EL DATO",
+  ) => {
+    fill([13, 44, 30]);
+    doc.rect(x, y, w, h, "F");
+    fill(C.green);
+    doc.rect(x, y, 2.2, h, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    text(C.gold);
+    doc.text(label, x + 8, y + 9);
+
+    const innerW = w - 16;
+    let size = Math.min(17, Math.max(10, h * 0.34));
+    let lines: string[] = [];
+    for (;;) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(size);
+      lines = doc.splitTextToSize(quote, innerW) as string[];
+      if (lines.length * size * 0.48 <= h - 24 || size <= 9) break;
+      size -= 0.5;
+    }
+    text(C.white);
+    const lead = size * 0.48;
+    const blockH = lines.length * lead;
+    let ty = y + 14 + Math.max(0, (h - 24 - blockH) / 2) + lead * 0.8;
+    for (const ln of lines) {
+      doc.text(ln, x + 8, ty);
+      ty += lead;
+    }
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    text(C.muted);
+    doc.text(footer.toUpperCase().slice(0, 70), x + 8, y + h - 6);
+  };
+
   /**
    * Two-column flowing text with automatic page breaks (sistema de columnas).
-   * Returns nothing: it consumes as many pages as the article needs.
+   * Devuelve dónde terminó para poder rellenar el espacio sobrante.
    */
   const flowColumns = (
     paragraphs: string[],
@@ -224,14 +300,18 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     const nextColumn = () => {
       col += 1;
       if (col > 1) {
+        const from = pageNo;
         doc.addPage();
-        chrome(`${opts.kicker} · continuación`);
+        chrome(opts.kicker);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.5);
+        text(C.gold);
+        doc.text(`VIENE DE LA PÁG. ${String(from).padStart(2, "0")}`, M, 26);
         col = 0;
-        colTop = TOP;
+        colTop = TOP + 4;
       }
       y = colTop;
     };
-
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(size);
@@ -250,7 +330,9 @@ async function generateMagazinePdf(issue: MagazineIssue) {
       }
       y += lead * 0.6;
     }
+    return { col, y };
   };
+
 
   // ── PORTADA ─────────────────────────────────────────────────────────
   pageNo = 1;
@@ -306,7 +388,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
   text(C.white);
   doc.text("EN ESTA EDICIÓN", M, 42);
   let y = 62;
-  feats.forEach((a, i) => {
+  queue.slice(0, 9).forEach(({ article: a, kicker }, i) => {
     if (y > H - 40) return;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
@@ -319,15 +401,12 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     text(C.muted);
-    doc.text(
-      `${CATEGORY_MAP[a.category]?.name ?? a.category} · ${fmtDate(a.published_at)}`,
-      M + 16,
-      y + t.length * 5.6 + 3,
-    );
+    doc.text(`${kicker} · ${fmtDate(a.published_at)}`, M + 16, y + t.length * 5.6 + 3);
     draw(C.line);
     doc.line(M, y + t.length * 5.6 + 7, W - M, y + t.length * 5.6 + 7);
     y += t.length * 5.6 + 16;
   });
+
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   text(C.muted);
@@ -338,8 +417,8 @@ async function generateMagazinePdf(issue: MagazineIssue) {
   );
 
   // ── REPORTAJES (texto completo en columnas) ─────────────────────────
-  feats.forEach((a, i) => {
-    const cat = CATEGORY_MAP[a.category]?.name ?? a.category;
+  queue.forEach(({ article: a, kicker }, i) => {
+    const cat = kicker;
     doc.addPage();
     chrome(cat);
     let py = TOP;
@@ -370,63 +449,44 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     doc.line(M, py, W - M, py);
     py += 8;
 
-    const paras = [a.excerpt, ...plainText(a.content).split(/\n{2,}/)].filter(Boolean) as string[];
-    flowColumns(paras, { kicker: a.title.slice(0, 40), startY: py });
+    const paras = [a.excerpt, ...a.body].filter(Boolean) as string[];
+    const end = flowColumns(paras, { kicker: cat, startY: py });
+
+    // Relleno del hueco final: recuadro "El dato" con una frase de la nota.
+    const freeTop = end.y + 4;
+    const freeH = BOTTOM - freeTop;
+    if (end.col === 1 && freeH > 34) {
+      const quote =
+        (a.body.join(" ").match(/[^.!?]{60,180}[.!?]/g) ?? [a.excerpt ?? a.title])[0]!.trim();
+      drawDato(COL_X[1]!, freeTop, COL_W, Math.min(freeH, 86), quote, `${cat} · ${fmtDate(a.published_at)}`);
+    }
   });
 
-  // ── SECCIONES ───────────────────────────────────────────────────────
+  // ── EL DATO (notas breves, sin espacios vacíos) ─────────────────────
   issue.sections.forEach((s) => {
-    doc.addPage();
-    chrome(s.name);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(28);
-    text(C.white);
-    doc.text(s.name.toUpperCase(), M, 44);
-
-    let col = 0;
-    let secTop = 62;
-    let sy = secTop;
-    const place = (need: number) => {
-      if (sy + need <= BOTTOM) return;
-      col += 1;
-      if (col > 1) {
-        doc.addPage();
-        chrome(`${s.name} · continuación`);
-        col = 0;
-        secTop = TOP;
-      }
-      sy = secTop;
-    };
-
-
-    s.articles.forEach((a) => {
+    const briefs = s.briefs.filter((b) => b.id !== issue.cover?.id);
+    for (let i = 0; i < briefs.length; i += 3) {
+      const group = briefs.slice(i, i + 3);
+      doc.addPage();
+      chrome(`${s.name} · El dato`);
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(11.5);
-      const t = doc.splitTextToSize(a.title, COL_W) as string[];
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.8);
-      const e = (doc.splitTextToSize(a.excerpt ?? "", COL_W) as string[]).slice(0, 6);
-      place(t.length * 5.4 + e.length * 4.4 + 14);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11.5);
+      doc.setFontSize(28);
       text(C.white);
-      t.forEach((ln, j) => doc.text(ln, COL_X[col]!, sy + j * 5.4));
+      doc.text(s.name.toUpperCase(), M, 44);
 
-      sy += t.length * 5.4 + 2;
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.8);
-      text(C.soft);
-      e.forEach((ln, j) => doc.text(ln, COL_X[col]!, sy + j * 4.4));
-      sy += e.length * 4.4 + 2;
-      doc.setFontSize(7.5);
-      text(C.muted);
-      doc.text(fmtDate(a.published_at).toUpperCase(), COL_X[col]!, sy);
-      sy += 3;
-      draw(C.line);
-      doc.line(COL_X[col]!, sy, COL_X[col]! + COL_W, sy);
-      sy += 8;
-    });
+      const top = 56;
+      const gap = 6;
+      const totalH = BOTTOM - top;
+      const boxH = (totalH - gap * (group.length - 1)) / group.length;
+      group.forEach((a, j) => {
+        const by = top + j * (boxH + gap);
+        const quote = (a.excerpt || a.body[0] || a.title).trim();
+        drawDato(M, by, W - M * 2, boxH, quote, `${a.title} · ${fmtDate(a.published_at)}`);
+      });
+    }
   });
+
+
 
   doc.save(`revista-deldeporte-${issue.month}.pdf`);
 }
@@ -473,7 +533,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
   }
 
   if (page.kind === "index") {
-    const feats = [issue.cover, ...issue.featured].filter(Boolean) as ArticleRow[];
+    const feats = featureQueue(issue).slice(0, 9).map((q) => q.article);
     return (
       <PageShell>
         <div className="flex h-full flex-col p-[7%]">
@@ -569,28 +629,27 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
   }
 
 
-  if (page.kind === "section") {
+  if (page.kind === "datos") {
     return (
       <PageShell>
         <div className="flex h-full flex-col p-[7%]">
-          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">Sección</div>
+          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">El dato</div>
           <h2 className="mt-1 font-display text-[clamp(1.3rem,2.6vw,2.2rem)] uppercase">{page.name}</h2>
-          <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-hidden">
+          <div className="mt-4 grid min-h-0 flex-1 gap-3" style={{ gridTemplateRows: `repeat(${page.articles.length}, minmax(0, 1fr))` }}>
             {page.articles.map((a) => (
               <Link
                 key={a.id}
                 to="/noticia/$slug"
                 params={{ slug: a.slug }}
-                className="flex gap-3 border-b border-white/10 pb-2"
+                className="relative flex min-h-0 flex-col justify-center overflow-hidden rounded-sm bg-[#0d2c1e] p-[4%] pl-[5%]"
               >
-                {a.image_url && (
-                  <img src={a.image_url} alt={a.title} className="h-12 w-16 shrink-0 rounded object-cover" />
-                )}
-                <div className="min-w-0">
-                  <div className="line-clamp-2 text-[clamp(0.68rem,0.95vw,0.9rem)] font-semibold">{a.title}</div>
-                  <div className="mt-0.5 text-[0.58rem] uppercase tracking-widest text-white/40">
-                    {fmtDate(a.published_at)}
-                  </div>
+                <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
+                <div className="text-[0.5rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">El dato</div>
+                <p className="mt-1 line-clamp-4 font-display text-[clamp(0.8rem,1.3vw,1.15rem)] leading-snug text-white">
+                  {a.excerpt || a.body[0] || a.title}
+                </p>
+                <div className="mt-1 line-clamp-1 text-[0.55rem] uppercase tracking-widest text-white/45">
+                  {a.title} · {fmtDate(a.published_at)}
                 </div>
               </Link>
             ))}
@@ -598,6 +657,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
         </div>
       </PageShell>
     );
+
   }
 
   return (
