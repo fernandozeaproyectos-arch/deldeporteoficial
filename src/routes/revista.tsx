@@ -400,13 +400,18 @@ async function generateMagazinePdf(issue: MagazineIssue) {
 
 
     s.articles.forEach((a) => {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11.5);
       const t = doc.splitTextToSize(a.title, COL_W) as string[];
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.8);
       const e = (doc.splitTextToSize(a.excerpt ?? "", COL_W) as string[]).slice(0, 6);
       place(t.length * 5.4 + e.length * 4.4 + 14);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11.5);
       text(C.white);
       t.forEach((ln, j) => doc.text(ln, COL_X[col]!, sy + j * 5.4));
+
       sy += t.length * 5.4 + 2;
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.8);
