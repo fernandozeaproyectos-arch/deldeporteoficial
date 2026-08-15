@@ -533,7 +533,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
   }
 
   if (page.kind === "index") {
-    const feats = [issue.cover, ...issue.featured].filter(Boolean) as ArticleRow[];
+    const feats = featureQueue(issue).slice(0, 9).map((q) => q.article);
     return (
       <PageShell>
         <div className="flex h-full flex-col p-[7%]">
