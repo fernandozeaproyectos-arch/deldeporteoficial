@@ -486,7 +486,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     }
   });
 
-  });
+
 
   doc.save(`revista-deldeporte-${issue.month}.pdf`);
 }
