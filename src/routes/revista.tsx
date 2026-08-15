@@ -201,11 +201,14 @@ async function generateMagazinePdf(issue: MagazineIssue) {
   const text = (c: [number, number, number]) => doc.setTextColor(c[0], c[1], c[2]);
   const draw = (c: [number, number, number]) => doc.setDrawColor(c[0], c[1], c[2]);
 
-  const feats = [issue.cover, ...issue.featured].filter(Boolean) as ArticleRow[];
+  const queue = featureQueue(issue);
   const [logo, ...imgs] = await Promise.all([
     loadImage(logoWhiteAsset.url),
-    ...feats.map((a) => (a.image_url ? loadImage(proxy(a.image_url, 1400)) : Promise.resolve(null))),
+    ...queue.map(({ article: a }) =>
+      a.image_url ? loadImage(proxy(a.image_url, 1400)) : Promise.resolve(null),
+    ),
   ]);
+
 
   let pageNo = 0;
   const chrome = (kicker: string) => {
