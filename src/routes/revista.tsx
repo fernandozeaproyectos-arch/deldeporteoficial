@@ -388,7 +388,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
   text(C.white);
   doc.text("EN ESTA EDICIÓN", M, 42);
   let y = 62;
-  feats.forEach((a, i) => {
+  queue.slice(0, 9).forEach(({ article: a, kicker }, i) => {
     if (y > H - 40) return;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
@@ -401,15 +401,12 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     text(C.muted);
-    doc.text(
-      `${CATEGORY_MAP[a.category]?.name ?? a.category} · ${fmtDate(a.published_at)}`,
-      M + 16,
-      y + t.length * 5.6 + 3,
-    );
+    doc.text(`${kicker} · ${fmtDate(a.published_at)}`, M + 16, y + t.length * 5.6 + 3);
     draw(C.line);
     doc.line(M, y + t.length * 5.6 + 7, W - M, y + t.length * 5.6 + 7);
     y += t.length * 5.6 + 16;
   });
+
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   text(C.muted);
