@@ -262,7 +262,44 @@ const SOURCE_META_PATTERNS: RegExp[] = [
   /\b(?:Sin\s+comentarios|\d{1,4}\s+comentarios?)\b/gi,
   /\b(?:Actualizado|Publicado)\s+(?:el\s+)?\d{1,2}[^\n.]{0,40}/gi,
   /\b(?:Compartir|Comparte|Comentar|Seguir leyendo|Suscr[íi]bete)\b\s*/gi,
+  // Botones/UI del medio de origen que se cuelan como texto.
+  /\bA[ñn]adir\s+como\s+fuente\s+preferida(?:\s+en\s+Google)?\.?/gi,
+  /\bS[íi]guenos\s+en\s+Google\s+News\.?/gi,
+  /\b(?:Ver|Mostrar)\s+comentarios\b/gi,
 ];
+
+// ── 4bis. Fragmentos sin traducir (inglés pegado en texto en español) ────────
+
+const EN_MARKERS = new Set([
+  "the","and","for","with","that","this","from","have","has","was","were","will",
+  "their","they","been","first","time","history","after","before","when","which",
+  "would","could","about","into","over","against","only","said","between","during",
+  "year","years","game","team","player","season","league","without","because",
+]);
+
+const ES_MARKERS = new Set([
+  "que","de","la","el","los","las","en","con","por","para","del","una","uno","es",
+  "se","su","sus","al","como","más","pero","fue","ha","han","este","esta","sobre",
+  "año","años","equipo","jugador","temporada","partido","liga","entre","desde",
+]);
+
+/** Elimina oraciones íntegramente en inglés dentro de un texto en español. */
+export function stripUntranslated(text: string): string {
+  const kept = splitSentencesEs(text).filter((s) => {
+    const words = norm(s).split(" ").filter(Boolean);
+    if (words.length < 6) return true;
+    let en = 0;
+    let es = 0;
+    for (const w of words) {
+      if (EN_MARKERS.has(w)) en += 1;
+      if (ES_MARKERS.has(w)) es += 1;
+    }
+    if (/[áéíóúñ¿¡]/i.test(s)) return true;
+    return !(en >= 3 && en > es);
+  });
+  return kept.join(" ").replace(/\s{2,}/g, " ").trim();
+}
+
 
 function applyAll(text: string, patterns: RegExp[]): string {
   let out = text;
