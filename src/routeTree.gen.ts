@@ -13,6 +13,7 @@ import { Route as VideosRouteImport } from './routes/videos'
 import { Route as TerminosDeServicioRouteImport } from './routes/terminos-de-servicio'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
+import { Route as RevistaRouteImport } from './routes/revista'
 import { Route as ResultadosRouteImport } from './routes/resultados'
 import { Route as QuienesSomosRouteImport } from './routes/quienes-somos'
 import { Route as PoliticaIaRouteImport } from './routes/politica-ia'
@@ -80,6 +81,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const RssDotxmlRoute = RssDotxmlRouteImport.update({
   id: '/rss.xml',
   path: '/rss.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RevistaRoute = RevistaRouteImport.update({
+  id: '/revista',
+  path: '/revista',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResultadosRoute = ResultadosRouteImport.update({
@@ -358,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/politica-ia': typeof PoliticaIaRoute
   '/quienes-somos': typeof QuienesSomosRoute
   '/resultados': typeof ResultadosRoute
+  '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -411,6 +418,7 @@ export interface FileRoutesByTo {
   '/politica-ia': typeof PoliticaIaRoute
   '/quienes-somos': typeof QuienesSomosRoute
   '/resultados': typeof ResultadosRoute
+  '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -465,6 +473,7 @@ export interface FileRoutesById {
   '/politica-ia': typeof PoliticaIaRoute
   '/quienes-somos': typeof QuienesSomosRoute
   '/resultados': typeof ResultadosRoute
+  '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -520,6 +529,7 @@ export interface FileRouteTypes {
     | '/politica-ia'
     | '/quienes-somos'
     | '/resultados'
+    | '/revista'
     | '/rss.xml'
     | '/sitemap.xml'
     | '/terminos-de-servicio'
@@ -573,6 +583,7 @@ export interface FileRouteTypes {
     | '/politica-ia'
     | '/quienes-somos'
     | '/resultados'
+    | '/revista'
     | '/rss.xml'
     | '/sitemap.xml'
     | '/terminos-de-servicio'
@@ -626,6 +637,7 @@ export interface FileRouteTypes {
     | '/politica-ia'
     | '/quienes-somos'
     | '/resultados'
+    | '/revista'
     | '/rss.xml'
     | '/sitemap.xml'
     | '/terminos-de-servicio'
@@ -681,6 +693,7 @@ export interface RootRouteChildren {
   PoliticaIaRoute: typeof PoliticaIaRoute
   QuienesSomosRoute: typeof QuienesSomosRoute
   ResultadosRoute: typeof ResultadosRoute
+  RevistaRoute: typeof RevistaRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TerminosDeServicioRoute: typeof TerminosDeServicioRoute
@@ -734,6 +747,13 @@ declare module '@tanstack/react-router' {
       path: '/rss.xml'
       fullPath: '/rss.xml'
       preLoaderRoute: typeof RssDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revista': {
+      id: '/revista'
+      path: '/revista'
+      fullPath: '/revista'
+      preLoaderRoute: typeof RevistaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resultados': {
@@ -1146,6 +1166,7 @@ const rootRouteChildren: RootRouteChildren = {
   PoliticaIaRoute: PoliticaIaRoute,
   QuienesSomosRoute: QuienesSomosRoute,
   ResultadosRoute: ResultadosRoute,
+  RevistaRoute: RevistaRoute,
   RssDotxmlRoute: RssDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TerminosDeServicioRoute: TerminosDeServicioRoute,
