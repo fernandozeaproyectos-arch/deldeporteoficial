@@ -10,9 +10,10 @@ import {
   Minimize2,
 } from "lucide-react";
 import { getMagazineIssue } from "@/lib/magazine.functions";
-import type { ArticleRow } from "@/lib/articles.functions";
+import type { MagazineArticle } from "@/lib/magazine-content.server";
 import type { MagazineIssue } from "@/lib/magazine.server";
 import { CATEGORY_MAP } from "@/lib/categories";
+
 import logoWhiteAsset from "@/assets/deldeporte-logo-white.png.asset.json";
 
 export const Route = createFileRoute("/revista")({
