@@ -348,7 +348,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
       const boxW = W - M * 2;
       const boxH = Math.max(52, Math.min(78, (img.h / img.w) * boxW));
       drawCover(img, M, py, boxW, boxH);
-      py += boxH + 10;
+      py += boxH + 14;
     }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
