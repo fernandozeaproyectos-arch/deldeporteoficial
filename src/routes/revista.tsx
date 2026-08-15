@@ -219,6 +219,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     const lead = size * 0.52;
     let col = opts.startCol ?? 0;
     let y = opts.startY;
+    let colTop = opts.startY; // columns of the opening page start below the headline block
 
     const nextColumn = () => {
       col += 1;
@@ -226,9 +227,11 @@ async function generateMagazinePdf(issue: MagazineIssue) {
         doc.addPage();
         chrome(`${opts.kicker} · continuación`);
         col = 0;
+        colTop = TOP;
       }
-      y = TOP;
+      y = colTop;
     };
+
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(size);
