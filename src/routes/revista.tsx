@@ -1,26 +1,40 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Download, ArrowRight, Loader2, Quote, Flame, Trophy, Timer, Star } from "lucide-react";
-import coverImg from "@/assets/revista-portada.jpg";
-import f1Img from "@/assets/revista-f1.jpg";
-import nbaImg from "@/assets/revista-nba.jpg";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Download,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  BookOpen,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
+import { getMagazineIssue } from "@/lib/magazine.functions";
+import type { ArticleRow } from "@/lib/articles.functions";
+import type { MagazineIssue } from "@/lib/magazine.server";
+import { CATEGORY_MAP } from "@/lib/categories";
 import logoWhiteAsset from "@/assets/deldeporte-logo-white.png.asset.json";
 
 export const Route = createFileRoute("/revista")({
   component: RevistaPage,
+  validateSearch: (s: Record<string, unknown>) => ({
+    mes: typeof s['mes'] === "string" ? (s['mes'] as string) : undefined,
+  }),
+  loaderDeps: ({ search }) => ({ mes: search.mes }),
+  loader: ({ deps }) => getMagazineIssue({ data: { month: deps.mes } }),
   head: () => ({
     meta: [
-      { title: "Revista DelDeporte — Edición Digital 2026" },
+      { title: "Revista DelDeporte — Edición mensual en flipbook y PDF" },
       {
         name: "description",
         content:
-          "La revista digital de DelDeporte.com: portada de lujo, reportajes de fútbol, F1, NBA y tenis, cifras del mes y descarga en PDF.",
+          "La revista digital mensual de DelDeporte.com: las noticias destacadas del mes en formato flipbook interactivo, con descarga en PDF.",
       },
-      { property: "og:title", content: "Revista DelDeporte — Edición Digital 2026" },
+      { property: "og:title", content: "Revista DelDeporte — Edición mensual" },
       {
         property: "og:description",
         content:
-          "Portada espectacular, reportajes premium y cifras del deporte. Léela en línea o descárgala en PDF.",
+          "Flipbook interactivo con lo mejor del mes en fútbol, F1, NBA, tenis y más. Léela en línea o descárgala en PDF.",
       },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -28,76 +42,59 @@ export const Route = createFileRoute("/revista")({
   }),
 });
 
-// ── Identidad editorial ────────────────────────────────────────────────
-const EDITION = "EDICIÓN 01 · 2026";
-const COVER_STAR = "El nueve eterno";
-const COVER_KICKER = "PERSONAJE DE PORTADA";
-const COVER_SUB =
-  "El delantero que convirtió la longevidad en disciplina: 40 goles, 3 títulos y una obsesión que no envejece.";
+// ── helpers ────────────────────────────────────────────────────────────
+const proxy = (url: string, w = 1200) =>
+  `https://wsrv.nl/?url=${encodeURIComponent(url.replace(/^https?:\/\//, ""))}&w=${w}&output=jpg&q=82`;
 
-const INDEX: { n: string; title: string; desc: string }[] = [
-  { n: "01", title: "Editorial", desc: "Por qué el deporte se cuenta con datos, no con adjetivos." },
-  { n: "02", title: "Personaje de portada", desc: "Perfil del futbolista que redefinió su propia carrera." },
-  { n: "03", title: "Fórmula 1", desc: "La temporada más cerrada de la década, curva por curva." },
-  { n: "04", title: "NBA", desc: "El nuevo ritmo: menos posesiones, más eficiencia." },
-  { n: "05", title: "Cifras del mes", desc: "Los números que explican lo que pasó en la cancha." },
-  { n: "06", title: "Agenda", desc: "Lo que viene y por qué debería importarte." },
-];
-
-const STATS: { value: string; label: string }[] = [
-  { value: "40", label: "Goles en la temporada" },
-  { value: "0.7", label: "Segundos de diferencia en el podio" },
-  { value: "118.4", label: "Ritmo ofensivo promedio NBA" },
-  { value: "24/7", label: "Cobertura en vivo" },
-];
-
-const FEATURES: { tag: string; title: string; body: string; img: string }[] = [
-  {
-    tag: "FÓRMULA 1",
-    title: "Siete décimas separan una temporada entera",
-    body: "El campeonato se define en la ventana de neumáticos, no en la recta. Los equipos que dominaron el desgaste sumaron más puntos que los que dominaron la vuelta rápida: 62% de las victorias llegaron desde la segunda fila de la parrilla.",
-    img: f1Img,
-  },
-  {
-    tag: "NBA",
-    title: "El juego cambió de velocidad, no de altura",
-    body: "Las posesiones bajaron, la eficiencia subió. Los equipos con mejor porcentaje de tiro esperado ganaron 7 de cada 10 series. El triple dejó de ser recurso y pasó a ser estructura ofensiva.",
-    img: nbaImg,
-  },
-];
-
-const AGENDA: { date: string; event: string; where: string }[] = [
-  { date: "Sáb 22", event: "Clásico de liga · Jornada 6", where: "Fútbol" },
-  { date: "Dom 23", event: "Gran Premio nocturno", where: "Fórmula 1" },
-  { date: "Mar 25", event: "Semifinal de conferencia", where: "NBA" },
-  { date: "Jue 27", event: "Cuartos de final · Masters", where: "Tenis" },
-];
-
-// ── PDF ────────────────────────────────────────────────────────────────
-async function loadDataURL(url: string): Promise<string> {
-  const res = await fetch(url);
-  const blob = await res.blob();
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onloadend = () => resolve(String(r.result));
-    r.onerror = reject;
-    r.readAsDataURL(blob);
-  });
+function fmtDate(iso: string) {
+  return new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "long",
+    timeZone: "America/Mexico_City",
+  }).format(new Date(iso));
 }
 
-async function generateMagazinePdf() {
+type Page =
+  | { kind: "cover"; article: ArticleRow | null }
+  | { kind: "index" }
+  | { kind: "feature"; article: ArticleRow; n: number }
+  | { kind: "section"; name: string; articles: ArticleRow[] }
+  | { kind: "back" };
+
+function buildPages(issue: MagazineIssue): Page[] {
+  const pages: Page[] = [{ kind: "cover", article: issue.cover }, { kind: "index" }];
+  if (issue.cover) pages.push({ kind: "feature", article: issue.cover, n: 1 });
+  issue.featured.forEach((a, i) => pages.push({ kind: "feature", article: a, n: i + 2 }));
+  issue.sections.forEach((s) => pages.push({ kind: "section", name: s.name, articles: s.articles }));
+  pages.push({ kind: "back" });
+  // flipbook works in spreads → keep an even count
+  if (pages.length % 2 !== 0) pages.splice(pages.length - 1, 0, { kind: "index" });
+  return pages;
+}
+
+// ── PDF ────────────────────────────────────────────────────────────────
+async function loadDataURL(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onloadend = () => resolve(String(r.result));
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function generateMagazinePdf(issue: MagazineIssue) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const W = 210;
   const H = 297;
   const M = 18;
-
-  const [cover, logo, f1, nba] = await Promise.all([
-    loadDataURL(coverImg),
-    loadDataURL(logoWhiteAsset.url),
-    loadDataURL(f1Img),
-    loadDataURL(nbaImg),
-  ]);
 
   const C = {
     navy: [10, 15, 28] as [number, number, number],
@@ -113,8 +110,16 @@ async function generateMagazinePdf() {
   const text = (c: [number, number, number]) => doc.setTextColor(c[0], c[1], c[2]);
   const draw = (c: [number, number, number]) => doc.setDrawColor(c[0], c[1], c[2]);
 
-  const TOTAL = 7;
-  const page = (n: number, kicker: string) => {
+  const feats = [issue.cover, ...issue.featured].filter(Boolean) as ArticleRow[];
+  const [logo, ...imgs] = await Promise.all([
+    loadDataURL(logoWhiteAsset.url),
+    ...feats.map((a) => (a.image_url ? loadDataURL(proxy(a.image_url, 1200)) : Promise.resolve(null))),
+  ]);
+
+  const TOTAL = 3 + feats.length + issue.sections.length;
+  let pageNo = 0;
+  const chrome = (kicker: string) => {
+    pageNo += 1;
     fill(C.navy);
     doc.rect(0, 0, W, H, "F");
     draw(C.line);
@@ -123,47 +128,46 @@ async function generateMagazinePdf() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.5);
     text(C.gold);
-    doc.text(kicker.toUpperCase(), M, 15);
+    doc.text(kicker.toUpperCase().slice(0, 60), M, 15);
     text(C.muted);
     doc.text("REVISTA DELDEPORTE.COM", W - M, 15, { align: "right" });
-    // footer
     draw(C.line);
     doc.line(M, H - 16, W - M, H - 16);
     doc.setFontSize(7.5);
     text(C.muted);
-    doc.text(EDITION, M, H - 10);
-    doc.text(`${String(n).padStart(2, "0")} / ${String(TOTAL).padStart(2, "0")}`, W - M, H - 10, {
+    doc.text(`EDICIÓN ${issue.editionNo} · ${issue.label.toUpperCase()}`, M, H - 10);
+    doc.text(`${String(pageNo).padStart(2, "0")} / ${String(TOTAL).padStart(2, "0")}`, W - M, H - 10, {
       align: "right",
     });
   };
 
-  const heading = (t: string, y: number, size = 30) => {
+  const heading = (t: string, y: number, size = 28) => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(size);
     text(C.white);
-    const lines = doc.splitTextToSize(t, W - M * 2);
-    lines.forEach((ln: string, i: number) => doc.text(ln, M, y + i * size * 0.38));
-    return y + lines.length * size * 0.38;
+    const lines = doc.splitTextToSize(t, W - M * 2) as string[];
+    lines.forEach((ln, i) => doc.text(ln, M, y + i * size * 0.4));
+    return y + lines.length * size * 0.4;
   };
 
   const body = (t: string, y: number, width = W - M * 2, size = 10.5) => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(size);
     text(C.soft);
-    const lines = doc.splitTextToSize(t, width);
+    const lines = doc.splitTextToSize(t, width) as string[];
     doc.text(lines, M, y);
-    return y + lines.length * size * 0.5;
+    return y + lines.length * size * 0.52;
   };
 
-  // ── P1 PORTADA ───────────────────────────────────────────────────────
+  // ── PORTADA ─────────────────────────────────────────────────────────
+  pageNo = 1;
   fill(C.navy);
   doc.rect(0, 0, W, H, "F");
-  doc.addImage(cover, "JPEG", 0, 0, W, H);
-  // degradados simulados con bandas
-  for (let i = 0; i < 40; i++) {
+  if (imgs[0]) doc.addImage(imgs[0], "JPEG", 0, 0, W, H, undefined, "FAST");
+  for (let i = 0; i < 44; i++) {
     doc.setFillColor(10, 15, 28);
     doc.setGState(doc.GState({ opacity: 0.03 + i * 0.014 }));
-    doc.rect(0, H - 120 + i * 3, W, 3.2, "F");
+    doc.rect(0, H - 140 + i * 3.2, W, 3.4, "F");
   }
   for (let i = 0; i < 24; i++) {
     doc.setFillColor(10, 15, 28);
@@ -171,458 +175,491 @@ async function generateMagazinePdf() {
     doc.rect(0, i * 2.6, W, 2.8, "F");
   }
   doc.setGState(doc.GState({ opacity: 1 }));
-
-  // Cabecera
-  doc.addImage(logo, "PNG", M, 16, 68, 17);
+  if (logo) doc.addImage(logo, "PNG", M, 16, 68, 17);
   fill(C.green);
-  doc.rect(M, 40, 44, 6.5, "F");
+  doc.rect(M, 40, 62, 6.5, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
   text(C.white);
-  doc.text(EDITION, M + 3, 44.5);
+  doc.text(`EDICIÓN ${issue.editionNo} · ${issue.label.toUpperCase()}`, M + 3, 44.5);
 
-  // Titular de portada
   doc.setFontSize(9);
   text(C.gold);
-  doc.text(COVER_KICKER, M, H - 92);
+  doc.text("HISTORIA DEL MES", M, H - 108);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(52);
+  doc.setFontSize(34);
   text(C.white);
-  doc.text(COVER_STAR.toUpperCase(), M, H - 68);
+  const ct = doc.splitTextToSize((issue.cover?.title ?? "Edición del mes").toUpperCase(), W - M * 2) as string[];
+  ct.slice(0, 4).forEach((ln, i) => doc.text(ln, M, H - 92 + i * 13));
   fill(C.green);
-  doc.rect(M, H - 60, 26, 1.6, "F");
+  doc.rect(M, H - 44, 26, 1.6, "F");
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(11.5);
+  doc.setFontSize(10.5);
   text(C.soft);
-  doc.text(doc.splitTextToSize(COVER_SUB, W - M * 2 - 20), M, H - 50);
+  doc.text(doc.splitTextToSize(issue.cover?.excerpt ?? "", W - M * 2 - 16) as string[], M, H - 36);
 
-  // Líneas de portada
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
-  text(C.white);
-  ["F1 · LA TEMPORADA MÁS CERRADA", "NBA · EL NUEVO RITMO", "AGENDA · LO QUE VIENE"].forEach((l, i) => {
-    fill(C.gold);
-    doc.rect(M, H - 30 + i * 7 - 2.4, 2, 2.4, "F");
-    doc.text(l, M + 5, H - 30 + i * 7);
-  });
-
-  // ── P2 ÍNDICE ────────────────────────────────────────────────────────
+  // ── ÍNDICE ──────────────────────────────────────────────────────────
   doc.addPage();
-  page(2, "Índice");
-  heading("En esta edición", 42, 34);
-  let y = 74;
-  INDEX.forEach((it) => {
+  chrome("Índice");
+  pageNo = 2;
+  heading("En esta edición", 42, 32);
+  let y = 72;
+  feats.forEach((a, i) => {
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(16);
+    doc.setFontSize(15);
     text(C.green);
-    doc.text(it.n, M, y);
-    doc.setFontSize(13);
-    text(C.white);
-    doc.text(it.title, M + 16, y);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9.5);
-    text(C.muted);
-    doc.text(doc.splitTextToSize(it.desc, W - M * 2 - 20), M + 16, y + 5.5);
-    draw(C.line);
-    doc.line(M, y + 12, W - M, y + 12);
-    y += 22;
-  });
-
-  // ── P3 EDITORIAL ─────────────────────────────────────────────────────
-  doc.addPage();
-  page(3, "01 · Editorial");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  text(C.gold);
-  doc.text("CARTA EDITORIAL", M, 40);
-  let ey = heading("El dato manda,\nel resto es ruido", 56, 32);
-  ey += 8;
-  ey = body(
-    "El deporte no necesita adjetivos para emocionar. Necesita precisión. En esta edición contamos la temporada como se juega: con marcadores, minutos, cifras y decisiones verificadas por más de una fuente.",
-    ey,
-    (W - M * 2) * 0.86,
-  );
-  ey += 6;
-  ey = body(
-    "Elegimos historias que resisten la lectura de mañana. Un perfil de portada que explica una carrera desde el trabajo, no desde el mito. Una temporada de Fórmula 1 medida en décimas. Una NBA que cambió de velocidad. Y una agenda que dice, sin rodeos, qué vale la pena ver.",
-    ey,
-    (W - M * 2) * 0.86,
-  );
-  ey += 14;
-  fill(C.navySoft);
-  doc.rect(M, ey, W - M * 2, 42, "F");
-  fill(C.green);
-  doc.rect(M, ey, 2, 42, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  text(C.white);
-  doc.text(
-    doc.splitTextToSize(
-      "\u201CSi el dato no está confirmado por más de una fuente, no se publica.\u201D",
-      W - M * 2 - 16,
-    ),
-    M + 10,
-    ey + 15,
-  );
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  text(C.muted);
-  doc.text("Redacción DelDeporte.com", M + 10, ey + 34);
-
-  // ── P4 PORTADA / PERFIL ──────────────────────────────────────────────
-  doc.addPage();
-  page(4, "02 · Personaje de portada");
-  doc.addImage(cover, "JPEG", M, 32, W - M * 2, 92);
-  let py = 138;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
-  text(C.gold);
-  doc.text("PERFIL", M, py);
-  py = heading(COVER_STAR, py + 14, 30);
-  py += 8;
-  py = body(
-    "La carrera se sostiene sobre una rutina que no aparece en los resúmenes: sesiones dobles, control de carga, y una lectura del área que se afinó cuando la explosividad empezó a costar más. El resultado son 40 goles en la temporada y una media de un tanto cada 96 minutos.",
-    py,
-  );
-  py += 6;
-  py = body(
-    "Tres títulos, dos finales y un rol que cambió de referencia a organizador del último tercio. Sus números de asistencia esperada subieron 31% respecto al ciclo anterior: menos remates, mejores remates.",
-    py,
-  );
-  py += 12;
-  const cols: [string, string][] = [
-    ["40", "GOLES"],
-    ["96'", "MINUTOS POR GOL"],
-    ["+31%", "ASISTENCIA ESPERADA"],
-  ];
-  const cw = (W - M * 2 - 8) / 3;
-  cols.forEach(([v, l], i) => {
-    const x = M + i * (cw + 4);
-    fill(C.navySoft);
-    doc.rect(x, py, cw, 26, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(20);
-    text(C.green);
-    doc.text(v, x + 6, py + 13);
-    doc.setFontSize(7.5);
-    text(C.muted);
-    doc.text(l, x + 6, py + 21);
-  });
-
-  // ── P5 REPORTAJES ────────────────────────────────────────────────────
-  doc.addPage();
-  page(5, "03 · Reportajes");
-  let ry = 36;
-  [
-    { ...FEATURES[0]!, data: f1 },
-    { ...FEATURES[1]!, data: nba },
-  ].forEach((f) => {
-    doc.addImage(f.data, "JPEG", M, ry, W - M * 2, 55);
-    ry += 62;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    text(C.gold);
-    doc.text(f.tag, M, ry);
-    ry += 8;
-    doc.setFontSize(17);
-    text(C.white);
-    const tl = doc.splitTextToSize(f.title, W - M * 2);
-    tl.forEach((ln: string, i: number) => doc.text(ln, M, ry + i * 7));
-    ry += tl.length * 7 + 2;
-    ry = body(f.body, ry, W - M * 2, 9.8);
-    ry += 12;
-  });
-
-  // ── P6 CIFRAS ────────────────────────────────────────────────────────
-  doc.addPage();
-  page(6, "05 · Cifras del mes");
-  heading("Los números\ndel mes", 44, 34);
-  let sy = 110;
-  STATS.forEach((s, i) => {
-    const x = i % 2 === 0 ? M : W / 2 + 2;
-    const yy = sy + Math.floor(i / 2) * 58;
-    fill(C.navySoft);
-    doc.rect(x, yy, (W - M * 2 - 4) / 2, 48, "F");
-    fill(C.gold);
-    doc.rect(x, yy, 2, 48, "F");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(34);
-    text(C.white);
-    doc.text(s.value, x + 8, yy + 24);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    text(C.muted);
-    doc.text(doc.splitTextToSize(s.label, (W - M * 2 - 4) / 2 - 16), x + 8, yy + 34);
-  });
-  sy += 58 * 2 + 6;
-  body(
-    "Metodología: cifras verificadas con al menos dos fuentes oficiales o medios acreditados. Los datos preliminares se marcan como tales y se actualizan al cierre de cada jornada.",
-    sy,
-  );
-
-  // ── P7 AGENDA + CIERRE ───────────────────────────────────────────────
-  doc.addPage();
-  page(7, "06 · Agenda");
-  heading("Lo que viene", 44, 34);
-  let ay = 78;
-  AGENDA.forEach((a) => {
-    fill(C.navySoft);
-    doc.rect(M, ay, W - M * 2, 20, "F");
-    doc.setFont("helvetica", "bold");
+    doc.text(String(i + 1).padStart(2, "0"), M, y);
     doc.setFontSize(12);
-    text(C.green);
-    doc.text(a.date, M + 6, ay + 13);
-    doc.setFontSize(11);
     text(C.white);
-    doc.text(a.event, M + 34, ay + 13);
+    const t = doc.splitTextToSize(a.title, W - M * 2 - 20) as string[];
+    t.slice(0, 2).forEach((ln, j) => doc.text(ln, M + 16, y + j * 5.6));
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     text(C.muted);
-    doc.text(a.where.toUpperCase(), W - M - 6, ay + 13, { align: "right" });
-    ay += 24;
+    doc.text(
+      `${CATEGORY_MAP[a.category]?.name ?? a.category} · ${fmtDate(a.published_at)}`,
+      M + 16,
+      y + Math.min(t.length, 2) * 5.6 + 3,
+    );
+    draw(C.line);
+    doc.line(M, y + 13, W - M, y + 13);
+    y += 22;
+  });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  text(C.muted);
+  doc.text(
+    `Secciones: ${issue.sections.map((s) => s.name).join(" · ") || "—"}`,
+    M,
+    Math.min(y + 6, H - 26),
+  );
+
+  // ── REPORTAJES ──────────────────────────────────────────────────────
+  feats.forEach((a, i) => {
+    doc.addPage();
+    chrome(`${CATEGORY_MAP[a.category]?.name ?? a.category}`);
+    let py = 30;
+    const img = imgs[i];
+    if (img) {
+      doc.addImage(img, "JPEG", M, py, W - M * 2, 78, undefined, "FAST");
+      py += 88;
+    } else py += 12;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    text(C.gold);
+    doc.text((CATEGORY_MAP[a.category]?.name ?? a.category).toUpperCase(), M, py);
+    py = heading(a.title, py + 12, 22);
+    py += 6;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    text(C.muted);
+    doc.text(`${a.author} · ${fmtDate(a.published_at)}`, M, py);
+    py += 10;
+    const plain = a.content
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    py = body(a.excerpt, py, W - M * 2, 11);
+    py += 6;
+    body(plain.slice(0, 1900), py, W - M * 2, 9.8);
   });
 
-  ay += 14;
-  fill(C.green);
-  doc.rect(M, ay, W - M * 2, 58, "F");
-  doc.addImage(logo, "PNG", M + 10, ay + 10, 52, 13);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  text(C.white);
-  doc.text("Deporte en tiempo real, todos los días.", M + 10, ay + 34);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text("deldeporte.com  ·  contacto@deldeporte.com  ·  @deldeporte.oficial", M + 10, ay + 45);
+  // ── SECCIONES ───────────────────────────────────────────────────────
+  issue.sections.forEach((s) => {
+    doc.addPage();
+    chrome(s.name);
+    heading(s.name, 44, 30);
+    let sy = 78;
+    s.articles.forEach((a) => {
+      if (sy > H - 50) return;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12.5);
+      text(C.white);
+      const t = doc.splitTextToSize(a.title, W - M * 2) as string[];
+      t.slice(0, 2).forEach((ln, j) => doc.text(ln, M, sy + j * 5.8));
+      sy += Math.min(t.length, 2) * 5.8 + 2;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      text(C.soft);
+      const e = doc.splitTextToSize(a.excerpt ?? "", W - M * 2) as string[];
+      e.slice(0, 3).forEach((ln, j) => doc.text(ln, M, sy + j * 4.6));
+      sy += Math.min(e.length, 3) * 4.6 + 3;
+      doc.setFontSize(7.5);
+      text(C.muted);
+      doc.text(fmtDate(a.published_at).toUpperCase(), M, sy);
+      sy += 5;
+      draw(C.line);
+      doc.line(M, sy, W - M, sy);
+      sy += 10;
+    });
+  });
 
-  doc.save("Revista-DelDeporte-Edicion-01-2026.pdf");
+  doc.save(`revista-deldeporte-${issue.month}.pdf`);
 }
 
-// ── UI ─────────────────────────────────────────────────────────────────
+// ── páginas del flipbook ───────────────────────────────────────────────
+function PageShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#0a0f1c] text-white">{children}</div>
+  );
+}
+
+function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
+  if (page.kind === "cover") {
+    const a = page.article;
+    return (
+      <PageShell>
+        {a?.image_url && (
+          <img src={a.image_url} alt={a.title} className="absolute inset-0 h-full w-full object-cover" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f1c] via-[#0a0f1c]/50 to-[#0a0f1c]/70" />
+        <div className="relative flex h-full flex-col justify-between p-[6%]">
+          <div>
+            <img src={logoWhiteAsset.url} alt="DelDeporte" className="h-[7%] min-h-6 w-auto" />
+            <span className="mt-3 inline-block bg-primary px-2 py-1 text-[0.55rem] font-bold uppercase tracking-[0.2em]">
+              Edición {issue.editionNo} · {issue.label}
+            </span>
+          </div>
+          <div>
+            <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">
+              Historia del mes
+            </div>
+            <h2 className="mt-2 font-display text-[clamp(1.4rem,3.2vw,2.8rem)] leading-[1.03] uppercase">
+              {a?.title ?? "Edición del mes"}
+            </h2>
+            <div className="mt-3 h-[3px] w-14 bg-primary" />
+            <p className="mt-3 line-clamp-3 text-[clamp(0.65rem,0.9vw,0.9rem)] text-white/80">
+              {a?.excerpt}
+            </p>
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
+
+  if (page.kind === "index") {
+    const feats = [issue.cover, ...issue.featured].filter(Boolean) as ArticleRow[];
+    return (
+      <PageShell>
+        <div className="flex h-full flex-col p-[7%]">
+          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">Índice</div>
+          <h2 className="mt-2 font-display text-[clamp(1.3rem,2.6vw,2.2rem)] uppercase">En esta edición</h2>
+          <div className="mt-4 flex-1 space-y-3 overflow-hidden">
+            {feats.map((a, i) => (
+              <div key={a.id} className="border-b border-white/10 pb-2">
+                <div className="flex gap-3">
+                  <span className="font-display text-lg text-primary">{String(i + 1).padStart(2, "0")}</span>
+                  <div className="min-w-0">
+                    <div className="line-clamp-2 text-[clamp(0.7rem,1vw,0.95rem)] font-semibold">{a.title}</div>
+                    <div className="mt-0.5 text-[0.6rem] uppercase tracking-widest text-white/45">
+                      {CATEGORY_MAP[a.category]?.name ?? a.category} · {fmtDate(a.published_at)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="text-[0.6rem] uppercase tracking-widest text-white/40">
+            {issue.total} notas publicadas en {issue.label}
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
+
+  if (page.kind === "feature") {
+    const a = page.article;
+    const plain = a.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    return (
+      <PageShell>
+        <div className="flex h-full flex-col">
+          {a.image_url && (
+            <div className="relative h-[38%] w-full shrink-0 overflow-hidden">
+              <img src={a.image_url} alt={a.title} className="h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f1c] to-transparent" />
+            </div>
+          )}
+          <div className="flex min-h-0 flex-1 flex-col p-[6%] pt-[3%]">
+            <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">
+              {CATEGORY_MAP[a.category]?.name ?? a.category}
+            </div>
+            <h3 className="mt-2 font-display text-[clamp(1.05rem,2.1vw,1.9rem)] leading-[1.05]">{a.title}</h3>
+            <div className="mt-1 text-[0.6rem] uppercase tracking-widest text-white/45">
+              {a.author} · {fmtDate(a.published_at)}
+            </div>
+            <p className="mt-3 text-[clamp(0.68rem,0.95vw,0.9rem)] text-white/85">{a.excerpt}</p>
+            <p className="mt-2 line-clamp-[10] text-[clamp(0.62rem,0.85vw,0.82rem)] leading-relaxed text-white/60">
+              {plain}
+            </p>
+            <div className="mt-auto pt-3">
+              <Link
+                to="/noticia/$slug"
+                params={{ slug: a.slug }}
+                className="text-[0.6rem] font-bold uppercase tracking-[0.2em] text-primary hover:underline"
+              >
+                Leer nota completa →
+              </Link>
+            </div>
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
+
+  if (page.kind === "section") {
+    return (
+      <PageShell>
+        <div className="flex h-full flex-col p-[7%]">
+          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">Sección</div>
+          <h2 className="mt-1 font-display text-[clamp(1.3rem,2.6vw,2.2rem)] uppercase">{page.name}</h2>
+          <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-hidden">
+            {page.articles.map((a) => (
+              <Link
+                key={a.id}
+                to="/noticia/$slug"
+                params={{ slug: a.slug }}
+                className="flex gap-3 border-b border-white/10 pb-2"
+              >
+                {a.image_url && (
+                  <img src={a.image_url} alt={a.title} className="h-12 w-16 shrink-0 rounded object-cover" />
+                )}
+                <div className="min-w-0">
+                  <div className="line-clamp-2 text-[clamp(0.68rem,0.95vw,0.9rem)] font-semibold">{a.title}</div>
+                  <div className="mt-0.5 text-[0.58rem] uppercase tracking-widest text-white/40">
+                    {fmtDate(a.published_at)}
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
+
+  return (
+    <PageShell>
+      <div className="flex h-full flex-col items-center justify-center gap-4 p-[8%] text-center">
+        <img src={logoWhiteAsset.url} alt="DelDeporte" className="h-10 w-auto" />
+        <p className="font-display text-[clamp(1.1rem,2vw,1.8rem)] uppercase">Gracias por leer</p>
+        <p className="max-w-[26ch] text-[0.75rem] text-white/60">
+          Edición {issue.editionNo} · {issue.label}. Cobertura diaria y en vivo en deldeporte.com
+        </p>
+      </div>
+    </PageShell>
+  );
+}
+
+// ── flipbook ───────────────────────────────────────────────────────────
+function Flipbook({ issue }: { issue: MagazineIssue }) {
+  const pages = useMemo(() => buildPages(issue), [issue]);
+  const [spread, setSpread] = useState(0);
+  const [dir, setDir] = useState<"next" | "prev" | null>(null);
+  const [single, setSingle] = useState(false);
+  const [full, setFull] = useState(false);
+
+  useEffect(() => setSpread(0), [issue.month]);
+  useEffect(() => {
+    const check = () => setSingle(window.innerWidth < 900);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
+  const perView = single ? 1 : 2;
+  const maxSpread = Math.max(0, Math.ceil(pages.length / perView) - 1);
+
+  const go = useCallback(
+    (d: "next" | "prev") => {
+      setSpread((s) => {
+        const nx = d === "next" ? Math.min(maxSpread, s + 1) : Math.max(0, s - 1);
+        if (nx !== s) setDir(d);
+        return nx;
+      });
+      window.setTimeout(() => setDir(null), 620);
+    },
+    [maxSpread],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") go("next");
+      if (e.key === "ArrowLeft") go("prev");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go]);
+
+  const left = pages[spread * perView];
+  const right = perView === 2 ? pages[spread * perView + 1] : undefined;
+
+  return (
+    <div
+      className={
+        full
+          ? "fixed inset-0 z-[90] flex flex-col bg-[#050810] p-4"
+          : "relative rounded-xl bg-[#050810] p-4 md:p-6"
+      }
+    >
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="text-[0.65rem] uppercase tracking-[0.2em] text-white/50">
+          Edición {issue.editionNo} · {issue.label}
+        </div>
+        <button
+          type="button"
+          onClick={() => setFull((f) => !f)}
+          className="inline-flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1 text-[0.65rem] uppercase tracking-widest text-white/70 hover:bg-white/10"
+        >
+          {full ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          {full ? "Salir" : "Pantalla completa"}
+        </button>
+      </div>
+
+      <div className="flex min-h-0 flex-1 items-center gap-2 md:gap-4">
+        <button
+          type="button"
+          aria-label="Página anterior"
+          onClick={() => go("prev")}
+          disabled={spread === 0}
+          className="shrink-0 rounded-full border border-white/15 p-2 text-white/80 disabled:opacity-25 hover:bg-white/10"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+
+        <div
+          className="mx-auto grid w-full flex-1 gap-1"
+          style={{
+            perspective: "2200px",
+            gridTemplateColumns: perView === 2 ? "1fr 1fr" : "1fr",
+            maxWidth: perView === 2 ? "1100px" : "480px",
+          }}
+        >
+          <div
+            key={`l-${spread}`}
+            className="aspect-[1/1.414] w-full overflow-hidden rounded-l-md shadow-2xl"
+            style={{
+              transformOrigin: "right center",
+              animation: dir === "prev" ? "flip-in-left 600ms ease-out" : undefined,
+            }}
+          >
+            {left && <PageView page={left} issue={issue} />}
+          </div>
+          {perView === 2 && (
+            <div
+              key={`r-${spread}`}
+              className="aspect-[1/1.414] w-full overflow-hidden rounded-r-md shadow-2xl"
+              style={{
+                transformOrigin: "left center",
+                animation: dir === "next" ? "flip-in-right 600ms ease-out" : undefined,
+              }}
+            >
+              {right && <PageView page={right} issue={issue} />}
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          aria-label="Página siguiente"
+          onClick={() => go("next")}
+          disabled={spread === maxSpread}
+          className="shrink-0 rounded-full border border-white/15 p-2 text-white/80 disabled:opacity-25 hover:bg-white/10"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
+
+      <div className="mt-3 flex items-center justify-center gap-1.5">
+        {Array.from({ length: maxSpread + 1 }).map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={`Ir al pliego ${i + 1}`}
+            onClick={() => setSpread(i)}
+            className={`h-1.5 rounded-full transition-all ${
+              i === spread ? "w-6 bg-primary" : "w-1.5 bg-white/25 hover:bg-white/50"
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── página ─────────────────────────────────────────────────────────────
 function RevistaPage() {
+  const { issue, months } = Route.useLoaderData();
+  const navigate = Route.useNavigate();
   const [loading, setLoading] = useState(false);
 
   const download = async () => {
     setLoading(true);
     try {
-      await generateMagazinePdf();
+      await generateMagazinePdf(issue);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="bg-foreground text-background">
-      {/* PORTADA */}
-      <section className="relative min-h-[92vh] overflow-hidden">
-        <img
-          src={coverImg}
-          alt="Personaje de portada de la Revista DelDeporte"
-          width={1024}
-          height={1536}
-          className="absolute inset-0 h-full w-full object-cover object-[50%_25%]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-foreground/85 via-foreground/25 to-foreground" />
-        <div className="absolute inset-0 bg-gradient-to-r from-foreground/70 to-transparent" />
+    <div className="bg-background">
+      <style>{`
+        @keyframes flip-in-right { from { transform: rotateY(-88deg); opacity: .35 } to { transform: rotateY(0deg); opacity: 1 } }
+        @keyframes flip-in-left { from { transform: rotateY(88deg); opacity: .35 } to { transform: rotateY(0deg); opacity: 1 } }
+      `}</style>
 
-        <div className="relative mx-auto flex min-h-[92vh] max-w-6xl flex-col justify-between px-5 py-10 sm:px-8">
-          <div className="flex flex-wrap items-center gap-4">
-            <img src={logoWhiteAsset.url} alt="DelDeporte.com" className="h-9 w-auto sm:h-11" />
-            <span className="rounded-full bg-primary px-3 py-1 font-display text-xs tracking-[0.2em] text-primary-foreground">
-              {EDITION}
-            </span>
-          </div>
-
-          <div className="max-w-2xl pb-6">
-            <p className="font-display text-sm tracking-[0.35em] text-gold">{COVER_KICKER}</p>
-            <h1 className="mt-3 font-display text-6xl leading-[0.9] tracking-tight text-background sm:text-8xl">
-              {COVER_STAR.toUpperCase()}
-            </h1>
-            <div className="mt-5 h-1 w-24 bg-primary" />
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-background/80 sm:text-lg">{COVER_SUB}</p>
-
-            <div className="mt-8 flex flex-wrap gap-3">
+      <section className="border-b border-border bg-[#0a0f1c] py-10 text-white">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <div className="inline-flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">
+                <BookOpen className="h-3.5 w-3.5" /> Revista mensual
+              </div>
+              <h1 className="mt-2 font-display text-4xl uppercase md:text-6xl">
+                Revista DelDeporte
+              </h1>
+              <p className="mt-2 max-w-xl text-sm text-white/70">
+                Cada mes reunimos las notas destacadas del portal en una edición coleccionable:
+                léela como flipbook o descárgala en PDF.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                value={issue.month}
+                onChange={(e) => navigate({ search: { mes: e.target.value } })}
+                className="rounded border border-white/20 bg-white/5 px-3 py-2 text-sm text-white"
+              >
+                {months.map((m) => (
+                  <option key={m.value} value={m.value} className="text-black">
+                    {m.label}
+                  </option>
+                ))}
+              </select>
               <button
+                type="button"
                 onClick={download}
                 disabled={loading}
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-display text-sm tracking-widest text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-bold uppercase tracking-widest text-primary-foreground disabled:opacity-60"
               >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                {loading ? "GENERANDO PDF…" : "DESCARGAR EN PDF"}
+                Descargar PDF
               </button>
-              <a
-                href="#indice"
-                className="inline-flex items-center gap-2 rounded-full border border-background/40 px-6 py-3 font-display text-sm tracking-widest text-background transition hover:bg-background/10"
-              >
-                LEER EN LÍNEA <ArrowRight className="h-4 w-4" />
-              </a>
-            </div>
-
-            <ul className="mt-10 space-y-2 text-sm text-background/70">
-              {["F1 · La temporada más cerrada", "NBA · El nuevo ritmo", "Agenda · Lo que viene"].map((l) => (
-                <li key={l} className="flex items-center gap-3">
-                  <span className="h-1.5 w-1.5 bg-gold" />
-                  {l}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* ÍNDICE */}
-      <section id="indice" className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-        <p className="font-display text-xs tracking-[0.35em] text-gold">ÍNDICE</p>
-        <h2 className="mt-3 font-display text-5xl text-background sm:text-6xl">EN ESTA EDICIÓN</h2>
-        <div className="mt-10 grid gap-px overflow-hidden border border-background/15 bg-background/15 sm:grid-cols-2">
-          {INDEX.map((it) => (
-            <div key={it.n} className="bg-foreground p-6 transition hover:bg-background/5">
-              <div className="flex items-baseline gap-4">
-                <span className="font-display text-3xl text-primary">{it.n}</span>
-                <div>
-                  <h3 className="font-display text-2xl text-background">{it.title}</h3>
-                  <p className="mt-1 text-sm text-background/60">{it.desc}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* PERFIL */}
-      <section className="border-y border-background/15 bg-background/[0.04]">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center">
-          <div className="relative aspect-[4/5] overflow-hidden">
-            <img
-              src={coverImg}
-              alt="Perfil del personaje de portada"
-              loading="lazy"
-              width={1024}
-              height={1536}
-              className="h-full w-full object-cover"
-            />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground to-transparent p-6">
-              <span className="font-display text-xs tracking-[0.3em] text-gold">FOTO DE PORTADA</span>
-            </div>
-          </div>
-          <div>
-            <p className="font-display text-xs tracking-[0.35em] text-gold">02 · PERSONAJE DE PORTADA</p>
-            <h2 className="mt-3 font-display text-5xl leading-none text-background sm:text-6xl">
-              {COVER_STAR.toUpperCase()}
-            </h2>
-            <p className="mt-6 text-background/75">
-              La carrera se sostiene sobre una rutina que no aparece en los resúmenes: sesiones dobles, control de
-              carga y una lectura del área que se afinó cuando la explosividad empezó a costar más. El resultado son
-              40 goles en la temporada y una media de un tanto cada 96 minutos.
-            </p>
-            <p className="mt-4 text-background/75">
-              Tres títulos, dos finales y un rol que pasó de referencia a organizador del último tercio. Sus números
-              de asistencia esperada subieron 31% respecto al ciclo anterior: menos remates, mejores remates.
-            </p>
-            <div className="mt-8 grid grid-cols-3 gap-3">
-              {[
-                { v: "40", l: "Goles", i: Trophy },
-                { v: "96'", l: "Min. por gol", i: Timer },
-                { v: "+31%", l: "xA", i: Star },
-              ].map(({ v, l, i: Icon }) => (
-                <div key={l} className="border-l-2 border-primary bg-background/5 p-4">
-                  <Icon className="h-4 w-4 text-gold" />
-                  <div className="mt-2 font-display text-3xl text-background">{v}</div>
-                  <div className="text-xs text-background/55">{l}</div>
-                </div>
-              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* REPORTAJES */}
-      <section className="mx-auto max-w-6xl space-y-16 px-5 py-20 sm:px-8">
-        {FEATURES.map((f, idx) => (
-          <article key={f.tag} className={`grid gap-8 lg:grid-cols-2 lg:items-center`}>
-            <div className={`overflow-hidden ${idx % 2 ? "lg:order-2" : ""}`}>
-              <img
-                src={f.img}
-                alt={f.title}
-                loading="lazy"
-                width={1536}
-                height={1024}
-                className="h-full w-full object-cover transition duration-700 hover:scale-[1.03]"
-              />
-            </div>
-            <div>
-              <span className="inline-block bg-primary px-3 py-1 font-display text-xs tracking-[0.25em] text-primary-foreground">
-                {f.tag}
-              </span>
-              <h3 className="mt-4 font-display text-4xl leading-tight text-background sm:text-5xl">{f.title}</h3>
-              <p className="mt-4 text-background/75">{f.body}</p>
-            </div>
-          </article>
-        ))}
-      </section>
-
-      {/* CITA */}
-      <section className="border-y border-background/15 bg-primary/10">
-        <div className="mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
-          <Quote className="mx-auto h-8 w-8 text-gold" />
-          <p className="mt-6 font-display text-3xl leading-tight text-background sm:text-4xl">
-            “SI EL DATO NO ESTÁ CONFIRMADO POR MÁS DE UNA FUENTE, NO SE PUBLICA.”
-          </p>
-          <p className="mt-4 text-sm tracking-widest text-background/60">REDACCIÓN DELDEPORTE.COM</p>
-        </div>
-      </section>
-
-      {/* CIFRAS */}
-      <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
-        <p className="font-display text-xs tracking-[0.35em] text-gold">05 · CIFRAS DEL MES</p>
-        <h2 className="mt-3 font-display text-5xl text-background sm:text-6xl">LOS NÚMEROS</h2>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {STATS.map((s) => (
-            <div key={s.label} className="border-t-2 border-gold bg-background/5 p-6">
-              <div className="font-display text-5xl text-background">{s.value}</div>
-              <div className="mt-2 text-sm text-background/60">{s.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* AGENDA */}
-      <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
-        <p className="font-display text-xs tracking-[0.35em] text-gold">06 · AGENDA</p>
-        <h2 className="mt-3 font-display text-5xl text-background sm:text-6xl">LO QUE VIENE</h2>
-        <div className="mt-8 divide-y divide-background/15 border-y border-background/15">
-          {AGENDA.map((a) => (
-            <div key={a.event} className="flex flex-wrap items-center gap-4 py-5">
-              <span className="font-display text-2xl text-primary">{a.date}</span>
-              <span className="flex-1 text-background">{a.event}</span>
-              <span className="font-display text-xs tracking-[0.25em] text-background/55">
-                {a.where.toUpperCase()}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* CIERRE */}
-      <section className="bg-primary">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-5 py-16 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <Flame className="h-6 w-6 text-primary-foreground" />
-            <h2 className="mt-3 font-display text-4xl text-primary-foreground sm:text-5xl">
-              LLÉVATE LA EDICIÓN COMPLETA
-            </h2>
-            <p className="mt-2 text-primary-foreground/85">
-              Descarga la revista en PDF con portada, reportajes y cifras del mes.
+      <section className="container mx-auto px-4 py-8">
+        {issue.total === 0 ? (
+          <div className="rounded-xl border border-border p-10 text-center">
+            <p className="font-display text-2xl">Aún no hay edición para {issue.label}</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Elige otro mes en el selector: la revista se arma automáticamente con las notas publicadas.
             </p>
           </div>
-          <button
-            onClick={download}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-full bg-foreground px-7 py-4 font-display text-sm tracking-widest text-background transition hover:opacity-90 disabled:opacity-60"
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            {loading ? "GENERANDO…" : "DESCARGAR PDF"}
-          </button>
-        </div>
+        ) : (
+          <Flipbook issue={issue} />
+        )}
       </section>
     </div>
   );
