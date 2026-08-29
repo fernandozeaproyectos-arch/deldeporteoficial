@@ -21,6 +21,7 @@ export interface ArticleRow {
   author: string;
   featured: boolean;
   published_at: string;
+  updated_at?: string | null;
   source?: string | null;
   source_url?: string | null;
   cover_fit?: string | null;

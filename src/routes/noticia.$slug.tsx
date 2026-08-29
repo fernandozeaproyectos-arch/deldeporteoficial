@@ -34,6 +34,38 @@ function formatArticleDate(iso: string) {
   return `${values.day} de ${values.month} de ${values.year} · ${values.hour}:${values.minute}`;
 }
 
+// "Claves": frases con datos verificables (cifras) tomadas del propio texto.
+// Presentación pura: no inventa nada, sólo resalta lo ya publicado.
+function extractClaves(content: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const sentence of content.replace(/\n+/g, " ").split(/(?<=[.!?])\s+/)) {
+    const s = sentence.trim();
+    if (s.length < 60 || s.length > 190) continue;
+    if (!/\d/.test(s)) continue;
+    const key = s.slice(0, 40).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(s);
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+// Etiqueta legible del medio consultado (dominio limpio, sin notas internas).
+function formatSourceLabel(source?: string | null, url?: string | null): string | null {
+  if (url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+      /* url inválida: seguimos con el texto */
+    }
+  }
+  const clean = (source ?? "").replace(/^fuente\s*[uú]nica\s*:\s*/i, "").trim();
+  if (!clean || /^bing\.com$/i.test(clean)) return null;
+  return clean;
+}
+
 const articleQuery = (slug: string) =>
   queryOptions({
     queryKey: ["article", slug],
@@ -108,7 +140,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "og:type", content: "article" },
         { property: "og:url", content: url },
         { property: "article:published_time", content: a.published_at },
-        { property: "article:modified_time", content: a.published_at },
+        { property: "article:modified_time", content: a.updated_at ?? a.published_at },
         { property: "article:author", content: a.author },
         { property: "article:section", content: a.category },
         ...(a.image_url
@@ -128,7 +160,7 @@ export const Route = createFileRoute("/noticia/$slug")({
             headline: a.title,
             description: a.excerpt,
             datePublished: a.published_at,
-            dateModified: a.published_at,
+            dateModified: a.updated_at ?? a.published_at,
             author: [{
               "@type": "Person",
               name: "Steven Cudriz",
@@ -212,6 +244,12 @@ function ArticlePage() {
     .slice(0, 4);
   const cat = CATEGORY_MAP[article.category];
   const date = formatArticleDate(article.published_at);
+  const updatedLabel =
+    article.updated_at && new Date(article.updated_at).getTime() - new Date(article.published_at).getTime() > 5 * 60_000
+      ? formatArticleDate(article.updated_at)
+      : null;
+  const claves = extractClaves(article.content);
+  const sourceLabel = formatSourceLabel(article.source, article.source_url);
 
   return (
     <div className="min-h-screen">
@@ -243,7 +281,13 @@ function ArticlePage() {
             {article.author}
           </Link>
           <span>·</span>
-          <time>{date}</time>
+          <time dateTime={article.published_at}>{date}</time>
+          {updatedLabel && (
+            <>
+              <span>·</span>
+              <span className="text-primary">Actualizado {updatedLabel}</span>
+            </>
+          )}
           {article.reading_time ? <><span>·</span><span>{article.reading_time} min de lectura</span></> : null}
         </div>
 
@@ -265,6 +309,20 @@ function ArticlePage() {
           <LiveTimeline updates={article.live_updates as any} isLive={!!article.is_live} />
         )}
 
+        {claves.length >= 2 && (
+          <aside className="my-8 rounded-lg border-l-4 border-primary bg-secondary/60 p-5">
+            <h2 className="font-display text-sm font-bold uppercase tracking-[0.3em] text-primary">Claves</h2>
+            <ul className="mt-3 space-y-2">
+              {claves.map((c, i) => (
+                <li key={i} className="flex gap-2 text-[15px] leading-relaxed text-foreground/90">
+                  <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                  <span>{c}</span>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+
         <div className="prose max-w-none">
           {article.content.split(/\n\n+/).map((p, i) => (
             <p key={i} className="mb-5 text-lg leading-relaxed text-foreground/90">
@@ -272,6 +330,25 @@ function ArticlePage() {
             </p>
           ))}
         </div>
+
+        {sourceLabel && (
+          <p className="mt-8 rounded border border-border bg-card p-3 text-xs text-muted-foreground">
+            <span className="font-bold uppercase tracking-widest text-foreground">Fuentes consultadas: </span>
+            {article.source_url ? (
+              <a
+                href={article.source_url}
+                target="_blank"
+                rel="noopener nofollow"
+                className="underline-offset-4 hover:underline"
+              >
+                {sourceLabel}
+              </a>
+            ) : (
+              sourceLabel
+            )}
+            . Verificación y redacción propias de DelDeporte.com.
+          </p>
+        )}
 
         <p className="mt-6 border-t border-border pt-4 text-xs uppercase tracking-widest text-muted-foreground">
           Contenido original de <span className="font-semibold text-foreground">DelDeporte.com</span> · Redacción propia ·{" "}
