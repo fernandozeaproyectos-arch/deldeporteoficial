@@ -20,6 +20,7 @@ import {
   filterOnTopic,
   detectTopicDrift,
 } from "./content-quality";
+import { composeFromFacts, hasBannedPhrases } from "./news-facts.server";
 
 type LiveEventType = "goal" | "red_card" | "penalty" | "var" | "kickoff" | "fulltime";
 
@@ -27,6 +28,8 @@ interface SourceArticleInput {
   title: string;
   description?: string;
   extractedParagraphs?: string[];
+  /** Medio de origen, para atribuir explícitamente lo que sólo él sostiene. */
+  sourceName?: string;
 }
 
 interface LiveArticleInput {
@@ -222,6 +225,8 @@ export function validateArticleShape(content: string, topicText = ""): { ok: boo
     if (keys.has(k)) return { ok: false, reason: "párrafos repetidos" };
     keys.add(k);
   }
+  const banned = hasBannedPhrases(content);
+  if (banned) return { ok: false, reason: `frase de relleno prohibida (${banned})` };
   if (hasHtmlArtifacts(content)) return { ok: false, reason: "entidades HTML sin decodificar" };
   if (hasRepeatedSentences(content)) return { ok: false, reason: "frases repetidas dentro de la nota" };
   if (topicText) {
@@ -264,7 +269,7 @@ export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenA
 }
 
 // Redacción heredada (sólo referencia interna; ya no se usa para publicar).
-function legacyShape(input: SourceArticleInput): WrittenArticle | null {
+export function writeSourceArticleLegacy(input: SourceArticleInput): WrittenArticle | null {
   const title = trimTo(input.title, 140);
   if (!title) return null;
 
