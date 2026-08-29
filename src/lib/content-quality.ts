@@ -266,7 +266,12 @@ const SOURCE_META_PATTERNS: RegExp[] = [
   /\bA[ñn]adir\s+como\s+fuente\s+preferida(?:\s+en\s+Google)?\.?/gi,
   /\bS[íi]guenos\s+en\s+Google\s+News\.?/gi,
   /\b(?:Ver|Mostrar)\s+comentarios\b/gi,
+  // Firma + fecha/hora del medio de origen ("Por Fulano de Tal 28/08/2026, 10:11 a.m.").
+  /\bPor\s+[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.'-]*(?:\s+(?:de|del|la|y)?\s*[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.'-]*){0,3}\s*[,|·-]?\s*\d{1,2}\/\d{1,2}\/\d{2,4}(?:\s*[,|·-]?\s*\d{1,2}[:.]\d{2}\s*(?:a\.?\s?m\.?|p\.?\s?m\.?|h|hs)?)?/g,
+  // Fecha corta suelta con hora al inicio de párrafo.
+  /(^|\n)\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*[,|·-]?\s*\d{1,2}[:.]\d{2}\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)?/g,
 ];
+
 
 // ── 4bis. Fragmentos sin traducir (inglés pegado en texto en español) ────────
 
