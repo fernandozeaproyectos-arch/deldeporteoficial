@@ -238,6 +238,7 @@ async function buildArticleFromSource(
     title: rawTitle,
     description: rawDesc,
     extractedParagraphs: extracted,
+    sourceName: source.source,
   });
   if (!article) return null;
 
