@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getHomeFeed } from "@/lib/articles.functions";
@@ -23,6 +24,18 @@ function timeAgo(iso: string): string {
     month: "short",
     timeZone: "America/Mexico_City",
   }).format(new Date(iso));
+}
+
+/** Tiempo relativo sólo en cliente: evita desajustes de hidratación. */
+function TimeAgo({ iso }: { iso: string }) {
+  const [label, setLabel] = useState<string | null>(null);
+  useEffect(() => {
+    setLabel(timeAgo(iso));
+    const t = setInterval(() => setLabel(timeAgo(iso)), 60_000);
+    return () => clearInterval(t);
+  }, [iso]);
+  if (!label) return null;
+  return <>{label}</>;
 }
 
 const feedQuery = queryOptions({
@@ -189,7 +202,7 @@ function Home() {
                       {sidebar.map((a) => (
                         <div key={a.id}>
                           <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-primary">
-                            {timeAgo(a.published_at)}
+                            <TimeAgo iso={a.published_at} />
                           </div>
                           <ArticleCard article={a} size="sm" />
                         </div>
