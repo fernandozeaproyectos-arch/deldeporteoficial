@@ -6,9 +6,24 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { HeroSlider } from "@/components/HeroSlider";
+import { ScoreBar } from "@/components/ScoreBar";
 
 
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return "Ahora mismo";
+  if (min < 60) return `Hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `Hace ${h} h`;
+  return new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "short",
+    timeZone: "America/Mexico_City",
+  }).format(new Date(iso));
+}
 
 const feedQuery = queryOptions({
   queryKey: ["home-feed"],
@@ -49,6 +64,8 @@ function Home() {
 
   const sliderArticles = articles.slice(0, 6);
   const related = articles.slice(6, 11); // 5 related at slider height
+  const leadStory = related[0];
+  const secondaryStories = related.slice(1, 5);
   const futbol = articles.filter((a) => a.category === "futbol").slice(0, 6);
   const f1 = articles.filter((a) => a.category === "formula-1").slice(0, 4);
   const nba = articles.filter((a) => a.category === "nba").slice(0, 4);
@@ -59,6 +76,7 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
+      <ScoreBar />
       <div className="mx-auto flex max-w-[1600px] gap-6 px-2 xl:px-4">
         <main className="min-w-0 flex-1 pb-12">
 
@@ -79,39 +97,64 @@ function Home() {
                 <aside className="lg:col-span-4">
                   <div className="flex h-[420px] md:h-[480px] lg:h-[540px] flex-col rounded-lg border border-border bg-card">
                     <h3 className="border-b border-border px-4 py-3 font-display text-sm font-bold uppercase tracking-widest text-primary">
-                      Noticias relacionadas
+                      Lo más importante
                     </h3>
-                    <ol className="flex-1 divide-y divide-border overflow-y-auto">
-                      {related.map((a, i) => (
-                        <li key={a.id}>
-                          <Link
-                            to="/noticia/$slug"
-                            params={{ slug: a.slug }}
-                            className="flex gap-3 p-3 hover:bg-secondary/60 transition"
-                          >
-                            {a.image_url ? (
-                              <img
-                                src={a.image_url}
-                                alt=""
-                                loading="lazy"
-                                className="h-16 w-24 shrink-0 rounded object-cover"
-                              />
-                            ) : (
-                              <div className="h-16 w-24 shrink-0 rounded bg-muted" />
-                            )}
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
-                                <span className="tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                                <span>· {CATEGORY_MAP[a.category]?.short ?? a.category}</span>
+                    <div className="flex-1 overflow-y-auto">
+                      {leadStory && (
+                        <Link
+                          to="/noticia/$slug"
+                          params={{ slug: leadStory.slug }}
+                          className="block border-b border-border p-3 hover:bg-secondary/60 transition"
+                        >
+                          {leadStory.image_url ? (
+                            <img
+                              src={leadStory.image_url}
+                              alt=""
+                              loading="lazy"
+                              className="mb-2 h-32 w-full rounded object-cover"
+                            />
+                          ) : (
+                            <div className="mb-2 h-32 w-full rounded bg-muted" />
+                          )}
+                          <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                            {CATEGORY_MAP[leadStory.category]?.short ?? leadStory.category}
+                          </div>
+                          <h4 className="mt-1 font-display text-base leading-snug line-clamp-3 hover:text-primary">
+                            {leadStory.title}
+                          </h4>
+                        </Link>
+                      )}
+                      <ol className="divide-y divide-border">
+                        {secondaryStories.map((a) => (
+                          <li key={a.id}>
+                            <Link
+                              to="/noticia/$slug"
+                              params={{ slug: a.slug }}
+                              className="flex gap-3 p-3 hover:bg-secondary/60 transition"
+                            >
+                              {a.image_url ? (
+                                <img
+                                  src={a.image_url}
+                                  alt=""
+                                  loading="lazy"
+                                  className="h-14 w-20 shrink-0 rounded object-cover"
+                                />
+                              ) : (
+                                <div className="h-14 w-20 shrink-0 rounded bg-muted" />
+                              )}
+                              <div className="min-w-0">
+                                <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                                  {CATEGORY_MAP[a.category]?.short ?? a.category}
+                                </div>
+                                <h4 className="mt-0.5 text-sm font-semibold leading-snug line-clamp-3 hover:text-primary">
+                                  {a.title}
+                                </h4>
                               </div>
-                              <h4 className="mt-0.5 text-sm font-semibold leading-snug line-clamp-3 hover:text-primary">
-                                {a.title}
-                              </h4>
-                            </div>
-                          </Link>
-                        </li>
-                      ))}
-                    </ol>
+                            </Link>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
                   </div>
                 </aside>
               </div>
@@ -135,12 +178,21 @@ function Home() {
                 <LiveScores variant="compact" />
                 {sidebar.length > 0 && (
                   <div className="rounded-lg border border-border bg-card p-4">
-                    <h3 className="mb-3 border-b border-border pb-2 font-display text-base font-bold uppercase tracking-wider">
-                      Última hora
+                    <h3 className="mb-3 flex items-center gap-2 border-b border-border pb-2 font-display text-base font-bold uppercase tracking-wider">
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                      </span>
+                      Ahora
                     </h3>
                     <div className="space-y-4">
                       {sidebar.map((a) => (
-                        <ArticleCard key={a.id} article={a} size="sm" />
+                        <div key={a.id}>
+                          <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-primary">
+                            {timeAgo(a.published_at)}
+                          </div>
+                          <ArticleCard article={a} size="sm" />
+                        </div>
                       ))}
                     </div>
                   </div>
