@@ -240,6 +240,34 @@ export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenA
   const title = trimTo(input.title, 140);
   if (!title) return null;
 
+  // ── RUTA PRINCIPAL: redacción propia a partir de HECHOS ────────────────
+  // La fuente sólo aporta datos verificables; el texto se construye aquí.
+  const composed = composeFromFacts({
+    title,
+    description: cleanText(input.description ?? ""),
+    paragraphs: (input.extractedParagraphs ?? []).map(cleanText).filter(Boolean),
+    sourceName: input.sourceName,
+  });
+  if (composed) {
+    const body = dedupeSimilar(composed.paragraphs.map(endWithStop)).slice(0, ARTICLE_MAX_PARAGRAPHS);
+    const content = body.join("\n\n");
+    const check = validateArticleShape(content, `${composed.headline} ${input.description ?? ""}`);
+    if (check.ok) {
+      return {
+        title: trimTo(composed.headline, 110),
+        excerpt: trimTo(composed.excerpt, 220),
+        content,
+      };
+    }
+  }
+  return null;
+}
+
+// Redacción heredada (sólo referencia interna; ya no se usa para publicar).
+function legacyShape(input: SourceArticleInput): WrittenArticle | null {
+  const title = trimTo(input.title, 140);
+  if (!title) return null;
+
   const description = cleanText(input.description ?? "");
   // Sólo material que habla del mismo tema del titular: fuera navegación del
   // sitio de origen y teasers de otras noticias.
