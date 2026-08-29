@@ -55,6 +55,7 @@ import { Route as ApiPublicIgStorySlugRouteImport } from './routes/api/public/ig
 import { Route as ApiPublicIgCoverSlugRouteImport } from './routes/api/public/ig-cover/$slug'
 import { Route as ApiPublicHooksSyncInstagramRouteImport } from './routes/api/public/hooks/sync-instagram'
 import { Route as ApiPublicHooksReprocessIgCoversRouteImport } from './routes/api/public/hooks/reprocess-ig-covers'
+import { Route as ApiPublicHooksReprocessArticlesRouteImport } from './routes/api/public/hooks/reprocess-articles'
 import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
 import { Route as ApiPublicHooksRefreshIgTokenRouteImport } from './routes/api/public/hooks/refresh-ig-token'
 import { Route as ApiPublicHooksPublishInstagramRouteImport } from './routes/api/public/hooks/publish-instagram'
@@ -301,6 +302,12 @@ const ApiPublicHooksReprocessIgCoversRoute =
     path: '/api/public/hooks/reprocess-ig-covers',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksReprocessArticlesRoute =
+  ApiPublicHooksReprocessArticlesRouteImport.update({
+    id: '/api/public/hooks/reprocess-articles',
+    path: '/api/public/hooks/reprocess-articles',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksRefreshImagesRoute =
   ApiPublicHooksRefreshImagesRouteImport.update({
     id: '/api/public/hooks/refresh-images',
@@ -388,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
+  '/api/public/hooks/reprocess-articles': typeof ApiPublicHooksReprocessArticlesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
@@ -441,6 +449,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
+  '/api/public/hooks/reprocess-articles': typeof ApiPublicHooksReprocessArticlesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
@@ -497,6 +506,7 @@ export interface FileRoutesById {
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
+  '/api/public/hooks/reprocess-articles': typeof ApiPublicHooksReprocessArticlesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
@@ -553,6 +563,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
+    | '/api/public/hooks/reprocess-articles'
     | '/api/public/hooks/reprocess-ig-covers'
     | '/api/public/hooks/sync-instagram'
     | '/api/public/ig-cover/$slug'
@@ -606,6 +617,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
+    | '/api/public/hooks/reprocess-articles'
     | '/api/public/hooks/reprocess-ig-covers'
     | '/api/public/hooks/sync-instagram'
     | '/api/public/ig-cover/$slug'
@@ -661,6 +673,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
+    | '/api/public/hooks/reprocess-articles'
     | '/api/public/hooks/reprocess-ig-covers'
     | '/api/public/hooks/sync-instagram'
     | '/api/public/ig-cover/$slug'
@@ -710,6 +723,7 @@ export interface RootRouteChildren {
   ApiPublicHooksPublishInstagramRoute: typeof ApiPublicHooksPublishInstagramRoute
   ApiPublicHooksRefreshIgTokenRoute: typeof ApiPublicHooksRefreshIgTokenRoute
   ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
+  ApiPublicHooksReprocessArticlesRoute: typeof ApiPublicHooksReprocessArticlesRoute
   ApiPublicHooksReprocessIgCoversRoute: typeof ApiPublicHooksReprocessIgCoversRoute
   ApiPublicHooksSyncInstagramRoute: typeof ApiPublicHooksSyncInstagramRoute
   ApiPublicIgCoverSlugRoute: typeof ApiPublicIgCoverSlugRoute
@@ -1043,6 +1057,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksReprocessIgCoversRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/reprocess-articles': {
+      id: '/api/public/hooks/reprocess-articles'
+      path: '/api/public/hooks/reprocess-articles'
+      fullPath: '/api/public/hooks/reprocess-articles'
+      preLoaderRoute: typeof ApiPublicHooksReprocessArticlesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/refresh-images': {
       id: '/api/public/hooks/refresh-images'
       path: '/api/public/hooks/refresh-images'
@@ -1184,6 +1205,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksPublishInstagramRoute: ApiPublicHooksPublishInstagramRoute,
   ApiPublicHooksRefreshIgTokenRoute: ApiPublicHooksRefreshIgTokenRoute,
   ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
+  ApiPublicHooksReprocessArticlesRoute: ApiPublicHooksReprocessArticlesRoute,
   ApiPublicHooksReprocessIgCoversRoute: ApiPublicHooksReprocessIgCoversRoute,
   ApiPublicHooksSyncInstagramRoute: ApiPublicHooksSyncInstagramRoute,
   ApiPublicIgCoverSlugRoute: ApiPublicIgCoverSlugRoute,
