@@ -50,9 +50,26 @@ const QUESTION_RE = /^[¿?]|\?$/;
 const REPORTED_RE =
   /\b(asegur[oó]|afirm[oó]|revel[oó]|adelant[oó]|inform[oó]|apunt[oó]|sostiene|sostuvo|seg[uú]n|de acuerdo con|trascendi[oó]|habr[íi]a|estar[íi]a|negocia|interesad[oa])\b/i;
 
-// Señales de hecho verificable.
-const FACT_RE =
-  /(\d|\b(gol|goles|minuto|marcador|venci[oó]|gan[oó]|perdi[oó]|empat[oó]|firm[oó]|fich[oó]|anunci[oó]|confirm[oó]|clasific[oó]|elimin[oó]|lesi[oó]n|lesionad[oa]|contrato|temporada|jornada|final|semifinal|torneo|liga|campeonato|t[íi]tulo|puntos|partido)\b)/i;
+// Señales de hecho verificable: cifras, acciones concretas, nombres propios
+// o términos deportivos objetivos. Lo que no encaja aquí no se publica.
+const NUMBER_WORD_RE =
+  /\b(un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|cien|mil|primer[ao]?|segund[ao]|tercer[ao]?|cuart[ao]|[uú]ltim[ao])\b/i;
+
+const SPORT_TERM_RE =
+  /\b(gol|goles|minuto|marcador|lesi[oó]n|lesionad[oa]|contrato|temporada|jornada|final|semifinal|torneo|liga|campeonato|t[íi]tulo|puntos|partido|carrera|circuito|equipo|club|pilotos?|entrenador|t[eé]cnico|fichaje|traspaso|ranking|set|cuartos)\b/i;
+
+const PAST_ACTION_RE = /\b[a-záéíóúñ]{3,}(?:[óú]|aron|ieron|ió)\b/;
+
+const PROPER_NOUN_RE = /\s[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,}/;
+
+function isFactual(sentence: string): boolean {
+  return (
+    /\d/.test(sentence) ||
+    PAST_ACTION_RE.test(sentence) ||
+    SPORT_TERM_RE.test(sentence) ||
+    (PROPER_NOUN_RE.test(sentence) && NUMBER_WORD_RE.test(sentence))
+  );
+}
 
 // Futuro / próximos pasos.
 const NEXT_RE =
@@ -134,7 +151,7 @@ export function extractFacts(paragraphs: string[], title: string, description: s
       if (raw.length < 45 || raw.length > 340) continue;
       if (QUESTION_RE.test(raw)) continue;
       if (OPINION_RE.test(raw)) continue; // opinión de la fuente: fuera
-      if (!FACT_RE.test(raw)) continue; // sin dato verificable: fuera
+      if (!isFactual(raw)) continue; // sin dato verificable: fuera
 
       const sentence = restructure(raw);
       if (!sentence || sentence.length < 45) continue;
