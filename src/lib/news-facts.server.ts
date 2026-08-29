@@ -260,9 +260,11 @@ export function buildHeadline(sourceTitle: string, leadSentence: string): string
   }
 
   if (headline.length > 110) {
-    const cut = headline.slice(0, 110);
-    const at = Math.max(cut.lastIndexOf(","), cut.lastIndexOf(" "));
-    headline = cut.slice(0, at > 50 ? at : 110).replace(/[,;:\-–—]+$/, "");
+    // Corta en frontera de cláusula para que el titular siga siendo una
+    // afirmación completa y no una frase partida.
+    const clause = headline.match(/^(.{30,108}?)(?=,| que | para | porque | tras | después | luego )/i);
+    headline = (clause?.[1] ?? headline.slice(0, 110)).trim().replace(/[,;:\-–—]+$/, "");
+    if (headline.length > 110) headline = headline.slice(0, 107).replace(/\s\S*$/, "");
   }
   headline = headline.charAt(0).toUpperCase() + headline.slice(1);
   return headline;
