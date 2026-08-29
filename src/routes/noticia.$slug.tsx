@@ -52,6 +52,20 @@ function extractClaves(content: string): string[] {
   return out;
 }
 
+// Etiqueta legible del medio consultado (dominio limpio, sin notas internas).
+function formatSourceLabel(source?: string | null, url?: string | null): string | null {
+  if (url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+      /* url inválida: seguimos con el texto */
+    }
+  }
+  const clean = (source ?? "").replace(/^fuente\s*[uú]nica\s*:\s*/i, "").trim();
+  if (!clean || /^bing\.com$/i.test(clean)) return null;
+  return clean;
+}
+
 const articleQuery = (slug: string) =>
   queryOptions({
     queryKey: ["article", slug],
@@ -235,6 +249,7 @@ function ArticlePage() {
       ? formatArticleDate(article.updated_at)
       : null;
   const claves = extractClaves(article.content);
+  const sourceLabel = formatSourceLabel(article.source, article.source_url);
 
   return (
     <div className="min-h-screen">
@@ -316,7 +331,7 @@ function ArticlePage() {
           ))}
         </div>
 
-        {article.source && (
+        {sourceLabel && (
           <p className="mt-8 rounded border border-border bg-card p-3 text-xs text-muted-foreground">
             <span className="font-bold uppercase tracking-widest text-foreground">Fuentes consultadas: </span>
             {article.source_url ? (
@@ -326,10 +341,10 @@ function ArticlePage() {
                 rel="noopener nofollow"
                 className="underline-offset-4 hover:underline"
               >
-                {article.source}
+                {sourceLabel}
               </a>
             ) : (
-              article.source
+              sourceLabel
             )}
             . Verificación y redacción propias de DelDeporte.com.
           </p>
