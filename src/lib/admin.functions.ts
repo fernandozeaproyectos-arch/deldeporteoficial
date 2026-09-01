@@ -117,6 +117,12 @@ export const saveArticle = createServerFn({ method: "POST" })
     const now = new Date().toISOString();
     const isEditor = roles.includes("admin") || roles.includes("editor");
 
+    // Ensure a profile row exists (articles.author_id -> profiles.id)
+    await supabaseAdmin.from("profiles").upsert(
+      { id: context.userId, email: (context.claims as any)?.email ?? null },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
+
     // Redactors can only save as draft/review
     let status = data.status;
     if (!isEditor && (status === "published" || status === "scheduled")) {
