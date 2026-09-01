@@ -209,14 +209,21 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
       <aside className="space-y-4">
         <div className="rounded-md border bg-background p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Imagen de portada</div>
-          {form.image_url ? (
-            <img src={form.image_url} alt="" className="w-full rounded object-cover aspect-video" />
+          {preview || form.image_url ? (
+            <div className="relative">
+              <img src={preview ?? form.image_url} alt="" className="w-full rounded object-cover aspect-video" />
+              {uploading && (
+                <div className="absolute inset-0 flex items-center justify-center rounded bg-black/50 text-xs font-bold text-white">
+                  Subiendo…
+                </div>
+              )}
+            </div>
           ) : (
             <div className="aspect-video rounded bg-secondary flex items-center justify-center text-xs text-muted-foreground">Sin imagen</div>
           )}
           <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-md border bg-secondary px-3 py-2 text-xs">
             <Upload className="h-3 w-3" /> {uploading ? "Subiendo…" : "Subir imagen"}
-            <input type="file" accept="image/*" hidden onChange={(e) => handleImageUpload(e, "image_url")} />
+            <input type="file" accept="image/*" hidden disabled={uploading} onChange={(e) => handleImageUpload(e, "image_url")} />
           </label>
           <input value={form.image_url ?? ""} onChange={(e) => set("image_url", e.target.value)} placeholder="…o pega una URL" className="mt-2 w-full rounded-md border bg-background px-2 py-1.5 text-xs" />
         </div>
