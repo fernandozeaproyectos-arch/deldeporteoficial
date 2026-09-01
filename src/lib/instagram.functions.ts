@@ -243,3 +243,75 @@ export const saveIgCaption = createServerFn({ method: "POST" })
     );
     return { ok: true };
   });
+
+/**
+ * Publica en Instagram (post 4:5 + historia 9:16) una nota recién publicada
+ * desde el panel, generando el caption automáticamente.
+ */
+export const autoPublishArticleToInstagram = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { articleId: string }) => z.object({ articleId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { writeInstagramPost } = await import("@/lib/ig-post-writer.server");
+    const { getIgAccessToken } = await import("@/lib/ig-token.server");
+    const { publishToInstagram } = await import("@/lib/instagram.server");
+    const { coverUrlForSlug, storyUrlForSlug } = await import("@/lib/ig-cover.server");
+
+    const { data: row } = await supabaseAdmin
+      .from("articles")
+      .select("id, slug, title, excerpt, content, category, image_url, status")
+      .eq("id", data.articleId)
+      .maybeSingle();
+    if (!row) throw new Error("Artículo no encontrado");
+    if (row.status !== "published") throw new Error("La nota debe estar publicada");
+    if (!row.image_url) throw new Error("La noticia no tiene portada; Instagram requiere imagen.");
+
+    const { data: existing } = await supabaseAdmin
+      .from("ig_posts" as never)
+      .select("status")
+      .eq("article_id", data.articleId)
+      .maybeSingle();
+    if ((existing as { status?: string } | null)?.status === "published") {
+      return { ok: true, skipped: true as const, ig_media_id: null };
+    }
+
+    const caption = writeInstagramPost({
+      title: String(row.title ?? ""),
+      excerpt: String(row.excerpt ?? ""),
+      content: String(row.content ?? ""),
+      category: String(row.category ?? "historias"),
+      slug: String(row.slug ?? ""),
+    }).caption;
+
+    const token = await getIgAccessToken();
+    if (!token) throw new Error("Falta el token de Instagram (IG_ACCESS_TOKEN).");
+
+    const imageUrl = coverUrlForSlug(String(row.slug));
+    const storyImageUrl = storyUrlForSlug(String(row.slug));
+
+    try {
+      const mediaId = await publishToInstagram(token, imageUrl, caption, { storyImageUrl });
+      await supabaseAdmin.from("ig_posts" as never).upsert(
+        {
+          article_id: data.articleId,
+          ig_media_id: mediaId,
+          caption,
+          image_url: imageUrl,
+          status: "published",
+          error: null,
+          posted_at: new Date().toISOString(),
+        } as never,
+        { onConflict: "article_id" } as never,
+      );
+      return { ok: true, skipped: false as const, ig_media_id: mediaId };
+    } catch (e) {
+      const message = (e as Error).message;
+      await supabaseAdmin.from("ig_posts" as never).upsert(
+        { article_id: data.articleId, caption, image_url: imageUrl, status: "error", error: message.slice(0, 500) } as never,
+        { onConflict: "article_id" } as never,
+      );
+      throw new Error(message);
+    }
+  });
