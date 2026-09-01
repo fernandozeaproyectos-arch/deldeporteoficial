@@ -61,8 +61,8 @@ import { Route as ApiPublicHooksRefreshIgTokenRouteImport } from './routes/api/p
 import { Route as ApiPublicHooksPublishInstagramRouteImport } from './routes/api/public/hooks/publish-instagram'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
 import { Route as ApiPublicGifsSearchRouteImport } from './routes/api/public/gifs/search'
-import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos.nuevo'
-import { Route as AuthenticatedAdminArticulosIdEditarRouteImport } from './routes/_authenticated/admin.articulos.$id.editar'
+import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos_.nuevo'
+import { Route as AuthenticatedAdminArticulosIdEditarRouteImport } from './routes/_authenticated/admin.articulos_.$id.editar'
 
 const VideosRoute = VideosRouteImport.update({
   id: '/videos',
@@ -339,15 +339,15 @@ const ApiPublicGifsSearchRoute = ApiPublicGifsSearchRouteImport.update({
 } as any)
 const AuthenticatedAdminArticulosNuevoRoute =
   AuthenticatedAdminArticulosNuevoRouteImport.update({
-    id: '/nuevo',
-    path: '/nuevo',
-    getParentRoute: () => AuthenticatedAdminArticulosRoute,
+    id: '/articulos_/nuevo',
+    path: '/articulos/nuevo',
+    getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminArticulosIdEditarRoute =
   AuthenticatedAdminArticulosIdEditarRouteImport.update({
-    id: '/$id/editar',
-    path: '/$id/editar',
-    getParentRoute: () => AuthenticatedAdminArticulosRoute,
+    id: '/articulos_/$id/editar',
+    path: '/articulos/$id/editar',
+    getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -384,7 +384,7 @@ export interface FileRoutesByFullPath {
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
-  '/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
+  '/admin/articulos': typeof AuthenticatedAdminArticulosRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -438,7 +438,7 @@ export interface FileRoutesByTo {
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
-  '/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
+  '/admin/articulos': typeof AuthenticatedAdminArticulosRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -495,12 +495,12 @@ export interface FileRoutesById {
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
-  '/_authenticated/admin/articulos': typeof AuthenticatedAdminArticulosRouteWithChildren
+  '/_authenticated/admin/articulos': typeof AuthenticatedAdminArticulosRoute
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
-  '/_authenticated/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/_authenticated/admin/articulos_/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
@@ -514,7 +514,7 @@ export interface FileRoutesById {
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
-  '/_authenticated/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
+  '/_authenticated/admin/articulos_/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -667,7 +667,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/instagram'
     | '/_authenticated/admin/usuarios'
     | '/_authenticated/admin/'
-    | '/_authenticated/admin/articulos/nuevo'
+    | '/_authenticated/admin/articulos_/nuevo'
     | '/api/public/gifs/search'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
@@ -681,7 +681,7 @@ export interface FileRouteTypes {
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
-    | '/_authenticated/admin/articulos/$id/editar'
+    | '/_authenticated/admin/articulos_/$id/editar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1099,56 +1099,42 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicGifsSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/admin/articulos/nuevo': {
-      id: '/_authenticated/admin/articulos/nuevo'
-      path: '/nuevo'
+    '/_authenticated/admin/articulos_/nuevo': {
+      id: '/_authenticated/admin/articulos_/nuevo'
+      path: '/articulos/nuevo'
       fullPath: '/admin/articulos/nuevo'
       preLoaderRoute: typeof AuthenticatedAdminArticulosNuevoRouteImport
-      parentRoute: typeof AuthenticatedAdminArticulosRoute
+      parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/articulos/$id/editar': {
-      id: '/_authenticated/admin/articulos/$id/editar'
-      path: '/$id/editar'
+    '/_authenticated/admin/articulos_/$id/editar': {
+      id: '/_authenticated/admin/articulos_/$id/editar'
+      path: '/articulos/$id/editar'
       fullPath: '/admin/articulos/$id/editar'
       preLoaderRoute: typeof AuthenticatedAdminArticulosIdEditarRouteImport
-      parentRoute: typeof AuthenticatedAdminArticulosRoute
+      parentRoute: typeof AuthenticatedAdminRoute
     }
   }
 }
 
-interface AuthenticatedAdminArticulosRouteChildren {
-  AuthenticatedAdminArticulosNuevoRoute: typeof AuthenticatedAdminArticulosNuevoRoute
-  AuthenticatedAdminArticulosIdEditarRoute: typeof AuthenticatedAdminArticulosIdEditarRoute
-}
-
-const AuthenticatedAdminArticulosRouteChildren: AuthenticatedAdminArticulosRouteChildren =
-  {
-    AuthenticatedAdminArticulosNuevoRoute:
-      AuthenticatedAdminArticulosNuevoRoute,
-    AuthenticatedAdminArticulosIdEditarRoute:
-      AuthenticatedAdminArticulosIdEditarRoute,
-  }
-
-const AuthenticatedAdminArticulosRouteWithChildren =
-  AuthenticatedAdminArticulosRoute._addFileChildren(
-    AuthenticatedAdminArticulosRouteChildren,
-  )
-
 interface AuthenticatedAdminRouteChildren {
-  AuthenticatedAdminArticulosRoute: typeof AuthenticatedAdminArticulosRouteWithChildren
+  AuthenticatedAdminArticulosRoute: typeof AuthenticatedAdminArticulosRoute
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminInstagramRoute: typeof AuthenticatedAdminInstagramRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminArticulosNuevoRoute: typeof AuthenticatedAdminArticulosNuevoRoute
+  AuthenticatedAdminArticulosIdEditarRoute: typeof AuthenticatedAdminArticulosIdEditarRoute
 }
 
 const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
-  AuthenticatedAdminArticulosRoute:
-    AuthenticatedAdminArticulosRouteWithChildren,
+  AuthenticatedAdminArticulosRoute: AuthenticatedAdminArticulosRoute,
   AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminInstagramRoute: AuthenticatedAdminInstagramRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  AuthenticatedAdminArticulosNuevoRoute: AuthenticatedAdminArticulosNuevoRoute,
+  AuthenticatedAdminArticulosIdEditarRoute:
+    AuthenticatedAdminArticulosIdEditarRoute,
 }
 
 const AuthenticatedAdminRouteWithChildren =

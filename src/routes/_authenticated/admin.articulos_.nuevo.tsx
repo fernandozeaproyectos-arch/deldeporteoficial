@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArticleEditor } from "@/components/admin/ArticleEditor";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 
-export const Route = createFileRoute("/_authenticated/admin/articulos/nuevo")({
+export const Route = createFileRoute("/_authenticated/admin/articulos_/nuevo")({
   component: NewArticle,
 });
 
