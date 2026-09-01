@@ -42,6 +42,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as ApiPublicArticleImageRouteImport } from './routes/api/public/article-image'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
 import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authenticated/admin.instagram'
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
@@ -230,6 +231,11 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const ApiPublicArticleImageRoute = ApiPublicArticleImageRouteImport.update({
+  id: '/api/public/article-image',
+  path: '/api/public/article-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminUsuariosRoute =
   AuthenticatedAdminUsuariosRouteImport.update({
     id: '/usuarios',
@@ -388,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
@@ -442,6 +449,7 @@ export interface FileRoutesByTo {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
@@ -499,6 +507,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
+  '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/articulos_/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
@@ -556,6 +565,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/instagram'
     | '/admin/usuarios'
+    | '/api/public/article-image'
     | '/admin/'
     | '/admin/articulos/nuevo'
     | '/api/public/gifs/search'
@@ -610,6 +620,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/instagram'
     | '/admin/usuarios'
+    | '/api/public/article-image'
     | '/admin'
     | '/admin/articulos/nuevo'
     | '/api/public/gifs/search'
@@ -666,6 +677,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/instagram'
     | '/_authenticated/admin/usuarios'
+    | '/api/public/article-image'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/articulos_/nuevo'
     | '/api/public/gifs/search'
@@ -718,6 +730,7 @@ export interface RootRouteChildren {
   NoticiaSlugRoute: typeof NoticiaSlugRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
+  ApiPublicArticleImageRoute: typeof ApiPublicArticleImageRoute
   ApiPublicGifsSearchRoute: typeof ApiPublicGifsSearchRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
   ApiPublicHooksPublishInstagramRoute: typeof ApiPublicHooksPublishInstagramRoute
@@ -966,6 +979,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/article-image': {
+      id: '/api/public/article-image'
+      path: '/api/public/article-image'
+      fullPath: '/api/public/article-image'
+      preLoaderRoute: typeof ApiPublicArticleImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/usuarios': {
       id: '/_authenticated/admin/usuarios'
       path: '/usuarios'
@@ -1186,6 +1206,7 @@ const rootRouteChildren: RootRouteChildren = {
   NoticiaSlugRoute: NoticiaSlugRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
+  ApiPublicArticleImageRoute: ApiPublicArticleImageRoute,
   ApiPublicGifsSearchRoute: ApiPublicGifsSearchRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
   ApiPublicHooksPublishInstagramRoute: ApiPublicHooksPublishInstagramRoute,
