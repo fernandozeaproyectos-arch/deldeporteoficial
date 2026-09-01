@@ -111,7 +111,6 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
 
       const url = `https://www.deldeporte.com/api/public/article-image?path=${encodeURIComponent(path)}`;
       set(field, url);
-      if (field === "image_url") setPreview(null);
       toast.success("Imagen subida");
     } catch (err: any) {
       console.error("upload image failed", err);
