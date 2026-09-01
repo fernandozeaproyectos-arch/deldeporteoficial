@@ -34,12 +34,40 @@ function formatArticleDate(iso: string) {
   return `${values.day} de ${values.month} de ${values.year} · ${values.hour}:${values.minute}`;
 }
 
+// El editor visual guarda HTML; las notas automáticas guardan texto plano.
+function isHtmlContent(content: string): boolean {
+  return /<(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a|br)\b[^>]*>/i.test(content);
+}
+
+// Saneado defensivo: elimina scripts, iframes, estilos y handlers inline.
+function sanitizeArticleHtml(html: string): string {
+  return html
+    .replace(/<\/?(script|style|iframe|object|embed|form|input|link|meta)\b[^>]*>/gi, "")
+    .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, "");
+}
+
+function htmlToText(html: string): string {
+  return html
+    .replace(/<\/(p|h[1-6]|li|blockquote|div)>/gi, " ")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 // "Claves": frases con datos verificables (cifras) tomadas del propio texto.
 // Presentación pura: no inventa nada, sólo resalta lo ya publicado.
 function extractClaves(content: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const sentence of content.replace(/\n+/g, " ").split(/(?<=[.!?])\s+/)) {
+  const plain = isHtmlContent(content) ? htmlToText(content) : content;
+  for (const sentence of plain.replace(/\n+/g, " ").split(/(?<=[.!?])\s+/)) {
+
     const s = sentence.trim();
     if (s.length < 60 || s.length > 190) continue;
     if (!/\d/.test(s)) continue;
@@ -323,13 +351,21 @@ function ArticlePage() {
           </aside>
         )}
 
-        <div className="prose max-w-none">
-          {article.content.split(/\n\n+/).map((p, i) => (
-            <p key={i} className="mb-5 text-lg leading-relaxed text-foreground/90">
-              {p}
-            </p>
-          ))}
-        </div>
+        {isHtmlContent(article.content) ? (
+          <div
+            className="max-w-none text-lg leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:my-5 [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-5 [&_img]:w-full [&_img]:rounded [&_li]:mb-2 [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-5 [&_strong]:font-bold [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6"
+            dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content) }}
+          />
+        ) : (
+          <div className="prose max-w-none">
+            {article.content.split(/\n\n+/).map((p, i) => (
+              <p key={i} className="mb-5 text-lg leading-relaxed text-foreground/90">
+                {p}
+              </p>
+            ))}
+          </div>
+        )}
+
 
         {sourceLabel && (
           <p className="mt-8 rounded border border-border bg-card p-3 text-xs text-muted-foreground">
