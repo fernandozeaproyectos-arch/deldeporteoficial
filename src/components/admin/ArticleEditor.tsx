@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { saveArticle, uploadArticleImage } from "@/lib/admin.functions";
+import { autoPublishArticleToInstagram } from "@/lib/instagram.functions";
 import { CATEGORIES } from "@/lib/categories";
 import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
