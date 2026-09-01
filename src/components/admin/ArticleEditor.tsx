@@ -93,6 +93,18 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
       const res = await save({ data: payload });
       toast.success("Guardado");
       qc.invalidateQueries({ queryKey: ["admin-articles"] });
+
+      const finalStatus = targetStatus ?? form.status;
+      if (finalStatus === "published" && toIg && res.id) {
+        toast.info("Publicando en Instagram (post + historia)…");
+        try {
+          const ig = await pushIg({ data: { articleId: res.id } });
+          toast.success(ig.skipped ? "Ya estaba publicada en Instagram" : "Publicada en Instagram");
+        } catch (err: any) {
+          toast.error(`Instagram: ${err?.message ?? "error al publicar"}`);
+        }
+      }
+
       if (!form.id && res.id) {
         navigate({ to: "/admin/articulos/$id/editar", params: { id: res.id } });
       } else {
