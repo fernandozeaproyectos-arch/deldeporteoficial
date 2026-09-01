@@ -194,16 +194,21 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
           />
         </div>
         <div>
-          <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Cuerpo (HTML)</label>
-          <textarea
-            value={form.content}
-            onChange={(e) => set("content", e.target.value)}
-            rows={18}
-            className="mt-1 w-full rounded-md border bg-background px-3 py-2 font-mono text-sm leading-relaxed"
-            placeholder="<p>Texto del artículo. Puedes usar HTML básico: &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;blockquote&gt;, &lt;a&gt;…</p>"
-          />
-          <p className="mt-1 text-xs text-muted-foreground">Soporta HTML. Usa &lt;h2&gt;, &lt;p&gt;, &lt;ul&gt;, &lt;blockquote&gt;, &lt;a&gt;.</p>
+          <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Cuerpo de la noticia</label>
+          <div className="mt-1">
+            <RichTextEditor
+              value={form.content}
+              onChange={(html) => set("content", html)}
+              placeholder="Escribe la noticia: titulares intermedios, párrafos, citas, enlaces…"
+            />
+          </div>
         </div>
+
+        {saveError && (
+          <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+            {saveError}
+          </div>
+        )}
 
         <details className="rounded-md border bg-background p-4">
           <summary className="cursor-pointer text-sm font-semibold">SEO y metadatos sociales</summary>
