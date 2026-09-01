@@ -171,13 +171,19 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         }
       }
 
-      if (!form.id && res.id) {
+      if (!form.id) {
         navigate({ to: "/admin/articulos/$id/editar", params: { id: res.id } });
-      } else {
-        setForm((f: any) => ({ ...f, id: res.id }));
       }
     } catch (e: any) {
-      toast.error(e.message ?? "Error al guardar");
+      console.error("saveArticle failed", e);
+      const raw = e?.message ?? "";
+      const message = /forbidden/i.test(raw)
+        ? "No tienes permisos para publicar con este rol."
+        : /duplicate key|slug/i.test(raw) && /unique/i.test(raw)
+          ? "Ya existe una noticia con ese slug. Cámbialo."
+          : raw || "Error al guardar. Revisa los campos e inténtalo de nuevo.";
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
