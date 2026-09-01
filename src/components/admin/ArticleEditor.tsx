@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/categories";
 import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 
 const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
