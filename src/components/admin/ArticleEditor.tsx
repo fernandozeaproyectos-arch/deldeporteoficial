@@ -123,11 +123,29 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     }
   }
 
+  function validate(payload: any): string | null {
+    const text = String(payload.content ?? "").replace(/<[^>]*>/g, " ").trim();
+    if (!payload.title || payload.title.trim().length < 3) return "El titular debe tener al menos 3 caracteres.";
+    if (!payload.slug || !/^[a-z0-9-]{3,}$/.test(payload.slug)) return "El slug (URL) es obligatorio y solo admite minúsculas, números y guiones.";
+    if (!payload.excerpt || payload.excerpt.trim().length < 10) return "La entradilla debe tener al menos 10 caracteres.";
+    if (text.length < 20) return "El cuerpo de la noticia debe tener al menos 20 caracteres.";
+    if (payload.status === "scheduled" && !payload.scheduled_at) return "Elige fecha y hora para programar la publicación.";
+    return null;
+  }
+
   async function handleSave(targetStatus?: string) {
+    setSaveError(null);
+    const draft: any = { ...form };
+    if (targetStatus) draft.status = targetStatus;
+    const invalid = validate(draft);
+    if (invalid) {
+      setSaveError(invalid);
+      toast.error(invalid);
+      return;
+    }
     setSaving(true);
     try {
-      const payload: any = { ...form };
-      if (targetStatus) payload.status = targetStatus;
+      const payload: any = { ...draft };
       // empty strings → null
       ["scheduled_at","source","source_url","video_url","podcast_audio_url","seo_title","seo_description","og_image","image_url"].forEach(k => {
         if (payload[k] === "") payload[k] = null;
