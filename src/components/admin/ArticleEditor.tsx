@@ -11,6 +11,17 @@ import { Upload, Save } from "lucide-react";
 const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
 
+/** Convierte un File a base64 sin desbordar la pila (el spread de btoa fallaba con >100 KB). */
+async function fileToBase64(file: File): Promise<string> {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const CHUNK = 0x8000;
+  for (let i = 0; i < buf.length; i += CHUNK) {
+    binary += String.fromCharCode(...buf.subarray(i, i + CHUNK));
+  }
+  return btoa(binary);
+}
+
 function slugify(s: string) {
   return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 200);
