@@ -49,6 +49,7 @@ import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminArticulosRouteImport } from './routes/_authenticated/admin.articulos'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as ApiPublicOgSlugRouteImport } from './routes/api/public/og/$slug'
 import { Route as ApiPublicLiveFootballEventsRouteImport } from './routes/api/public/live/football-events'
 import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/live/football'
 import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1'
@@ -270,6 +271,11 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOgSlugRoute = ApiPublicOgSlugRouteImport.update({
+  id: '/api/public/og/$slug',
+  path: '/api/public/og/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLiveFootballEventsRoute =
   ApiPublicLiveFootballEventsRouteImport.update({
     id: '/api/public/live/football-events',
@@ -410,6 +416,7 @@ export interface FileRoutesByFullPath {
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
+  '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
   '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
 export interface FileRoutesByTo {
@@ -465,6 +472,7 @@ export interface FileRoutesByTo {
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
+  '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
   '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
 export interface FileRoutesById {
@@ -523,6 +531,7 @@ export interface FileRoutesById {
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
+  '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
   '/_authenticated/admin/articulos_/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
 export interface FileRouteTypes {
@@ -581,6 +590,7 @@ export interface FileRouteTypes {
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
+    | '/api/public/og/$slug'
     | '/admin/articulos/$id/editar'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -636,6 +646,7 @@ export interface FileRouteTypes {
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
+    | '/api/public/og/$slug'
     | '/admin/articulos/$id/editar'
   id:
     | '__root__'
@@ -693,6 +704,7 @@ export interface FileRouteTypes {
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
+    | '/api/public/og/$slug'
     | '/_authenticated/admin/articulos_/$id/editar'
   fileRoutesById: FileRoutesById
 }
@@ -744,6 +756,7 @@ export interface RootRouteChildren {
   ApiPublicLiveF1Route: typeof ApiPublicLiveF1Route
   ApiPublicLiveFootballRoute: typeof ApiPublicLiveFootballRoute
   ApiPublicLiveFootballEventsRoute: typeof ApiPublicLiveFootballEventsRoute
+  ApiPublicOgSlugRoute: typeof ApiPublicOgSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1028,6 +1041,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/og/$slug': {
+      id: '/api/public/og/$slug'
+      path: '/api/public/og/$slug'
+      fullPath: '/api/public/og/$slug'
+      preLoaderRoute: typeof ApiPublicOgSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/live/football-events': {
       id: '/api/public/live/football-events'
       path: '/api/public/live/football-events'
@@ -1220,6 +1240,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLiveF1Route: ApiPublicLiveF1Route,
   ApiPublicLiveFootballRoute: ApiPublicLiveFootballRoute,
   ApiPublicLiveFootballEventsRoute: ApiPublicLiveFootballEventsRoute,
+  ApiPublicOgSlugRoute: ApiPublicOgSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
