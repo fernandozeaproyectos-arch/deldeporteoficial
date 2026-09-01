@@ -110,6 +110,7 @@ export const Route = createFileRoute("/noticia/$slug")({
     const a = loaderData?.article;
     if (!a) return { meta: [{ title: "Noticia — DelDeporte.com" }] };
     const url = `https://deldeporte.com/noticia/${params.slug}`;
+    const ogImage = `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
     const catName = a.category.replace(/-/g, " ");
     const t = a.article_type;
     const extraSchemas: any[] = [];
