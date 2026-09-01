@@ -155,10 +155,12 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
       else payload.reading_time = Number(payload.reading_time);
 
       const res = await save({ data: payload });
-      toast.success("Guardado");
+      if (!res?.id) throw new Error("El servidor no confirmó el guardado. Inténtalo de nuevo.");
+      const finalStatus = targetStatus ?? form.status;
+      setForm((f: any) => ({ ...f, id: res.id, status: finalStatus }));
+      toast.success(finalStatus === "published" ? "Noticia publicada" : "Guardado");
       qc.invalidateQueries({ queryKey: ["admin-articles"] });
 
-      const finalStatus = targetStatus ?? form.status;
       if (finalStatus === "published" && toIg && res.id) {
         toast.info("Publicando en Instagram (post + historia)…");
         try {
