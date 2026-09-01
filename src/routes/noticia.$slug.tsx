@@ -34,12 +34,40 @@ function formatArticleDate(iso: string) {
   return `${values.day} de ${values.month} de ${values.year} · ${values.hour}:${values.minute}`;
 }
 
+// El editor visual guarda HTML; las notas automáticas guardan texto plano.
+function isHtmlContent(content: string): boolean {
+  return /<(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a|br)\b[^>]*>/i.test(content);
+}
+
+// Saneado defensivo: elimina scripts, iframes, estilos y handlers inline.
+function sanitizeArticleHtml(html: string): string {
+  return html
+    .replace(/<\/?(script|style|iframe|object|embed|form|input|link|meta)\b[^>]*>/gi, "")
+    .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, "");
+}
+
+function htmlToText(html: string): string {
+  return html
+    .replace(/<\/(p|h[1-6]|li|blockquote|div)>/gi, " ")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 // "Claves": frases con datos verificables (cifras) tomadas del propio texto.
 // Presentación pura: no inventa nada, sólo resalta lo ya publicado.
 function extractClaves(content: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const sentence of content.replace(/\n+/g, " ").split(/(?<=[.!?])\s+/)) {
+  const plain = isHtmlContent(content) ? htmlToText(content) : content;
+  for (const sentence of plain.replace(/\n+/g, " ").split(/(?<=[.!?])\s+/)) {
+
     const s = sentence.trim();
     if (s.length < 60 || s.length > 190) continue;
     if (!/\d/.test(s)) continue;
