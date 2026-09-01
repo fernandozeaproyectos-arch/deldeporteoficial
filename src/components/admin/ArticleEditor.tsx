@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { saveArticle, uploadArticleImage } from "@/lib/admin.functions";
+import { autoPublishArticleToInstagram } from "@/lib/instagram.functions";
 import { CATEGORIES } from "@/lib/categories";
 import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
@@ -20,6 +21,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   const qc = useQueryClient();
   const save = useServerFn(saveArticle);
   const upload = useServerFn(uploadArticleImage);
+  const pushIg = useServerFn(autoPublishArticleToInstagram);
 
   const [form, setForm] = useState<any>(() => ({
     id: initial?.id,
@@ -45,6 +47,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   }));
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [toIg, setToIg] = useState(true);
 
   useEffect(() => {
     if (!form.id && form.title && !initial?.slug) {
@@ -92,6 +95,18 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
       const res = await save({ data: payload });
       toast.success("Guardado");
       qc.invalidateQueries({ queryKey: ["admin-articles"] });
+
+      const finalStatus = targetStatus ?? form.status;
+      if (finalStatus === "published" && toIg && res.id) {
+        toast.info("Publicando en Instagram (post + historia)…");
+        try {
+          const ig = await pushIg({ data: { articleId: res.id } });
+          toast.success(ig.skipped ? "Ya estaba publicada en Instagram" : "Publicada en Instagram");
+        } catch (err: any) {
+          toast.error(`Instagram: ${err?.message ?? "error al publicar"}`);
+        }
+      }
+
       if (!form.id && res.id) {
         navigate({ to: "/admin/articulos/$id/editar", params: { id: res.id } });
       } else {
@@ -223,6 +238,10 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
           >
             <Save className="h-4 w-4" /> {saving ? "Guardando…" : "Guardar"}
           </button>
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={toIg} onChange={(e) => setToIg(e.target.checked)} />
+            Publicar también en Instagram (post + historia)
+          </label>
           {isEditor && form.status !== "published" && (
             <button onClick={() => handleSave("published")} disabled={saving} className="w-full rounded-md bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
               Publicar ahora

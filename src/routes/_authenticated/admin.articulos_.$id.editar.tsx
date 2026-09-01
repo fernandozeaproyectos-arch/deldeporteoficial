@@ -5,7 +5,7 @@ import { getAdminArticle } from "@/lib/admin.functions";
 import { ArticleEditor } from "@/components/admin/ArticleEditor";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 
-export const Route = createFileRoute("/_authenticated/admin/articulos/$id/editar")({
+export const Route = createFileRoute("/_authenticated/admin/articulos_/$id/editar")({
   component: EditArticle,
 });
 
