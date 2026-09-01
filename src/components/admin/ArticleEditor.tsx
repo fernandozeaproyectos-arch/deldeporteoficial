@@ -4,23 +4,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { saveArticle, uploadArticleImage } from "@/lib/admin.functions";
 import { autoPublishArticleToInstagram } from "@/lib/instagram.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/categories";
 import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
 
 const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
-
-/** Convierte un File a base64 sin desbordar la pila (el spread de btoa fallaba con >100 KB). */
-async function fileToBase64(file: File): Promise<string> {
-  const buf = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  const CHUNK = 0x8000;
-  for (let i = 0; i < buf.length; i += CHUNK) {
-    binary += String.fromCharCode(...buf.subarray(i, i + CHUNK));
-  }
-  return btoa(binary);
-}
 
 function slugify(s: string) {
   return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -31,7 +21,6 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   const navigate = useNavigate();
   const qc = useQueryClient();
   const save = useServerFn(saveArticle);
-  const upload = useServerFn(uploadArticleImage);
   const pushIg = useServerFn(autoPublishArticleToInstagram);
 
   const [form, setForm] = useState<any>(() => ({
@@ -59,6 +48,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [toIg, setToIg] = useState(true);
 
   useEffect(() => {
@@ -76,7 +66,14 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     const input = e.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) { toast.error("Imagen demasiado grande (máx 8 MB)"); input.value = ""; return; }
+    setUploadError(null);
+    if (file.size > 20 * 1024 * 1024) {
+      const message = "La imagen supera el límite máximo de 20 MB.";
+      setUploadError(message);
+      toast.error(message);
+      input.value = "";
+      return;
+    }
 
     let contentType = file.type;
     if (!/^image\/(jpeg|png|webp|avif|gif)$/.test(contentType)) {
@@ -87,7 +84,13 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         : ext === "gif" ? "image/gif"
         : ext === "jpg" || ext === "jpeg" ? "image/jpeg"
         : "";
-      if (!contentType) { toast.error("Formato no soportado (usa JPG, PNG, WEBP, AVIF o GIF)"); input.value = ""; return; }
+      if (!contentType) {
+        const message = "Formato no soportado. Usa JPG, PNG, WEBP, AVIF o GIF.";
+        setUploadError(message);
+        toast.error(message);
+        input.value = "";
+        return;
+      }
     }
 
     // Vista previa local inmediata
@@ -96,17 +99,26 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
 
     setUploading(true);
     try {
-      const base64 = await fileToBase64(file);
-      const { url } = await upload({ data: { fileName: file.name, base64, contentType } });
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError || !auth.user) throw new Error("Tu sesión venció. Vuelve a iniciar sesión para subir imágenes.");
+
+      const extension = contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1];
+      const path = `${auth.user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+      const { error } = await supabase.storage
+        .from("article-images")
+        .upload(path, file, { contentType, cacheControl: "31536000", upsert: false });
+      if (error) throw new Error(error.message);
+
+      const url = `https://www.deldeporte.com/api/public/article-image?path=${encodeURIComponent(path)}`;
       set(field, url);
       if (field === "image_url") setPreview(null);
       toast.success("Imagen subida");
     } catch (err: any) {
       console.error("upload image failed", err);
-      if (field === "image_url") setPreview(null);
-      toast.error(err?.message ?? "Error al subir la imagen");
+      const message = err?.message ?? "No fue posible subir la imagen.";
+      setUploadError(message);
+      toast.error(message);
     } finally {
-      URL.revokeObjectURL(localPreview);
       setUploading(false);
       input.value = "";
     }
@@ -232,10 +244,12 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
           ) : (
             <div className="aspect-video rounded bg-secondary flex items-center justify-center text-xs text-muted-foreground">Sin imagen</div>
           )}
-          <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-md border bg-secondary px-3 py-2 text-xs">
+          <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-md border bg-secondary px-3 py-2 text-xs focus-within:ring-2 focus-within:ring-ring">
             <Upload className="h-3 w-3" /> {uploading ? "Subiendo…" : "Subir imagen"}
-            <input type="file" accept="image/*" hidden disabled={uploading} onChange={(e) => handleImageUpload(e, "image_url")} />
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" className="sr-only" disabled={uploading} onChange={(e) => handleImageUpload(e, "image_url")} />
           </label>
+          <p className="mt-1 text-[11px] text-muted-foreground">JPG, PNG, WEBP, AVIF o GIF · máximo 20 MB</p>
+          {uploadError && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{uploadError}</p>}
           <input value={form.image_url ?? ""} onChange={(e) => set("image_url", e.target.value)} placeholder="…o pega una URL" className="mt-2 w-full rounded-md border bg-background px-2 py-1.5 text-xs" />
         </div>
 

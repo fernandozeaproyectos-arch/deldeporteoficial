@@ -232,6 +232,7 @@ export const uploadArticleImage = createServerFn({ method: "POST" })
     const ext = data.fileName.split(".").pop()?.toLowerCase() || "jpg";
     const safe = `${context.userId}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
     const buf = Buffer.from(data.base64, "base64");
+    if (buf.byteLength > 20 * 1024 * 1024) throw new Error("La imagen supera el límite máximo de 20 MB.");
     const { error } = await supabaseAdmin.storage.from("article-images")
       .upload(safe, buf, { contentType: data.contentType, upsert: false });
     if (error) throw new Error(error.message);
