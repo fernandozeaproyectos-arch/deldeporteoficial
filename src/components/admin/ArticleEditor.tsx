@@ -11,6 +11,17 @@ import { Upload, Save } from "lucide-react";
 const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
 
+/** Convierte un File a base64 sin desbordar la pila (el spread de btoa fallaba con >100 KB). */
+async function fileToBase64(file: File): Promise<string> {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  const CHUNK = 0x8000;
+  for (let i = 0; i < buf.length; i += CHUNK) {
+    binary += String.fromCharCode(...buf.subarray(i, i + CHUNK));
+  }
+  return btoa(binary);
+}
+
 function slugify(s: string) {
   return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 200);
@@ -47,6 +58,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   }));
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
   const [toIg, setToIg] = useState(true);
 
   useEffect(() => {
@@ -61,21 +73,42 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>, field: "image_url" | "og_image") {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) { toast.error("Imagen demasiado grande (máx 8 MB)"); return; }
+    if (file.size > 8 * 1024 * 1024) { toast.error("Imagen demasiado grande (máx 8 MB)"); input.value = ""; return; }
+
+    let contentType = file.type;
+    if (!/^image\/(jpeg|png|webp|avif|gif)$/.test(contentType)) {
+      const ext = file.name.split(".").pop()?.toLowerCase();
+      contentType = ext === "png" ? "image/png"
+        : ext === "webp" ? "image/webp"
+        : ext === "avif" ? "image/avif"
+        : ext === "gif" ? "image/gif"
+        : ext === "jpg" || ext === "jpeg" ? "image/jpeg"
+        : "";
+      if (!contentType) { toast.error("Formato no soportado (usa JPG, PNG, WEBP, AVIF o GIF)"); input.value = ""; return; }
+    }
+
+    // Vista previa local inmediata
+    const localPreview = URL.createObjectURL(file);
+    if (field === "image_url") setPreview(localPreview);
+
     setUploading(true);
     try {
-      const buf = await file.arrayBuffer();
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
-      const { url } = await upload({ data: { fileName: file.name, base64, contentType: file.type } });
+      const base64 = await fileToBase64(file);
+      const { url } = await upload({ data: { fileName: file.name, base64, contentType } });
       set(field, url);
+      if (field === "image_url") setPreview(null);
       toast.success("Imagen subida");
     } catch (err: any) {
-      toast.error(err.message ?? "Error al subir");
+      console.error("upload image failed", err);
+      if (field === "image_url") setPreview(null);
+      toast.error(err?.message ?? "Error al subir la imagen");
     } finally {
+      URL.revokeObjectURL(localPreview);
       setUploading(false);
-      e.target.value = "";
+      input.value = "";
     }
   }
 
@@ -187,14 +220,21 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
       <aside className="space-y-4">
         <div className="rounded-md border bg-background p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Imagen de portada</div>
-          {form.image_url ? (
-            <img src={form.image_url} alt="" className="w-full rounded object-cover aspect-video" />
+          {preview || form.image_url ? (
+            <div className="relative">
+              <img src={preview ?? form.image_url} alt="" className="w-full rounded object-cover aspect-video" />
+              {uploading && (
+                <div className="absolute inset-0 flex items-center justify-center rounded bg-black/50 text-xs font-bold text-white">
+                  Subiendo…
+                </div>
+              )}
+            </div>
           ) : (
             <div className="aspect-video rounded bg-secondary flex items-center justify-center text-xs text-muted-foreground">Sin imagen</div>
           )}
           <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-md border bg-secondary px-3 py-2 text-xs">
             <Upload className="h-3 w-3" /> {uploading ? "Subiendo…" : "Subir imagen"}
-            <input type="file" accept="image/*" hidden onChange={(e) => handleImageUpload(e, "image_url")} />
+            <input type="file" accept="image/*" hidden disabled={uploading} onChange={(e) => handleImageUpload(e, "image_url")} />
           </label>
           <input value={form.image_url ?? ""} onChange={(e) => set("image_url", e.target.value)} placeholder="…o pega una URL" className="mt-2 w-full rounded-md border bg-background px-2 py-1.5 text-xs" />
         </div>
