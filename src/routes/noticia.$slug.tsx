@@ -171,12 +171,17 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "article:modified_time", content: a.updated_at ?? a.published_at },
         { property: "article:author", content: a.author },
         { property: "article:section", content: a.category },
-        ...(a.image_url
-          ? [
-              { property: "og:image", content: a.image_url },
-              { name: "twitter:image", content: a.image_url },
-            ]
-          : []),
+        // Miniatura servida por nuestro proxy: siempre JPEG 1200x630, para que
+        // WhatsApp, Facebook, X y Telegram muestren la previsualización.
+        { property: "og:image", content: ogImage },
+        { property: "og:image:secure_url", content: ogImage },
+        { property: "og:image:type", content: "image/jpeg" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:alt", content: a.title },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: ogImage },
+        { name: "twitter:image:alt", content: a.title },
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [
