@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { saveArticle, uploadArticleImage } from "@/lib/admin.functions";
+import { saveArticle } from "@/lib/admin.functions";
 import { autoPublishArticleToInstagram } from "@/lib/instagram.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/categories";
