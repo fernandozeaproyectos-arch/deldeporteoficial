@@ -49,6 +49,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [toIg, setToIg] = useState(true);
 
   useEffect(() => {
