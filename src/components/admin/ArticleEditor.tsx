@@ -61,21 +61,42 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>, field: "image_url" | "og_image") {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) { toast.error("Imagen demasiado grande (máx 8 MB)"); return; }
+    if (file.size > 8 * 1024 * 1024) { toast.error("Imagen demasiado grande (máx 8 MB)"); input.value = ""; return; }
+
+    let contentType = file.type;
+    if (!/^image\/(jpeg|png|webp|avif|gif)$/.test(contentType)) {
+      const ext = file.name.split(".").pop()?.toLowerCase();
+      contentType = ext === "png" ? "image/png"
+        : ext === "webp" ? "image/webp"
+        : ext === "avif" ? "image/avif"
+        : ext === "gif" ? "image/gif"
+        : ext === "jpg" || ext === "jpeg" ? "image/jpeg"
+        : "";
+      if (!contentType) { toast.error("Formato no soportado (usa JPG, PNG, WEBP, AVIF o GIF)"); input.value = ""; return; }
+    }
+
+    // Vista previa local inmediata
+    const localPreview = URL.createObjectURL(file);
+    if (field === "image_url") setPreview(localPreview);
+
     setUploading(true);
     try {
-      const buf = await file.arrayBuffer();
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
-      const { url } = await upload({ data: { fileName: file.name, base64, contentType: file.type } });
+      const base64 = await fileToBase64(file);
+      const { url } = await upload({ data: { fileName: file.name, base64, contentType } });
       set(field, url);
+      if (field === "image_url") setPreview(null);
       toast.success("Imagen subida");
     } catch (err: any) {
-      toast.error(err.message ?? "Error al subir");
+      console.error("upload image failed", err);
+      if (field === "image_url") setPreview(null);
+      toast.error(err?.message ?? "Error al subir la imagen");
     } finally {
+      URL.revokeObjectURL(localPreview);
       setUploading(false);
-      e.target.value = "";
+      input.value = "";
     }
   }
 
