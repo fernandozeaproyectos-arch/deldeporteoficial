@@ -82,7 +82,7 @@ export function writeInstagramPost(input: IgPostInput): IgPost {
   const seed = hashOf(input.slug || input.title);
   const closer = pick(CLOSERS, seed >> 3);
 
-  const title = polishHeadline(stripEmoji(input.title.trim()).replace(/[.!]+$/, ""), 120);
+  const title = polishHeadline(stripEmoji(input.title.trim()).replace(/[.!]+$/, ""), 170);
   const lead = stripEmoji(input.excerpt);
   // Sólo material del mismo tema del titular y sin frases repetidas: el
   // caption se hereda del artículo ya validado, nunca mezcla otra noticia.

@@ -88,7 +88,7 @@ export function reprocessArticle(row: ReprocessRow): ReprocessResult | null {
     const check = validateArticleShape(content, `${composed.headline} ${excerptClean}`);
     if (keepsEnoughInfo && check.ok) {
       return {
-        title: polishHeadline(composed.headline, 110) || polishHeadline(title, 110) || title,
+        title: polishHeadline(composed.headline, 150) || polishHeadline(title, 150) || title,
         excerpt: (composed.excerpt || excerptClean).slice(0, 280),
         content,
         mode: "rewritten",
@@ -103,7 +103,7 @@ export function reprocessArticle(row: ReprocessRow): ReprocessResult | null {
   if (!changed) return null;
 
   return {
-    title: polishHeadline(title, 130) || title,
+    title: polishHeadline(title, 150) || title,
     excerpt: (excerptClean || cleaned[0]!).slice(0, 280),
     content: cleanedContent,
     mode: "cleaned",

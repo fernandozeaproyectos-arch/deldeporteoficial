@@ -492,7 +492,7 @@ export function trimDanglingTail(text: string): string {
  * Titular final: una frase completa, sin cortes a media palabra y sin puntos
  * suspensivos. Corta en frontera de cláusula cuando excede `max`.
  */
-export function polishHeadline(raw: string, max = 110): string {
+export function polishHeadline(raw: string, max = 160): string {
   let text = decodeHtmlEntities(String(raw ?? ""))
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")

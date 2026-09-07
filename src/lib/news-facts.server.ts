@@ -250,8 +250,8 @@ export function composeFromFacts(input: ComposeInput): ComposedArticle | null {
 
 /** Titular propio: nunca la copia literal del titular de la fuente. */
 export function buildHeadline(sourceTitle: string, leadSentence: string): string {
-  const clean = polishHeadline(sourceTitle || "", 110);
-  const fromLead = polishHeadline(leadSentence.replace(/\.$/, ""), 110);
+  const clean = polishHeadline(sourceTitle || "", 150);
+  const fromLead = polishHeadline(leadSentence.replace(/\.$/, ""), 150);
 
   let headline = clean.length >= 25 ? clean : fromLead;
 
@@ -260,7 +260,7 @@ export function buildHeadline(sourceTitle: string, leadSentence: string): string
     headline = fromLead;
   }
 
-  return polishHeadline(headline, 110);
+  return polishHeadline(headline, 150);
 }
 
 function buildExcerpt(firstParagraph: string): string {

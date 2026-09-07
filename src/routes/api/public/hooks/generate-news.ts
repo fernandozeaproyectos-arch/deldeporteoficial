@@ -567,7 +567,7 @@ async function runGeneration(limit = 8) {
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
-      title: polishHeadline(clean.title, 120) || clean.title.slice(0, 180),
+      title: polishHeadline(clean.title, 160) || clean.title.slice(0, 180),
       excerpt: clean.excerpt.slice(0, 280),
       content: stageNote + clean.content,
       category: category as never,
