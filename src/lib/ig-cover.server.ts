@@ -8,6 +8,7 @@
 
 import { Buffer } from "node:buffer";
 import { LOGO_WHITE_B64 } from "./ig-logo";
+import { polishHeadline, trimDanglingTail } from "./content-quality";
 
 export const COVER_W = 1080;
 export const COVER_H = 1350; // 4:5
@@ -124,7 +125,7 @@ function wrapMeasured(text: string, size: number, maxWidth: number): string[] {
 function truncateLine(line: string, size: number, maxWidth: number): string {
   let words = line.split(" ");
   while (words.length > 1 && measure(`${words.join(" ")}…`, size) > maxWidth) words.pop();
-  let out = `${words.join(" ").replace(/[\s,.;:]+$/, "")}…`;
+  let out = `${trimDanglingTail(words.join(" "))}…`;
   while (out.length > 2 && measure(out, size) > maxWidth) out = `${out.slice(0, -2)}…`;
   return out;
 }
@@ -200,7 +201,7 @@ function coverSvg(photo: string, blur: string, title: string, category: string):
   const photoH = 800;
   const pad = 88; // ~8% de margen seguro a cada lado
   const maxW = COVER_W - pad * 2;
-  const fit = fitText(title.toUpperCase(), maxW, 4, 56, 36);
+  const fit = fitText(polishHeadline(title, 170).toUpperCase(), maxW, 5, 56, 30);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${COVER_W}" height="${COVER_H}" viewBox="0 0 ${COVER_W} ${COVER_H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -232,7 +233,7 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   const photoH = 560;
   const pad = 40; // margen seguro dentro de la tarjeta
   const maxW = cardW - pad * 2;
-  const fit = fitText(title.toUpperCase(), maxW, 4, 46, 32);
+  const fit = fitText(polishHeadline(title, 170).toUpperCase(), maxW, 5, 46, 28);
   const chipY = photoY + photoH + 40;
   const titleY = chipY + 100;
   const cardBottom = titleY + fit.lines.length * fit.lineHeight + 90;

@@ -19,6 +19,7 @@ import {
   hasRepeatedSentences,
   filterOnTopic,
   detectTopicDrift,
+  polishHeadline,
 } from "./content-quality";
 import { composeFromFacts, hasBannedPhrases } from "./news-facts.server";
 
@@ -242,7 +243,7 @@ export function validateArticleShape(content: string, topicText = ""): { ok: boo
 // ---------------------------------------------------------------------
 
 export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenArticle | null {
-  const title = trimTo(input.title, 140);
+  const title = polishHeadline(cleanText(input.title), 150);
   if (!title) return null;
 
   // ── RUTA PRINCIPAL: redacción propia a partir de HECHOS ────────────────
@@ -259,7 +260,7 @@ export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenA
     const check = validateArticleShape(content, `${composed.headline} ${input.description ?? ""}`);
     if (check.ok) {
       return {
-        title: trimTo(composed.headline, 110),
+        title: polishHeadline(composed.headline, 150),
         excerpt: trimTo(composed.excerpt, 220),
         content,
       };
@@ -270,7 +271,7 @@ export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenA
 
 // Redacción heredada (sólo referencia interna; ya no se usa para publicar).
 export function writeSourceArticleLegacy(input: SourceArticleInput): WrittenArticle | null {
-  const title = trimTo(input.title, 140);
+  const title = polishHeadline(cleanText(input.title), 150);
   if (!title) return null;
 
   const description = cleanText(input.description ?? "");
@@ -366,7 +367,7 @@ export function writeLiveMatchArticleWithoutAi(input: LiveArticleInput): Written
   const content = paragraphs.map(endWithStop).filter(Boolean).join("\n\n");
 
   return {
-    title: trimTo(titles[eventType], 140),
+    title: polishHeadline(titles[eventType], 150),
     excerpt: trimTo(leads[eventType], 220),
     content,
   };

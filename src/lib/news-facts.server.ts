@@ -15,6 +15,8 @@
 // NUNCA inventa datos: si un hecho no está en el material, no se escribe.
 // =====================================================================
 
+import { polishHeadline } from "./content-quality";
+
 // ── Muletillas y frases de relleno prohibidas ────────────────────────────────
 export const BANNED_PHRASES: RegExp[] = [
   /en ese cruce/i,
@@ -248,26 +250,17 @@ export function composeFromFacts(input: ComposeInput): ComposedArticle | null {
 
 /** Titular propio: nunca la copia literal del titular de la fuente. */
 export function buildHeadline(sourceTitle: string, leadSentence: string): string {
-  const clean = (sourceTitle || "").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "");
-  const fromLead = leadSentence.replace(/\.$/, "").replace(/\s+/g, " ").trim();
+  const clean = polishHeadline(sourceTitle || "", 150);
+  const fromLead = polishHeadline(leadSentence.replace(/\.$/, ""), 150);
 
-  const candidate = clean.length >= 25 && clean.length <= 110 ? clean : fromLead;
-  let headline = candidate;
+  let headline = clean.length >= 25 ? clean : fromLead;
 
   // Si el titular coincide con el de la fuente, se reconstruye desde el hecho.
   if (norm(headline) === norm(clean) && fromLead && norm(fromLead) !== norm(clean)) {
     headline = fromLead;
   }
 
-  if (headline.length > 110) {
-    // Corta en frontera de cláusula para que el titular siga siendo una
-    // afirmación completa y no una frase partida.
-    const clause = headline.match(/^(.{30,108}?)(?=,| que | para | porque | tras | después | luego )/i);
-    headline = (clause?.[1] ?? headline.slice(0, 110)).trim().replace(/[,;:\-–—]+$/, "");
-    if (headline.length > 110) headline = headline.slice(0, 107).replace(/\s\S*$/, "");
-  }
-  headline = headline.charAt(0).toUpperCase() + headline.slice(1);
-  return headline;
+  return polishHeadline(headline, 150);
 }
 
 function buildExcerpt(firstParagraph: string): string {

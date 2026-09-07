@@ -458,3 +458,63 @@ export function reviewCaptionQuality(
 export function issuesToText(issues: QualityIssue[]): string {
   return issues.map((i) => `${i.field}: ${i.problem}`).join("; ");
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Titulares completos: ningún titular puede terminar a media palabra ni en una
+// preposición/artículo suelto ("… frente al Atlético de M", "… a lo largo de").
+// Es la única función autorizada para acortar titulares en todo el proyecto.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Palabras que jamás pueden cerrar un titular. */
+const DANGLING_WORDS = new Set([
+  "a","al","ante","bajo","cabe","con","contra","de","del","desde","durante","en","entre","hacia",
+  "hasta","mediante","para","por","según","segun","sin","so","sobre","tras","versus","vs","y","e",
+  "o","u","ni","que","qué","como","cómo","cuando","cuándo","donde","dónde","el","la","los","las",
+  "un","una","unos","unas","lo","su","sus","mi","mis","tu","tus","este","esta","estos","estas",
+  "ese","esa","esos","esas","aquel","aquella","más","mas","menos","muy","tan","también","tambien",
+  "pero","aunque","mientras","porque","pues","si","sí","se","le","les","del","al","otro","otra",
+]);
+
+/** Quita palabras colgantes y puntuación al final de un fragmento. */
+export function trimDanglingTail(text: string): string {
+  let words = text.replace(/\s+/g, " ").trim().replace(/[\s,;:.\-–—…]+$/u, "").split(" ");
+  while (words.length > 3) {
+    const last = words[words.length - 1]!.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+    // También descarta restos de palabra cortada (una o dos letras sueltas)
+    const isFragment = last.length <= 2 && !/^(ya|no|va|ir|fc|xi)$/.test(last);
+    if (DANGLING_WORDS.has(last) || isFragment) words.pop();
+    else break;
+  }
+  return words.join(" ").replace(/[\s,;:\-–—…]+$/u, "");
+}
+
+/**
+ * Titular final: una frase completa, sin cortes a media palabra y sin puntos
+ * suspensivos. Corta en frontera de cláusula cuando excede `max`.
+ */
+export function polishHeadline(raw: string, max = 160): string {
+  let text = decodeHtmlEntities(String(raw ?? ""))
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.…]+$/u, "")
+    .trim();
+  if (!text) return "";
+
+  if (text.length > max) {
+    // 1) frontera natural de cláusula dentro del límite
+    const clause = text.slice(0, max + 1).match(/^(.{40,}?)(?=,| que | pero | aunque | mientras | tras | luego | después | porque )/i);
+    let cut = clause?.[1]?.trim() ?? "";
+    // 2) si no hay cláusula, corta por palabra completa
+    if (!cut) {
+      const slice = text.slice(0, max);
+      const lastSpace = slice.lastIndexOf(" ");
+      cut = lastSpace > 30 ? slice.slice(0, lastSpace) : slice;
+    }
+    text = cut;
+  }
+
+  text = trimDanglingTail(text);
+  if (!text) return "";
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
