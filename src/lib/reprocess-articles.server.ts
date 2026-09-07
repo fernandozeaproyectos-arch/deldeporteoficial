@@ -14,6 +14,7 @@ import {
   dedupeSentences,
   dedupeSimilar,
   filterOnTopic,
+  polishHeadline,
   sanitizeText,
   stripUntranslated,
 } from "./content-quality";
@@ -87,7 +88,7 @@ export function reprocessArticle(row: ReprocessRow): ReprocessResult | null {
     const check = validateArticleShape(content, `${composed.headline} ${excerptClean}`);
     if (keepsEnoughInfo && check.ok) {
       return {
-        title: composed.headline.slice(0, 110) || title,
+        title: polishHeadline(composed.headline, 110) || polishHeadline(title, 110) || title,
         excerpt: (composed.excerpt || excerptClean).slice(0, 280),
         content,
         mode: "rewritten",
@@ -102,7 +103,7 @@ export function reprocessArticle(row: ReprocessRow): ReprocessResult | null {
   if (!changed) return null;
 
   return {
-    title,
+    title: polishHeadline(title, 130) || title,
     excerpt: (excerptClean || cleaned[0]!).slice(0, 280),
     content: cleanedContent,
     mode: "cleaned",

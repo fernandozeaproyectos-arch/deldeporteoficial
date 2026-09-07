@@ -4,7 +4,7 @@
 // desarrollo, cierre y hashtags por categoría. Cero costo, cero dependencias.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { sanitizeText, dedupeSentences, dedupeSimilar, filterOnTopic } from "./content-quality";
+import { sanitizeText, dedupeSentences, dedupeSimilar, filterOnTopic, polishHeadline, trimDanglingTail } from "./content-quality";
 
 export interface IgPostInput {
   title: string;
@@ -71,7 +71,7 @@ function clamp(text: string, max: number): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
   const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(" "));
-  return cut.slice(0, stop > 60 ? stop : max).replace(/[,;:\s]+$/, "") + "…";
+  return trimDanglingTail(cut.slice(0, stop > 60 ? stop : max)) + "…";
 }
 
 /**
@@ -82,7 +82,7 @@ export function writeInstagramPost(input: IgPostInput): IgPost {
   const seed = hashOf(input.slug || input.title);
   const closer = pick(CLOSERS, seed >> 3);
 
-  const title = stripEmoji(input.title.trim()).replace(/[.!]+$/, "");
+  const title = polishHeadline(stripEmoji(input.title.trim()).replace(/[.!]+$/, ""), 120);
   const lead = stripEmoji(input.excerpt);
   // Sólo material del mismo tema del titular y sin frases repetidas: el
   // caption se hereda del artículo ya validado, nunca mezcla otra noticia.

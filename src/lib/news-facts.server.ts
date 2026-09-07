@@ -15,6 +15,8 @@
 // NUNCA inventa datos: si un hecho no está en el material, no se escribe.
 // =====================================================================
 
+import { polishHeadline } from "./content-quality";
+
 // ── Muletillas y frases de relleno prohibidas ────────────────────────────────
 export const BANNED_PHRASES: RegExp[] = [
   /en ese cruce/i,

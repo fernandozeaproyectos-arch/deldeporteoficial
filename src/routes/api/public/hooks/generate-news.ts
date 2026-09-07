@@ -10,7 +10,7 @@ import {
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
 import { verifyFacts, verificationTag } from "@/lib/news-verification.server";
-import { decodeHtmlEntities, reviewArticleQuality, issuesToText } from "@/lib/content-quality";
+import { decodeHtmlEntities, reviewArticleQuality, issuesToText , polishHeadline } from "@/lib/content-quality";
 
 
 
@@ -567,7 +567,7 @@ async function runGeneration(limit = 8) {
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
-      title: clean.title.slice(0, 180),
+      title: polishHeadline(clean.title, 120) || clean.title.slice(0, 180),
       excerpt: clean.excerpt.slice(0, 280),
       content: stageNote + clean.content,
       category: category as never,
