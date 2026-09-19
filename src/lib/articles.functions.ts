@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CategorySlug } from "./categories";
 import { sanitizeArticleImageUrl } from "./news-images.server";
+import { cleanEditorialField } from "./content-quality";
 
 export type ArticleType =
   | "breaking" | "live" | "cronica" | "entrevista" | "reportaje" | "opinion"
@@ -39,9 +40,24 @@ export interface ArticleRow {
 function sanitizeRow(row: any): ArticleRow {
   return {
     ...row,
+    title: cleanEditorialField(row.title ?? ""),
+    excerpt: cleanEditorialField(row.excerpt ?? ""),
     image_url: sanitizeArticleImageUrl(row.image_url),
   } as ArticleRow;
 }
+
+export const getPublicContentAvailability = createServerFn({ method: "GET" }).handler(async () => {
+  const types = ["galeria", "video", "podcast"] as const;
+  const counts = await Promise.all(types.map(async (type) => {
+    const { count } = await supabaseAdmin
+      .from("articles")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published")
+      .eq("article_type", type as never);
+    return [type, (count ?? 0) > 0] as const;
+  }));
+  return Object.fromEntries(counts) as Record<(typeof types)[number], boolean>;
+});
 
 export const listArticles = createServerFn({ method: "GET" })
   .inputValidator((d: { category?: CategorySlug; limit?: number }) => d)

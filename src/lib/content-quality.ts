@@ -372,6 +372,31 @@ export function sanitizeText(text: string, opts: StripOptions = {}): string {
     .trim();
 }
 
+const FORBIDDEN_PUBLICATION_TEXT = /(?:whatsapp|facebook|twitter|envelope|creada\s*:|[úu]ltima\s+actualizaci[oó]n\s*:)/i;
+
+/** Detecta controles o metadatos ajenos que nunca deben llegar a publicación. */
+export function hasForbiddenPublicationText(text: string): boolean {
+  return FORBIDDEN_PUBLICATION_TEXT.test(decodeHtmlEntities(String(text ?? "")));
+}
+
+/** Limpieza conservadora para titulares y extractos capturados de otras webs. */
+export function cleanEditorialField(raw: string): string {
+  let text = decodeHtmlEntities(String(raw ?? "")).replace(/<[^>]+>/g, " ");
+  text = text
+    .replace(/^\s*(?:creada|[úu]ltima\s+actualizaci[oó]n)\s*:\s*/i, "")
+    .replace(/^\s*(?:por\s+)?[A-ZÁÉÍÓÚÑ][\p{L}.'-]+(?:\s+(?:de|del|la|las|los|y)?\s*[A-ZÁÉÍÓÚÑ][\p{L}.'-]+){1,4}\s*(?:[|·—–-]|,\s*\d)/u, "")
+    .replace(/^\s*(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2}\s+de\s+[a-záéíóú]+\s+de\s+\d{4})(?:\s*[,|·—–-]?\s*\d{1,2}[:.]\d{2}(?:\s*(?:a\.?\s?m\.?|p\.?\s?m\.?|h|hs))?)?\s*/i, "")
+    .replace(/\b(?:whatsapp|facebook|twitter|envelope|compartir)\b\s*[:|·—–-]?\s*/gi, " ")
+    .replace(/\b(?:creada|[úu]ltima\s+actualizaci[oó]n)\s*:\s*(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4})?(?:\s+\d{1,2}[:.]\d{2})?/gi, " ")
+    .replace(/[ \t\u00a0]+/g, " ")
+    .replace(/\s+([,.;:])/g, "$1")
+    .trim()
+    .replace(/^[|·—–,:;\s]+|[|·—–,:;\s]+$/g, "")
+    .replace(/["“”'‘’]+\s*$/u, "")
+    .trim();
+  return text;
+}
+
 export interface QualityIssue {
   field: "title" | "excerpt" | "content" | "caption";
   problem: string;

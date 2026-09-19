@@ -34,11 +34,9 @@ export function ArticleCard({ article, size = "md" }: Props) {
         params={{ slug: article.slug }}
         className="group relative block overflow-hidden rounded-lg shadow-elegant min-h-[420px] md:min-h-[560px]"
       >
-        {article.image_url && (
-          <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
-            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} eager />
-          </div>
-        )}
+        <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
+          <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} eager />
+        </div>
         <div className="absolute inset-0 gradient-hero" />
         <div className="relative flex h-full min-h-[420px] md:min-h-[560px] flex-col justify-end p-6 md:p-10">
           <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -47,7 +45,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
             </span>
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="md" />}
           </div>
-          <h2 className="font-display text-3xl md:text-5xl lg:text-6xl text-white text-balance max-w-3xl">
+          <h2 className="font-display text-3xl md:text-5xl text-primary-foreground text-balance max-w-3xl line-clamp-3">
             {article.title}
           </h2>
           <p className="mt-3 max-w-2xl text-base md:text-lg text-white/85 line-clamp-2">{article.excerpt}</p>
@@ -63,11 +61,9 @@ export function ArticleCard({ article, size = "md" }: Props) {
     return (
       <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block">
         <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-secondary">
-          {article.image_url && (
-            <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-              <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
-            </div>
-          )}
+          <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
+            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
+          </div>
           <div className="absolute left-3 top-3 flex gap-1.5">
             <span className="bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
               {cat?.short ?? article.category}
@@ -75,7 +71,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
           </div>
         </div>
-        <h3 className="mt-3 font-display text-2xl text-balance group-hover:text-primary transition-colors">
+        <h3 className="mt-3 font-display text-2xl text-balance group-hover:text-primary transition-colors line-clamp-3">
           {article.title}
         </h3>
         <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{article.excerpt}</p>
@@ -93,13 +89,11 @@ export function ArticleCard({ article, size = "md" }: Props) {
         params={{ slug: article.slug }}
         className="group flex gap-3 border-b border-border pb-4"
       >
-        {article.image_url && (
-          <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded">
-            <div className="absolute inset-0 transition-transform group-hover:scale-105">
-              <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
-            </div>
+        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-card">
+          <div className="absolute inset-0 transition-transform group-hover:scale-105">
+            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
           </div>
-        )}
+        </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-widest text-primary">
@@ -121,11 +115,9 @@ export function ArticleCard({ article, size = "md" }: Props) {
   return (
     <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block">
       <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-secondary">
-        {article.image_url && (
-          <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
-          </div>
-        )}
+        <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
+          <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
+        </div>
         <div className="absolute left-3 top-3 flex gap-1.5">
           <span className="bg-primary/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
             {cat?.short ?? article.category}

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
 import type { ArticleRow } from "@/lib/articles.functions";
 import { cn } from "@/lib/utils";
+import { SmartCover } from "./SmartCover";
 
 const SITE_TIME_ZONE = "America/Mexico_City";
 
@@ -74,15 +75,12 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
               params={{ slug: a.slug }}
               className="group relative block h-full w-full shrink-0"
             >
-              {a.image_url ? (
-                <img
-                  src={a.image_url}
-                  alt={a.title}
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.2s] group-hover:scale-105"
-                />
-              ) : (
-                <div className="absolute inset-0 bg-secondary" />
-              )}
+              <SmartCover
+                src={a.image_url}
+                alt={a.title}
+                eager={index === 0}
+                className="absolute inset-0 transition-transform duration-[1.2s] group-hover:scale-105"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-5 md:p-7">
                 <span className="mb-3 inline-flex w-fit items-center gap-2 bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
