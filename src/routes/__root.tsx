@@ -123,9 +123,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           url: "https://deldeporte.com",
           logo: {
             "@type": "ImageObject",
-            url: "https://deldeporte.com/__l5e/assets-v1/5be73aa2-0686-4e3f-a62f-88a8c585d46c/deldeporte-logo.png",
-            width: 600,
-            height: 230,
+            url: "https://deldeporte.com/__l5e/assets-v1/67eb5df8-821f-40a5-be5b-f7534fc656ee/deldeporte-logo-horizontal.png",
+            width: 1920,
+            height: 640,
           },
           inLanguage: "es",
           foundingDate: "2024",

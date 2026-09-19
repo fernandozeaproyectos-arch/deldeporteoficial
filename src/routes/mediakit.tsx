@@ -13,8 +13,8 @@ import {
   Instagram,
   Check,
 } from "lucide-react";
-import logoAsset from "@/assets/deldeporte-logo.png.asset.json";
-import logoWhiteAsset from "@/assets/deldeporte-logo-white.png.asset.json";
+import logoAsset from "@/assets/deldeporte-logo-horizontal.png.asset.json";
+import logoVerticalAsset from "@/assets/deldeporte-logo-vertical.png.asset.json";
 
 export const Route = createFileRoute("/mediakit")({
   component: MediaKitPage,
@@ -171,7 +171,7 @@ async function generatePdf() {
   const W = 210;
   const H = 297;
   const M = 18;
-  const logoWhite = await loadDataURL(logoWhiteAsset.url);
+  const logoWhite = await loadDataURL(logoVerticalAsset.url);
 
   // ---- palette ----
   const C = {
@@ -651,7 +651,7 @@ function MediaKitPage() {
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
-            <img src={logoAsset.url} alt="DelDeporte" className="h-8 w-auto shrink-0 sm:h-9" />
+            <img src={logoAsset.url} alt="DelDeporte.com" className="h-8 w-auto shrink-0 object-contain sm:h-9" />
             <span
               className="hidden truncate text-[11px] font-bold uppercase tracking-[0.2em] sm:inline"
               style={{ color: MUTED }}
@@ -734,7 +734,7 @@ function MediaKitPage() {
                 className="flex aspect-square items-center justify-center rounded-3xl border p-10"
                 style={{ borderColor: LINE, background: "#fff" }}
               >
-                <img src={logoAsset.url} alt="" className="h-full w-full object-contain" />
+                <img src={logoVerticalAsset.url} alt="DelDeporte.com" className="h-full w-full object-contain" />
               </div>
             </div>
           </div>
@@ -1015,7 +1015,7 @@ function MediaKitPage() {
       <footer className="border-t" style={{ borderColor: LINE, background: PAPER }}>
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-3">
-            <img src={logoAsset.url} alt="DelDeporte" className="h-7 w-auto" />
+            <img src={logoAsset.url} alt="DelDeporte.com" className="h-7 w-auto object-contain" />
             <span className="text-xs" style={{ color: MUTED }}>
               © {new Date().getFullYear()} DelDeporte.com — Media Kit MMXXVI
             </span>

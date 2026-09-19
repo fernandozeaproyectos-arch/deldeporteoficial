@@ -546,6 +546,7 @@ async function runGeneration(limit = 8) {
       continue;
     }
     const clean = quality.clean;
+    const forbiddenTitle = hasForbiddenPublicationText(article.title);
 
     // Verificación cruzada: el suceso tiene que aparecer en 2+ medios y sin
     // marcadores contradictorios. Si no, la nota entra como "pendiente de
@@ -556,7 +557,7 @@ async function runGeneration(limit = 8) {
       body: clean.content,
       sourceHost: source.source,
     });
-    const publishable = verification.publishable;
+    const publishable = verification.publishable && !forbiddenTitle;
     const stageNote =
       verification.resultStage && verification.resultStage !== "final"
         ? `Marcador ${verification.resultStage}: cifra sujeta a cambios hasta el silbatazo final.\n\n`
@@ -567,8 +568,8 @@ async function runGeneration(limit = 8) {
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
-      title: polishHeadline(clean.title, 160) || clean.title.slice(0, 180),
-      excerpt: clean.excerpt.slice(0, 280),
+      title: cleanEditorialField(clean.title),
+      excerpt: cleanEditorialField(clean.excerpt),
       content: stageNote + clean.content,
       category: category as never,
       image_url: source.image,

@@ -19,11 +19,12 @@ export function SiteHeader() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const authWrapRef = useRef<HTMLDivElement>(null);
   const search = useServerFn(searchArticles);
+  const fetchAvailability = useServerFn(getPublicContentAvailability);
   const { user, isStaff } = useCurrentUser();
   const [authOpen, setAuthOpen] = useState(false);
   const { data: availability } = useQuery({
     queryKey: ["public-content-availability"],
-    queryFn: () => getPublicContentAvailability(),
+    queryFn: () => fetchAvailability(),
     staleTime: 60_000,
   });
 

@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { HeroSlider } from "@/components/HeroSlider";
+import { SmartCover } from "@/components/SmartCover";
 
 
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
@@ -278,6 +279,10 @@ function SectionTitle({ title, slug, subtitle }: { title: string; slug?: string;
       )}
     </div>
   );
+}
+
+function ArticleCardImage({ article }: { article: (typeof Route.types.loaderData)["articles"][number] }) {
+  return <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} className="h-full w-full" />;
 }
 
 function SectionBlock({

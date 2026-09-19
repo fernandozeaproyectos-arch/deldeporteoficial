@@ -9,6 +9,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
+import { hasForbiddenPublicationText } from "@/lib/content-quality";
 
 const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
@@ -132,6 +133,9 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     if (!payload.excerpt || payload.excerpt.trim().length < 10) return "La entradilla debe tener al menos 10 caracteres.";
     if (text.length < 20) return "El cuerpo de la noticia debe tener al menos 20 caracteres.";
     if (payload.status === "scheduled" && !payload.scheduled_at) return "Elige fecha y hora para programar la publicación.";
+    if ((payload.status === "published" || payload.status === "scheduled") && hasForbiddenPublicationText(payload.title)) {
+      return "No se puede publicar: elimina del titular Whatsapp, Facebook, Twitter, Envelope, Creada: o Última actualización:. Puedes guardarla como borrador o enviarla a revisión.";
+    }
     return null;
   }
 
@@ -158,9 +162,14 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
 
       const res = await save({ data: payload });
       if (!res?.id) throw new Error("El servidor no confirmó el guardado. Inténtalo de nuevo.");
-      const finalStatus = targetStatus ?? form.status;
+      const finalStatus = res.status ?? targetStatus ?? form.status;
       setForm((f: any) => ({ ...f, id: res.id, status: finalStatus }));
-      toast.success(finalStatus === "published" ? "Noticia publicada" : "Guardado");
+      if (res.warning) {
+        setSaveError(res.warning);
+        toast.warning(res.warning);
+      } else {
+        toast.success(finalStatus === "published" ? "Noticia publicada" : "Guardado");
+      }
       qc.invalidateQueries({ queryKey: ["admin-articles"] });
 
       if (finalStatus === "published" && toIg && res.id) {

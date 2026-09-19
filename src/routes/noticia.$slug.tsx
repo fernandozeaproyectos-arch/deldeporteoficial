@@ -198,7 +198,7 @@ export const Route = createFileRoute("/noticia/$slug")({
             author: [{
               "@type": "Person",
               name: "Steven Cudriz",
-              url: "https://deldeporte.com/quienes-somos",
+              url: "https://deldeporte.com/autor/steven-cudriz",
               jobTitle: "Editor y redactor jefe",
             }],
             publisher: {
@@ -211,7 +211,7 @@ export const Route = createFileRoute("/noticia/$slug")({
                 width: 1024,
                 height: 1024,
               },
-              foundingDate: "2025",
+              foundingDate: "2024",
               email: "contacto@deldeporte.com",
               sameAs: [
                 "https://www.instagram.com/deldeporte.oficial/",
@@ -325,7 +325,7 @@ function ArticlePage() {
           {article.reading_time ? <><span>·</span><span>{article.reading_time} min de lectura</span></> : null}
         </div>
 
-        {article.image_url && article.article_type !== "video" && (
+        {article.article_type !== "video" && (
           <figure className="my-8">
             <div className="aspect-[16/9] w-full overflow-hidden rounded-md shadow-elegant">
               <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} eager />
@@ -388,12 +388,11 @@ function ArticlePage() {
             ) : (
               sourceLabel
             )}
-            . Verificación y redacción propias de DelDeporte.com.
+            .
           </p>
         )}
 
         <p className="mt-6 border-t border-border pt-4 text-xs uppercase tracking-widest text-muted-foreground">
-          Contenido original de <span className="font-semibold text-foreground">DelDeporte.com</span> · Redacción propia ·{" "}
           <Link to="/politica-editorial" className="underline-offset-4 hover:underline">
             Política editorial
           </Link>{" · "}
