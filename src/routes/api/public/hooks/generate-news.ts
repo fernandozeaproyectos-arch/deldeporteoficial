@@ -10,7 +10,14 @@ import {
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
 import { verifyFacts, verificationTag } from "@/lib/news-verification.server";
-import { decodeHtmlEntities, reviewArticleQuality, issuesToText , polishHeadline } from "@/lib/content-quality";
+import {
+  cleanEditorialField,
+  decodeHtmlEntities,
+  hasForbiddenPublicationText,
+  reviewArticleQuality,
+  issuesToText,
+  polishHeadline,
+} from "@/lib/content-quality";
 
 
 

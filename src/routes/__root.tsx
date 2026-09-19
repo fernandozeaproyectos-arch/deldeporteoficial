@@ -10,6 +10,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { GlobalLiveChat } from "@/components/GlobalLiveChat";
 import { Toaster } from "@/components/ui/sonner";
+import logoHorizontal from "@/assets/deldeporte-logo-horizontal.png.asset.json";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -123,7 +124,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           url: "https://deldeporte.com",
           logo: {
             "@type": "ImageObject",
-            url: "https://deldeporte.com/__l5e/assets-v1/67eb5df8-821f-40a5-be5b-f7534fc656ee/deldeporte-logo-horizontal.png",
+            url: new URL(logoHorizontal.url, "https://deldeporte.com").href,
             width: 1920,
             height: 640,
           },

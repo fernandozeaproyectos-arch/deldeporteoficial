@@ -60,7 +60,8 @@ export function ScoreBar() {
 
         <Link
           to="/en-vivo"
-          className="hidden lg:flex shrink-0 items-center border-l border-border px-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground hover:text-primary"
+          aria-label="Ver todos los eventos en vivo"
+          className="flex shrink-0 items-center border-l border-border px-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground hover:text-primary"
         >
           Ver todo →
         </Link>
