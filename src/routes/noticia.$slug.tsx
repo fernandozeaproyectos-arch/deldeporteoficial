@@ -197,8 +197,10 @@ export const Route = createFileRoute("/noticia/$slug")({
             dateModified: a.updated_at ?? a.published_at,
             author: [{
               "@type": "Person",
-              name: "Steven Cudriz",
-              url: "https://deldeporte.com/autor/steven-cudriz",
+              name: a.author || "Steven Cudriz",
+              url: (a.author || "Steven Cudriz").toLowerCase().includes("steven cudriz")
+                ? "https://deldeporte.com/autor/steven-cudriz"
+                : "https://deldeporte.com/quienes-somos",
               jobTitle: "Editor y redactor jefe",
             }],
             publisher: {
