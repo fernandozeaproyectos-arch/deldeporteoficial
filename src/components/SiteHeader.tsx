@@ -1,13 +1,14 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { Search, X, LayoutDashboard, LogIn, LogOut, User } from "lucide-react";
+import { Search, X, LayoutDashboard, LogOut, User } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CATEGORIES } from "@/lib/categories";
 import { searchArticles } from "@/lib/articles.functions";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
-import logo from "@/assets/deldeporte-logo.png.asset.json";
+import logo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
+import { getPublicContentAvailability } from "@/lib/articles.functions";
 import { ScoreBar } from "./ScoreBar";
 
 export function SiteHeader() {
@@ -20,6 +21,11 @@ export function SiteHeader() {
   const search = useServerFn(searchArticles);
   const { user, isStaff } = useCurrentUser();
   const [authOpen, setAuthOpen] = useState(false);
+  const { data: availability } = useQuery({
+    queryKey: ["public-content-availability"],
+    queryFn: () => getPublicContentAvailability(),
+    staleTime: 60_000,
+  });
 
   const debouncedQ = useDebounce(q, 220);
   const { data, isFetching } = useQuery({
@@ -70,7 +76,7 @@ export function SiteHeader() {
       <div className="border-b border-border">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3">
           <Link to="/" className="flex shrink-0 items-center">
-            <img src={logo.url} alt="DelDeporte.com" className="h-14 md:h-20 w-auto" loading="eager" />
+            <img src={logo.url} alt="DelDeporte.com" className="h-10 w-auto object-contain sm:h-12 md:h-14" loading="eager" />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-0.5 flex-1 justify-center">
@@ -181,15 +187,7 @@ export function SiteHeader() {
                   <span className="hidden sm:inline">Salir</span>
                 </button>
               </>
-            ) : (
-              <Link
-                to="/auth"
-                className="flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-sm font-bold text-primary-foreground hover:opacity-90 transition"
-              >
-                <LogIn className="h-4 w-4" />
-                <span className="hidden sm:inline">Entrar</span>
-              </Link>
-            )}
+            ) : null}
 
             {authOpen && user && (
               <div className="absolute right-0 top-full mt-2 w-56 rounded-lg border border-border bg-popover shadow-elegant z-50 p-2">
@@ -248,9 +246,9 @@ export function SiteHeader() {
           </Link>
           <Link to="/resultados" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Resultados</Link>
           <Link to="/calendario" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Calendario</Link>
-          <Link to="/galerias" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Galerías</Link>
-          <Link to="/videos" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Videos</Link>
-          <Link to="/podcasts" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Podcasts</Link>
+          {availability?.galeria && <Link to="/galerias" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Galerías</Link>}
+          {availability?.video && <Link to="/videos" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Videos</Link>}
+          {availability?.podcast && <Link to="/podcasts" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Podcasts</Link>}
           <Link to="/chat" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Chat</Link>
         </div>
       </div>

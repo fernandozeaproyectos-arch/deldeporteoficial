@@ -29,6 +29,7 @@ export function ScoreBar() {
   });
 
   const matches = (data?.matches ?? []).slice(0, 20);
+  const activeMatches = matches.filter((match) => match.state === "in");
 
   return (
     <div className="border-y border-border bg-card">
@@ -46,20 +47,19 @@ export function ScoreBar() {
             {isLoading && (
               <div className="px-4 py-2.5 text-xs text-muted-foreground">Cargando marcadores…</div>
             )}
-            {!isLoading && matches.length === 0 && (
+            {!isLoading && activeMatches.length === 0 && (
               <div className="px-4 py-2.5 text-xs text-muted-foreground">
-                Sin partidos en este momento.
+                No hay eventos en vivo en este momento
               </div>
             )}
-            {matches.map((m) => (
+            {activeMatches.map((m) => (
               <ScoreCell key={`${m.league}-${m.id}`} match={m} />
             ))}
           </div>
         </div>
 
         <Link
-          to="/categoria/$slug"
-          params={{ slug: "futbol" }}
+          to="/en-vivo"
           className="hidden lg:flex shrink-0 items-center border-l border-border px-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground hover:text-primary"
         >
           Ver todo →

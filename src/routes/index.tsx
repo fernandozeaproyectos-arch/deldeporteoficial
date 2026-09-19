@@ -7,7 +7,6 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { HeroSlider } from "@/components/HeroSlider";
-import { ScoreBar } from "@/components/ScoreBar";
 
 
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
@@ -79,17 +78,24 @@ function Home() {
   const related = articles.slice(6, 11); // 5 related at slider height
   const leadStory = related[0];
   const secondaryStories = related.slice(1, 5);
-  const futbol = articles.filter((a) => a.category === "futbol").slice(0, 6);
-  const f1 = articles.filter((a) => a.category === "formula-1").slice(0, 4);
-  const nba = articles.filter((a) => a.category === "nba").slice(0, 4);
-  const tenis = articles.filter((a) => a.category === "tenis").slice(0, 4);
-  const historias = articles.filter((a) => a.category === "historias").slice(0, 3);
-  const sidebar = articles.slice(11, 18);
+  const prominentIds = new Set([...sliderArticles, ...related].map((a) => a.id));
+  const categoryItems = (category: string, limit: number) => {
+    const inCategory = articles.filter((a) => a.category === category);
+    const fresh = inCategory.filter((a) => !prominentIds.has(a.id));
+    return [...fresh, ...inCategory.filter((a) => prominentIds.has(a.id))].slice(0, limit);
+  };
+  const futbol = categoryItems("futbol", 6);
+  const f1 = categoryItems("formula-1", 4);
+  const nba = categoryItems("nba", 4);
+  const tenis = categoryItems("tenis", 2);
+  const historias = categoryItems("historias", 2);
+  const usedIds = new Set([...sliderArticles, ...related, ...futbol, ...f1, ...nba, ...tenis, ...historias].map((a) => a.id));
+  const sidebar = articles.filter((a) => !usedIds.has(a.id)).slice(0, 7);
 
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <ScoreBar />
+      <h1 className="sr-only">Noticias deportivas: fútbol, Fórmula 1, NBA, NFL, tenis y MotoGP</h1>
       <div className="mx-auto flex max-w-[1600px] gap-6 px-2 xl:px-4">
         <main className="min-w-0 flex-1 pb-12">
 
@@ -119,16 +125,9 @@ function Home() {
                           params={{ slug: leadStory.slug }}
                           className="block border-b border-border p-3 hover:bg-secondary/60 transition"
                         >
-                          {leadStory.image_url ? (
-                            <img
-                              src={leadStory.image_url}
-                              alt=""
-                              loading="lazy"
-                              className="mb-2 h-32 w-full rounded object-cover"
-                            />
-                          ) : (
-                            <div className="mb-2 h-32 w-full rounded bg-muted" />
-                          )}
+                          <div className="mb-2 aspect-video w-full overflow-hidden rounded">
+                            <ArticleCardImage article={leadStory} />
+                          </div>
                           <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
                             {CATEGORY_MAP[leadStory.category]?.short ?? leadStory.category}
                           </div>
@@ -145,16 +144,7 @@ function Home() {
                               params={{ slug: a.slug }}
                               className="flex gap-3 p-3 hover:bg-secondary/60 transition"
                             >
-                              {a.image_url ? (
-                                <img
-                                  src={a.image_url}
-                                  alt=""
-                                  loading="lazy"
-                                  className="h-14 w-20 shrink-0 rounded object-cover"
-                                />
-                              ) : (
-                                <div className="h-14 w-20 shrink-0 rounded bg-muted" />
-                              )}
+                              <div className="aspect-video w-20 shrink-0 overflow-hidden rounded"><ArticleCardImage article={a} /></div>
                               <div className="min-w-0">
                                 <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
                                   {CATEGORY_MAP[a.category]?.short ?? a.category}
@@ -241,7 +231,7 @@ function Home() {
                   <div>
                     <SectionTitle title="Tenis" slug="tenis" />
                     <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                      {tenis.slice(0, 4).map((a) => (
+                      {tenis.map((a) => (
                         <ArticleCard key={a.id} article={a} size="md" />
                       ))}
                     </div>
@@ -253,7 +243,7 @@ function Home() {
             {/* Historias */}
             {historias.length > 0 && (
               <SectionBlock title="Historias" slug="historias" subtitle="Crónicas y perfiles">
-                <div className="grid gap-6 md:grid-cols-3">
+                <div className="grid gap-6 md:grid-cols-2">
                   {historias.map((a) => (
                     <ArticleCard key={a.id} article={a} size="md" />
                   ))}
