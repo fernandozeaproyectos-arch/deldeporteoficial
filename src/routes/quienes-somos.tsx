@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import logoVertical from "@/assets/deldeporte-logo-vertical.png.asset.json";
 
 const URL = "https://deldeporte.com/quienes-somos";
 
@@ -23,6 +24,7 @@ function Page() {
     <div className="min-h-screen">
       <SiteHeader />
       <article className="mx-auto max-w-3xl px-4 py-12">
+        <img src={logoVertical.url} alt="DelDeporte.com" className="mx-auto mb-8 h-40 w-full object-contain sm:h-48" />
         <h1 className="font-display text-4xl md:text-5xl text-balance">Quiénes somos</h1>
         <p className="mt-4 text-lg text-muted-foreground">
           DelDeporte.com es un medio periodístico deportivo digital fundado para informar, analizar y

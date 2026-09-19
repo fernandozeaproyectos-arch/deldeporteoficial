@@ -1,5 +1,8 @@
+import { useState } from "react";
+import fallbackLogo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
+
 interface Props {
-  src: string;
+  src?: string | null;
   alt: string;
   fit?: string | null;
   className?: string;
@@ -14,16 +17,19 @@ interface Props {
  * - default ("cover"): standard object-cover.
  */
 export function SmartCover({ src, alt, fit: _fit, className = "", imgClassName = "", eager = false }: Props) {
+  const [failed, setFailed] = useState(false);
+  const fallback = !src || failed;
   // Always render as a true horizontal cover: fills the 16:9 container,
   // smart-centered crop (object-position: 50% 35% favors faces/upper body
   // which is where IG portrait subjects typically sit).
   return (
     <img
-      src={src}
+      src={fallback ? fallbackLogo.url : src}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
-      className={`h-full w-full object-cover ${imgClassName} ${className}`}
-      style={{ objectPosition: "50% 35%" }}
+      onError={() => setFailed(true)}
+      className={`h-full w-full ${fallback ? "bg-card object-contain p-6" : "object-cover"} ${imgClassName} ${className}`}
+      style={{ objectPosition: fallback ? "center" : "50% 35%" }}
     />
   );
 }

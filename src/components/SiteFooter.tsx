@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { CATEGORIES } from "@/lib/categories";
-import logo from "@/assets/deldeporte-logo.png.asset.json";
+import logo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
 
 export function SiteFooter() {
   return (
     <footer className="mt-20 border-t border-border bg-card">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-4">
         <div>
-          <img src={logo.url} alt="DelDeporte.com" className="h-20 w-auto" />
+          <img src={logo.url} alt="DelDeporte.com" className="h-14 w-auto max-w-full object-contain sm:h-16" />
           <p className="mt-4 max-w-sm text-sm text-muted-foreground">
             Medio periodístico deportivo digital con cobertura 24/7 del
             fútbol global, la Fórmula 1, la NBA, la NFL, el tenis y el motociclismo.

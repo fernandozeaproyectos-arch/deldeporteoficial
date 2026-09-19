@@ -14,7 +14,7 @@ import type { MagazineArticle } from "@/lib/magazine-content.server";
 import type { MagazineIssue } from "@/lib/magazine.server";
 import { CATEGORY_MAP } from "@/lib/categories";
 
-import logoWhiteAsset from "@/assets/deldeporte-logo-white.png.asset.json";
+import logoAsset from "@/assets/deldeporte-logo-horizontal.png.asset.json";
 
 export const Route = createFileRoute("/revista")({
   component: RevistaPage,
@@ -203,7 +203,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
 
   const queue = featureQueue(issue);
   const [logo, ...imgs] = await Promise.all([
-    loadImage(logoWhiteAsset.url),
+    loadImage(logoAsset.url),
     ...queue.map(({ article: a }) =>
       a.image_url ? loadImage(proxy(a.image_url, 1400)) : Promise.resolve(null),
     ),
@@ -510,7 +510,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f1c] via-[#0a0f1c]/50 to-[#0a0f1c]/70" />
         <div className="relative flex h-full flex-col justify-between p-[6%]">
           <div>
-            <img src={logoWhiteAsset.url} alt="DelDeporte" className="h-[7%] min-h-6 w-auto" />
+            <img src={logoAsset.url} alt="DelDeporte.com" className="h-[7%] min-h-6 w-auto object-contain" />
             <span className="mt-3 inline-block bg-primary px-2 py-1 text-[0.55rem] font-bold uppercase tracking-[0.2em]">
               Edición {issue.editionNo} · {issue.label}
             </span>
@@ -663,7 +663,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
   return (
     <PageShell>
       <div className="flex h-full flex-col items-center justify-center gap-4 p-[8%] text-center">
-        <img src={logoWhiteAsset.url} alt="DelDeporte" className="h-10 w-auto" />
+        <img src={logoAsset.url} alt="DelDeporte.com" className="h-10 w-auto object-contain" />
         <p className="font-display text-[clamp(1.1rem,2vw,1.8rem)] uppercase">Gracias por leer</p>
         <p className="max-w-[26ch] text-[0.75rem] text-white/60">
           Edición {issue.editionNo} · {issue.label}. Cobertura diaria y en vivo en deldeporte.com

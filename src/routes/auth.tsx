@@ -5,6 +5,7 @@ import { lovable } from "@/integrations/lovable";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { toast } from "sonner";
+import logoVertical from "@/assets/deldeporte-logo-vertical.png.asset.json";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
@@ -92,6 +93,7 @@ function AuthPage() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="mx-auto flex max-w-md flex-col px-4 py-10">
+        <img src={logoVertical.url} alt="DelDeporte.com" className="mx-auto mb-6 h-36 w-full object-contain sm:h-44" />
         <h1 className="font-display text-3xl uppercase tracking-wide">
           {mode === "signin" ? "Iniciar sesión" : "Únete al chat"}
         </h1>
