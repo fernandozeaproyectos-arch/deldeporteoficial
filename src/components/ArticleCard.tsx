@@ -35,7 +35,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
         className="group relative block overflow-hidden rounded-lg shadow-elegant min-h-[420px] md:min-h-[560px]"
       >
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
-          <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} eager />
+          <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
         </div>
         <div className="absolute inset-0 gradient-hero" />
         <div className="relative flex h-full min-h-[420px] md:min-h-[560px] flex-col justify-end p-6 md:p-10">
