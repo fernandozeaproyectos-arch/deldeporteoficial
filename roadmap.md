@@ -3,3 +3,10 @@
 - [x] Corregir subida de imagen de portada (bucket + 20 MB + vista previa)
 - [x] Corregir "Guardar"/"Publicar" en el panel: montar `<Toaster />`, validación previa y errores visibles
 - [x] Editor WYSIWYG en la sección de publicar noticia (TipTap)
+- [ ] Sustituir logotipos visibles por las versiones horizontal y vertical adjuntas
+- [ ] Corregir la franja En vivo, el chat flotante y los enlaces vacíos
+- [ ] Limpiar y validar titulares/extractos sin alterar contenido legítimo
+- [ ] Retirar la declaración automática de originalidad
+- [ ] Reducir y deduplicar las noticias de la portada
+- [ ] Completar ajustes SEO, imágenes de respaldo y legibilidad solicitados
+- [ ] Verificar escritorio, móvil, consola y funciones existentes
