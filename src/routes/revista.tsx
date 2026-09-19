@@ -203,7 +203,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
 
   const queue = featureQueue(issue);
   const [logo, ...imgs] = await Promise.all([
-    loadImage(logoWhiteAsset.url),
+    loadImage(logoAsset.url),
     ...queue.map(({ article: a }) =>
       a.image_url ? loadImage(proxy(a.image_url, 1400)) : Promise.resolve(null),
     ),
