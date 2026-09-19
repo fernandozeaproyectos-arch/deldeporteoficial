@@ -77,7 +77,7 @@ export function SiteHeader() {
       <div className="border-b border-border">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3">
           <Link to="/" className="flex shrink-0 items-center">
-            <img src={logo.url} alt="DelDeporte.com" className="h-10 w-auto object-contain sm:h-12 md:h-14" loading="eager" />
+            <img src={logo.url} alt="DelDeporte.com" className="h-12 w-auto object-contain sm:h-14 md:h-[4.125rem]" loading="eager" />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-0.5 flex-1 justify-center">
