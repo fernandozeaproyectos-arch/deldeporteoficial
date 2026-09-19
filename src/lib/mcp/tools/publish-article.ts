@@ -55,7 +55,7 @@ export default defineTool({
     }
 
     const forbiddenTitle = hasForbiddenPublicationText(input.title);
-    const safeStatus = forbiddenTitle && (status === "published" || status === "scheduled") ? "review" : status;
+    const safeStatus = forbiddenTitle && status === "published" ? "review" : status;
     const row = {
       title: cleanEditorialField(quality.clean.title),
       slug: input.slug?.trim() || slugify(quality.clean.title),
