@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { listArticles } from "@/lib/articles.functions";
+import { listArticleCards } from "@/lib/articles.functions";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -17,7 +17,7 @@ const VALID = ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historia
 const catQuery = (slug: CategorySlug) =>
   queryOptions({
     queryKey: ["category", slug],
-    queryFn: () => listArticles({ data: { category: slug, limit: 60 } }),
+    queryFn: () => listArticleCards({ data: { category: slug, limit: 60 } }),
   });
 
 export const Route = createFileRoute("/categoria/$slug")({

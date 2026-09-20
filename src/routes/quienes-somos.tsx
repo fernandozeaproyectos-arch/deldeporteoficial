@@ -47,7 +47,7 @@ function Page() {
         <h2 className="mt-10 font-display text-2xl">Equipo editorial</h2>
         <ul className="mt-3 space-y-3 text-base text-foreground/90">
           <li><Link to="/autor/steven-cudriz" className="text-primary underline"><strong>Steven Cudriz</strong></Link> — Editor y redactor jefe. Define la línea informativa, coordina la mesa de tiempo real y firma la cobertura de fútbol internacional y F1.</li>
-          <li><strong>Mesa de verificación</strong> — Revisa fuentes, contrasta cifras y aplica nuestra política de correcciones.</li>
+          <li><strong>Proceso de verificación</strong> — Antes de publicar, cada nota pasa por un filtro automático que exige la fuente original enlazada, contrasta el hecho con al menos dos medios y bloquea los textos incompletos o sin protagonista claro. Lo que no cumple queda pendiente de revisión hasta que el editor lo corrige. Usamos herramientas automáticas para reunir y ordenar la información; la responsabilidad editorial es siempre de una persona identificada.</li>
         </ul>
 
         <h2 className="mt-10 font-display text-2xl">Contacto</h2>

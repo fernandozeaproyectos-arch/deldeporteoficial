@@ -94,10 +94,13 @@ export type Database = {
           id: string
           image_caption: string | null
           image_credit: string | null
+          image_license: string | null
+          image_source_url: string | null
           image_url: string | null
           is_live: boolean
           live_updates: Json | null
           match_id: string | null
+          needs_source_review: boolean
           og_image: string | null
           podcast_audio_url: string | null
           podcast_duration: number | null
@@ -132,10 +135,13 @@ export type Database = {
           id?: string
           image_caption?: string | null
           image_credit?: string | null
+          image_license?: string | null
+          image_source_url?: string | null
           image_url?: string | null
           is_live?: boolean
           live_updates?: Json | null
           match_id?: string | null
+          needs_source_review?: boolean
           og_image?: string | null
           podcast_audio_url?: string | null
           podcast_duration?: number | null
@@ -170,10 +176,13 @@ export type Database = {
           id?: string
           image_caption?: string | null
           image_credit?: string | null
+          image_license?: string | null
+          image_source_url?: string | null
           image_url?: string | null
           is_live?: boolean
           live_updates?: Json | null
           match_id?: string | null
+          needs_source_review?: boolean
           og_image?: string | null
           podcast_audio_url?: string | null
           podcast_duration?: number | null

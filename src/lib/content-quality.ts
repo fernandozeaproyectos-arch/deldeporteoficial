@@ -372,7 +372,8 @@ export function sanitizeText(text: string, opts: StripOptions = {}): string {
     .trim();
 }
 
-const FORBIDDEN_PUBLICATION_TEXT = /(?:whatsapp|facebook|twitter|envelope|creada\s*:|[úu]ltima\s+actualizaci[oó]n\s*:)/i;
+const FORBIDDEN_PUBLICATION_TEXT =
+  /(?:whatsapp|facebook|twitter|envelope|creada\s*:|[úu]ltima\s+actualizaci[oó]n\s*:|otras\s+noticias|news\s+finance\s+sports|prefer(?:ir|í)\w*\s+.{0,30}\s+en\s+google|agreg[aá]\s+.{0,30}\s+a\s+tus\s+medios|a\s+post\s+shared\s+by|copiar\s+url|sigue?\s+las\s+novedades|▶)/i;
 
 /** Detecta controles o metadatos ajenos que nunca deben llegar a publicación. */
 export function hasForbiddenPublicationText(text: string): boolean {
@@ -554,7 +555,7 @@ export function polishHeadline(raw: string, max = 160): string {
 
 /** Arranques prohibidos: fragmentos de artículo, no titulares. */
 const BAD_HEADLINE_STARTS =
-  /^(?:futbol|fútbol|seg[uú]n|aunque|a[uú]n\s+y\s+as[íi]|a[uú]n\s+as[íi]|pero|sin\s+embargo|adem[aá]s|mientras|porque|y\s|e\s|o\s|en\s+twitter|en\s+facebook|en\s+whatsapp|por\s+cierto|as[íi],|as[íi]\s+ha|as[íi]\s+qued|el\s+interno\b)/i;
+  /^(?:futbol|fútbol|seg[uú]n|aunque|a[uú]n\s+y\s+as[íi]|a[uú]n\s+as[íi]|pero|sin\s+embargo|adem[aá]s|mientras|porque|y\s|e\s|o\s|en\s+twitter|en\s+facebook|en\s+whatsapp|por\s+cierto|as[íi],|as[íi]\s+ha|as[íi]\s+qued|el\s+interno\b|te\s+invitamos|no\s+te\s+pierdas|ent[eé]rate|descubre|conoce\s+(?:aqu[íi]|todo)|mira\s+(?:aqu[íi]|el)|sigue\s+aqu[íi]|una\s+tr[aá]gica\s+noticia|esto\s+es\s+lo\s+que)/i;
 
 /** Hora o fecha al inicio del titular. */
 const STARTS_WITH_TIME_OR_DATE =
@@ -703,6 +704,21 @@ function isTruncatedExcerpt(text: string): boolean {
 /** Temáticas excluidas de la cobertura automática. */
 export const EXCLUDED_TOPIC = /(femenil|femenina|women'?s|liga de expansi[oó]n)/i;
 
+/** Palabras funcionales que delatan un titular en inglés. */
+const ENGLISH_MARKERS =
+  /\b(the|and|with|from|after|before|this|that|their|his|her|why|how|what|when|who|will|would|could|should|about|against|over|into|been|have|has|was|were|they|says|said|win|wins|loss|game|season|team|coach|player|news)\b/gi;
+const SPANISH_MARKERS =
+  /\b(el|la|los|las|un|una|de|del|y|con|para|por|que|se|su|sus|en|al|no|más|como|sobre|tras|entre|desde|hasta|ante|pero|ya|fue|será|está|están|así)\b/gi;
+
+/** Heurística simple: ¿el titular está escrito en inglés? */
+export function looksEnglish(text: string): boolean {
+  const t = String(text ?? "");
+  if (/[áéíóúñ¿¡]/i.test(t)) return false;
+  const en = (t.match(ENGLISH_MARKERS) ?? []).length;
+  const es = (t.match(SPANISH_MARKERS) ?? []).length;
+  return en >= 2 && en > es;
+}
+
 /** Título normalizado para detectar duplicados entre notas. */
 export function normalizedTitleKey(title: string): string {
   return title
@@ -775,6 +791,14 @@ export function reviewPublication(input: {
     }
     if (excerpt.length < 120 || excerpt.length > 220) {
       reasons.push("La entradilla automática debe tener entre 120 y 220 caracteres.");
+    }
+    if (looksEnglish(headline.title || input.title)) {
+      reasons.push("El titular no está en español.");
+    }
+    if (
+      normalizedTitleKey(headline.title || input.title) === normalizedTitleKey(excerpt)
+    ) {
+      reasons.push("El titular y la entradilla son idénticos.");
     }
   }
 
