@@ -989,13 +989,27 @@ export function reviewPublication(input: {
   if (isBrokenExcerpt(excerpt)) reasons.push("La entradilla está incompleta o sin verbo.");
   if (endsAbruptly(content)) reasons.push("El contenido termina en una frase cortada.");
   if (endsAbruptly(headline.title || input.title)) reasons.push("El titular termina en una frase cortada.");
+  if (hasAgencyResidue(`${excerpt}\n${content}`)) {
+    reasons.push("Crédito de agencia suelto (IMAGO, GETTY, EFE…) dentro del texto.");
+  }
+  if (overlap(contentTokens(excerpt), contentTokens(headline.title || input.title)) >= 0.9) {
+    reasons.push("La entradilla repite el titular sin aportar información.");
+  }
+  for (const reason of sourceCopyReasons(`${excerpt}\n\n${content}`, input.sourceText)) {
+    reasons.push(reason);
+  }
   if (input.category) {
     const sport = detectSportCategory(`${input.title} ${excerpt} ${content.slice(0, 1200)}`);
+    const titleSport = detectSportCategory(input.title);
+    const excerptSport = detectSportCategory(excerpt);
     if (sport && sport !== input.category) {
       reasons.push(`El contenido corresponde a ${sport} y no a la categoría ${input.category}.`);
     }
     if (!sport && input.category !== "historias") {
       reasons.push("Mezcla varios deportes sin un tema predominante claro.");
+    }
+    if (titleSport && excerptSport && titleSport !== excerptSport) {
+      reasons.push("El titular y la entradilla corresponden a deportes distintos.");
     }
   }
 
