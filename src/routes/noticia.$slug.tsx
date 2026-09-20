@@ -117,8 +117,11 @@ export const Route = createFileRoute("/noticia/$slug")({
           { title: "Noticia no encontrada — DelDeporte.com" },
           { name: "robots", content: "noindex, follow" },
           { name: "googlebot", content: "noindex, follow" },
+          // Anula el valor global de __root: Google News tampoco debe indexarla.
+          { name: "googlebot-news", content: "noindex, follow" },
         ],
       };
+
     const url = `https://deldeporte.com/noticia/${params.slug}`;
     const ogImage = `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
     const catName = a.category.replace(/-/g, " ");
