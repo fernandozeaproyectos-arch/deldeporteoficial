@@ -66,22 +66,40 @@ export function titleToImageQuery(title: string, category?: string) {
  * fuente hacía que TODAS las notas automáticas fueran rechazadas por el filtro
  * editorial. Aquí se recupera la URL original del medio.
  */
+export const SEARCH_ENGINE_HOST =
+  /(^|\.)(bing\.com|google\.[a-z.]+|news\.google\.com|duckduckgo\.com|yahoo\.com|msn\.com|search\.marcia\.com)$/i;
+
+/** ¿El host es un buscador/agregador y no el medio original? */
+export function isSearchEngineHost(url: string): boolean {
+  try {
+    return SEARCH_ENGINE_HOST.test(new URL(url).hostname);
+  } catch {
+    return true;
+  }
+}
+
 export function unwrapSourceLink(raw: string): string {
   let link = String(raw ?? "").replace(/&amp;/g, "&").trim();
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     try {
       const u = new URL(link);
-      const host = u.hostname.replace(/^www\./, "");
-      if (!/(^|\.)(bing\.com|google\.com|news\.google\.com)$/i.test(host)) break;
-      const target = u.searchParams.get("url") ?? u.searchParams.get("u");
-      if (!target || !/^https?:\/\//i.test(target)) break;
-      link = target;
+      if (!SEARCH_ENGINE_HOST.test(u.hostname)) break;
+      const target =
+        u.searchParams.get("url") ??
+        u.searchParams.get("u") ??
+        u.searchParams.get("q") ??
+        u.searchParams.get("target");
+      if (!target) break;
+      const decoded = decodeURIComponent(target);
+      if (!/^https?:\/\//i.test(decoded)) break;
+      link = decoded;
     } catch {
       break;
     }
   }
   return link;
 }
+
 
 async function fetchRssItems(
   url: string,
@@ -144,7 +162,13 @@ async function bingNewsLinks(query: string): Promise<string[]> {
   return (await bingNewsRaw(query)).map((i) => i.link);
 }
 
-async function extractOgImage(articleUrl: string): Promise<string | null> {
+/**
+ * Descarga la nota y devuelve la URL FINAL (tras redirecciones: así se
+ * resuelven los envoltorios de Bing/Google News) junto con su og:image.
+ */
+export async function fetchArticleMeta(
+  articleUrl: string,
+): Promise<{ finalUrl: string; image: string | null } | null> {
   try {
     const res = await fetch(articleUrl, {
       redirect: "follow",
@@ -158,7 +182,8 @@ async function extractOgImage(articleUrl: string): Promise<string | null> {
 
     if (!res.ok) return null;
 
-    const finalHost = new URL(res.url).hostname;
+    const finalUrl = unwrapSourceLink(res.url || articleUrl);
+    const finalHost = new URL(finalUrl).hostname;
     if (BLOCKED_ARTICLE_HOST.test(finalHost)) return null;
 
     const html = (await res.text()).slice(0, 220_000);
@@ -176,18 +201,32 @@ async function extractOgImage(articleUrl: string): Promise<string | null> {
       if (match?.[1]) candidates.push(decodeEntities(match[1]));
     }
 
+    // Enlace canónico del medio, si lo declara (mejor que la URL final).
+    const canonical = html.match(
+      /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i,
+    )?.[1];
+    let resolved = finalUrl;
+    if (canonical && /^https?:\/\//i.test(canonical) && !isSearchEngineHost(canonical)) {
+      resolved = decodeEntities(canonical);
+    }
+
     for (let candidate of candidates) {
       if (candidate.startsWith("//")) candidate = `https:${candidate}`;
       if (candidate.startsWith("/")) candidate = new URL(candidate, res.url).toString();
       const safe = sanitizeArticleImageUrl(candidate);
-      if (safe) return safe;
+      if (safe) return { finalUrl: resolved, image: safe };
     }
 
-    return null;
+    return { finalUrl: resolved, image: null };
   } catch {
     return null;
   }
 }
+
+async function extractOgImage(articleUrl: string): Promise<string | null> {
+  return (await fetchArticleMeta(articleUrl))?.image ?? null;
+}
+
 
 export async function findRealNewsImage(query: string): Promise<string | null> {
   const year = new Date().getFullYear();
@@ -286,10 +325,16 @@ export async function fetchRealNewsItems(
   const out: RealNewsItem[] = [];
   for (const item of items.slice(0, 18)) {
     if (out.length >= max) break;
+    // La URL final del medio: si el feed entregó un envoltorio de buscador,
+    // se resuelve siguiendo la redirección antes de seguir gastando trabajo.
+    const meta = await fetchArticleMeta(item.link);
+    if (!meta) continue;
+    const link = meta.finalUrl;
+    if (isSearchEngineHost(link)) continue;
     let host = "";
-    try { host = new URL(item.link).hostname; } catch { continue; }
+    try { host = new URL(link).hostname; } catch { continue; }
     if (opts.officialOnly && !isOfficialSource(host)) continue;
-    const image = await extractOgImage(item.link);
+    const image = meta.image;
     if (!image) continue;
     // El og:image tambien tiene que venir de un host oficial / del mismo dominio del articulo.
     // Si la imagen viene de un CDN externo y el articulo no es oficial, descartamos.
@@ -304,12 +349,13 @@ export async function fetchRealNewsItems(
     out.push({
       title: item.title,
       description: item.description,
-      link: item.link,
+      link,
       image,
       source,
       publishedAt: item.publishedAt,
     });
   }
+
   return out;
 }
 

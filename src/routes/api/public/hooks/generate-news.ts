@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { fetchRealNewsItems, sanitizeArticleImageUrl, type RealNewsItem } from "@/lib/news-images.server";
+import {
+  fetchRealNewsItems,
+  sanitizeArticleImageUrl,
+  isSearchEngineHost,
+  type RealNewsItem,
+} from "@/lib/news-images.server";
 import { fetchAndSummarize } from "@/lib/article-extractor.server";
 import {
   writeSourceArticleWithoutAi,
@@ -20,7 +25,10 @@ import {
   reviewPublication,
   EXCLUDED_TOPIC,
   normalizedTitleKey,
+  isValidSourceUrl,
+  looksEnglish,
 } from "@/lib/content-quality";
+
 
 
 
@@ -366,7 +374,29 @@ function isFresh(item: RealNewsItem, maxHours: number): boolean {
   return age >= -2 && age <= maxHours;
 }
 
+// --- Prefiltro BARATO: se aplica ANTES de descargar y redactar la nota ---
+const NAV_FRAGMENT =
+  /(minuto a minuto|sigue en directo|siga las novedades|otras noticias|news finance sports|a post shared by|copiar url|preferir.{0,20}en google|agreg[aá].{0,20}medios)/i;
+
+const MAX_CANDIDATES = 10;
+
+const runStats = { candidates: 0, rejected: 0, reasons: [] as string[] };
+
+/** Devuelve el motivo de descarte, o null si el candidato puede generarse. */
+function preflight(item: RealNewsItem): string | null {
+  const text = `${item.title} ${item.description ?? ""}`;
+  if (!item.link || !isValidSourceUrl(item.link) || isSearchEngineHost(item.link))
+    return "sin URL de fuente original válida";
+  if (!item.image) return "sin imagen de la fuente";
+  if (EXCLUDED_TOPIC.test(text)) return "tema excluido (femenil / Liga de Expansión)";
+  if (hasForbiddenPublicationText(text)) return "texto prohibido en la fuente";
+  if (NAV_FRAGMENT.test(text)) return "fragmento de navegación o minuto a minuto";
+  if (looksEnglish(item.title)) return "titular en inglés";
+  return null;
+}
+
 async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
+
   if (!item?.image) return false;
   // Temáticas excluidas de la cobertura automática.
   if (EXCLUDED_TOPIC.test(`${item.title} ${item.description ?? ""}`)) return false;
@@ -500,14 +530,23 @@ async function buildCategoryPlan(limit: number): Promise<string[]> {
 async function runGeneration(limit = 8) {
   const created: string[] = [];
   await repairShortArticles(4);
+  runStats.candidates = 0;
+  runStats.rejected = 0;
+  runStats.reasons = [];
   const usedParagraphs = await loadRecentParagraphSet();
   const plan = await buildCategoryPlan(limit);
 
   // Pool de ESPN por categoría (se carga una vez por categoría usada).
   const pools = new Map<string, RealNewsItem[]>();
+  // Un candidato que ya falló no se vuelve a procesar en esta ejecución.
+  const failedLinks = new Set<string>();
   
 
   for (const category of plan) {
+    // Tope de candidatos evaluados por ejecución: no se procesa material
+    // de más ni se reintenta una nota que ya falló.
+    if (runStats.candidates >= MAX_CANDIDATES) break;
+
     if (!pools.has(category)) {
       const pool = await fetchEspnNews(category);
       // Lo más reciente primero: nunca reciclamos notas antiguas.
@@ -534,8 +573,21 @@ async function runGeneration(limit = 8) {
           continue;
         }
         if (!isRelated(category, withSafe)) continue;
-        if (!(await isUniqueSource(withSafe))) continue;
+        if (failedLinks.has(withSafe.link)) continue;
+        runStats.candidates += 1;
+        const bad = preflight(withSafe);
+        if (bad) {
+          runStats.rejected += 1;
+          runStats.reasons.push(`${bad}: ${withSafe.title.slice(0, 60)}`);
+          continue;
+        }
+        if (!(await isUniqueSource(withSafe))) {
+          runStats.rejected += 1;
+          runStats.reasons.push(`duplicado: ${withSafe.title.slice(0, 60)}`);
+          continue;
+        }
         source = withSafe;
+
       }
       espnPool.unshift(...rest);
 
@@ -551,9 +603,22 @@ async function runGeneration(limit = 8) {
               const candidate = { ...it, image: safe };
               if (!isFresh(candidate, maxHours)) continue;
               if (!isRelated(category, candidate)) continue;
-              if (!(await isUniqueSource(candidate))) continue;
+              if (failedLinks.has(candidate.link)) continue;
+              runStats.candidates += 1;
+              const bad = preflight(candidate);
+              if (bad) {
+                runStats.rejected += 1;
+                runStats.reasons.push(`${bad}: ${candidate.title.slice(0, 60)}`);
+                continue;
+              }
+              if (!(await isUniqueSource(candidate))) {
+                runStats.rejected += 1;
+                runStats.reasons.push(`duplicado: ${candidate.title.slice(0, 60)}`);
+                continue;
+              }
               source = candidate;
               break outer;
+
             }
           }
         }
@@ -569,8 +634,13 @@ async function runGeneration(limit = 8) {
     }
 
 
+    failedLinks.add(source.link);
     const article = await buildArticleFromSource(source, usedParagraphs);
-    if (!article) continue;
+    if (!article) {
+      runStats.rejected += 1;
+      runStats.reasons.push(`material insuficiente: ${source.title.slice(0, 60)}`);
+      continue;
+    }
 
     // PUERTA DE CALIDAD (obligatoria): entidades HTML, frases repetidas y
     // mezcla de temas. Si no pasa, la nota NO se escribe en la base.
@@ -614,6 +684,9 @@ async function runGeneration(limit = 8) {
     const baseSlug = slugify(clean.title);
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
 
+    const validSource = isValidSourceUrl(source.link) && !isSearchEngineHost(source.link);
+    const canPublish = publishable && validSource;
+
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
       title: review.clean.title || cleanEditorialField(clean.title),
@@ -622,13 +695,16 @@ async function runGeneration(limit = 8) {
       category: category as never,
       image_url: source.image,
       author: "Steven Cudriz",
-      status: (publishable ? "published" : "review") as never,
-      source: verificationTag(verification).slice(0, 200),
-      source_url: source.link ?? null,
+      status: (canPublish ? "published" : "review") as never,
+      source: `${source.source} · ${verificationTag(verification)}`.slice(0, 200),
+      source_url: validSource ? source.link : null,
       image_credit: source.source ?? null,
+      image_source_url: validSource ? source.link : null,
       image_caption: clean.title,
-      featured: publishable && Math.random() < 0.2,
+      needs_source_review: !validSource,
+      featured: canPublish && Math.random() < 0.2,
     });
+
     if (error) {
       console.error("insert failed", error);
       continue;
@@ -669,7 +745,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         }
         const limit = Math.max(1, Math.min(20, Number(url.searchParams.get("limit") ?? "8")));
         const created = await runGeneration(limit);
-        return Response.json({ ok: true, created });
+        return Response.json({ ok: true, created, stats: { ...runStats } });
       },
       POST: async ({ request }) => {
         let limit = 8;
@@ -680,7 +756,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
           /* empty body ok */
         }
         const created = await runGeneration(limit);
-        return Response.json({ ok: true, created });
+        return Response.json({ ok: true, created, stats: { ...runStats } });
       },
     },
   },
