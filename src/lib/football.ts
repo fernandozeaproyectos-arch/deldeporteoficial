@@ -118,7 +118,8 @@ export function finishedAt(f: Fixture): number | null {
 
 /** Estado visible en el tablero, o null si el partido no debe mostrarse. */
 export function boardState(f: Fixture, now: number = Date.now()): BoardState | null {
-  if (isLive(f)) return "live";
+  // Un partido "en vivo" congelado más de 20 min deja de mostrarse como tal.
+  if (isLive(f)) return isUnconfirmed(f, now) ? null : "live";
   if (isFinished(f)) {
     const end = finishedAt(f);
     if (end == null) return null;
@@ -172,8 +173,27 @@ export function boardFixtures(list: Fixture[], now: number = Date.now()): Fixtur
   return list.filter((f) => boardState(f, now) !== null).sort((a, b) => compareBoard(a, b, now));
 }
 
-/** Un partido activo se considera demorado tras 15 min sin actualizarse. */
-export const STALE_MS = 15 * 60_000;
+/** Un partido activo se considera demorado tras 12 min sin actualizarse. */
+export const STALE_MS = 12 * 60_000;
+
+/**
+ * Más de 20 min sin actualizar: el dato ya no se presenta como "en vivo".
+ * El partido sale del tablero y aparece en Resultados como pendiente de
+ * confirmación. Nunca se infiere un resultado final.
+ */
+export const UNCONFIRMED_MS = 20 * 60_000;
+
+export function isUnconfirmed(f: Fixture, now: number = Date.now()): boolean {
+  if (!isLive(f)) return false;
+  const t = f.updated_at ? new Date(f.updated_at).getTime() : NaN;
+  if (!Number.isFinite(t)) return true;
+  return now - t > UNCONFIRMED_MS;
+}
+
+/** Partidos activos con datos congelados: "Datos pendientes de confirmación". */
+export function unconfirmedFixtures(list: Fixture[], now: number = Date.now()): Fixture[] {
+  return list.filter((f) => isUnconfirmed(f, now));
+}
 
 /**
  * Retraso POR PARTIDO: usa el `updated_at` individual, de modo que la

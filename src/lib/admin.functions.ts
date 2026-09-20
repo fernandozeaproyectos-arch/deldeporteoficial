@@ -163,6 +163,25 @@ export const saveArticle = createServerFn({ method: "POST" })
       updated_at: now,
     };
     if (status !== "scheduled") payload.scheduled_at = null;
+    // `content_modified_at` sólo cambia cuando cambia el texto publicado
+    // (titular, entradilla o cuerpo). Las tareas administrativas usan
+    // `updated_at` y no alteran la fecha editorial visible.
+    if (data.id) {
+      const { data: prev } = await supabaseAdmin
+        .from("articles")
+        .select("title, excerpt, content, content_modified_at")
+        .eq("id", data.id)
+        .maybeSingle();
+      const changed =
+        !prev ||
+        prev.title !== payload.title ||
+        prev.excerpt !== payload.excerpt ||
+        prev.content !== payload.content;
+      if (changed) payload.content_modified_at = now;
+      else if ((prev as any)?.content_modified_at) delete payload.content_modified_at;
+    } else {
+      payload.content_modified_at = now;
+    }
     if (isEditor) payload.editor_id = context.userId;
 
     if (data.id) {

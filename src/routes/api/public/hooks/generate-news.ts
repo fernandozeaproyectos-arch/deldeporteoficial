@@ -7,11 +7,9 @@ import {
   type RealNewsItem,
 } from "@/lib/news-images.server";
 import { fetchAndSummarize } from "@/lib/article-extractor.server";
+import { rewriteBatch, type BatchCandidate } from "@/lib/ai-news-writer.server";
 import {
-  writeSourceArticleWithoutAi,
-  enforceArticleShape,
   validateArticleShape,
-  ARTICLE_MIN_PARAGRAPHS,
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
 import { verifyFacts, verificationTag } from "@/lib/news-verification.server";
@@ -156,13 +154,6 @@ export function prettySourceName(raw?: string | null, link?: string | null): str
 
 
 
-interface RewrittenArticle {
-  title: string;
-  excerpt: string;
-  content: string;
-  /** Texto original del medio (sólo para comparar originalidad). */
-  sourceText?: string;
-}
 
 // =====================================================================
 // Reescritor SIN IA — usa el título y descripción REALES de ESPN/Bing y
@@ -266,144 +257,10 @@ function scrubSourceMentions(text: string): string {
     .trim();
 }
 
-async function buildArticleFromSource(
-  source: RealNewsItem,
-  usedParagraphs: Set<string>,
-): Promise<RewrittenArticle | null> {
-  const rawTitle = cleanTitleSource((source.title || "").trim());
-  const rawDesc = scrubSourceMentions(decodeEntities(source.description || "").replace(/\s+/g, " ").trim());
-  if (!rawTitle) return null;
-
-  // Hasta 2 intentos de extracción para conseguir material suficiente.
-  let summary = await fetchAndSummarize(source.link, {
-    title: rawTitle,
-    description: rawDesc,
-    minParagraphs: ARTICLE_MIN_PARAGRAPHS,
-    maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
-  });
-  if (!summary || (summary.paragraphs ?? []).length < ARTICLE_MIN_PARAGRAPHS) {
-    summary = await fetchAndSummarize(source.link, {
-      title: rawTitle,
-      description: rawDesc,
-      minParagraphs: 2,
-      maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
-    });
-  }
-
-  // Sin material real suficiente no se publica: preferimos no tener nota a
-  // publicar relleno genérico que no corresponde a la noticia.
-  const extracted = summary?.paragraphs ?? [];
-  if (extracted.length === 0) return null;
-
-  const article = writeSourceArticleWithoutAi({
-    title: rawTitle,
-    description: rawDesc,
-    extractedParagraphs: extracted,
-    sourceName: source.source,
-  });
-  if (!article) return null;
-
-  // Dedupe local + dedupe contra las notas recientes (no repetir párrafos
-  // entre noticias distintas).
-  const localSeen = new Set<string>();
-  const draft: string[] = [];
-  for (const para of article.content.split(/\n\n+/)) {
-    const norm = normalizeParagraph(para);
-    if (!norm || localSeen.has(norm) || usedParagraphs.has(norm)) continue;
-    localSeen.add(norm);
-    draft.push(para);
-  }
-
-  const shaped = enforceArticleShape(draft, rawTitle);
-  const validation = validateArticleShape(shaped.join("\n\n"), `${rawTitle} ${rawDesc}`);
-  if (!validation.ok) {
-    console.warn(`[generate-news] descartada por material insuficiente (${validation.reason}): "${rawTitle.slice(0, 60)}"`);
-    return null;
-  }
-
-  for (const p of shaped) usedParagraphs.add(normalizeParagraph(p));
-
-  return {
-    title: article.title,
-    excerpt: article.excerpt,
-    content: shaped.join("\n\n"),
-    // Texto original ya obtenido: se usa sólo para la comparación local de
-    // originalidad, nunca se publica.
-    sourceText: extracted.join("\n\n"),
-  };
-}
 
 
 
 
-async function loadRecentParagraphSet(): Promise<Set<string>> {
-  const used = new Set<string>();
-  const { data } = await supabaseAdmin
-    .from("articles")
-    .select("content")
-    .order("published_at", { ascending: false })
-
-    .limit(160);
-
-  for (const row of data ?? []) {
-    const content = String(row.content ?? "");
-    for (const paragraph of content.split(/\n\n+/)) {
-      const normalized = normalizeParagraph(paragraph);
-      if (normalized) used.add(normalized);
-    }
-  }
-
-  return used;
-}
-
-async function repairShortArticles(limit = 8): Promise<string[]> {
-  const { data } = await supabaseAdmin
-    .from("articles")
-    .select("id, title, excerpt, content, source_url")
-    .not("source_url", "is", null)
-
-    .order("published_at", { ascending: false })
-    .limit(80);
-
-  const repaired: string[] = [];
-  for (const row of data ?? []) {
-    if (repaired.length >= limit) break;
-    const current = String(row.content ?? "");
-    const currentValidation = validateArticleShape(current);
-    if (currentValidation.ok) continue;
-
-    const sourceUrl = String(row.source_url ?? "");
-    if (!/^https?:\/\//.test(sourceUrl)) continue;
-
-    const summary = await fetchAndSummarize(sourceUrl, {
-      title: String(row.title ?? ""),
-      description: String(row.excerpt ?? ""),
-      minParagraphs: ARTICLE_MIN_PARAGRAPHS,
-      maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
-    });
-    const article = writeSourceArticleWithoutAi({
-      title: String(row.title ?? ""),
-      description: String(row.excerpt ?? ""),
-      extractedParagraphs: summary?.paragraphs ?? [],
-    });
-    if (!article) continue;
-
-    // Forma garantizada por enforceArticleShape; validación final no bloquea.
-    const shaped = enforceArticleShape(article.content.split(/\n\n+/), String(row.title ?? ""));
-    const validation = validateArticleShape(shaped.join("\n\n"));
-    if (!validation.ok) {
-      console.warn(`[repair] forma sub-óptima (${validation.reason}) en ${row.id}; se actualiza igualmente`);
-    }
-
-    const { error } = await supabaseAdmin
-      .from("articles")
-      .update({ excerpt: article.excerpt.slice(0, 280), content: shaped.join("\n\n") })
-      .eq("id", row.id);
-    if (!error) repaired.push(String(row.id));
-  }
-
-  return repaired;
-}
 
 // Antigüedad máxima aceptada para una fuente. Nada de reciclar notas viejas:
 // primero se intenta con material de las últimas 24 h y, si no hay nada nuevo
@@ -428,9 +285,16 @@ function isFresh(item: RealNewsItem, maxHours: number): boolean {
 const NAV_FRAGMENT =
   /(minuto a minuto|sigue en directo|siga las novedades|otras noticias|news finance sports|a post shared by|copiar url|preferir.{0,20}en google|agreg[aá].{0,20}medios)/i;
 
-const MAX_CANDIDATES = 10;
+const MAX_CANDIDATES = 24;
 
-const runStats = { candidates: 0, rejected: 0, reasons: [] as string[] };
+const runStats = {
+  candidates: 0,
+  rejected: 0,
+  published: 0,
+  review: 0,
+  aiCalls: 0,
+  reasons: [] as string[],
+};
 
 /** Devuelve el motivo de descarte, o null si el candidato puede generarse. */
 function preflight(item: RealNewsItem): string | null {
@@ -550,234 +414,271 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
 
 
 
-// Rotación de categorías: reparte el límite entre todas las secciones,
-// priorizando las que llevan más tiempo sin publicar.
-async function buildCategoryPlan(limit: number): Promise<string[]> {
-  const cats = Object.keys(ESPN_ENDPOINTS);
-  const lastPublished = new Map<string, number>();
-  for (const cat of cats) {
-    const { data } = await supabaseAdmin
-      .from("articles")
-      .select("published_at")
-      .eq("category", cat as never)
-      .order("published_at", { ascending: false })
-      .limit(1);
-    const ts = data?.[0]?.published_at ? Date.parse(String(data[0].published_at)) : 0;
-    lastPublished.set(cat, Number.isFinite(ts) ? ts : 0);
-  }
-  const ordered = [...cats].sort(
-    (a, b) => (lastPublished.get(a) ?? 0) - (lastPublished.get(b) ?? 0),
-  );
-  const plan: string[] = [];
-  let i = 0;
-  while (plan.length < limit) {
-    plan.push(ordered[i % ordered.length]!);
-    i += 1;
-  }
-  return plan;
+// ─────────────────────────────────────────────────────────────────────────
+// CICLO EDITORIAL ECONÓMICO
+// 1) candidatos de las fuentes ya configuradas (últimas 24 h)
+// 2) filtros deterministas, dedupe y extracción ANTES de gastar IA
+// 3) máximo dos candidatos y UNA sola llamada de IA en lote
+// 4) validación local y publicación (máx. 2 por ciclo, 6 automáticas al día)
+// ─────────────────────────────────────────────────────────────────────────
+
+/** Prioridad editorial de las secciones. */
+const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp", "historias"];
+const MAX_PER_CYCLE = 2;
+const MAX_AUTO_PER_DAY = 6;
+
+async function autoPublishedToday(): Promise<number> {
+  const start = new Date();
+  start.setUTCHours(0, 0, 0, 0);
+  const { count } = await supabaseAdmin
+    .from("articles")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "published" as never)
+    .not("source_url", "is", null)
+    .gte("published_at", start.toISOString());
+  return count ?? 0;
 }
 
-async function runGeneration(limit = 8) {
+/** Filtros baratos y dedupe. Devuelve el candidato limpio o null. */
+async function acceptCandidate(
+  category: string,
+  item: RealNewsItem,
+  maxHours: number,
+): Promise<RealNewsItem | null> {
+  const safe = sanitizeArticleImageUrl(item.image);
+  if (!safe) return null;
+  const candidate = { ...item, image: safe };
+  if (!isFresh(candidate, maxHours)) return null;
+  if (!isRelated(category, candidate)) return null;
+  runStats.candidates += 1;
+  const bad = preflight(candidate);
+  if (bad) {
+    runStats.rejected += 1;
+    runStats.reasons.push(`${bad}: ${candidate.title.slice(0, 60)}`);
+    return null;
+  }
+  // `isUniqueSource` descarta por URL ya importada y por título normalizado de
+  // las últimas 48 h: un candidato fallido no se reintenta durante ese plazo
+  // porque queda registrado como nota en revisión con su misma URL.
+  if (!(await isUniqueSource(candidate))) {
+    runStats.rejected += 1;
+    runStats.reasons.push(`duplicado o procesado en 48 h: ${candidate.title.slice(0, 60)}`);
+    return null;
+  }
+  return candidate;
+}
+
+async function collectCandidates(max: number): Promise<Array<{ category: string; item: RealNewsItem }>> {
+  const picked: Array<{ category: string; item: RealNewsItem }> = [];
+  const seen = new Set<string>();
+  // Diversidad de medios: ningún dominio aporta más de dos candidatos por ciclo.
+  const perHost = new Map<string, number>();
+  const hostFull = (item: RealNewsItem) => {
+    const host = (() => {
+      try {
+        return new URL(item.link).hostname.replace(/^www\./, "");
+      } catch {
+        return item.source;
+      }
+    })();
+    return { host, full: (perHost.get(host) ?? 0) >= 2 };
+  };
+
+  // Primera pasada con 24 h; si no hay material suficiente, se amplía a 48 h.
+  for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
+  if (picked.length >= max) break;
+  for (const category of EDITORIAL_ORDER) {
+    if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+
+    const pool = await fetchEspnNews(category);
+    pool.sort((a, b) => Date.parse(b.publishedAt ?? "0") - Date.parse(a.publishedAt ?? "0"));
+    for (const raw of pool) {
+      if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+      if (!raw.link || seen.has(raw.link)) continue;
+      seen.add(raw.link);
+      const h = hostFull(raw);
+      if (h.full) continue;
+      const ok = await acceptCandidate(category, raw, maxHours);
+      if (ok) {
+        perHost.set(h.host, (perHost.get(h.host) ?? 0) + 1);
+        picked.push({ category, item: ok });
+      }
+    }
+
+    for (const q of (CATEGORY_QUERIES[category] ?? []).slice(0, 3)) {
+      if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+      const items = await fetchRealNewsItems(q, 6, { officialOnly: false });
+      for (const raw of items) {
+        if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        if (!raw.link || seen.has(raw.link)) continue;
+        seen.add(raw.link);
+        const h = hostFull(raw);
+        if (h.full) continue;
+        const ok = await acceptCandidate(category, raw, maxHours);
+        if (ok) {
+          perHost.set(h.host, (perHost.get(h.host) ?? 0) + 1);
+          picked.push({ category, item: ok });
+        }
+      }
+    }
+  }
+  }
+  return picked;
+}
+
+async function runCycle(limit = MAX_PER_CYCLE) {
   const created: string[] = [];
-  await repairShortArticles(4);
   runStats.candidates = 0;
   runStats.rejected = 0;
   runStats.reasons = [];
-  const usedParagraphs = await loadRecentParagraphSet();
-  const plan = await buildCategoryPlan(limit);
+  runStats.aiCalls = 0;
+  runStats.published = 0;
+  runStats.review = 0;
 
-  // Pool de ESPN por categoría (se carga una vez por categoría usada).
-  const pools = new Map<string, RealNewsItem[]>();
-  // Un candidato que ya falló no se vuelve a procesar en esta ejecución.
-  const failedLinks = new Set<string>();
-  
+  const already = await autoPublishedToday();
+  const room = Math.min(limit, MAX_PER_CYCLE, Math.max(0, MAX_AUTO_PER_DAY - already));
+  if (room === 0) {
+    runStats.reasons.push("tope diario alcanzado (6 notas automáticas)");
+    return created;
+  }
 
-  for (const category of plan) {
-    // Tope de candidatos evaluados por ejecución: no se procesa material
-    // de más ni se reintenta una nota que ya falló.
-    if (runStats.candidates >= MAX_CANDIDATES) break;
+  // Se recogen más candidatos de los necesarios: algunos no tendrán cuerpo
+  // aprovechable y se descartan sin coste de IA.
+  const picked = await collectCandidates(room * 5);
 
-    if (!pools.has(category)) {
-      const pool = await fetchEspnNews(category);
-      // Lo más reciente primero: nunca reciclamos notas antiguas.
-      pool.sort((a, b) => Date.parse(b.publishedAt ?? "0") - Date.parse(a.publishedAt ?? "0"));
-      pools.set(category, pool);
-    }
-    const espnPool = pools.get(category)!;
-    const queries = [
-      ...(CATEGORY_QUERIES[category] ?? []),
-    ];
-    let source: RealNewsItem | null = null;
-
-    for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
-      // 1) ESPN pool (primario)
-      const rest: RealNewsItem[] = [];
-      while (espnPool.length > 0 && !source) {
-        const candidate = espnPool.shift()!;
-        const safe = sanitizeArticleImageUrl(candidate.image);
-        if (!safe) continue;
-        const withSafe = { ...candidate, image: safe };
-        if (!isFresh(withSafe, maxHours)) {
-          // Puede servir en la ventana ampliada, no lo tiramos todavía.
-          if (sourceAgeHours(withSafe) !== null) rest.push(candidate);
-          continue;
-        }
-        if (!isRelated(category, withSafe)) continue;
-        if (failedLinks.has(withSafe.link)) continue;
-        runStats.candidates += 1;
-        const bad = preflight(withSafe);
-        if (bad) {
-          runStats.rejected += 1;
-          runStats.reasons.push(`${bad}: ${withSafe.title.slice(0, 60)}`);
-          continue;
-        }
-        if (!(await isUniqueSource(withSafe))) {
-          runStats.rejected += 1;
-          runStats.reasons.push(`duplicado: ${withSafe.title.slice(0, 60)}`);
-          continue;
-        }
-        source = withSafe;
-
-      }
-      espnPool.unshift(...rest);
-
-      // 2) Fallback: scraping RSS (Bing → Google) por si ESPN se agota.
-      if (!source && queries.length > 0) {
-        const shuffled = [...queries].sort(() => Math.random() - 0.5).slice(0, 6);
-        outer: for (const officialOnly of [true, false]) {
-          for (const q of shuffled) {
-            const items = await fetchRealNewsItems(q, 6, { officialOnly });
-            for (const it of items) {
-              const safe = sanitizeArticleImageUrl(it.image);
-              if (!safe) continue;
-              const candidate = { ...it, image: safe };
-              if (!isFresh(candidate, maxHours)) continue;
-              if (!isRelated(category, candidate)) continue;
-              if (failedLinks.has(candidate.link)) continue;
-              runStats.candidates += 1;
-              const bad = preflight(candidate);
-              if (bad) {
-                runStats.rejected += 1;
-                runStats.reasons.push(`${bad}: ${candidate.title.slice(0, 60)}`);
-                continue;
-              }
-              if (!(await isUniqueSource(candidate))) {
-                runStats.rejected += 1;
-                runStats.reasons.push(`duplicado: ${candidate.title.slice(0, 60)}`);
-                continue;
-              }
-              source = candidate;
-              break outer;
-
-            }
-          }
-        }
-      }
-
-      if (source) break;
-    }
-
-
-    if (!source) {
-      console.warn(`[generate-news] sin fuente reciente (<=${FRESH_HOURS_MAX}h) para ${category}`);
-      continue;
-    }
-
-
-    failedLinks.add(source.link);
-    const article = await buildArticleFromSource(source, usedParagraphs);
-    if (!article) {
+  // Material real del medio: se extrae ANTES de la llamada de IA; sin cuerpo
+  // aprovechable el candidato se descarta sin gastar créditos.
+  const batch: BatchCandidate[] = [];
+  const ctxById = new Map<
+    string,
+    { category: string; item: RealNewsItem; sourceText: string }
+  >();
+  for (const p of picked) {
+    const title = cleanTitleSource(p.item.title);
+    const description = scrubSourceMentions(decodeEntities(p.item.description || ""));
+    const summary = await fetchAndSummarize(p.item.link, {
+      title,
+      description,
+      minParagraphs: 2,
+      maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
+    });
+    if (batch.length >= room) break;
+    const paragraphs = summary?.paragraphs ?? [];
+    const material = paragraphs.join(" ");
+    if (paragraphs.length < 2 && material.length < 450) {
       runStats.rejected += 1;
-      runStats.reasons.push(`material insuficiente: ${source.title.slice(0, 60)}`);
+      runStats.reasons.push(`material insuficiente (${paragraphs.length}p/${material.length}c): ${title.slice(0, 40)} :: ${p.item.link}`);
       continue;
     }
+    const id = `c${batch.length + 1}`;
+    ctxById.set(id, { category: p.category, item: p.item, sourceText: paragraphs.join("\n\n") });
+    batch.push({
+      id,
+      title,
+      description,
+      sourceName: prettySourceName(p.item.source, p.item.link),
+      paragraphs,
+    });
+  }
+  if (batch.length === 0) return created;
 
-    // PUERTA DE CALIDAD (obligatoria): entidades HTML, frases repetidas y
-    // mezcla de temas. Si no pasa, la nota NO se escribe en la base.
-    const quality = reviewArticleQuality(article);
-    if (!quality.ok) {
-      console.warn(
-        `[generate-news] bloqueada por calidad (${issuesToText(quality.issues)}): "${article.title.slice(0, 60)}"`,
-      );
-      continue;
-    }
+  // ÚNICA llamada de IA del ciclo.
+  const rewritten = await rewriteBatch(batch);
+  runStats.aiCalls = 1;
+  if (rewritten.length === 0) {
+    runStats.reasons.push("la redacción en lote no devolvió texto utilizable");
+    return created;
+  }
+
+  for (const draft of rewritten) {
+    const ctx = ctxById.get(draft.id);
+    if (!ctx) continue;
+    const source = ctx.item;
+
+    const reasons: string[] = [];
+    const quality = reviewArticleQuality({
+      title: draft.title,
+      excerpt: draft.excerpt,
+      content: draft.content,
+    });
+    if (!quality.ok) reasons.push(issuesToText(quality.issues));
     const clean = quality.clean;
-    // La categoría real se calcula del propio texto: la rotación sólo decide
-    // qué buscar. Si el contenido es de MotoGP, la nota se guarda en MotoGP
-    // aunque mencione la Fórmula 1 como comparación.
+
+    // La categoría se calcula del propio texto (titular + entradilla + cuerpo).
     const detected = detectSportCategory(
-      `${clean.title} ${clean.excerpt} ${clean.content.slice(0, 1200)}`,
+      `${clean.title} ${clean.excerpt} ${clean.content.slice(0, 1600)}`,
     );
-    const finalCategory = detected ?? category;
-    // Puerta ÚNICA de publicación (mismo filtro que el panel y el MCP):
-    // titular + entradilla + contenido. Si falla, la nota entra como
-    // "pendiente de revisión" y no llega ni a la web ni a Instagram.
+    const finalCategory = detected ?? ctx.category;
+
     const review = reviewPublication({
       ...clean,
       source: source.source,
       sourceUrl: source.link,
-      sourceText: article.sourceText,
+      sourceText: ctx.sourceText,
       category: finalCategory,
       automatic: true,
     });
+    reasons.push(...review.reasons);
 
-    const forbiddenTitle = !review.ok || hasForbiddenPublicationText(article.title);
-    if (!review.ok) {
-      console.warn(`[generate-news] pendiente de revisión: ${review.reasons.join(" ")}`);
+    const paragraphCount = review.clean.content.split(/\n\n+/).filter(Boolean).length;
+    if (paragraphCount < 4) reasons.push("El cuerpo tiene menos de cuatro párrafos.");
+    const shape = validateArticleShape(review.clean.content);
+    if (!shape.ok) reasons.push(`Forma del artículo: ${shape.reason}`);
+    if (hasForbiddenPublicationText(review.clean.title)) {
+      reasons.push("Titular con texto residual de otro medio.");
     }
 
-    // Verificación cruzada: el suceso tiene que aparecer en 2+ medios y sin
-    // marcadores contradictorios. Si no, la nota entra como "pendiente de
-    // verificación" (status review) y no llega ni a la web ni a Instagram.
     const verification = await verifyFacts({
       title: clean.title,
       description: clean.excerpt,
       body: clean.content,
       sourceHost: source.source,
     });
-    const publishable = verification.publishable && !forbiddenTitle;
-    const stageNote =
-      verification.resultStage && verification.resultStage !== "final"
-        ? `Marcador ${verification.resultStage}: cifra sujeta a cambios hasta el silbatazo final.\n\n`
-        : "";
-
-    const baseSlug = slugify(clean.title);
-    const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
+    if (!verification.publishable) {
+      reasons.push(`Verificación pendiente: ${verification.reason ?? "sin contraste"}`);
+    }
 
     const validSource = isValidSourceUrl(source.link) && !isSearchEngineHost(source.link);
-    const canPublish = publishable && validSource;
+    if (!validSource) reasons.push("Falta la URL original del medio.");
+
+    const canPublish = reasons.length === 0;
+    const baseSlug = slugify(review.clean.title || clean.title);
+    const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
+    const nowIso = new Date().toISOString();
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
       title: review.clean.title || cleanEditorialField(clean.title),
       excerpt: cleanEditorialField(review.clean.excerpt),
-      content: stageNote + review.clean.content,
+      content: review.clean.content,
       category: finalCategory as never,
       image_url: source.image,
       author: "Steven Cudriz",
       status: (canPublish ? "published" : "review") as never,
+      review_reason: canPublish ? null : reasons.join(" ").slice(0, 600),
       source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}`.slice(0, 200),
       source_url: validSource ? source.link : null,
       image_credit: source.image ? prettySourceName(source.source, source.link) : null,
-      // Sólo se registra la procedencia real de la imagen; nunca se rellena
-      // automáticamente con la URL del artículo cuando no corresponde.
       image_source_url: source.image ?? null,
-      image_caption: source.image ? clean.title : null,
-
+      image_caption: source.image ? review.clean.title || clean.title : null,
       needs_source_review: !validSource,
-      featured: canPublish && Math.random() < 0.2,
-    });
+      content_modified_at: nowIso,
+      featured: false,
+    } as never);
 
     if (error) {
       console.error("insert failed", error);
       continue;
     }
-    if (!publishable) {
-      console.warn(`[generate-news] pendiente de verificación: "${article.title.slice(0, 60)}" — ${verification.reason ?? "no confirmado"}`);
+    if (canPublish) {
+      runStats.published += 1;
+      created.push(slug);
+    } else {
+      runStats.review += 1;
+      runStats.reasons.push(`pendiente de revisión (${slug}): ${reasons.join(" ")}`);
     }
-    created.push(slug);
-
   }
+
   return created;
 }
 
@@ -806,19 +707,19 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
           const result = await purgeBadImages();
           return Response.json(result);
         }
-        const limit = Math.max(1, Math.min(20, Number(url.searchParams.get("limit") ?? "8")));
-        const created = await runGeneration(limit);
+        const limit = Math.max(1, Math.min(2, Number(url.searchParams.get("limit") ?? "2")));
+        const created = await runCycle(limit);
         return Response.json({ ok: true, created, stats: { ...runStats } });
       },
       POST: async ({ request }) => {
-        let limit = 8;
+        let limit = 2;
         try {
           const body = (await request.json()) as { limit?: number };
-          if (typeof body.limit === "number" && body.limit > 0 && body.limit <= 20) limit = body.limit;
+          if (typeof body.limit === "number" && body.limit > 0 && body.limit <= 2) limit = body.limit;
         } catch {
           /* empty body ok */
         }
-        const created = await runGeneration(limit);
+        const created = await runCycle(limit);
         return Response.json({ ok: true, created, stats: { ...runStats } });
       },
     },

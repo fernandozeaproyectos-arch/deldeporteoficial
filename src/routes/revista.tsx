@@ -24,6 +24,7 @@ export const Route = createFileRoute("/revista")({
   loaderDeps: ({ search }) => ({ mes: search.mes }),
   loader: ({ deps }) => getMagazineIssue({ data: { month: deps.mes } }),
   head: () => ({
+    links: [{ rel: "canonical", href: "https://deldeporte.com/revista" }],
     meta: [
       { title: "Revista DelDeporte — Edición mensual en flipbook y PDF" },
       {

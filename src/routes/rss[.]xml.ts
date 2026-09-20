@@ -19,7 +19,7 @@ export const Route = createFileRoute("/rss.xml")({
       GET: async () => {
         const { data } = await supabaseAdmin
           .from("articles")
-          .select("slug, title, excerpt, image_url, published_at, category, author")
+          .select("slug, title, excerpt, image_url, published_at, content_modified_at, category, author")
           .eq("status", "published")
           .order("published_at", { ascending: false })
           .limit(50);
@@ -32,6 +32,7 @@ export const Route = createFileRoute("/rss.xml")({
       <guid isPermaLink="true">${BASE_URL}/noticia/${a.slug}</guid>
       <pubDate>${new Date(a.published_at).toUTCString()}</pubDate>
       <description>${esc(a.excerpt ?? "")}</description>
+      <atom:updated>${new Date((a as any).content_modified_at ?? a.published_at).toISOString()}</atom:updated>
       <category>${esc(a.category)}</category>
       <dc:creator>${esc(a.author ?? "Redacción DelDeporte")}</dc:creator>
       <author>redaccion@deldeporte.com (${esc(a.author ?? "Redacción")})</author>${

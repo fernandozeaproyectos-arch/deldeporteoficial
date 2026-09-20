@@ -14,17 +14,20 @@ export async function publicSetLastmod(): Promise<string> {
       .eq("status", "published")
       .order("published_at", { ascending: false })
       .limit(1),
+    // Sólo cambios editoriales públicos: una migración o una bandera interna
+    // no debe mover el lastmod del sitemap.
     supabaseAdmin
       .from("articles")
-      .select("updated_at")
-      .not("updated_at", "is", null)
-      .order("updated_at", { ascending: false })
+      .select("content_modified_at")
+      .eq("status", "published")
+      .not("content_modified_at", "is", null)
+      .order("content_modified_at", { ascending: false })
       .limit(1),
   ]);
 
   const candidates = [
     published.data?.[0]?.published_at as string | undefined,
-    touched.data?.[0]?.updated_at as string | undefined,
+    (touched.data?.[0] as any)?.content_modified_at as string | undefined,
   ].filter((v): v is string => Boolean(v));
 
   if (!candidates.length) return new Date(0).toISOString();

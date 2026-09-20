@@ -19,7 +19,7 @@ export async function articlesSitemapResponse(page: number): Promise<Response> {
   const from = (Math.max(1, page) - 1) * SITEMAP_PAGE_SIZE;
   const { data } = await supabaseAdmin
     .from("articles")
-    .select("slug, published_at, updated_at, image_url, title")
+    .select("slug, published_at, content_modified_at, image_url, title")
     .eq("status", "published")
     .order("published_at", { ascending: false })
     .range(from, from + SITEMAP_PAGE_SIZE - 1);
@@ -30,7 +30,7 @@ export async function articlesSitemapResponse(page: number): Promise<Response> {
       : "";
     return (
       `  <url>\n    <loc>${BASE_URL}/noticia/${a.slug}</loc>\n` +
-      `    <lastmod>${a.updated_at ?? a.published_at}</lastmod>\n` +
+      `    <lastmod>${(a as any).content_modified_at ?? a.published_at}</lastmod>\n` +
       `    <changefreq>daily</changefreq>\n    <priority>0.8</priority>${img}\n  </url>`
     );
   });
