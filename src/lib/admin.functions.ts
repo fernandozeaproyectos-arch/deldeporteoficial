@@ -165,7 +165,7 @@ export const saveArticle = createServerFn({ method: "POST" })
         id: updated?.id,
         slug: updated?.slug,
         status,
-        warning: forbiddenTitle ? "La noticia quedó pendiente de revisión porque el titular contenía texto ajeno o controles sociales." : undefined,
+        warning: forbiddenTitle ? `La noticia quedó pendiente de revisión: ${headline.reasons.join(" ")} Corrige el titular y vuelve a publicar.` : undefined,
       };
     } else {
       const { data: inserted, error } = await supabaseAdmin
@@ -176,7 +176,7 @@ export const saveArticle = createServerFn({ method: "POST" })
         id: inserted.id,
         slug: inserted.slug,
         status,
-        warning: forbiddenTitle ? "La noticia quedó pendiente de revisión porque el titular contenía texto ajeno o controles sociales." : undefined,
+        warning: forbiddenTitle ? `La noticia quedó pendiente de revisión: ${headline.reasons.join(" ")} Corrige el titular y vuelve a publicar.` : undefined,
       };
     }
   });
