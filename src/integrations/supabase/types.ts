@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_football_usage: {
+        Row: {
+          day: string
+          last_calendar_sync: string | null
+          last_error: string | null
+          last_error_at: string | null
+          last_live_sync: string | null
+          remaining: number | null
+          requests: number
+          updated_at: string
+        }
+        Insert: {
+          day: string
+          last_calendar_sync?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_live_sync?: string | null
+          remaining?: number | null
+          requests?: number
+          updated_at?: string
+        }
+        Update: {
+          day?: string
+          last_calendar_sync?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_live_sync?: string | null
+          remaining?: number | null
+          requests?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       app_secrets: {
         Row: {
           expires_at: string | null
@@ -368,6 +401,78 @@ export type Database = {
           id?: string
           is_active?: boolean
           title?: string
+        }
+        Relationships: []
+      }
+      football_fixtures: {
+        Row: {
+          away_score: number | null
+          away_team_id: number | null
+          away_team_logo: string | null
+          away_team_name: string
+          country: string | null
+          elapsed: number | null
+          fixture_id: number
+          home_score: number | null
+          home_team_id: number | null
+          home_team_logo: string | null
+          home_team_name: string
+          kickoff_at: string
+          league_id: number
+          league_logo: string | null
+          league_name: string
+          round: string | null
+          season: number | null
+          status_long: string | null
+          status_short: string
+          updated_at: string
+          venue: string | null
+        }
+        Insert: {
+          away_score?: number | null
+          away_team_id?: number | null
+          away_team_logo?: string | null
+          away_team_name?: string
+          country?: string | null
+          elapsed?: number | null
+          fixture_id: number
+          home_score?: number | null
+          home_team_id?: number | null
+          home_team_logo?: string | null
+          home_team_name?: string
+          kickoff_at: string
+          league_id: number
+          league_logo?: string | null
+          league_name?: string
+          round?: string | null
+          season?: number | null
+          status_long?: string | null
+          status_short?: string
+          updated_at?: string
+          venue?: string | null
+        }
+        Update: {
+          away_score?: number | null
+          away_team_id?: number | null
+          away_team_logo?: string | null
+          away_team_name?: string
+          country?: string | null
+          elapsed?: number | null
+          fixture_id?: number
+          home_score?: number | null
+          home_team_id?: number | null
+          home_team_logo?: string | null
+          home_team_name?: string
+          kickoff_at?: string
+          league_id?: number
+          league_logo?: string | null
+          league_name?: string
+          round?: string | null
+          season?: number | null
+          status_long?: string | null
+          status_short?: string
+          updated_at?: string
+          venue?: string | null
         }
         Relationships: []
       }

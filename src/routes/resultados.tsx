@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { LiveScores } from "@/components/LiveScores";
+import { FootballFixtures } from "@/components/FootballFixtures";
 
 export const Route = createFileRoute("/resultados")({
   head: () => {
@@ -36,8 +36,10 @@ function ResultsPage() {
       <SiteHeader />
       <div className="mx-auto max-w-7xl px-4 py-8">
         <h1 className="font-display text-4xl md:text-5xl border-b-2 border-primary pb-3">Resultados</h1>
-        <p className="mt-3 text-muted-foreground">Marcadores en tiempo real de las principales competiciones.</p>
-        <div className="mt-6"><LiveScores /></div>
+        <p className="mt-3 text-muted-foreground">Partidos finalizados, con fecha y hora en tu zona horaria.</p>
+        <div className="mt-6 rounded-xl border border-border bg-card p-3">
+          <FootballFixtures mode="results" />
+        </div>
       </div>
       <SiteFooter />
     </div>

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { MatchDetail } from "./MatchDetail";
+import { FootballFixtures } from "./FootballFixtures";
 import { F1Circuit } from "./F1Circuit";
 import {
   Dialog,
@@ -120,33 +121,9 @@ export function LiveScores({
 
 /* ─────────────────────────── FÚTBOL ─────────────────────────── */
 
-function FootballPanel({ group }: { group: "futbol" }) {
-  const { data, isLoading, isError } = useQuery<FootballResp>({
-    queryKey: ["live-football", group],
-    queryFn: async () => {
-      const r = await fetch(`/api/public/live/football?group=${group}`);
-      if (!r.ok) throw new Error("network");
-      return r.json();
-    },
-    refetchInterval: 3_000,
-    refetchIntervalInBackground: true,
-    staleTime: 1_000,
-  });
-
-  if (isLoading) return <Loading label="Cargando partidos…" />;
-  if (isError || !data) return <Empty label="No pudimos cargar los partidos." />;
-
-  const matches = data.matches;
-  if (matches.length === 0)
-    return <Empty label="No hay partidos programados ahora mismo." />;
-
-  return (
-    <ul className="divide-y divide-border">
-      {matches.map((m) => (
-        <MatchRow key={`${m.league}-${m.id}`} match={m} />
-      ))}
-    </ul>
-  );
+function FootballPanel(_props: { group: "futbol" }) {
+  // Datos reales de API-Football almacenados en Supabase (sin llamadas del navegador a la API).
+  return <FootballFixtures mode="live" />;
 }
 
 function MatchRow({ match }: { match: Match }) {
