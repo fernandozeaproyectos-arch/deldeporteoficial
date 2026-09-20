@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { publicSetLastmod } from "@/lib/sitemap-lastmod.server";
+
 
 const BASE_URL = "https://deldeporte.com";
 const PAGE_SIZE = 1000;
@@ -15,13 +17,10 @@ export const Route = createFileRoute("/sitemap.xml")({
           .select("id", { count: "exact", head: true })
           .eq("status", "published");
 
-        const { data: latest } = await supabaseAdmin
-          .from("articles")
-          .select("published_at")
-          .eq("status", "published")
-          .order("published_at", { ascending: false })
-          .limit(1);
-        const lastmod = latest?.[0]?.published_at ?? new Date().toISOString();
+        // lastmod = última modificación real del conjunto público
+        // (alta, actualización o retiro de una noticia).
+        const lastmod = await publicSetLastmod();
+
 
         const pages = Math.min(4, Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE)));
         const entries = [
