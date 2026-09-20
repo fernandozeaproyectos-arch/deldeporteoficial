@@ -7,7 +7,6 @@ import {
   boardFixtures,
   boardLabel,
   boardState,
-  compareBoard,
   formatKickoff,
   isFinished,
   isLive,
