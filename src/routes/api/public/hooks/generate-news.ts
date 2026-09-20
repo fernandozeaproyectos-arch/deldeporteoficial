@@ -378,6 +378,8 @@ function isFresh(item: RealNewsItem, maxHours: number): boolean {
 const NAV_FRAGMENT =
   /(minuto a minuto|sigue en directo|siga las novedades|otras noticias|news finance sports|a post shared by|copiar url|preferir.{0,20}en google|agreg[aá].{0,20}medios)/i;
 
+const MAX_CANDIDATES = 10;
+
 const runStats = { candidates: 0, rejected: 0, reasons: [] as string[] };
 
 /** Devuelve el motivo de descarte, o null si el candidato puede generarse. */
@@ -734,7 +736,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         }
         const limit = Math.max(1, Math.min(20, Number(url.searchParams.get("limit") ?? "8")));
         const created = await runGeneration(limit);
-        return Response.json({ ok: true, created });
+        return Response.json({ ok: true, created, stats: { ...runStats } });
       },
       POST: async ({ request }) => {
         let limit = 8;
@@ -745,7 +747,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
           /* empty body ok */
         }
         const created = await runGeneration(limit);
-        return Response.json({ ok: true, created });
+        return Response.json({ ok: true, created, stats: { ...runStats } });
       },
     },
   },
