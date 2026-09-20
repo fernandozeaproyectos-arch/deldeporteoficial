@@ -53,13 +53,21 @@ async function loadFixtures(mode: Mode): Promise<Fixture[]> {
   return (data ?? []) as unknown as Fixture[];
 }
 
-export function useFixtures(mode: Mode) {
-  return useQuery({
+/**
+ * Consulta compartida. Los loaders de ruta la precargan en el servidor para que
+ * el HTML inicial ya traiga los partidos (o el mensaje real de que no hay).
+ */
+export function fixturesQuery(mode: Mode) {
+  return queryOptions({
     queryKey: ["football-fixtures", mode],
     queryFn: () => loadFixtures(mode),
     refetchInterval: mode === "live" || mode === "board" ? 30_000 : 300_000,
     staleTime: 15_000,
   });
+}
+
+export function useFixtures(mode: Mode) {
+  return useQuery(fixturesQuery(mode));
 }
 
 /**
