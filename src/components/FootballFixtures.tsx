@@ -10,6 +10,7 @@ import {
   formatKickoff,
   isFinished,
   isLive,
+  isStale,
   statusText,
   useUserTimeZone,
 } from "@/lib/football";
@@ -118,7 +119,7 @@ export function BoardRow({ fixture: f, now = Date.now() }: { fixture: Fixture; n
           )}
           <span className="truncate">{f.league_name}</span>
         </span>
-        <BoardPill fixture={f} state={state} />
+        <BoardPill fixture={f} state={state} stale={stale} />
       </div>
       <div className="mt-2 grid gap-1">
         <TeamLine
@@ -135,6 +136,9 @@ export function BoardRow({ fixture: f, now = Date.now() }: { fixture: Fixture; n
       <div className="mt-1.5 text-[11px]">
         <MatchTime iso={f.kickoff_at} />
       </div>
+      {stale && (
+        <p className="mt-1 text-[11px] text-muted-foreground">Actualización demorada</p>
+      )}
     </li>
   );
 }
