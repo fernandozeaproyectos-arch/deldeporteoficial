@@ -59,7 +59,7 @@ export default defineTool({
       if (input.content) patch.content = review.clean.content;
       if (!review.ok && (patch.status ?? "") === "published") {
         patch.status = "review";
-        patch.review_reasons = review.reasons.join(" ");
+        reviewWarning = `Pendiente de revisión: ${review.reasons.join(" ")}`;
       }
     }
     if (input.seo_title) patch.seo_title = sanitizeText(input.seo_title);
