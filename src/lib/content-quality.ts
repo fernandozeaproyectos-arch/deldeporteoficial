@@ -781,15 +781,28 @@ export function isBrokenExcerpt(text: string): boolean {
   return !VERB_HINT.test(t);
 }
 
-/** Palabras clave por deporte para comprobar que la categoría corresponde. */
-const SPORT_KEYWORDS: Record<string, RegExp> = {
+/**
+ * Palabras clave por deporte. Las "fuertes" identifican el deporte sin
+ * ambigüedad; las "débiles" son compartidas (gran premio, pole, parrilla) y
+ * sólo desempatan. Así una nota de MotoGP que menciona la Fórmula 1 como
+ * comparación sigue siendo de MotoGP.
+ */
+const SPORT_STRONG: Record<string, RegExp> = {
   futbol:
-    /\b(liga\s*mx|laliga|la\s+liga|premier\s+league|champions|futbol|f[uú]tbol|gol(?:es)?|delantero|portero|am[eé]rica|chivas|barcelona|real\s+madrid|selecci[oó]n|fifa|uefa|concacaf|libertadores)\b/i,
+    /\b(liga\s*mx|laliga|la\s+liga|premier\s+league|champions|futbol|f[uú]tbol|gol(?:es)?|delantero|portero|fifa|uefa|concacaf|libertadores|chivas)\b/i,
   nfl: /\b(nfl|touchdown|quarterback|super\s+bowl|yardas|mariscal\s+de\s+campo|patriots|chiefs|cowboys)\b/i,
-  nba: /\b(nba|baloncesto|b[aá]squet\w*|triple\s+doble|lakers|celtics|playoffs\s+de\s+la\s+nba)\b/i,
-  tenis: /\b(atp|wta|tenis|grand\s+slam|roland\s+garros|wimbledon|us\s+open|set(?:s)?\b|raqueta)\b/i,
-  "formula-1": /\b(f[oó]rmula\s*1|f1\b|gran\s+premio|parrilla|pole|escuder[ií]a|ferrari|mclaren|verstappen)\b/i,
-  motogp: /\b(motogp|moto\s*gp|moto2|moto3|motociclismo|m[aá]rquez|bagnaia)\b/i,
+  nba: /\b(nba|baloncesto|b[aá]squet\w*|triple\s+doble|lakers|celtics)\b/i,
+  tenis: /\b(atp|wta|tenis|grand\s+slam|roland\s+garros|wimbledon|raqueta)\b/i,
+  "formula-1":
+    /\b(f[oó]rmula\s*1|f1|verstappen|hamilton|leclerc|mclaren|escuder[ií]a|monoplaza|fia\b)\b/i,
+  motogp:
+    /\b(motogp|moto\s*gp|moto2|moto3|motociclismo|dorna|bagnaia|quartararo|acosta|m[aá]rquez|motocicleta|moto\b)\b/i,
+};
+
+const SPORT_WEAK: Record<string, RegExp> = {
+  futbol: /\b(am[eé]rica|barcelona|real\s+madrid|selecci[oó]n)\b/i,
+  "formula-1": /\b(gran\s+premio|parrilla|pole|clasificaci[oó]n|ferrari)\b/i,
+  motogp: /\b(gran\s+premio|parrilla|pole|carrera\s+sprint|piloto)\b/i,
 };
 
 /**
@@ -798,13 +811,124 @@ const SPORT_KEYWORDS: Record<string, RegExp> = {
  */
 export function detectSportCategory(text: string): string | null {
   const t = normalizeForValidation(text);
-  const scores = Object.entries(SPORT_KEYWORDS)
-    .map(([slug, re]) => [slug, (t.match(new RegExp(re.source, "gi")) ?? []).length] as const)
+  const count = (re: RegExp) => (t.match(new RegExp(re.source, "gi")) ?? []).length;
+  const scores = Object.keys(SPORT_STRONG)
+    .map((slug) => {
+      const strong = count(SPORT_STRONG[slug]!);
+      const weak = SPORT_WEAK[slug] ? count(SPORT_WEAK[slug]!) : 0;
+      return [slug, strong * 3 + (strong > 0 ? weak : 0)] as const;
+    })
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1]);
   if (scores.length === 0) return null;
   if (scores.length > 1 && scores[0]![1] === scores[1]![1]) return null;
   return scores[0]![0];
+}
+
+// ── Residuos de agencia y originalidad frente a la fuente ───────────────────
+
+const AGENCY_TOKEN = /\b(IMAGO|GETTY(?:\s+IMAGES)?|EFE|AP|REUTERS|AFP)\b/g;
+const AGENCY_ATTRIBUTION =
+  /(seg[uú]n|inform[oó]|informa|agencia|declar[oó]|public[oó]|cit[oó]|reporta|report[oó]|recoge|adelant[oó])/i;
+
+/**
+ * Créditos de agencia sueltos ("IMAGO", "GETTY") pegados al texto. No bloquea
+ * cuando la agencia forma parte de una atribución periodística válida.
+ */
+export function hasAgencyResidue(text: string): boolean {
+  const t = normalizeForValidation(text);
+  for (const para of t.split(/\n+/)) {
+    for (const m of para.matchAll(AGENCY_TOKEN)) {
+      const i = m.index ?? 0;
+      const before = para.slice(Math.max(0, i - 80), i);
+      const after = para.slice(i + m[0].length, i + m[0].length + 40);
+      if (AGENCY_ATTRIBUTION.test(before)) continue;
+      if (/^\s*$/.test(before)) return true;
+      if (/[|/·—–(\[:]\s*$/.test(before)) return true;
+      if (/^\s*$/.test(after) || /^\s*[|/·—–)\]]/.test(after)) return true;
+    }
+  }
+  return false;
+}
+
+function normalizeForCompare(text: string): string {
+  return normalizeForValidation(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function compareWords(text: string): string[] {
+  return normalizeForCompare(text).split(" ").filter(Boolean);
+}
+
+function shingles(ws: string[], n = 5): Set<string> {
+  const out = new Set<string>();
+  for (let i = 0; i + n <= ws.length; i++) out.add(ws.slice(i, i + n).join(" "));
+  return out;
+}
+
+/**
+ * Comparación local y determinista contra el texto original del medio.
+ * No consume IA. Devuelve los motivos por los que la nota debe quedar en
+ * revisión por falta de redacción propia.
+ */
+export function sourceCopyReasons(articleText: string, sourceText?: string | null): string[] {
+  const reasons: string[] = [];
+  if (!sourceText || !articleText) return reasons;
+  const srcWords = compareWords(sourceText);
+  const artWords = compareWords(articleText);
+  if (srcWords.length < 40 || artWords.length < 40) return reasons;
+
+  const srcSentences = splitSentencesEs(normalizeForValidation(sourceText)).map(normalizeForCompare);
+  const artSentences = splitSentencesEs(normalizeForValidation(articleText)).map(normalizeForCompare);
+  const longSrc = new Set(srcSentences.filter((s) => s.split(" ").length >= 12));
+
+  if (artSentences.some((s) => s.split(" ").length >= 12 && longSrc.has(s))) {
+    reasons.push("Contiene una oración idéntica a la fuente de 12 palabras o más.");
+  }
+
+  let ordered = 0;
+  let last = -1;
+  for (const s of artSentences) {
+    if (s.split(" ").length < 12) continue;
+    const idx = srcSentences.indexOf(s);
+    if (idx !== -1 && idx > last) {
+      ordered += 1;
+      last = idx;
+    }
+  }
+  if (ordered >= 2) {
+    reasons.push("Dos o más oraciones extensas conservan el orden y la redacción de la fuente.");
+  }
+
+  const srcParas = normalizeForValidation(sourceText)
+    .split(/\n+/)
+    .filter((p) => compareWords(p).length >= 25);
+  const artParas = normalizeForValidation(articleText)
+    .split(/\n\n+/)
+    .filter((p) => compareWords(p).length >= 25);
+  outer: for (const p of artParas) {
+    const tokens = contentTokens(p);
+    for (const sp of srcParas) {
+      if (overlap(tokens, contentTokens(sp)) >= 0.65) {
+        reasons.push("Un párrafo reproduce la fuente con una similitud igual o superior al 65 %.");
+        break outer;
+      }
+    }
+  }
+
+  const srcSh = shingles(srcWords);
+  const artSh = [...shingles(artWords)];
+  if (artSh.length >= 10) {
+    const hits = artSh.filter((s) => srcSh.has(s)).length / artSh.length;
+    if (hits > 0.3) {
+      reasons.push("Más del 30 % del texto coincide literalmente con la fuente.");
+    }
+  }
+
+  return reasons;
 }
 
 export function reviewPublication(input: {
