@@ -47,7 +47,7 @@ function Page() {
         <p className="mt-3">Verificamos la procedencia y los derechos de cada material visual. Las imágenes con licencia de agencia llevan el crédito correspondiente; las generadas por IA se etiquetan como tales.</p>
 
         <h2 className="mt-8 font-display text-2xl">Coberturas en vivo</h2>
-        <p className="mt-3">En coberturas minuto a minuto trabajamos con feeds oficiales del proveedor del torneo. Los datos se ratifican en cuanto el organismo competente los publica. Si un dato preliminar resulta incorrecto, se actualiza con marca de hora.</p>
+        <p className="mt-3">En el marcador en directo trabajamos con feeds oficiales del proveedor del torneo. Los datos se ratifican en cuanto el organismo competente los publica. Si un dato preliminar resulta incorrecto, se actualiza con marca de hora.</p>
       </article>
       <SiteFooter />
     </div>

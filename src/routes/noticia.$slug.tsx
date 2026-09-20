@@ -181,6 +181,8 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "og:image:height", content: "630" },
         { property: "og:image:alt", content: a.title },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: a.title },
+        { name: "twitter:description", content: a.excerpt },
         { name: "twitter:image", content: ogImage },
         { name: "twitter:image:alt", content: a.title },
       ],
