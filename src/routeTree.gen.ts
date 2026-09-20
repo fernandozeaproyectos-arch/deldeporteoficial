@@ -67,7 +67,6 @@ import { Route as ApiPublicHooksReprocessArticlesRouteImport } from './routes/ap
 import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
 import { Route as ApiPublicHooksRefreshIgTokenRouteImport } from './routes/api/public/hooks/refresh-ig-token'
 import { Route as ApiPublicHooksPublishInstagramRouteImport } from './routes/api/public/hooks/publish-instagram'
-import { Route as ApiPublicHooksProbeTmpRouteImport } from './routes/api/public/hooks/probe-tmp'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
 import { Route as ApiPublicGifsSearchRouteImport } from './routes/api/public/gifs/search'
 import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos_.nuevo'
@@ -376,11 +375,6 @@ const ApiPublicHooksPublishInstagramRoute =
     path: '/api/public/hooks/publish-instagram',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicHooksProbeTmpRoute = ApiPublicHooksProbeTmpRouteImport.update({
-  id: '/api/public/hooks/probe-tmp',
-  path: '/api/public/hooks/probe-tmp',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicHooksGenerateNewsRoute =
   ApiPublicHooksGenerateNewsRouteImport.update({
     id: '/api/public/hooks/generate-news',
@@ -453,7 +447,6 @@ export interface FileRoutesByFullPath {
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
-  '/api/public/hooks/probe-tmp': typeof ApiPublicHooksProbeTmpRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
@@ -516,7 +509,6 @@ export interface FileRoutesByTo {
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
-  '/api/public/hooks/probe-tmp': typeof ApiPublicHooksProbeTmpRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
@@ -582,7 +574,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/articulos_/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
-  '/api/public/hooks/probe-tmp': typeof ApiPublicHooksProbeTmpRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
@@ -648,7 +639,6 @@ export interface FileRouteTypes {
     | '/admin/articulos/nuevo'
     | '/api/public/gifs/search'
     | '/api/public/hooks/generate-news'
-    | '/api/public/hooks/probe-tmp'
     | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
@@ -711,7 +701,6 @@ export interface FileRouteTypes {
     | '/admin/articulos/nuevo'
     | '/api/public/gifs/search'
     | '/api/public/hooks/generate-news'
-    | '/api/public/hooks/probe-tmp'
     | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
@@ -776,7 +765,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/articulos_/nuevo'
     | '/api/public/gifs/search'
     | '/api/public/hooks/generate-news'
-    | '/api/public/hooks/probe-tmp'
     | '/api/public/hooks/publish-instagram'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
@@ -835,7 +823,6 @@ export interface RootRouteChildren {
   ApiPublicArticleImageRoute: typeof ApiPublicArticleImageRoute
   ApiPublicGifsSearchRoute: typeof ApiPublicGifsSearchRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
-  ApiPublicHooksProbeTmpRoute: typeof ApiPublicHooksProbeTmpRoute
   ApiPublicHooksPublishInstagramRoute: typeof ApiPublicHooksPublishInstagramRoute
   ApiPublicHooksRefreshIgTokenRoute: typeof ApiPublicHooksRefreshIgTokenRoute
   ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
@@ -1259,13 +1246,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksPublishInstagramRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/probe-tmp': {
-      id: '/api/public/hooks/probe-tmp'
-      path: '/api/public/hooks/probe-tmp'
-      fullPath: '/api/public/hooks/probe-tmp'
-      preLoaderRoute: typeof ApiPublicHooksProbeTmpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/hooks/generate-news': {
       id: '/api/public/hooks/generate-news'
       path: '/api/public/hooks/generate-news'
@@ -1375,7 +1355,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicArticleImageRoute: ApiPublicArticleImageRoute,
   ApiPublicGifsSearchRoute: ApiPublicGifsSearchRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
-  ApiPublicHooksProbeTmpRoute: ApiPublicHooksProbeTmpRoute,
   ApiPublicHooksPublishInstagramRoute: ApiPublicHooksPublishInstagramRoute,
   ApiPublicHooksRefreshIgTokenRoute: ApiPublicHooksRefreshIgTokenRoute,
   ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
