@@ -93,10 +93,14 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
     return { article: row ? sanitizeRow(row) : null };
   });
 
+/** Sólo los campos que usan las tarjetas: la portada no descarga cuerpos. */
+const CARD_FIELDS =
+  "id, slug, title, excerpt, category, image_url, author, published_at, article_type, cover_fit, featured";
+
 export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () => {
   const { data: rows, error } = await supabaseAdmin
     .from("articles")
-    .select("*")
+    .select(CARD_FIELDS)
     .eq("status", "published")
     .order("published_at", { ascending: false })
     .limit(40);
