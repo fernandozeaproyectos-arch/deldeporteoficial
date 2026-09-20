@@ -702,6 +702,13 @@ async function runGeneration(limit = 8) {
       continue;
     }
     const clean = quality.clean;
+    // La categoría real se calcula del propio texto: la rotación sólo decide
+    // qué buscar. Si el contenido es de MotoGP, la nota se guarda en MotoGP
+    // aunque mencione la Fórmula 1 como comparación.
+    const detected = detectSportCategory(
+      `${clean.title} ${clean.excerpt} ${clean.content.slice(0, 1200)}`,
+    );
+    const finalCategory = detected ?? category;
     // Puerta ÚNICA de publicación (mismo filtro que el panel y el MCP):
     // titular + entradilla + contenido. Si falla, la nota entra como
     // "pendiente de revisión" y no llega ni a la web ni a Instagram.
@@ -709,7 +716,8 @@ async function runGeneration(limit = 8) {
       ...clean,
       source: source.source,
       sourceUrl: source.link,
-      category,
+      sourceText: article.sourceText,
+      category: finalCategory,
       automatic: true,
     });
 
