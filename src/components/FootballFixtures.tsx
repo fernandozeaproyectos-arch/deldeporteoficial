@@ -1,4 +1,6 @@
+import { useEffect, useMemo, useState } from "react";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
@@ -75,17 +77,38 @@ export function useFixtures(mode: Mode) {
  * /en-vivo, "Coberturas en directo" y el bloque "En vivo ahora" de /resultados.
  * Una sola consulta a Supabase; nunca llama a API-Football.
  */
+/**
+ * Instante estable: SSR y el primer render del navegador comparten un valor
+ * determinista derivado de los datos; tras montar se usa la hora real.
+ */
+export function useStableNow(lastUpdate: string | null) {
+  const [mounted, setMounted] = useState(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    setMounted(true);
+    const id = setInterval(() => setTick((t) => t + 1), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  return useMemo(() => {
+    if (!mounted) return lastUpdate ? Date.parse(lastUpdate) : 0;
+    return Date.now();
+  }, [mounted, tick, lastUpdate]);
+}
+
 export function useBoard() {
   const { data, isLoading, isError } = useFixtures("board");
   const all = data ?? [];
-  const now = Date.now();
-  const fixtures = boardFixtures(all, now);
   const lastUpdate = all.reduce<string | null>(
     (acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc),
     null,
   );
+  const stable = useStableNow(lastUpdate);
+  const now = stable || Date.now();
+  const fixtures = boardFixtures(all, now);
   return { fixtures, isLoading, isError, lastUpdate, now };
 }
+
+
 
 export function BoardPill({
   fixture: f,
@@ -279,6 +302,9 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
   const { data, isLoading, isError } = useFixtures(mode);
   const tz = useUserTimeZone();
   const fixtures = data ?? [];
+  const stable = useStableNow(
+    fixtures.reduce<string | null>((acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc), null),
+  );
 
   if (isLoading) return <p className="px-2 py-6 text-sm text-muted-foreground">Cargando partidos…</p>;
   if (isError)
@@ -289,7 +315,8 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
     );
 
   if (mode === "live") {
-    const now = Date.now();
+    const now = stable || Date.now();
+
     const board = boardFixtures(fixtures, now);
     const boardIds = new Set(board.map((f) => f.fixture_id));
     const upcoming = fixtures

@@ -106,6 +106,7 @@ export type Database = {
           podcast_duration: number | null
           published_at: string
           reading_time: number | null
+          review_reason: string | null
           rewritten_at: string | null
           scheduled_at: string | null
           seo_description: string | null
@@ -147,6 +148,7 @@ export type Database = {
           podcast_duration?: number | null
           published_at?: string
           reading_time?: number | null
+          review_reason?: string | null
           rewritten_at?: string | null
           scheduled_at?: string | null
           seo_description?: string | null
@@ -188,6 +190,7 @@ export type Database = {
           podcast_duration?: number | null
           published_at?: string
           reading_time?: number | null
+          review_reason?: string | null
           rewritten_at?: string | null
           scheduled_at?: string | null
           seo_description?: string | null

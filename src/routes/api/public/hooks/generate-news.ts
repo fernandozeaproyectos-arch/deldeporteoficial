@@ -114,6 +114,46 @@ function isRelated(category: string, item: RealNewsItem): boolean {
   return rx.test(`${item.title} ${item.description}`);
 }
 
+/** Nombre presentable del medio a partir del dominio ("tudn.com" → "TUDN"). */
+const SOURCE_NAMES: Record<string, string> = {
+  "tudn.com": "TUDN",
+  "marca.com": "Marca",
+  "as.com": "AS",
+  "espn.com": "ESPN",
+  "espndeportes.espn.com": "ESPN Deportes",
+  "mundodeportivo.com": "Mundo Deportivo",
+  "sport.es": "Sport",
+  "record.com.mx": "Récord",
+  "mediotiempo.com": "Mediotiempo",
+  "elpais.com": "El País",
+  "ole.com.ar": "Olé",
+  "tycsports.com": "TyC Sports",
+  "goal.com": "Goal",
+  "bbc.com": "BBC",
+  "reuters.com": "Reuters",
+  "motorsport.com": "Motorsport",
+  "nba.com": "NBA",
+  "nfl.com": "NFL",
+};
+
+export function prettySourceName(raw?: string | null, link?: string | null): string {
+  let host = String(raw ?? "").trim().toLowerCase();
+  if (!host || /\s/.test(host)) {
+    try {
+      host = new URL(String(link ?? "")).hostname;
+    } catch {
+      return String(raw ?? "").trim();
+    }
+  }
+  host = host.replace(/^www\./, "");
+  if (SOURCE_NAMES[host]) return SOURCE_NAMES[host]!;
+  const base = host.split(".")[0] ?? host;
+  if (base.length <= 4) return base.toUpperCase();
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+
+
+
 
 interface RewrittenArticle {
   title: string;
@@ -659,8 +699,10 @@ async function runGeneration(limit = 8) {
       ...clean,
       source: source.source,
       sourceUrl: source.link,
+      category,
       automatic: true,
     });
+
     const forbiddenTitle = !review.ok || hasForbiddenPublicationText(article.title);
     if (!review.ok) {
       console.warn(`[generate-news] pendiente de revisión: ${review.reasons.join(" ")}`);
@@ -696,11 +738,14 @@ async function runGeneration(limit = 8) {
       image_url: source.image,
       author: "Steven Cudriz",
       status: (canPublish ? "published" : "review") as never,
-      source: `${source.source} · ${verificationTag(verification)}`.slice(0, 200),
+      source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}`.slice(0, 200),
       source_url: validSource ? source.link : null,
-      image_credit: source.source ?? null,
-      image_source_url: validSource ? source.link : null,
-      image_caption: clean.title,
+      image_credit: source.image ? prettySourceName(source.source, source.link) : null,
+      // Sólo se registra la procedencia real de la imagen; nunca se rellena
+      // automáticamente con la URL del artículo cuando no corresponde.
+      image_source_url: source.image ?? null,
+      image_caption: source.image ? clean.title : null,
+
       needs_source_review: !validSource,
       featured: canPublish && Math.random() < 0.2,
     });
