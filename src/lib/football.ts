@@ -57,6 +57,7 @@ export interface Fixture {
   away_score: number | null;
   venue: string | null;
   updated_at: string;
+  finished_at?: string | null;
 }
 
 export const LIVE_STATUSES = ["1H", "HT", "2H", "ET", "BT", "P", "LIVE"];
