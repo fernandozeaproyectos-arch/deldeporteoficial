@@ -638,3 +638,84 @@ export function reviewHeadline(raw: string): HeadlineReview {
 
   return { ok: reasons.length === 0, title: text, reasons };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7. Puerta ÚNICA de publicación (título + entradilla + contenido).
+// `reviewPublication` es el filtro OBLIGATORIO antes de asignar el estado
+// "publicado" o "programado" a cualquier noticia: panel, importación
+// automática, coberturas automatizadas, MCP y futuras fuentes. Sólo elimina
+// duplicaciones y basura evidente; jamás inventa ni reescribe información.
+// Si `ok` es false, la nota debe guardarse como borrador/revisión con los
+// `reasons` visibles. El `clean.title` aprobado es el que se usa en H1, SEO
+// title, Open Graph, Twitter, NewsArticle, RSS, sitemap y tarjetas.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Crédito fotográfico incrustado como párrafo propio ("Foto de: …"). */
+const PHOTO_CREDIT_LINE =
+  /^\s*[\(\[]?\s*(?:foto(?:graf[ií]a)?|imagen|cr[eé]dito(?:\s+fotogr[aá]fico)?)\s*(?:de|:|\/)\s*.{0,140}[\)\]]?\s*$/i;
+
+export interface PublicationReview {
+  /** true si la noticia puede publicarse tal cual. */
+  ok: boolean;
+  /** Motivos concretos del bloqueo, para mostrar en el panel. */
+  reasons: string[];
+  /** Revisión del titular (puerta única de titulares). */
+  headline: HeadlineReview;
+  /** Texto saneado (duplicaciones y basura evidente ya eliminadas). */
+  clean: { title: string; excerpt: string; content: string };
+}
+
+/**
+ * Filtro obligatorio previo a publicar. Limpia automáticamente sólo
+ * duplicaciones y residuos evidentes; si algo sigue sin cumplir, devuelve
+ * `ok: false` con razones concretas ("Título repetido", "Título demasiado
+ * largo", "Introducción duplicada", "Crédito fotográfico dentro del texto"…).
+ */
+export function reviewPublication(input: {
+  title: string;
+  excerpt: string;
+  content: string;
+}): PublicationReview {
+  const headline = reviewHeadline(input.title);
+  const excerpt = dedupeSentences(cleanEditorialField(input.excerpt));
+
+  let paragraphs = cleanEditorialField(input.content)
+    .replace(/<[^>]+>/g, " ")
+    .split(/\n\n+/)
+    .map((p) => dedupeSentences(p.trim()))
+    .filter(Boolean);
+
+  // 1) Duplicaciones evidentes (eliminación automática permitida): la
+  //    introducción que repite la entradilla y párrafos repetidos entre sí.
+  if (
+    paragraphs.length > 1 &&
+    excerpt &&
+    overlap(contentTokens(paragraphs[0]!), contentTokens(excerpt)) > 0.75
+  ) {
+    paragraphs = paragraphs.slice(1);
+  }
+  paragraphs = dedupeSimilar(paragraphs);
+
+  // 2) Créditos fotográficos incrustados como párrafo propio: se eliminan del
+  //    cuerpo; la fuente y el crédito oficial se conservan en sus campos.
+  paragraphs = paragraphs.filter((p) => !PHOTO_CREDIT_LINE.test(p));
+
+  const content = paragraphs.join("\n\n");
+
+  const reasons: string[] = [...headline.reasons];
+  if (hasRepeatedSentences(content)) reasons.push("Introducción duplicada o párrafos repetidos dentro del contenido.");
+  if (hasPhotoCredit(content)) reasons.push("Crédito fotográfico dentro del texto.");
+  if (hasForbiddenPublicationText(content) || hasSocialEmbed(content) || hasSourceMeta(content)) {
+    reasons.push("Texto residual de redes sociales, fechas o botones dentro del contenido.");
+  }
+  if (hasForbiddenPublicationText(excerpt)) reasons.push("La entradilla contiene texto residual de otro medio.");
+  if (hasUnbalancedQuotes(content)) reasons.push("Comillas claramente incompletas en el contenido.");
+  if (paragraphs.length < 2 || content.length < 400) reasons.push("Contenido insuficiente tras la limpieza.");
+
+  return {
+    ok: reasons.length === 0,
+    reasons,
+    headline,
+    clean: { title: headline.title || cleanEditorialField(input.title), excerpt, content },
+  };
+}
