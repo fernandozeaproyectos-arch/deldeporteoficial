@@ -730,15 +730,95 @@ export function normalizedTitleKey(title: string): string {
     .trim();
 }
 
+// ── 6. Residuos de la página fuente (validación determinista, sin IA) ────────
+
+/** Normaliza HTML y espacios para que los residuos no se escondan en el código. */
+export function normalizeForValidation(text: string): string {
+  return decodeHtmlEntities(String(text ?? ""))
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[\u00a0\u200b]/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .trim();
+}
+
+/** Menús, botones y controles del medio original incrustados en el texto. */
+const NAV_RESIDUE =
+  /(?:\bcompartir\b|\bpor\s+mail\b|\btelegram\b|\bwhatsapp\b|\bmessenger\b|\bsiguiente\s+noticia\b|\bnoticia\s+anterior\b|\botras\s+noticias\b|\bver\s+m[aá]s\b|\bleer\s+m[aá]s\b|\bsuscr[ií]b\w+\b|\b\d{1,4}\s+comentarios?\b|\bsin\s+comentarios\b|\bcopiar\s+enlace\b|\bcopiar\s+url\b|\bimprimir\b|\ben\s+en\s+en\b|\bgoogle\s+news\b)/i;
+
+export function hasNavigationResidue(text: string): boolean {
+  return NAV_RESIDUE.test(normalizeForValidation(text));
+}
+
+/** Firma del autor o de la redacción del medio original dentro del cuerpo. */
+const BYLINE_LINE =
+  /(?:^|\n)\s*(?:por|texto(?:\s+de)?|escrito\s+por|redacci[oó]n(?:\s+de)?)\s*:?\s*[A-ZÁÉÍÓÚÑ][\p{L}.'-]+(?:\s+[A-ZÁÉÍÓÚÑ][\p{L}.'-]+){0,3}\s*(?:$|\n|[|·—–])/mu;
+
+export function hasBylineSignature(text: string): boolean {
+  return BYLINE_LINE.test(normalizeForValidation(text));
+}
+
+/** Frases cortadas que terminan en preposición, conjunción o artículo. */
+const DANGLING_WORD =
+  /\b(?:por|de|del|con|para|y|e|o|u|a|al|en|sin|sobre|tras|entre|desde|hasta|ante|que|como|vs|vs\.|la|el|los|las|un|una|su|sus|se)\s*[.…]?$/i;
+
+export function endsAbruptly(text: string): boolean {
+  const t = normalizeForValidation(text).replace(/\s+$/, "");
+  if (!t) return true;
+  const stripped = t.replace(/[)"”»]+$/u, "").replace(/[.!?…]+$/u, "");
+  return DANGLING_WORD.test(stripped);
+}
+
+/** Entradilla sin verbo o con residuos del tipo "por. tras". */
+const VERB_HINT =
+  /\b\p{L}+(?:ar|er|ir|ará|erá|irá|aron|ieron|aba|ía|ó|an|en|es|e|a)\b/u;
+
+export function isBrokenExcerpt(text: string): boolean {
+  const t = normalizeForValidation(text);
+  if (!t) return true;
+  if (/\b(?:por|de|con|para|y|en|tras|sobre)\s*\.\s*(?:tras|por|de|con|y|en)\b/i.test(t)) return true;
+  if (endsAbruptly(t)) return true;
+  return !VERB_HINT.test(t);
+}
+
+/** Palabras clave por deporte para comprobar que la categoría corresponde. */
+const SPORT_KEYWORDS: Record<string, RegExp> = {
+  futbol:
+    /\b(liga\s*mx|laliga|la\s+liga|premier\s+league|champions|futbol|f[uú]tbol|gol(?:es)?|delantero|portero|am[eé]rica|chivas|barcelona|real\s+madrid|selecci[oó]n|fifa|uefa|concacaf|libertadores)\b/i,
+  nfl: /\b(nfl|touchdown|quarterback|super\s+bowl|yardas|mariscal\s+de\s+campo|patriots|chiefs|cowboys)\b/i,
+  nba: /\b(nba|baloncesto|b[aá]squet\w*|triple\s+doble|lakers|celtics|playoffs\s+de\s+la\s+nba)\b/i,
+  tenis: /\b(atp|wta|tenis|grand\s+slam|roland\s+garros|wimbledon|us\s+open|set(?:s)?\b|raqueta)\b/i,
+  "formula-1": /\b(f[oó]rmula\s*1|f1\b|gran\s+premio|parrilla|pole|escuder[ií]a|ferrari|mclaren|verstappen)\b/i,
+  motogp: /\b(motogp|moto\s*gp|moto2|moto3|motociclismo|m[aá]rquez|bagnaia)\b/i,
+};
+
+/**
+ * Deporte predominante del texto. `null` si no hay uno claro o si empatan
+ * dos deportes distintos (mezcla sin tema dominante).
+ */
+export function detectSportCategory(text: string): string | null {
+  const t = normalizeForValidation(text);
+  const scores = Object.entries(SPORT_KEYWORDS)
+    .map(([slug, re]) => [slug, (t.match(new RegExp(re.source, "gi")) ?? []).length] as const)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]);
+  if (scores.length === 0) return null;
+  if (scores.length > 1 && scores[0]![1] === scores[1]![1]) return null;
+  return scores[0]![0];
+}
+
 export function reviewPublication(input: {
   title: string;
   excerpt: string;
   content: string;
   source?: string | null;
   sourceUrl?: string | null;
+  /** Categoría asignada: se comprueba contra el deporte predominante. */
+  category?: string | null;
   /** Notas automáticas: validaciones adicionales de entradilla y temática. */
   automatic?: boolean;
 }): PublicationReview {
+
   const headline = reviewHeadline(input.title);
   const excerpt = dedupeSentences(cleanEditorialField(input.excerpt));
 
