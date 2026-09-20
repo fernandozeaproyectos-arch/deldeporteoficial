@@ -284,3 +284,61 @@ describe("filtro editorial determinista", () => {
     expect(r.ok).toBe(true);
   });
 });
+
+// ── Clasificación por deporte, residuos de agencia y originalidad ────────────
+import { detectSportCategory, hasAgencyResidue, sourceCopyReasons } from "../src/lib/content-quality";
+
+describe("clasificación por deporte", () => {
+  test("una nota de MotoGP nunca se clasifica como Fórmula 1", () => {
+    const title = "MotoGP estudia poner una clasificación más para la carrera sprint";
+    const body =
+      "MotoGP analiza añadir una clasificación propia para la carrera sprint del sábado. La idea, que recuerda al formato de la Fórmula 1, se discutió con los equipos.";
+    expect(detectSportCategory(`${title} ${body}`)).toBe("motogp");
+  });
+
+  test("el filtro bloquea una nota de MotoGP guardada en formula-1", () => {
+    const r = reviewPublication({
+      title: "MotoGP estudia poner una clasificación más para la carrera sprint",
+      excerpt:
+        "El campeonato analiza una sesión de clasificación propia para la carrera sprint del sábado, un cambio que afectaría al orden de la parrilla de MotoGP.",
+      content: [
+        "MotoGP analiza añadir una sesión de clasificación exclusiva para la carrera sprint del sábado. La propuesta se discutió con los equipos durante el fin de semana.",
+        "El formato actual reparte la parrilla del sprint y de la carrera larga con una única clasificación. Los pilotos de Moto2 y Moto3 no se verían afectados por el cambio.",
+        "La decisión final dependerá de la comisión del campeonato, que volverá a reunirse antes del inicio de la próxima temporada de motociclismo.",
+      ].join("\n\n"),
+      category: "formula-1",
+    });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/motogp/i);
+  });
+});
+
+describe("residuos de agencia", () => {
+  test("IMAGO suelto impide publicar", () => {
+    expect(hasAgencyResidue("IMAGO\n\nEl piloto celebró la victoria en el circuito.")).toBe(true);
+  });
+
+  test("una atribución periodística válida no bloquea", () => {
+    expect(hasAgencyResidue("Según informó la agencia EFE, el club cerró el fichaje.")).toBe(false);
+  });
+});
+
+describe("originalidad frente a la fuente", () => {
+  const fuente = [
+    "El Estadio Deportivo informó que el conjunto sevillano cerró la incorporación del delantero tras varias semanas de negociación con el club de origen.",
+    "El futbolista firmará por tres temporadas y se incorporará a los entrenamientos del grupo la próxima semana en la ciudad deportiva del club.",
+  ].join("\n\n");
+
+  test("un párrafo copiado queda bloqueado", () => {
+    const reasons = sourceCopyReasons(fuente, fuente);
+    expect(reasons.length).toBeGreaterThan(0);
+  });
+
+  test("una redacción propia no se bloquea", () => {
+    const propio = [
+      "El delantero jugará en Sevilla las tres próximas campañas, según confirmó el club en un comunicado difundido este domingo por la mañana.",
+      "Su presentación está prevista para los próximos días y comenzará a ejercitarse con sus nuevos compañeros cuando complete el reconocimiento médico.",
+    ].join("\n\n");
+    expect(sourceCopyReasons(propio, fuente)).toEqual([]);
+  });
+});
