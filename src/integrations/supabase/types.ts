@@ -412,6 +412,7 @@ export type Database = {
           away_team_name: string
           country: string | null
           elapsed: number | null
+          finished_at: string | null
           fixture_id: number
           home_score: number | null
           home_team_id: number | null
@@ -435,6 +436,7 @@ export type Database = {
           away_team_name?: string
           country?: string | null
           elapsed?: number | null
+          finished_at?: string | null
           fixture_id: number
           home_score?: number | null
           home_team_id?: number | null
@@ -458,6 +460,7 @@ export type Database = {
           away_team_name?: string
           country?: string | null
           elapsed?: number | null
+          finished_at?: string | null
           fixture_id?: number
           home_score?: number | null
           home_team_id?: number | null

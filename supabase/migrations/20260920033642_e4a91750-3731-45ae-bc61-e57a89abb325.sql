@@ -1,0 +1,2 @@
+ALTER TABLE public.football_fixtures ADD COLUMN IF NOT EXISTS finished_at timestamptz;
+UPDATE public.football_fixtures SET finished_at = updated_at WHERE finished_at IS NULL AND status_short IN ('FT','AET','PEN');
