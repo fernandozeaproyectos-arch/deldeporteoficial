@@ -12,10 +12,11 @@ export const getRouter = () => {
     defaultPreloadStaleTime: 0,
     // Los datos precargados en el servidor viajan al navegador para que el
     // primer render coincida con el HTML (evita el error de hidratación).
-    dehydrate: () => ({ queryState: dehydrate(queryClient) }),
-    hydrate: (dehydrated: { queryState: ReturnType<typeof dehydrate> }) => {
-      hydrate(queryClient, dehydrated.queryState);
+    dehydrate: () => ({ queryState: dehydrate(queryClient) as unknown as object }),
+    hydrate: (dehydrated: { queryState: unknown }) => {
+      hydrate(queryClient, dehydrated.queryState as ReturnType<typeof dehydrate>);
     },
+
   });
 
   return router;
