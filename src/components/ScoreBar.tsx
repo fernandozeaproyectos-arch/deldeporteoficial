@@ -1,10 +1,19 @@
 import { Link } from "@tanstack/react-router";
 import { useBoard } from "./FootballFixtures";
-import { type BoardState, type Fixture, boardLabel, boardState } from "@/lib/football";
+import {
+  HEADER_LABEL,
+  type BoardState,
+  type Fixture,
+  boardLabel,
+  boardState,
+  headerState,
+  isStale,
+} from "@/lib/football";
 
 export function ScoreBar() {
   const { fixtures, isLoading, now } = useBoard();
   const shown = fixtures.slice(0, 4);
+  const header = headerState(fixtures, now);
 
   if (!isLoading && shown.length === 0) {
     return (
@@ -19,13 +28,17 @@ export function ScoreBar() {
   return (
     <div className="border-y border-border bg-card">
       <div className="mx-auto flex max-w-[1400px] items-stretch">
-        <div className="hidden md:flex shrink-0 items-center gap-2 border-r border-border bg-primary px-4 text-[11px] font-bold uppercase tracking-widest text-primary-foreground">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
-          </span>
-          En vivo
-        </div>
+        {header && (
+          <div className="hidden md:flex shrink-0 items-center gap-2 border-r border-border bg-primary px-4 text-[11px] font-bold uppercase tracking-widest text-primary-foreground">
+            {header === "live" && (
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+              </span>
+            )}
+            {HEADER_LABEL[header]}
+          </div>
+        )}
 
         <div className="min-w-0 flex-1 overflow-x-auto">
           <div className="flex items-stretch divide-x divide-border">
@@ -33,7 +46,12 @@ export function ScoreBar() {
               <div className="px-4 py-2.5 text-xs text-muted-foreground">Cargando marcadores…</div>
             )}
             {shown.map((f) => (
-              <ScoreCell key={f.fixture_id} fixture={f} state={boardState(f, now) ?? "prox"} />
+              <ScoreCell
+                key={f.fixture_id}
+                fixture={f}
+                state={boardState(f, now) ?? "prox"}
+                stale={isStale(f, now)}
+              />
             ))}
           </div>
         </div>
@@ -50,19 +68,30 @@ export function ScoreBar() {
   );
 }
 
-function ScoreCell({ fixture: f, state }: { fixture: Fixture; state: BoardState }) {
+function ScoreCell({
+  fixture: f,
+  state,
+  stale,
+}: {
+  fixture: Fixture;
+  state: BoardState;
+  stale: boolean;
+}) {
   const showScore = state !== "prox";
   return (
     <div className="shrink-0 px-3 py-1.5 min-w-[180px]">
       <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
         <span className="truncate">{f.league_name}</span>
-        <span className={state === "live" ? "font-bold text-red-600" : "font-bold"}>
-          {state === "live" && "● "}
-          {boardLabel(f, state)}
+        <span className={state === "live" && !stale ? "font-bold text-red-600" : "font-bold"}>
+          {state === "live" && !stale && "● "}
+          {boardLabel(f, state, stale)}
         </span>
       </div>
       <Row name={f.home_team_name} logo={f.home_team_logo} score={showScore ? f.home_score : null} />
       <Row name={f.away_team_name} logo={f.away_team_logo} score={showScore ? f.away_score : null} />
+      {stale && (
+        <div className="text-[10px] text-muted-foreground">Actualización demorada</div>
+      )}
     </div>
   );
 }

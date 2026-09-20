@@ -83,6 +83,8 @@ export type Database = {
           featured: boolean
           gallery_images: Json | null
           id: string
+          image_caption: string | null
+          image_credit: string | null
           image_url: string | null
           is_live: boolean
           live_updates: Json | null
@@ -119,6 +121,8 @@ export type Database = {
           featured?: boolean
           gallery_images?: Json | null
           id?: string
+          image_caption?: string | null
+          image_credit?: string | null
           image_url?: string | null
           is_live?: boolean
           live_updates?: Json | null
@@ -155,6 +159,8 @@ export type Database = {
           featured?: boolean
           gallery_images?: Json | null
           id?: string
+          image_caption?: string | null
+          image_credit?: string | null
           image_url?: string | null
           is_live?: boolean
           live_updates?: Json | null

@@ -623,11 +623,14 @@ export function reviewHeadline(raw: string): HeadlineReview {
     .replace(/\s{2,}/g, " ")
     .trim();
   text = collapseRepeatedHeadline(text);
-  text = polishHeadline(text, 100);
+  text = polishHeadline(text, 110);
 
   const reasons: string[] = [];
-  if (!text || text.length < 55) reasons.push("Título demasiado corto (debe tener entre 55 y 100 caracteres).");
-  if (text.length > 100) reasons.push("Título demasiado largo (máximo 100 caracteres).");
+  if (!text || text.length < 45) reasons.push("Título demasiado corto (debe tener entre 45 y 110 caracteres).");
+  if (text.length > 110) reasons.push("Título demasiado largo (máximo 110 caracteres).");
+  if (/\bd[oó]nde\s+ver\b[\s\S]*\bd[oó]nde\s+ver\b/i.test(text)) {
+    reasons.push('Título repetido: "dónde ver" aparece dos veces.');
+  }
   if (hasForbiddenPublicationText(text)) reasons.push("El titular contiene controles o metadatos de otro medio.");
   if (BAD_HEADLINE_STARTS.test(text)) reasons.push("El titular empieza como fragmento del artículo, no como titular.");
   if (STARTS_WITH_TIME_OR_DATE.test(text)) reasons.push("El titular empieza con una hora o fecha de otro portal.");
@@ -671,10 +674,38 @@ export interface PublicationReview {
  * `ok: false` con razones concretas ("Título repetido", "Título demasiado
  * largo", "Introducción duplicada", "Crédito fotográfico dentro del texto"…).
  */
+/** Fuentes que no se aceptan como origen periodístico. */
+const INVALID_SOURCE_HOSTS = /(?:^|\.)bing\.com$/i;
+
+/** ¿La URL de origen es una fuente periodística válida? */
+export function isValidSourceUrl(url?: string | null): boolean {
+  const raw = String(url ?? "").trim();
+  if (!raw) return false;
+  try {
+    const host = new URL(raw).hostname.replace(/^www\./, "");
+    return !INVALID_SOURCE_HOSTS.test(host);
+  } catch {
+    return false;
+  }
+}
+
+/** Extracto cortado a mitad de palabra o de frase. */
+function isTruncatedExcerpt(text: string): boolean {
+  const t = text.trim();
+  if (!t) return true;
+  if (/[…]$|\.{3}$/.test(t)) return true;
+  if (/[,;:]$/.test(t)) return true;
+  const last = t.split(/\s+/).pop() ?? "";
+  const word = last.replace(/[^\p{L}\p{N}]/gu, "");
+  return word.length > 0 && word.length <= 2 && !/[.!?"”»)]$/.test(t);
+}
+
 export function reviewPublication(input: {
   title: string;
   excerpt: string;
   content: string;
+  source?: string | null;
+  sourceUrl?: string | null;
 }): PublicationReview {
   const headline = reviewHeadline(input.title);
   const excerpt = dedupeSentences(cleanEditorialField(input.excerpt));
@@ -711,6 +742,16 @@ export function reviewPublication(input: {
   if (hasForbiddenPublicationText(excerpt)) reasons.push("La entradilla contiene texto residual de otro medio.");
   if (hasUnbalancedQuotes(content)) reasons.push("Comillas claramente incompletas en el contenido.");
   if (paragraphs.length < 2 || content.length < 400) reasons.push("Contenido insuficiente tras la limpieza.");
+  if (isTruncatedExcerpt(excerpt)) reasons.push("La entradilla está cortada a mitad de palabra o de frase.");
+  // Fuente original obligatoria: sin URL válida (y nunca bing.com) no se publica.
+  if (input.sourceUrl !== undefined || input.source !== undefined) {
+    if (!isValidSourceUrl(input.sourceUrl)) {
+      reasons.push("Falta la URL de la fuente original válida (bing.com no se acepta como fuente).");
+    }
+    if (/bing\.com/i.test(String(input.source ?? ""))) {
+      reasons.push("bing.com no se acepta como fuente periodística.");
+    }
+  }
 
   return {
     ok: reasons.length === 0,

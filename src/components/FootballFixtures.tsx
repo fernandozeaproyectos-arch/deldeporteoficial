@@ -10,6 +10,7 @@ import {
   formatKickoff,
   isFinished,
   isLive,
+  isStale,
   statusText,
   useUserTimeZone,
 } from "@/lib/football";
@@ -78,18 +79,28 @@ export function useBoard() {
   return { fixtures, isLoading, isError, lastUpdate, now };
 }
 
-export function BoardPill({ fixture: f, state }: { fixture: Fixture; state: BoardState }) {
+export function BoardPill({
+  fixture: f,
+  state,
+  stale = false,
+}: {
+  fixture: Fixture;
+  state: BoardState;
+  stale?: boolean;
+}) {
+  const liveNow = state === "live" && !stale;
   return (
     <span
       className={cn(
         "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-        state === "live" && "bg-red-600 text-white",
+        liveNow && "bg-red-600 text-white",
+        state === "live" && stale && "bg-secondary text-foreground/70",
         state === "fin" && "bg-muted text-muted-foreground",
         state === "prox" && "bg-secondary text-foreground/70",
       )}
     >
-      {state === "live" && "● "}
-      {boardLabel(f, state)}
+      {liveNow && "● "}
+      {boardLabel(f, state, stale)}
     </span>
   );
 }
@@ -97,6 +108,7 @@ export function BoardPill({ fixture: f, state }: { fixture: Fixture; state: Boar
 /** Fila del tablero con marcador parcial y estado PROX / EN VIVO / FIN. */
 export function BoardRow({ fixture: f, now = Date.now() }: { fixture: Fixture; now?: number }) {
   const state = boardState(f, now) ?? "prox";
+  const stale = isStale(f, now);
   const showScore = state !== "prox";
   return (
     <li className="px-2 py-3">
@@ -107,7 +119,7 @@ export function BoardRow({ fixture: f, now = Date.now() }: { fixture: Fixture; n
           )}
           <span className="truncate">{f.league_name}</span>
         </span>
-        <BoardPill fixture={f} state={state} />
+        <BoardPill fixture={f} state={state} stale={stale} />
       </div>
       <div className="mt-2 grid gap-1">
         <TeamLine
@@ -124,6 +136,9 @@ export function BoardRow({ fixture: f, now = Date.now() }: { fixture: Fixture; n
       <div className="mt-1.5 text-[11px]">
         <MatchTime iso={f.kickoff_at} />
       </div>
+      {stale && (
+        <p className="mt-1 text-[11px] text-muted-foreground">Actualización demorada</p>
+      )}
     </li>
   );
 }
@@ -277,10 +292,6 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
       (acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc),
       null,
     );
-    const delayed =
-      board.some(isLive) &&
-      lastUpdate != null &&
-      now - new Date(lastUpdate).getTime() > 15 * 60_000;
 
     return (
       <div>
@@ -309,11 +320,6 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
           </>
         )}
 
-        {delayed && (
-          <p className="px-2 py-2 text-[11px] text-muted-foreground">
-            Actualización temporalmente demorada
-          </p>
-        )}
         {lastUpdate && tz && (
           <p className="px-2 pb-1 pt-2 text-[11px] text-muted-foreground">
             Última actualización: {formatKickoff(lastUpdate, tz, false)} · Hora local

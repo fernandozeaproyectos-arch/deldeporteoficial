@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { ArticleRow } from "./articles.functions";
 import { sanitizeArticleImageUrl } from "./news-images.server";
 import { buildIssue, currentMonth, monthLabel, monthRange } from "./magazine.server";
+import { isValidSourceUrl, reviewHeadline } from "./content-quality";
 
 export const getMagazineIssue = createServerFn({ method: "GET" })
   .inputValidator((d: { month?: string }) => d)
@@ -10,10 +11,13 @@ export const getMagazineIssue = createServerFn({ method: "GET" })
     const month = /^\d{4}-\d{2}$/.test(data.month ?? "") ? data.month! : currentMonth();
     const { from, to } = monthRange(month);
 
+    // La revista NO toma las notas más recientes: sólo las marcadas como
+    // destacadas, publicadas, con titular válido y con fuente original.
     const { data: rows, error } = await supabaseAdmin
       .from("articles")
       .select("*")
       .eq("status", "published")
+      .eq("featured", true)
       .gte("published_at", from)
       .lt("published_at", to)
       .order("published_at", { ascending: false })
@@ -21,10 +25,13 @@ export const getMagazineIssue = createServerFn({ method: "GET" })
 
     if (error) console.error("getMagazineIssue error", error);
 
-    const articles = (rows ?? []).map((r: any) => ({
-      ...r,
-      image_url: sanitizeArticleImageUrl(r.image_url),
-    })) as ArticleRow[];
+    const articles = (rows ?? [])
+      .filter((r: any) => reviewHeadline(String(r.title ?? "")).ok)
+      .filter((r: any) => isValidSourceUrl(r.source_url))
+      .map((r: any) => ({
+        ...r,
+        image_url: sanitizeArticleImageUrl(r.image_url),
+      })) as ArticleRow[];
 
     // Available months (last 12 with content)
     const { data: allDates } = await supabaseAdmin

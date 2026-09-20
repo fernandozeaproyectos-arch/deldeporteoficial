@@ -38,6 +38,8 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     scheduled_at: initial?.scheduled_at ? new Date(initial.scheduled_at).toISOString().slice(0,16) : "",
     source: initial?.source ?? "",
     source_url: initial?.source_url ?? "",
+    image_credit: initial?.image_credit ?? "",
+    image_caption: initial?.image_caption ?? "",
     video_url: initial?.video_url ?? "",
     podcast_audio_url: initial?.podcast_audio_url ?? "",
     seo_title: initial?.seo_title ?? "",
@@ -134,9 +136,22 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     if (text.length < 20) return "El cuerpo de la noticia debe tener al menos 20 caracteres.";
     if (payload.status === "scheduled" && !payload.scheduled_at) return "Elige fecha y hora para programar la publicación.";
     if (payload.status === "published" || payload.status === "scheduled") {
-      const review = reviewPublication({ title: payload.title, excerpt: payload.excerpt ?? "", content: text });
-      if (!review.ok) {
-        return `No se puede publicar todavía: ${review.reasons.join(" ")} Corrígelo o guárdalo como borrador / revisión.`;
+      const review = reviewPublication({
+        title: payload.title,
+        excerpt: payload.excerpt ?? "",
+        content: text,
+        source: payload.source ?? null,
+        sourceUrl: payload.source_url ?? null,
+      });
+      const reasons = [...review.reasons];
+      if (payload.image_url && !String(payload.image_credit ?? "").trim()) {
+        reasons.push("Falta el crédito de la imagen.");
+      }
+      if (payload.image_url && !String(payload.image_caption ?? "").trim()) {
+        reasons.push("Falta el pie de foto o descripción de la imagen.");
+      }
+      if (reasons.length > 0) {
+        return `No se puede publicar todavía: ${reasons.join(" ")} Corrígelo o guárdalo como borrador / revisión.`;
       }
     }
     return null;
@@ -156,7 +171,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     try {
       const payload: any = { ...draft };
       // empty strings → null
-      ["scheduled_at","source","source_url","video_url","podcast_audio_url","seo_title","seo_description","og_image","image_url"].forEach(k => {
+      ["scheduled_at","source","source_url","image_credit","image_caption","video_url","podcast_audio_url","seo_title","seo_description","og_image","image_url"].forEach(k => {
         if (payload[k] === "") payload[k] = null;
       });
       if (payload.scheduled_at) payload.scheduled_at = new Date(payload.scheduled_at).toISOString();
@@ -268,7 +283,9 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
             <input value={form.video_url} onChange={(e) => set("video_url", e.target.value)} placeholder="URL vídeo (YouTube/Vimeo)" className="rounded-md border bg-background px-3 py-2 text-sm" />
             <input value={form.podcast_audio_url} onChange={(e) => set("podcast_audio_url", e.target.value)} placeholder="URL audio podcast (MP3)" className="rounded-md border bg-background px-3 py-2 text-sm" />
             <input value={form.source} onChange={(e) => set("source", e.target.value)} placeholder="Fuente" className="rounded-md border bg-background px-3 py-2 text-sm" />
-            <input value={form.source_url} onChange={(e) => set("source_url", e.target.value)} placeholder="URL fuente" className="rounded-md border bg-background px-3 py-2 text-sm" />
+            <input value={form.source_url} onChange={(e) => set("source_url", e.target.value)} placeholder="URL fuente original (obligatoria para publicar)" className="rounded-md border bg-background px-3 py-2 text-sm" />
+            <input value={form.image_credit} onChange={(e) => set("image_credit", e.target.value)} placeholder="Crédito de la imagen (obligatorio si hay portada)" className="rounded-md border bg-background px-3 py-2 text-sm" />
+            <input value={form.image_caption} onChange={(e) => set("image_caption", e.target.value)} placeholder="Pie de foto / descripción de la imagen" className="rounded-md border bg-background px-3 py-2 text-sm" />
           </div>
         </details>
       </div>

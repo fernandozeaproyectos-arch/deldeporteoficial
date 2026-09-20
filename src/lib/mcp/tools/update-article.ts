@@ -39,8 +39,8 @@ export default defineTool({
     // Si se toca el texto, la versión resultante debe pasar la puerta de calidad.
     if (input.title || input.excerpt || input.content) {
       const { data: current } = await (input.id
-        ? supabase.from("articles").select("title, excerpt, content").eq("id", input.id)
-        : supabase.from("articles").select("title, excerpt, content").eq("slug", input.slug!)
+        ? supabase.from("articles").select("title, excerpt, content, source, source_url").eq("id", input.id)
+        : supabase.from("articles").select("title, excerpt, content, source, source_url").eq("slug", input.slug!)
       ).maybeSingle();
       const merged = {
         title: input.title ?? String(current?.title ?? ""),
@@ -54,7 +54,11 @@ export default defineTool({
         );
       }
       // Puerta ÚNICA de publicación sobre el resultado fusionado.
-      const review = reviewPublication(merged);
+      const review = reviewPublication({
+        ...merged,
+        source: (current as any)?.source ?? null,
+        sourceUrl: (current as any)?.source_url ?? null,
+      });
       if (input.title) patch.title = review.clean.title || quality.clean.title;
       if (input.excerpt) patch.excerpt = review.clean.excerpt;
       if (input.content) patch.content = review.clean.content;

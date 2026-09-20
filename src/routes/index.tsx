@@ -53,13 +53,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Portal de noticias deportivas con cobertura 24/7: fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP. Marcadores en vivo y relatos minuto a minuto.",
+          "Portal de noticias deportivas con cobertura 24/7: fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP. Marcadores y resultados de fútbol en directo.",
       },
       { property: "og:title", content: "DelDeporte.com — Tu portal deportivo" },
       {
         property: "og:description",
         content:
-          "Cobertura de fútbol, F1, NBA, tenis y más con marcadores en vivo.",
+          "Cobertura de fútbol, F1, NBA, tenis y más con resultados actualizados.",
       },
       { property: "og:url", content: "https://deldeporte.com/" },
       { property: "og:image", content: "https://deldeporte.com/og-default.jpg" },

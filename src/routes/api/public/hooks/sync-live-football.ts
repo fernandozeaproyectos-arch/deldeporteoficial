@@ -208,7 +208,10 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
           }
         }
 
-        // 2) En vivo: una sola consulta global, filtrada localmente.
+        // 2) Ventana activa: UNA sola consulta con todos los partidos del día
+        //    (no `live=all`, que deja de devolver el encuentro al terminar y
+        //    dejaba registros congelados en 2H). Así se actualizan en el mismo
+        //    proceso próximos, en vivo, descanso, finalizados y suspendidos.
         const liveAgeMin = usage.last_live_sync
           ? (Date.now() - new Date(usage.last_live_sync).getTime()) / 60_000
           : Number.POSITIVE_INFINITY;
@@ -218,7 +221,10 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
           liveAgeMin >= interval &&
           (await hasActiveWindow())
         ) {
-          const json = await apiGet(`/fixtures?live=all`, key);
+          const json = await apiGet(
+            `/fixtures?date=${operationalDay()}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`,
+            key,
+          );
           if (!json || json.__error) {
             lastError = json?.__error ?? "live_failed";
           } else {

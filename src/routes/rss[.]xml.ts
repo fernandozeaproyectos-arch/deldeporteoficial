@@ -20,7 +20,7 @@ export const Route = createFileRoute("/rss.xml")({
         const { data } = await supabaseAdmin
           .from("articles")
           .select("slug, title, excerpt, image_url, published_at, category, author")
-          
+          .eq("status", "published")
           .order("published_at", { ascending: false })
           .limit(50);
 

@@ -12,9 +12,29 @@ export const Route = createFileRoute("/sitemap.xml")({
         const { data: articles } = await supabaseAdmin
           .from("articles")
           .select("slug, published_at, category")
-          
+          .eq("status", "published")
           .order("published_at", { ascending: false })
           .limit(1000);
+
+        // Secciones multimedia: sólo se listan cuando tienen contenido real.
+        const mediaRoutes: Array<[string, "podcast" | "galeria" | "video"]> = [
+          ["/podcasts", "podcast"],
+          ["/galerias", "galeria"],
+          ["/videos", "video"],
+        ];
+        const mediaAvailable = await Promise.all(
+          mediaRoutes.map(async ([path, type]) => {
+            const { count } = await supabaseAdmin
+              .from("articles")
+              .select("id", { count: "exact", head: true })
+              .eq("status", "published")
+              .eq("article_type", type as never);
+            return [path, (count ?? 0) > 0] as const;
+          }),
+        );
+        const activeMedia = new Set(
+          mediaAvailable.filter(([, has]) => has).map(([path]) => path),
+        );
 
         const urls: string[] = [];
         const push = (loc: string, lastmod?: string, changefreq = "daily", priority = "0.6") => {
@@ -48,6 +68,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           push(p, undefined, "monthly", "0.4");
         }
         for (const p of ["/en-vivo", "/resultados", "/calendario", "/galerias", "/videos", "/podcasts"]) {
+          if (["/galerias", "/videos", "/podcasts"].includes(p) && !activeMedia.has(p)) continue;
           push(p, latestOverall, "hourly", "0.85");
         }
         for (const c of CATEGORIES) {

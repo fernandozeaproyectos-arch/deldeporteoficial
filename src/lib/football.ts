@@ -133,11 +133,13 @@ export function boardState(f: Fixture, now: number = Date.now()): BoardState | n
 }
 
 /** Texto corto del tablero para cada estado. */
-export function boardLabel(f: Fixture, state: BoardState): string {
+export function boardLabel(f: Fixture, state: BoardState, stale = false): string {
   if (state === "prox") return "PROX";
   if (state === "fin") return "FIN";
   if (f.status_short === "HT" || f.status_short === "BT") return "DESCANSO";
   if (f.status_short === "P") return "PENALES";
+  // Si el dato está demorado no presentamos el minuto como información reciente.
+  if (stale) return "EN VIVO";
   return f.elapsed != null ? `EN VIVO · ${f.elapsed}'` : "EN VIVO";
 }
 
@@ -166,6 +168,37 @@ export function compareBoard(a: Fixture, b: Fixture, now: number = Date.now()): 
 export function boardFixtures(list: Fixture[], now: number = Date.now()): Fixture[] {
   return list.filter((f) => boardState(f, now) !== null).sort((a, b) => compareBoard(a, b, now));
 }
+
+/** Un partido activo se considera demorado tras 15 min sin actualizarse. */
+export const STALE_MS = 15 * 60_000;
+
+/**
+ * Retraso POR PARTIDO: usa el `updated_at` individual, de modo que la
+ * actualización de otro encuentro nunca oculta que éste lleva congelado.
+ */
+export function isStale(f: Fixture, now: number = Date.now()): boolean {
+  if (!isLive(f)) return false;
+  const t = f.updated_at ? new Date(f.updated_at).getTime() : NaN;
+  if (!Number.isFinite(t)) return true;
+  return now - t > STALE_MS;
+}
+
+export type HeaderState = "live" | "prox" | "fin" | null;
+
+/** Estado del indicador dinámico del encabezado/ticker. */
+export function headerState(list: Fixture[], now: number = Date.now()): HeaderState {
+  const board = list.filter((f) => boardState(f, now) !== null);
+  if (board.some(isLive)) return "live";
+  if (board.some((f) => boardState(f, now) === "prox")) return "prox";
+  if (board.some((f) => boardState(f, now) === "fin")) return "fin";
+  return null;
+}
+
+export const HEADER_LABEL: Record<"live" | "prox" | "fin", string> = {
+  live: "En vivo",
+  prox: "Próximamente",
+  fin: "Final",
+};
 
 /** Zona horaria del lector (fallback CDMX). Solo en el cliente. */
 export function useUserTimeZone(): string | null {
