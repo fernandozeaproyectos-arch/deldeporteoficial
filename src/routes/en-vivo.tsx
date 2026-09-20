@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
-import { LiveBoard } from "@/components/FootballFixtures";
+import { LiveBoard, fixturesQuery } from "@/components/FootballFixtures";
 
 const liveQ = queryOptions({
   queryKey: ["live-articles"],
@@ -14,6 +14,12 @@ const liveQ = queryOptions({
 });
 
 export const Route = createFileRoute("/en-vivo")({
+  // Precarga en el servidor: el HTML inicial ya trae los partidos.
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
+      context.queryClient.ensureQueryData(fixturesQuery("live")).catch(() => null),
+    ]).then(() => null),
   head: () => {
     const url = "https://deldeporte.com/en-vivo";
     return {
@@ -61,6 +67,7 @@ function LivePage() {
           <h2 className="font-display text-2xl border-b border-border pb-2">Coberturas en directo</h2>
           <div className="mt-3 rounded-xl border border-border bg-card p-3">
             <LiveBoard
+              onlyLive
               note="Marcador en directo"
               emptyText="No hay partidos en directo en este momento."
             />

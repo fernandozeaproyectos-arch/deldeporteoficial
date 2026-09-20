@@ -8,6 +8,7 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { HeroSlider } from "@/components/HeroSlider";
 import { SmartCover } from "@/components/SmartCover";
+import { fixturesQuery } from "@/components/FootballFixtures";
 
 
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
@@ -67,7 +68,15 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: "https://deldeporte.com/" }],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(feedQuery),
+  loader: async ({ context }) => {
+    // El ticker se precarga en el servidor; nunca llama a API-Football.
+    const [feed] = await Promise.all([
+      context.queryClient.ensureQueryData(feedQuery),
+      context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
+      context.queryClient.ensureQueryData(fixturesQuery("live")).catch(() => null),
+    ]);
+    return feed;
+  },
   component: Home,
 });
 

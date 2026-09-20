@@ -103,7 +103,13 @@ async function apiGet(path: string, key: string): Promise<any> {
     const rem = res.headers.get("x-ratelimit-requests-remaining");
     if (rem != null && rem !== "") remainingHeader = Number(rem);
     if (!res.ok) return { __error: `HTTP ${res.status}` };
-    return await res.json();
+    const json = await res.json();
+    // La API responde 200 con `errors` cuando hay problema de plan o cuota:
+    // se trata como error para no registrar un "ok:0" engañoso.
+    const errs = json?.errors;
+    const hasErrors = Array.isArray(errs) ? errs.length > 0 : errs && Object.keys(errs).length > 0;
+    if (hasErrors) return { __error: `api:${JSON.stringify(errs).slice(0, 120)}` };
+    return json;
   } catch (err) {
     return { __error: String(err) };
   }
