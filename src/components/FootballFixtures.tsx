@@ -251,10 +251,6 @@ function TeamLine({
   );
 }
 
-function sortByLeagueAndTime(a: Fixture, b: Fixture) {
-  if (a.league_name !== b.league_name) return a.league_name.localeCompare(b.league_name);
-  return a.kickoff_at.localeCompare(b.kickoff_at);
-}
 
 /** Lista de partidos según la sección. Diseño reutilizado del sitio. */
 export function FootballFixtures({ mode }: { mode: Mode }) {
