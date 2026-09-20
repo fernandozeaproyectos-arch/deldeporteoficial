@@ -666,6 +666,9 @@ async function runGeneration(limit = 8) {
     const baseSlug = slugify(clean.title);
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
 
+    const validSource = isValidSourceUrl(source.link) && !isSearchEngineHost(source.link);
+    const canPublish = publishable && validSource;
+
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
       title: review.clean.title || cleanEditorialField(clean.title),
@@ -674,13 +677,16 @@ async function runGeneration(limit = 8) {
       category: category as never,
       image_url: source.image,
       author: "Steven Cudriz",
-      status: (publishable ? "published" : "review") as never,
-      source: verificationTag(verification).slice(0, 200),
-      source_url: source.link ?? null,
+      status: (canPublish ? "published" : "review") as never,
+      source: `${source.source} · ${verificationTag(verification)}`.slice(0, 200),
+      source_url: validSource ? source.link : null,
       image_credit: source.source ?? null,
+      image_source_url: validSource ? source.link : null,
       image_caption: clean.title,
-      featured: publishable && Math.random() < 0.2,
+      needs_source_review: !validSource,
+      featured: canPublish && Math.random() < 0.2,
     });
+
     if (error) {
       console.error("insert failed", error);
       continue;
