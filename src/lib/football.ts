@@ -146,6 +146,9 @@ export function boardLabel(f: Fixture, state: BoardState, stale = false): string
 /** Prioridad de competiciones: Liga MX, Champions, LaLiga, Premier League. */
 export const LEAGUE_PRIORITY = [262, 2, 140, 39];
 
+/** Ligas prioritarias: marcan el ritmo de actualización (5 min). */
+export const TOP_LEAGUE_IDS = LEAGUE_PRIORITY;
+
 const STATE_ORDER: Record<BoardState, number> = { live: 0, prox: 1, fin: 2 };
 
 export function leaguePriority(leagueId: number): number {
