@@ -182,7 +182,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "og:type", content: "article" },
         { property: "og:url", content: url },
         { property: "article:published_time", content: a.published_at },
-        { property: "article:modified_time", content: a.updated_at ?? a.published_at },
+        { property: "article:modified_time", content: (a as any).content_modified_at ?? a.published_at },
         { property: "article:author", content: a.author },
         { property: "article:section", content: a.category },
         // Miniatura servida por nuestro proxy: siempre JPEG 1200x630, para que
@@ -209,7 +209,7 @@ export const Route = createFileRoute("/noticia/$slug")({
             headline: a.title,
             description: a.excerpt,
             datePublished: a.published_at,
-            dateModified: a.updated_at ?? a.published_at,
+            dateModified: (a as any).content_modified_at ?? a.published_at,
             author: [{
               "@type": "Person",
               name: a.author || "Steven Cudriz",
@@ -295,9 +295,12 @@ function ArticlePage() {
     .slice(0, 4);
   const cat = CATEGORY_MAP[article.category];
   const date = formatArticleDate(article.published_at);
+  // Fecha visible de actualización: sólo cambios editoriales reales.
+  const contentModified = (article as any).content_modified_at as string | undefined;
   const updatedLabel =
-    article.updated_at && new Date(article.updated_at).getTime() - new Date(article.published_at).getTime() > 5 * 60_000
-      ? formatArticleDate(article.updated_at)
+    contentModified &&
+    new Date(contentModified).getTime() - new Date(article.published_at).getTime() > 5 * 60_000
+      ? formatArticleDate(contentModified)
       : null;
   const claves = extractClaves(article.content);
   const sourceLabel = formatSourceLabel(article.source, article.source_url);

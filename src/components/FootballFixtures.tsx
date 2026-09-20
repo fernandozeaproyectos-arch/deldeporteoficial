@@ -14,6 +14,7 @@ import {
   isLive,
   isStale,
   statusText,
+  unconfirmedFixtures,
   useUserTimeZone,
 } from "@/lib/football";
 
@@ -105,7 +106,8 @@ export function useBoard() {
   const stable = useStableNow(lastUpdate);
   const now = stable || Date.now();
   const fixtures = boardFixtures(all, now);
-  return { fixtures, isLoading, isError, lastUpdate, now };
+  const unconfirmed = unconfirmedFixtures(all, now);
+  return { fixtures, unconfirmed, isLoading, isError, lastUpdate, now };
 }
 
 
@@ -146,7 +148,7 @@ export function BoardRow({ fixture: f, now = Date.now() }: { fixture: Fixture; n
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {f.league_logo && (
-            <img src={f.league_logo} alt="" className="h-3.5 w-3.5 object-contain" loading="lazy" />
+            <img src={f.league_logo} alt="" width={14} height={14} className="h-3.5 w-3.5 object-contain" loading="lazy" />
           )}
           <span className="truncate">{f.league_name}</span>
         </span>
@@ -237,7 +239,7 @@ export function FixtureRow({ fixture: f }: { fixture: Fixture }) {
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {f.league_logo && (
-            <img src={f.league_logo} alt="" className="h-3.5 w-3.5 object-contain" loading="lazy" />
+            <img src={f.league_logo} alt="" width={14} height={14} className="h-3.5 w-3.5 object-contain" loading="lazy" />
           )}
           <span className="truncate">{f.league_name}</span>
         </span>
@@ -284,7 +286,7 @@ function TeamLine({
   return (
     <div className="flex items-center gap-2">
       {logo ? (
-        <img src={logo} alt="" className="h-5 w-5 object-contain" loading="lazy" />
+        <img src={logo} alt="" width={20} height={20} className="h-5 w-5 object-contain" loading="lazy" />
       ) : (
         <span className="inline-block h-5 w-5 rounded bg-muted" />
       )}

@@ -32,7 +32,7 @@ function Page() {
         <p className="mt-3">Nuestra cobertura no está condicionada por anunciantes, patrocinadores, clubes, federaciones, marcas ni partidos políticos. La pauta publicitaria se identifica siempre como tal y se mantiene separada de la línea editorial.</p>
 
         <h2 className="mt-8 font-display text-2xl">2. Rigor y verificación</h2>
-        <p className="mt-3">Toda información publicada se contrasta con al menos dos fuentes cuando es posible, prioriza fuentes primarias (clubes, federaciones, jugadores, comunicados oficiales) y se publica con la atribución correspondiente. Ver nuestra <Link to="/politica-de-verificacion" className="text-primary underline">política de verificación</Link>.</p>
+        <p className="mt-3">Buscamos contrastar cada información con una segunda fuente; cuando sólo existe una, la nota lo indica en su ficha de fuentes, prioriza fuentes primarias (clubes, federaciones, jugadores, comunicados oficiales) y se publica con la atribución correspondiente. Ver nuestra <Link to="/politica-de-verificacion" className="text-primary underline">política de verificación</Link>.</p>
 
         <h2 className="mt-8 font-display text-2xl">3. Pluralismo</h2>
         <p className="mt-3">Damos espacio a distintas voces, equipos y ligas. No favorecemos a un club o jugador en particular y separamos claramente noticia, análisis y opinión.</p>
@@ -54,7 +54,7 @@ function Page() {
         <p className="mt-3">Los errores se corrigen de manera transparente. Ver <Link to="/politica-de-correcciones" className="text-primary underline">política de correcciones</Link>.</p>
 
         <h2 className="mt-8 font-display text-2xl">7. Inteligencia artificial</h2>
-        <p className="mt-3">Usamos herramientas de IA para asistir tareas concretas (resúmenes, transcripciones, sugerencias). Toda publicación es revisada por un editor humano. Ver <Link to="/politica-ia" className="text-primary underline">política de IA</Link>.</p>
+        <p className="mt-3">Usamos herramientas de IA para asistir tareas concretas (resúmenes, redacción de borradores a partir de hechos ya publicados por medios identificados). Las notas automáticas pasan por controles de calidad deterministas antes de publicarse y por la revisión posterior del editor; las que no superan un control quedan retenidas y no se publican. Ver <Link to="/politica-ia" className="text-primary underline">política de IA</Link>.</p>
       </article>
       <SiteFooter />
     </div>

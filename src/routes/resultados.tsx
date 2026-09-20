@@ -61,14 +61,38 @@ function ResultsPage() {
 
 /** Bloque "En vivo ahora": se oculta por completo si no hay partidos activos. */
 function LiveNowSection() {
-  const { fixtures } = useBoard();
-  if (fixtures.filter(isLive).length === 0) return null;
+  const { fixtures, unconfirmed } = useBoard();
+  const live = fixtures.filter(isLive);
+  if (live.length === 0 && unconfirmed.length === 0) return null;
   return (
-    <section className="mt-6">
-      <h2 className="font-display text-2xl border-b border-border pb-2">En vivo ahora</h2>
-      <div className="mt-3 rounded-xl border border-border bg-card p-3">
-        <LiveBoard onlyLive note="Marcador en directo · resultado parcial" />
-      </div>
-    </section>
+    <>
+      {live.length > 0 && (
+        <section className="mt-6">
+          <h2 className="font-display text-2xl border-b border-border pb-2">En vivo ahora</h2>
+          <div className="mt-3 rounded-xl border border-border bg-card p-3">
+            <LiveBoard onlyLive note="Marcador en directo · resultado parcial" />
+          </div>
+        </section>
+      )}
+      {unconfirmed.length > 0 && (
+        <section className="mt-6">
+          <h2 className="font-display text-2xl border-b border-border pb-2">
+            Datos pendientes de confirmación
+          </h2>
+          <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-card p-3">
+            {unconfirmed.map((f) => (
+              <li key={f.fixture_id} className="px-2 py-3 text-sm">
+                <span className="font-medium">
+                  {f.home_team_name} vs {f.away_team_name}
+                </span>
+                <span className="ml-2 text-muted-foreground">
+                  {f.league_name} · último marcador {f.home_score ?? 0}-{f.away_score ?? 0}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }

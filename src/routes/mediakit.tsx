@@ -19,6 +19,7 @@ import logoVerticalAsset from "@/assets/deldeporte-logo-vertical.png.asset.json"
 export const Route = createFileRoute("/mediakit")({
   component: MediaKitPage,
   head: () => ({
+    links: [{ rel: "canonical", href: "https://deldeporte.com/mediakit" }],
     meta: [
       { title: "Media Kit 2026 | DelDeporte.com" },
       {
@@ -118,7 +119,7 @@ const RATE_TABLES: {
 ];
 
 const AUDIENCE = [
-  { label: "Visitas mensuales", value: "100K – 120K" },
+  { label: "Métricas de audiencia", value: "Disponibles bajo solicitud" },
   { label: "Usuarios únicos", value: "75K – 80K" },
   { label: "Instagram", value: "@deldeporte.oficial" },
   { label: "Promedio diario", value: "3K – 4K" },
@@ -405,8 +406,8 @@ async function generatePdf() {
   lead("Hinchas, aficionados y compradores deportivos en México y LATAM.", y3 + 10);
 
   const stats: [string, string, [number, number, number]][] = [
-    ["100K – 120K", "visitas mensuales", C.navy],
-    ["75K – 80K", "usuarios únicos", C.green],
+    ["Bajo solicitud", "métricas de audiencia", C.navy],
+    ["Bajo solicitud", "usuarios únicos", C.green],
     ["10K – 20K", "pico día de partido", C.amber],
     ["3K – 4K", "promedio diario", C.navy],
     ["2:30 – 3:30", "min. tiempo promedio", C.green],

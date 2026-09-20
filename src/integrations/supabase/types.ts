@@ -84,6 +84,7 @@ export type Database = {
           author_id: string | null
           category: Database["public"]["Enums"]["article_category"]
           content: string
+          content_modified_at: string | null
           cover_fit: string
           created_at: string
           editor_id: string | null
@@ -126,6 +127,7 @@ export type Database = {
           author_id?: string | null
           category: Database["public"]["Enums"]["article_category"]
           content: string
+          content_modified_at?: string | null
           cover_fit?: string
           created_at?: string
           editor_id?: string | null
@@ -168,6 +170,7 @@ export type Database = {
           author_id?: string | null
           category?: Database["public"]["Enums"]["article_category"]
           content?: string
+          content_modified_at?: string | null
           cover_fit?: string
           created_at?: string
           editor_id?: string | null
