@@ -9,7 +9,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
-import { reviewHeadline } from "@/lib/content-quality";
+import { reviewPublication } from "@/lib/content-quality";
 
 const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
@@ -134,9 +134,9 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     if (text.length < 20) return "El cuerpo de la noticia debe tener al menos 20 caracteres.";
     if (payload.status === "scheduled" && !payload.scheduled_at) return "Elige fecha y hora para programar la publicación.";
     if (payload.status === "published" || payload.status === "scheduled") {
-      const headline = reviewHeadline(payload.title);
-      if (!headline.ok) {
-        return `No se puede publicar con este titular: ${headline.reasons.join(" ")} Corrígelo o guárdalo como borrador / revisión.`;
+      const review = reviewPublication({ title: payload.title, excerpt: payload.excerpt ?? "", content: text });
+      if (!review.ok) {
+        return `No se puede publicar todavía: ${review.reasons.join(" ")} Corrígelo o guárdalo como borrador / revisión.`;
       }
     }
     return null;
