@@ -103,19 +103,9 @@ const articleQuery = (slug: string) =>
 export const Route = createFileRoute("/noticia/$slug")({
   loader: async ({ context, params }) => {
     const res = await context.queryClient.ensureQueryData(articleQuery(params.slug));
-    if (!res.article) {
-      // Una noticia retirada (borrador o revisión) responde 410 desde el
-      // servidor, no un 200 con pantalla vacía.
-      if (import.meta.env.SSR) {
-        try {
-          const { setResponseStatus } = await import("@tanstack/react-start/server");
-          setResponseStatus(410, "Gone");
-        } catch {
-          /* sin contexto de petición: se mantiene el estado por defecto */
-        }
-      }
-      throw notFound();
-    }
+    // Una noticia retirada (borrador o revisión) responde 404 desde el
+    // servidor, no un 200 con pantalla vacía.
+    if (!res.article) throw notFound();
     return res;
   },
   head: ({ loaderData, params }) => {
