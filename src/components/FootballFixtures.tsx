@@ -271,9 +271,11 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
     );
 
   if (mode === "live") {
-    const liveOnes = fixtures.filter(isLive).sort(sortByLeagueAndTime);
+    const now = Date.now();
+    const board = boardFixtures(fixtures, now);
+    const boardIds = new Set(board.map((f) => f.fixture_id));
     const upcoming = fixtures
-      .filter((f) => !isLive(f) && !isFinished(f))
+      .filter((f) => !boardIds.has(f.fixture_id) && !isLive(f) && !isFinished(f))
       .sort((a, b) => a.kickoff_at.localeCompare(b.kickoff_at))
       .slice(0, 8);
     const lastUpdate = fixtures.reduce<string | null>(
@@ -281,20 +283,20 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
       null,
     );
     const delayed =
-      liveOnes.length > 0 &&
+      board.some(isLive) &&
       lastUpdate != null &&
-      Date.now() - new Date(lastUpdate).getTime() > 15 * 60_000;
+      now - new Date(lastUpdate).getTime() > 15 * 60_000;
 
     return (
       <div>
-        {liveOnes.length === 0 ? (
+        {board.length === 0 ? (
           <p className="px-2 py-4 text-sm text-muted-foreground">
             No hay partidos en vivo en este momento
           </p>
         ) : (
           <ul className="divide-y divide-border">
-            {liveOnes.map((f) => (
-              <FixtureRow key={f.fixture_id} fixture={f} />
+            {board.map((f) => (
+              <BoardRow key={f.fixture_id} fixture={f} now={now} />
             ))}
           </ul>
         )}
