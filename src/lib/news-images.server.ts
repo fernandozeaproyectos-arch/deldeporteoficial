@@ -325,10 +325,16 @@ export async function fetchRealNewsItems(
   const out: RealNewsItem[] = [];
   for (const item of items.slice(0, 18)) {
     if (out.length >= max) break;
+    // La URL final del medio: si el feed entregó un envoltorio de buscador,
+    // se resuelve siguiendo la redirección antes de seguir gastando trabajo.
+    const meta = await fetchArticleMeta(item.link);
+    if (!meta) continue;
+    const link = meta.finalUrl;
+    if (isSearchEngineHost(link)) continue;
     let host = "";
-    try { host = new URL(item.link).hostname; } catch { continue; }
+    try { host = new URL(link).hostname; } catch { continue; }
     if (opts.officialOnly && !isOfficialSource(host)) continue;
-    const image = await extractOgImage(item.link);
+    const image = meta.image;
     if (!image) continue;
     // El og:image tambien tiene que venir de un host oficial / del mismo dominio del articulo.
     // Si la imagen viene de un CDN externo y el articulo no es oficial, descartamos.
@@ -343,12 +349,13 @@ export async function fetchRealNewsItems(
     out.push({
       title: item.title,
       description: item.description,
-      link: item.link,
+      link,
       image,
       source,
       publishedAt: item.publishedAt,
     });
   }
+
   return out;
 }
 
