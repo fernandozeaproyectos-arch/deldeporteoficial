@@ -27,6 +27,7 @@ import {
   normalizedTitleKey,
   isValidSourceUrl,
   looksEnglish,
+  detectSportCategory,
 } from "@/lib/content-quality";
 
 
@@ -159,6 +160,8 @@ interface RewrittenArticle {
   title: string;
   excerpt: string;
   content: string;
+  /** Texto original del medio (sólo para comparar originalidad). */
+  sourceText?: string;
 }
 
 // =====================================================================
@@ -320,7 +323,14 @@ async function buildArticleFromSource(
 
   for (const p of shaped) usedParagraphs.add(normalizeParagraph(p));
 
-  return { title: article.title, excerpt: article.excerpt, content: shaped.join("\n\n") };
+  return {
+    title: article.title,
+    excerpt: article.excerpt,
+    content: shaped.join("\n\n"),
+    // Texto original ya obtenido: se usa sólo para la comparación local de
+    // originalidad, nunca se publica.
+    sourceText: extracted.join("\n\n"),
+  };
 }
 
 
@@ -692,6 +702,13 @@ async function runGeneration(limit = 8) {
       continue;
     }
     const clean = quality.clean;
+    // La categoría real se calcula del propio texto: la rotación sólo decide
+    // qué buscar. Si el contenido es de MotoGP, la nota se guarda en MotoGP
+    // aunque mencione la Fórmula 1 como comparación.
+    const detected = detectSportCategory(
+      `${clean.title} ${clean.excerpt} ${clean.content.slice(0, 1200)}`,
+    );
+    const finalCategory = detected ?? category;
     // Puerta ÚNICA de publicación (mismo filtro que el panel y el MCP):
     // titular + entradilla + contenido. Si falla, la nota entra como
     // "pendiente de revisión" y no llega ni a la web ni a Instagram.
@@ -699,7 +716,8 @@ async function runGeneration(limit = 8) {
       ...clean,
       source: source.source,
       sourceUrl: source.link,
-      category,
+      sourceText: article.sourceText,
+      category: finalCategory,
       automatic: true,
     });
 
@@ -734,7 +752,7 @@ async function runGeneration(limit = 8) {
       title: review.clean.title || cleanEditorialField(clean.title),
       excerpt: cleanEditorialField(review.clean.excerpt),
       content: stageNote + review.clean.content,
-      category: category as never,
+      category: finalCategory as never,
       image_url: source.image,
       author: "Steven Cudriz",
       status: (canPublish ? "published" : "review") as never,

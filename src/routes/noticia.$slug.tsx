@@ -103,12 +103,32 @@ const articleQuery = (slug: string) =>
 export const Route = createFileRoute("/noticia/$slug")({
   loader: async ({ context, params }) => {
     const res = await context.queryClient.ensureQueryData(articleQuery(params.slug));
-    if (!res.article) throw notFound();
+    if (!res.article) {
+      // Una noticia retirada (borrador o revisión) responde 410 desde el
+      // servidor, no un 200 con pantalla vacía.
+      if (import.meta.env.SSR) {
+        try {
+          const { setResponseStatus } = await import("@tanstack/react-start/server");
+          setResponseStatus(410, "Gone");
+        } catch {
+          /* sin contexto de petición: se mantiene el estado por defecto */
+        }
+      }
+      throw notFound();
+    }
     return res;
   },
   head: ({ loaderData, params }) => {
     const a = loaderData?.article;
-    if (!a) return { meta: [{ title: "Noticia — DelDeporte.com" }] };
+    // Sin artículo publicado: no indexable, sin canonical y sin NewsArticle.
+    if (!a)
+      return {
+        meta: [
+          { title: "Noticia no encontrada — DelDeporte.com" },
+          { name: "robots", content: "noindex, follow" },
+          { name: "googlebot", content: "noindex, follow" },
+        ],
+      };
     const url = `https://deldeporte.com/noticia/${params.slug}`;
     const ogImage = `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
     const catName = a.category.replace(/-/g, " ");
