@@ -591,9 +591,21 @@ async function runGeneration(limit = 8) {
               const candidate = { ...it, image: safe };
               if (!isFresh(candidate, maxHours)) continue;
               if (!isRelated(category, candidate)) continue;
-              if (!(await isUniqueSource(candidate))) continue;
+              runStats.candidates += 1;
+              const bad = preflight(candidate);
+              if (bad) {
+                runStats.rejected += 1;
+                runStats.reasons.push(`${bad}: ${candidate.title.slice(0, 60)}`);
+                continue;
+              }
+              if (!(await isUniqueSource(candidate))) {
+                runStats.rejected += 1;
+                runStats.reasons.push(`duplicado: ${candidate.title.slice(0, 60)}`);
+                continue;
+              }
               source = candidate;
               break outer;
+
             }
           }
         }
