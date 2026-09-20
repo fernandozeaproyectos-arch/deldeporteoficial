@@ -61,6 +61,7 @@ function LivePage() {
           <h2 className="font-display text-2xl border-b border-border pb-2">Coberturas en directo</h2>
           <div className="mt-3 rounded-xl border border-border bg-card p-3">
             <LiveBoard
+              onlyLive
               note="Marcador en directo"
               emptyText="No hay partidos en directo en este momento."
             />
