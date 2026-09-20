@@ -623,11 +623,14 @@ export function reviewHeadline(raw: string): HeadlineReview {
     .replace(/\s{2,}/g, " ")
     .trim();
   text = collapseRepeatedHeadline(text);
-  text = polishHeadline(text, 100);
+  text = polishHeadline(text, 110);
 
   const reasons: string[] = [];
-  if (!text || text.length < 55) reasons.push("Título demasiado corto (debe tener entre 55 y 100 caracteres).");
-  if (text.length > 100) reasons.push("Título demasiado largo (máximo 100 caracteres).");
+  if (!text || text.length < 45) reasons.push("Título demasiado corto (debe tener entre 45 y 110 caracteres).");
+  if (text.length > 110) reasons.push("Título demasiado largo (máximo 110 caracteres).");
+  if (/\bd[oó]nde\s+ver\b[\s\S]*\bd[oó]nde\s+ver\b/i.test(text)) {
+    reasons.push('Título repetido: "dónde ver" aparece dos veces.');
+  }
   if (hasForbiddenPublicationText(text)) reasons.push("El titular contiene controles o metadatos de otro medio.");
   if (BAD_HEADLINE_STARTS.test(text)) reasons.push("El titular empieza como fragmento del artículo, no como titular.");
   if (STARTS_WITH_TIME_OR_DATE.test(text)) reasons.push("El titular empieza con una hora o fecha de otro portal.");
