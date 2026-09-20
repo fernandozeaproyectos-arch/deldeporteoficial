@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { fetchRealNewsItems, sanitizeArticleImageUrl, type RealNewsItem } from "@/lib/news-images.server";
+import {
+  fetchRealNewsItems,
+  sanitizeArticleImageUrl,
+  isSearchEngineHost,
+  type RealNewsItem,
+} from "@/lib/news-images.server";
 import { fetchAndSummarize } from "@/lib/article-extractor.server";
 import {
   writeSourceArticleWithoutAi,
@@ -20,7 +25,10 @@ import {
   reviewPublication,
   EXCLUDED_TOPIC,
   normalizedTitleKey,
+  isValidSourceUrl,
+  looksEnglish,
 } from "@/lib/content-quality";
+
 
 
 
