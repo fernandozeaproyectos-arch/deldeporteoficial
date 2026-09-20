@@ -166,7 +166,7 @@ export const saveArticle = createServerFn({ method: "POST" })
         id: updated?.id,
         slug: updated?.slug,
         status,
-        warning: forbiddenTitle ? `La noticia quedó pendiente de revisión: ${headline.reasons.join(" ")} Corrige el titular y vuelve a publicar.` : undefined,
+        warning: blocked ? `La noticia quedó pendiente de revisión: ${review.reasons.join(" ")} Corrige el texto y vuelve a publicar.` : undefined,
       };
     } else {
       const { data: inserted, error } = await supabaseAdmin
@@ -177,7 +177,7 @@ export const saveArticle = createServerFn({ method: "POST" })
         id: inserted.id,
         slug: inserted.slug,
         status,
-        warning: forbiddenTitle ? `La noticia quedó pendiente de revisión: ${headline.reasons.join(" ")} Corrige el titular y vuelve a publicar.` : undefined,
+        warning: blocked ? `La noticia quedó pendiente de revisión: ${review.reasons.join(" ")} Corrige el texto y vuelve a publicar.` : undefined,
       };
     }
   });
