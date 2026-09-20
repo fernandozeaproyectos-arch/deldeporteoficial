@@ -17,6 +17,7 @@ import {
   reviewArticleQuality,
   issuesToText,
   polishHeadline,
+  reviewHeadline,
 } from "@/lib/content-quality";
 
 
@@ -553,7 +554,12 @@ async function runGeneration(limit = 8) {
       continue;
     }
     const clean = quality.clean;
-    const forbiddenTitle = hasForbiddenPublicationText(article.title);
+    // Puerta ÚNICA de titulares (misma función que usa el panel y el MCP).
+    const headline = reviewHeadline(clean.title);
+    const forbiddenTitle = !headline.ok || hasForbiddenPublicationText(article.title);
+    if (!headline.ok) {
+      console.warn(`[generate-news] titular pendiente de revisión: ${headline.reasons.join(" ")}`);
+    }
 
     // Verificación cruzada: el suceso tiene que aparecer en 2+ medios y sin
     // marcadores contradictorios. Si no, la nota entra como "pendiente de
@@ -575,7 +581,7 @@ async function runGeneration(limit = 8) {
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
-      title: cleanEditorialField(clean.title),
+      title: headline.title || cleanEditorialField(clean.title),
       excerpt: cleanEditorialField(clean.excerpt),
       content: stageNote + clean.content,
       category: category as never,

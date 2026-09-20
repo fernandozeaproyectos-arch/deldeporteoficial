@@ -42,7 +42,7 @@ export default defineTool({
 
     // Puerta de calidad obligatoria: sin entidades HTML, sin frases repetidas
     // y sin mezcla de temas. Si falla, la nota no se crea.
-    const { reviewArticleQuality, issuesToText, sanitizeText, cleanEditorialField, hasForbiddenPublicationText } = await import("@/lib/content-quality");
+    const { reviewArticleQuality, issuesToText, sanitizeText, cleanEditorialField, reviewHeadline } = await import("@/lib/content-quality");
     const quality = reviewArticleQuality({
       title: input.title,
       excerpt: input.excerpt,
@@ -54,11 +54,13 @@ export default defineTool({
       );
     }
 
-    const forbiddenTitle = hasForbiddenPublicationText(input.title);
+    // Puerta ÚNICA de titulares (misma función que el panel).
+    const headline = reviewHeadline(quality.clean.title);
+    const forbiddenTitle = !headline.ok;
     const safeStatus = forbiddenTitle && status === "published" ? "review" : status;
     const row = {
-      title: cleanEditorialField(quality.clean.title),
-      slug: input.slug?.trim() || slugify(quality.clean.title),
+      title: headline.title || cleanEditorialField(quality.clean.title),
+      slug: input.slug?.trim() || slugify(headline.title || quality.clean.title),
       excerpt: cleanEditorialField(quality.clean.excerpt),
       content: quality.clean.content,
       category: input.category,
@@ -82,7 +84,7 @@ export default defineTool({
       slug: data.slug,
       url: `https://deldeporte.com/noticia/${data.slug}`,
       status: safeStatus,
-      warning: forbiddenTitle ? "Pendiente de revisión por texto ajeno en el titular." : undefined,
+      warning: forbiddenTitle ? `Pendiente de revisión: ${headline.reasons.join(" ")}` : undefined,
     };
     return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
   },

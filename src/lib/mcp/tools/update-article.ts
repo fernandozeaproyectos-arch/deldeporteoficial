@@ -26,7 +26,7 @@ export default defineTool({
     if (!ctx.isAuthenticated()) throw new ToolError("No autenticado");
     if (!input.id && !input.slug) throw new ToolError("Debes indicar id o slug");
     const supabase = supabaseForUser(ctx);
-    const { reviewArticleQuality, issuesToText, sanitizeText } = await import("@/lib/content-quality");
+    const { reviewArticleQuality, issuesToText, sanitizeText, reviewHeadline } = await import("@/lib/content-quality");
 
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     for (const key of [
@@ -52,7 +52,14 @@ export default defineTool({
           `La actualización no cumple la guía editorial: ${issuesToText(quality.issues)}.`,
         );
       }
-      if (input.title) patch.title = quality.clean.title;
+      if (input.title) {
+        // Puerta ÚNICA de titulares.
+        const headline = reviewHeadline(quality.clean.title);
+        patch.title = headline.title || quality.clean.title;
+        if (!headline.ok && (patch.status ?? "") === "published") {
+          patch.status = "review";
+        }
+      }
       if (input.excerpt) patch.excerpt = quality.clean.excerpt;
       if (input.content) patch.content = quality.clean.content;
     }

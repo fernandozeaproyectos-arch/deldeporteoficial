@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { cleanEditorialField, hasForbiddenPublicationText } from "@/lib/content-quality";
+import { cleanEditorialField, reviewHeadline } from "@/lib/content-quality";
 
 const ROLES = ["admin", "editor", "redactor", "fotografo"] as const;
 type AppRole = (typeof ROLES)[number];
@@ -126,7 +126,9 @@ export const saveArticle = createServerFn({ method: "POST" })
 
     // Redactors can only save as draft/review
     let status = data.status;
-    const forbiddenTitle = hasForbiddenPublicationText(data.title);
+    // Puerta ÚNICA de titulares: misma función en panel, importación y MCP.
+    const headline = reviewHeadline(data.title);
+    const forbiddenTitle = !headline.ok;
     if (!isEditor && (status === "published" || status === "scheduled")) {
       status = "review";
     }
@@ -136,7 +138,7 @@ export const saveArticle = createServerFn({ method: "POST" })
 
     const payload: any = {
       ...data,
-      title: cleanEditorialField(data.title),
+      title: headline.title || cleanEditorialField(data.title),
       excerpt: cleanEditorialField(data.excerpt),
       status,
       author_id: context.userId,
@@ -163,7 +165,7 @@ export const saveArticle = createServerFn({ method: "POST" })
         id: updated?.id,
         slug: updated?.slug,
         status,
-        warning: forbiddenTitle ? "La noticia quedó pendiente de revisión porque el titular contenía texto ajeno o controles sociales." : undefined,
+        warning: forbiddenTitle ? `La noticia quedó pendiente de revisión: ${headline.reasons.join(" ")} Corrige el titular y vuelve a publicar.` : undefined,
       };
     } else {
       const { data: inserted, error } = await supabaseAdmin
@@ -174,7 +176,7 @@ export const saveArticle = createServerFn({ method: "POST" })
         id: inserted.id,
         slug: inserted.slug,
         status,
-        warning: forbiddenTitle ? "La noticia quedó pendiente de revisión porque el titular contenía texto ajeno o controles sociales." : undefined,
+        warning: forbiddenTitle ? `La noticia quedó pendiente de revisión: ${headline.reasons.join(" ")} Corrige el titular y vuelve a publicar.` : undefined,
       };
     }
   });
