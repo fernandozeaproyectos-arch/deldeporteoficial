@@ -742,6 +742,16 @@ export function reviewPublication(input: {
   if (hasForbiddenPublicationText(excerpt)) reasons.push("La entradilla contiene texto residual de otro medio.");
   if (hasUnbalancedQuotes(content)) reasons.push("Comillas claramente incompletas en el contenido.");
   if (paragraphs.length < 2 || content.length < 400) reasons.push("Contenido insuficiente tras la limpieza.");
+  if (isTruncatedExcerpt(excerpt)) reasons.push("La entradilla está cortada a mitad de palabra o de frase.");
+  // Fuente original obligatoria: sin URL válida (y nunca bing.com) no se publica.
+  if (input.sourceUrl !== undefined || input.source !== undefined) {
+    if (!isValidSourceUrl(input.sourceUrl)) {
+      reasons.push("Falta la URL de la fuente original válida (bing.com no se acepta como fuente).");
+    }
+    if (/bing\.com/i.test(String(input.source ?? ""))) {
+      reasons.push("bing.com no se acepta como fuente periodística.");
+    }
+  }
 
   return {
     ok: reasons.length === 0,
