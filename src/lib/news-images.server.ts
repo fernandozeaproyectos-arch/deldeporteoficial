@@ -162,7 +162,13 @@ async function bingNewsLinks(query: string): Promise<string[]> {
   return (await bingNewsRaw(query)).map((i) => i.link);
 }
 
-async function extractOgImage(articleUrl: string): Promise<string | null> {
+/**
+ * Descarga la nota y devuelve la URL FINAL (tras redirecciones: así se
+ * resuelven los envoltorios de Bing/Google News) junto con su og:image.
+ */
+export async function fetchArticleMeta(
+  articleUrl: string,
+): Promise<{ finalUrl: string; image: string | null } | null> {
   try {
     const res = await fetch(articleUrl, {
       redirect: "follow",
@@ -176,7 +182,8 @@ async function extractOgImage(articleUrl: string): Promise<string | null> {
 
     if (!res.ok) return null;
 
-    const finalHost = new URL(res.url).hostname;
+    const finalUrl = unwrapSourceLink(res.url || articleUrl);
+    const finalHost = new URL(finalUrl).hostname;
     if (BLOCKED_ARTICLE_HOST.test(finalHost)) return null;
 
     const html = (await res.text()).slice(0, 220_000);
@@ -194,18 +201,32 @@ async function extractOgImage(articleUrl: string): Promise<string | null> {
       if (match?.[1]) candidates.push(decodeEntities(match[1]));
     }
 
+    // Enlace canónico del medio, si lo declara (mejor que la URL final).
+    const canonical = html.match(
+      /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i,
+    )?.[1];
+    let resolved = finalUrl;
+    if (canonical && /^https?:\/\//i.test(canonical) && !isSearchEngineHost(canonical)) {
+      resolved = decodeEntities(canonical);
+    }
+
     for (let candidate of candidates) {
       if (candidate.startsWith("//")) candidate = `https:${candidate}`;
       if (candidate.startsWith("/")) candidate = new URL(candidate, res.url).toString();
       const safe = sanitizeArticleImageUrl(candidate);
-      if (safe) return safe;
+      if (safe) return { finalUrl: resolved, image: safe };
     }
 
-    return null;
+    return { finalUrl: resolved, image: null };
   } catch {
     return null;
   }
 }
+
+async function extractOgImage(articleUrl: string): Promise<string | null> {
+  return (await fetchArticleMeta(articleUrl))?.image ?? null;
+}
+
 
 export async function findRealNewsImage(query: string): Promise<string | null> {
   const year = new Date().getFullYear();
