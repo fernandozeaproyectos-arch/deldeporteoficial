@@ -700,12 +700,28 @@ function isTruncatedExcerpt(text: string): boolean {
   return word.length > 0 && word.length <= 2 && !/[.!?"”»)]$/.test(t);
 }
 
+/** Temáticas excluidas de la cobertura automática. */
+export const EXCLUDED_TOPIC = /(femenil|femenina|women'?s|liga de expansi[oó]n)/i;
+
+/** Título normalizado para detectar duplicados entre notas. */
+export function normalizedTitleKey(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function reviewPublication(input: {
   title: string;
   excerpt: string;
   content: string;
   source?: string | null;
   sourceUrl?: string | null;
+  /** Notas automáticas: validaciones adicionales de entradilla y temática. */
+  automatic?: boolean;
 }): PublicationReview {
   const headline = reviewHeadline(input.title);
   const excerpt = dedupeSentences(cleanEditorialField(input.excerpt));
@@ -750,6 +766,15 @@ export function reviewPublication(input: {
     }
     if (/bing\.com/i.test(String(input.source ?? ""))) {
       reasons.push("bing.com no se acepta como fuente periodística.");
+    }
+  }
+
+  if (input.automatic) {
+    if (EXCLUDED_TOPIC.test(`${input.title} ${excerpt}`)) {
+      reasons.push("Tema excluido (femenil o Liga de Expansión MX).");
+    }
+    if (excerpt.length < 120 || excerpt.length > 220) {
+      reasons.push("La entradilla automática debe tener entre 120 y 220 caracteres.");
     }
   }
 
