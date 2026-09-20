@@ -66,7 +66,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
         className="flex h-full transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${index * 100}%)` }}
       >
-        {slides.map((a) => {
+        {slides.map((a, i) => {
           const cat = CATEGORY_MAP[a.category];
           return (
             <Link
@@ -78,7 +78,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
               <SmartCover
                 src={a.image_url}
                 alt={a.title}
-                eager={index === 0}
+                eager={i === 0}
                 className="absolute inset-0 transition-transform duration-[1.2s] group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />

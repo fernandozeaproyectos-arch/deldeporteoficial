@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listAdminArticles } from "@/lib/admin.functions";
+import { listAdminArticles, getSportsApiUsage } from "@/lib/admin.functions";
 import { FileText, Clock, CheckCircle2, Archive, Pencil } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -44,6 +44,8 @@ function AdminDashboard() {
         <Stat label="Archivados" value={byStatus.archived} icon={<Archive className="h-4 w-4" />} />
       </div>
 
+      <SportsApiUsage />
+
       <section className="rounded-lg border bg-background">
         <header className="border-b px-4 py-3 text-sm font-semibold">Actividad reciente</header>
         <ul className="divide-y">
@@ -82,4 +84,28 @@ function statusColor(s: string) {
     case "archived": return "bg-gray-200 text-gray-700";
     default: return "bg-secondary text-foreground";
   }
+}
+
+/** Consumo diario de la API deportiva (tope 100 consultas). */
+function SportsApiUsage() {
+  const fetchUsage = useServerFn(getSportsApiUsage);
+  const { data } = useQuery({
+    queryKey: ["sports-api-usage"],
+    queryFn: () => fetchUsage({}),
+    refetchInterval: 60_000,
+  });
+  if (!data) return null;
+  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
+  return (
+    <section className="rounded-lg border bg-background">
+      <header className="border-b px-4 py-3 text-sm font-semibold">Marcadores · consumo de hoy</header>
+      <dl className="grid gap-3 p-4 text-sm sm:grid-cols-5">
+        <div><dt className="text-xs text-muted-foreground">Consultas usadas</dt><dd className="font-semibold">{data.used} / 100</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Disponibles</dt><dd className="font-semibold">{data.available}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Última actualización</dt><dd>{fmt(data.lastUpdate)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Último resultado</dt><dd className="truncate">{data.lastResult ?? "—"}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Próximo ciclo</dt><dd>{fmt(data.nextAllowedAt)}</dd></div>
+      </dl>
+    </section>
+  );
 }

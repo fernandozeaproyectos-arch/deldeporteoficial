@@ -27,6 +27,10 @@ export function SmartCover({ src, alt, fit: _fit, className = "", imgClassName =
       src={fallback ? fallbackLogo.url : src}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : "auto"}
+      decoding={eager ? "sync" : "async"}
+      width={1200}
+      height={675}
       onError={() => setFailed(true)}
       className={`h-full w-full ${fallback ? "bg-card object-contain p-6" : "object-cover"} ${imgClassName} ${className}`}
       style={{ objectPosition: fallback ? "center" : "50% 35%" }}

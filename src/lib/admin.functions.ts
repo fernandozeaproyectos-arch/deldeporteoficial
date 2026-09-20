@@ -283,3 +283,26 @@ export const uploadArticleImage = createServerFn({ method: "POST" })
     const { data: pub } = supabaseAdmin.storage.from("article-images").getPublicUrl(safe);
     return { url: pub.publicUrl };
   });
+/** Indicador de consumo de la API deportiva para el panel. */
+export const getSportsApiUsage = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertStaff(context as any);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const day = new Date().toISOString().slice(0, 10);
+    const { data } = await supabaseAdmin
+      .from("api_football_usage")
+      .select("day, requests, update_requests, remaining, last_result, next_allowed_at, updated_at")
+      .eq("day", day)
+      .maybeSingle();
+    const used = (data as any)?.requests ?? 0;
+    return {
+      day,
+      used,
+      available: Math.max(0, 100 - used),
+      updates: (data as any)?.update_requests ?? 0,
+      lastUpdate: (data as any)?.updated_at ?? null,
+      lastResult: (data as any)?.last_result ?? null,
+      nextAllowedAt: (data as any)?.next_allowed_at ?? null,
+    };
+  });
