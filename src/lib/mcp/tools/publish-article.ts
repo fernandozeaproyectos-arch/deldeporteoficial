@@ -28,6 +28,10 @@ export default defineTool({
     article_type: z.enum(TYPES).optional(),
     slug: z.string().describe("Slug opcional; si se omite se genera del título.").optional(),
     image_url: z.string().describe("URL absoluta de la portada.").optional(),
+    source: z.string().describe("Nombre del medio de origen.").optional(),
+    source_url: z.string().describe("URL de la nota original. Obligatoria para publicar; bing.com no se acepta.").optional(),
+    image_credit: z.string().describe("Crédito de la imagen. Obligatorio si hay portada.").optional(),
+    image_caption: z.string().describe("Pie de foto o descripción de la imagen.").optional(),
     status: z.enum(["draft", "review", "published"]).optional(),
     seo_title: z.string().optional(),
     seo_description: z.string().optional(),
@@ -55,8 +59,18 @@ export default defineTool({
     }
 
     // Puerta ÚNICA de publicación (mismo filtro que el panel).
-    const review = reviewPublication(quality.clean);
-    const blocked = !review.ok;
+    const review = reviewPublication({
+      ...quality.clean,
+      source: input.source ?? null,
+      sourceUrl: input.source_url ?? null,
+    });
+    if (input.image_url && !input.image_credit?.trim()) {
+      review.reasons.push("Falta el crédito de la imagen.");
+    }
+    if (input.image_url && !input.image_caption?.trim()) {
+      review.reasons.push("Falta el pie de foto o descripción de la imagen.");
+    }
+    const blocked = review.reasons.length > 0;
     const safeStatus = blocked && status === "published" ? "review" : status;
     const row = {
       title: review.clean.title || cleanEditorialField(quality.clean.title),
@@ -67,6 +81,10 @@ export default defineTool({
       article_type: input.article_type ?? "cronica",
       status: safeStatus,
       image_url: input.image_url ?? null,
+      source: input.source ?? null,
+      source_url: input.source_url ?? null,
+      image_credit: input.image_credit ?? null,
+      image_caption: input.image_caption ?? null,
       seo_title: input.seo_title ? sanitizeText(input.seo_title) : null,
       seo_description: input.seo_description ? sanitizeText(input.seo_description) : null,
       featured: input.featured ?? false,
