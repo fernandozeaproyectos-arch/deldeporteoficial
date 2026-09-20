@@ -372,7 +372,8 @@ export function sanitizeText(text: string, opts: StripOptions = {}): string {
     .trim();
 }
 
-const FORBIDDEN_PUBLICATION_TEXT = /(?:whatsapp|facebook|twitter|envelope|creada\s*:|[úu]ltima\s+actualizaci[oó]n\s*:)/i;
+const FORBIDDEN_PUBLICATION_TEXT =
+  /(?:whatsapp|facebook|twitter|envelope|creada\s*:|[úu]ltima\s+actualizaci[oó]n\s*:|otras\s+noticias|news\s+finance\s+sports|prefer(?:ir|í)\w*\s+.{0,30}\s+en\s+google|agreg[aá]\s+.{0,30}\s+a\s+tus\s+medios|a\s+post\s+shared\s+by|copiar\s+url|sigue?\s+las\s+novedades|▶)/i;
 
 /** Detecta controles o metadatos ajenos que nunca deben llegar a publicación. */
 export function hasForbiddenPublicationText(text: string): boolean {
