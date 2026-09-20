@@ -1,15 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { FootballFixtures } from "@/components/FootballFixtures";
 import { Calendar } from "lucide-react";
-
-// Static placeholder calendar — replace with API once events are wired up.
-const UPCOMING = [
-  { date: "2026-08-08", competition: "LaLiga", match: "Real Madrid vs. Sevilla", venue: "Santiago Bernabéu" },
-  { date: "2026-08-09", competition: "Premier League", match: "Arsenal vs. Manchester City", venue: "Emirates Stadium" },
-  { date: "2026-08-09", competition: "Fórmula 1", match: "Gran Premio de Hungría", venue: "Hungaroring" },
-  { date: "2026-08-10", competition: "Liga MX", match: "América vs. Chivas", venue: "Estadio Azteca" },
-];
 
 export const Route = createFileRoute("/calendario")({
   head: () => {
@@ -47,19 +40,10 @@ function CalendarPage() {
           <Calendar className="h-8 w-8 text-primary" />
           <h1 className="font-display text-4xl md:text-5xl">Calendario</h1>
         </div>
-        <p className="mt-3 text-muted-foreground">Próximos partidos y eventos.</p>
-        <ul className="mt-8 divide-y divide-border">
-          {UPCOMING.map((e, i) => (
-            <li key={i} className="py-4 flex flex-wrap items-center gap-4">
-              <time className="w-28 font-mono text-sm font-bold text-primary">{new Date(e.date).toLocaleDateString("es-ES", { day: "2-digit", month: "short" })}</time>
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{e.competition}</div>
-                <div className="font-display text-lg">{e.match}</div>
-                <div className="text-sm text-muted-foreground">{e.venue}</div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <p className="mt-3 text-muted-foreground">Próximos partidos, en tu hora local.</p>
+        <div className="mt-6 rounded-xl border border-border bg-card p-3">
+          <FootballFixtures mode="calendar" />
+        </div>
       </div>
       <SiteFooter />
     </div>
