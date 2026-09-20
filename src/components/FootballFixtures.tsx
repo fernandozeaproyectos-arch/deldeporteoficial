@@ -302,6 +302,9 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
   const { data, isLoading, isError } = useFixtures(mode);
   const tz = useUserTimeZone();
   const fixtures = data ?? [];
+  const stable = useStableNow(
+    fixtures.reduce<string | null>((acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc), null),
+  );
 
   if (isLoading) return <p className="px-2 py-6 text-sm text-muted-foreground">Cargando partidos…</p>;
   if (isError)
@@ -312,7 +315,8 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
     );
 
   if (mode === "live") {
-    const now = Date.now();
+    const now = stable || Date.now();
+
     const board = boardFixtures(fixtures, now);
     const boardIds = new Set(board.map((f) => f.fixture_id));
     const upcoming = fixtures
