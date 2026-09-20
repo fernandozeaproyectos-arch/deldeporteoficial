@@ -557,7 +557,11 @@ async function runGeneration(limit = 8) {
     // Puerta ÚNICA de publicación (mismo filtro que el panel y el MCP):
     // titular + entradilla + contenido. Si falla, la nota entra como
     // "pendiente de revisión" y no llega ni a la web ni a Instagram.
-    const review = reviewPublication(clean);
+    const review = reviewPublication({
+      ...clean,
+      source: source.source,
+      sourceUrl: source.link,
+    });
     const forbiddenTitle = !review.ok || hasForbiddenPublicationText(article.title);
     if (!review.ok) {
       console.warn(`[generate-news] pendiente de revisión: ${review.reasons.join(" ")}`);
@@ -591,7 +595,9 @@ async function runGeneration(limit = 8) {
       author: "Steven Cudriz",
       status: (publishable ? "published" : "review") as never,
       source: verificationTag(verification).slice(0, 200),
-      source_url: null,
+      source_url: source.link ?? null,
+      image_credit: source.source ?? null,
+      image_caption: clean.title,
       featured: publishable && Math.random() < 0.2,
     });
     if (error) {
