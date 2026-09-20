@@ -18,6 +18,8 @@ import {
   issuesToText,
   polishHeadline,
   reviewPublication,
+  EXCLUDED_TOPIC,
+  normalizedTitleKey,
 } from "@/lib/content-quality";
 
 
@@ -366,6 +368,32 @@ function isFresh(item: RealNewsItem, maxHours: number): boolean {
 
 async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
   if (!item?.image) return false;
+  // Temáticas excluidas de la cobertura automática.
+  if (EXCLUDED_TOPIC.test(`${item.title} ${item.description ?? ""}`)) return false;
+
+  // De-dupe por URL de origen en las últimas 48 h.
+  if (item.link) {
+    const { data: byUrl } = await supabaseAdmin
+      .from("articles")
+      .select("id")
+      .eq("source_url", item.link)
+      .limit(1);
+    if (byUrl && byUrl.length > 0) return false;
+  }
+
+  // De-dupe por título normalizado en las últimas 48 h.
+  const key = normalizedTitleKey(item.title);
+  const { data: recent } = await supabaseAdmin
+    .from("articles")
+    .select("title")
+    .gte("published_at", new Date(Date.now() - 48 * 3600_000).toISOString())
+    .limit(300);
+  for (const row of recent ?? []) {
+    const other = normalizedTitleKey(String(row.title ?? ""));
+    if (!other) continue;
+    if (other === key || other.includes(key) || key.includes(other)) return false;
+  }
+
   // De-dupe SOLO por titulo. No descartamos por imagen porque varias notas
   // en vivo comparten foto y eso bloqueaba la generacion durante horas.
   const { data: t } = await supabaseAdmin
@@ -561,6 +589,7 @@ async function runGeneration(limit = 8) {
       ...clean,
       source: source.source,
       sourceUrl: source.link,
+      automatic: true,
     });
     const forbiddenTitle = !review.ok || hasForbiddenPublicationText(article.title);
     if (!review.ok) {
