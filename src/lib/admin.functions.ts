@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { cleanEditorialField, reviewHeadline } from "@/lib/content-quality";
+import { cleanEditorialField, reviewPublication } from "@/lib/content-quality";
 
 const ROLES = ["admin", "editor", "redactor", "fotografo"] as const;
 type AppRole = (typeof ROLES)[number];
@@ -126,20 +126,21 @@ export const saveArticle = createServerFn({ method: "POST" })
 
     // Redactors can only save as draft/review
     let status = data.status;
-    // Puerta ÚNICA de titulares: misma función en panel, importación y MCP.
-    const headline = reviewHeadline(data.title);
-    const forbiddenTitle = !headline.ok;
+    // Puerta ÚNICA de publicación: mismo filtro en panel, importación y MCP.
+    const review = reviewPublication({ title: data.title, excerpt: data.excerpt, content: data.content });
+    const blocked = !review.ok;
     if (!isEditor && (status === "published" || status === "scheduled")) {
       status = "review";
     }
-    if (forbiddenTitle && (status === "published" || status === "scheduled")) {
+    if (blocked && (status === "published" || status === "scheduled")) {
       status = "review";
     }
 
     const payload: any = {
       ...data,
-      title: headline.title || cleanEditorialField(data.title),
+      title: review.clean.title || cleanEditorialField(data.title),
       excerpt: cleanEditorialField(data.excerpt),
+      content: review.clean.content || data.content,
       status,
       author_id: context.userId,
       published_at: status === "published" ? now : data.scheduled_at ?? now,
