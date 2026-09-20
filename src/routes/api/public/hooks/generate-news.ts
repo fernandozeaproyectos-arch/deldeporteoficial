@@ -698,11 +698,14 @@ async function runGeneration(limit = 8) {
       image_url: source.image,
       author: "Steven Cudriz",
       status: (canPublish ? "published" : "review") as never,
-      source: `${source.source} · ${verificationTag(verification)}`.slice(0, 200),
+      source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}`.slice(0, 200),
       source_url: validSource ? source.link : null,
-      image_credit: source.source ?? null,
-      image_source_url: validSource ? source.link : null,
-      image_caption: clean.title,
+      image_credit: source.image ? prettySourceName(source.source, source.link) : null,
+      // Sólo se registra la procedencia real de la imagen; nunca se rellena
+      // automáticamente con la URL del artículo cuando no corresponde.
+      image_source_url: source.image ?? null,
+      image_caption: source.image ? clean.title : null,
+
       needs_source_review: !validSource,
       featured: canPublish && Math.random() < 0.2,
     });
