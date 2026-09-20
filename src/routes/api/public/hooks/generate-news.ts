@@ -114,6 +114,46 @@ function isRelated(category: string, item: RealNewsItem): boolean {
   return rx.test(`${item.title} ${item.description}`);
 }
 
+/** Nombre presentable del medio a partir del dominio ("tudn.com" → "TUDN"). */
+const SOURCE_NAMES: Record<string, string> = {
+  "tudn.com": "TUDN",
+  "marca.com": "Marca",
+  "as.com": "AS",
+  "espn.com": "ESPN",
+  "espndeportes.espn.com": "ESPN Deportes",
+  "mundodeportivo.com": "Mundo Deportivo",
+  "sport.es": "Sport",
+  "record.com.mx": "Récord",
+  "mediotiempo.com": "Mediotiempo",
+  "elpais.com": "El País",
+  "ole.com.ar": "Olé",
+  "tycsports.com": "TyC Sports",
+  "goal.com": "Goal",
+  "bbc.com": "BBC",
+  "reuters.com": "Reuters",
+  "motorsport.com": "Motorsport",
+  "nba.com": "NBA",
+  "nfl.com": "NFL",
+};
+
+export function prettySourceName(raw?: string | null, link?: string | null): string {
+  let host = String(raw ?? "").trim().toLowerCase();
+  if (!host || /\s/.test(host)) {
+    try {
+      host = new URL(String(link ?? "")).hostname;
+    } catch {
+      return String(raw ?? "").trim();
+    }
+  }
+  host = host.replace(/^www\./, "");
+  if (SOURCE_NAMES[host]) return SOURCE_NAMES[host]!;
+  const base = host.split(".")[0] ?? host;
+  if (base.length <= 4) return base.toUpperCase();
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+
+
+
 
 interface RewrittenArticle {
   title: string;
