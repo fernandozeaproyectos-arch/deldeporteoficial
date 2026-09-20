@@ -77,15 +77,11 @@ export function useFixtures(mode: Mode) {
  * /en-vivo, "Coberturas en directo" y el bloque "En vivo ahora" de /resultados.
  * Una sola consulta a Supabase; nunca llama a API-Football.
  */
-export function useBoard() {
-  const { data, isLoading, isError } = useFixtures("board");
-  const all = data ?? [];
-  const lastUpdate = all.reduce<string | null>(
-    (acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc),
-    null,
-  );
-  // SSR y primer render del navegador deben coincidir: hasta montar se usa un
-  // instante determinista derivado de los datos; después, la hora real.
+/**
+ * Instante estable: SSR y el primer render del navegador comparten un valor
+ * determinista derivado de los datos; tras montar se usa la hora real.
+ */
+export function useStableNow(lastUpdate: string | null) {
   const [mounted, setMounted] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -93,13 +89,25 @@ export function useBoard() {
     const id = setInterval(() => setTick((t) => t + 1), 30_000);
     return () => clearInterval(id);
   }, []);
-  const now = useMemo(() => {
+  return useMemo(() => {
     if (!mounted) return lastUpdate ? Date.parse(lastUpdate) : 0;
     return Date.now();
   }, [mounted, tick, lastUpdate]);
-  const fixtures = boardFixtures(all, now || Date.now());
-  return { fixtures, isLoading, isError, lastUpdate, now: now || Date.now() };
 }
+
+export function useBoard() {
+  const { data, isLoading, isError } = useFixtures("board");
+  const all = data ?? [];
+  const lastUpdate = all.reduce<string | null>(
+    (acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc),
+    null,
+  );
+  const stable = useStableNow(lastUpdate);
+  const now = stable || Date.now();
+  const fixtures = boardFixtures(all, now);
+  return { fixtures, isLoading, isError, lastUpdate, now };
+}
+
 
 
 export function BoardPill({
