@@ -116,7 +116,52 @@ function extractParagraphs(html: string): string[] {
   return out;
 }
 
+/** Cuerpo del artículo declarado en JSON-LD (`articleBody`). */
+function extractJsonLdBody(html: string): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(/"articleBody"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) {
+    let body = "";
+    try {
+      body = JSON.parse(`"${m[1]}"`) as string;
+    } catch {
+      continue;
+    }
+    body = decodeEntities(stripTags(body.replace(/\\n/g, "\n")));
+    const chunks = body.split(/\n{1,}/).map((s) => s.trim()).filter(Boolean);
+    const pieces = chunks.length > 1 ? chunks : splitIntoChunks(body);
+    for (const piece of pieces) {
+      const text = scrubSource(piece);
+      if (text.length < HARD_MIN || text.length > HARD_MAX) continue;
+      if (isNoise(text)) continue;
+      out.push(text);
+      if (out.length >= 12) return out;
+    }
+  }
+  return out;
+}
+
+/** Agrupa un texto corrido en párrafos de ~3 frases. */
+function splitIntoChunks(text: string): string[] {
+  const sentences = text
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¡¿"“])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const out: string[] = [];
+  let buf = "";
+  for (const s of sentences) {
+    buf = buf ? `${buf} ${s}` : s;
+    if (buf.length >= TARGET_MIN) {
+      out.push(buf);
+      buf = "";
+    }
+  }
+  if (buf.length >= HARD_MIN) out.push(buf);
+  return out;
+}
+
 function tokenize(text: string): string[] {
+
   return (
     text
       .toLowerCase()
