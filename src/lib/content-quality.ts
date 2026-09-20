@@ -853,8 +853,26 @@ export function reviewPublication(input: {
   }
   if (hasForbiddenPublicationText(excerpt)) reasons.push("La entradilla contiene texto residual de otro medio.");
   if (hasUnbalancedQuotes(content)) reasons.push("Comillas claramente incompletas en el contenido.");
-  if (paragraphs.length < 2 || content.length < 400) reasons.push("Contenido insuficiente tras la limpieza.");
+  if (paragraphs.length < 3 || content.length < 400) reasons.push("Contenido insuficiente tras la limpieza (mínimo tres párrafos).");
   if (isTruncatedExcerpt(excerpt)) reasons.push("La entradilla está cortada a mitad de palabra o de frase.");
+  // Residuos del sitio de origen, firmas ajenas y frases cortadas.
+  if (hasNavigationResidue(`${input.title}\n${excerpt}\n${content}`)) {
+    reasons.push("Residuos de navegación o botones del medio original dentro del texto.");
+  }
+  if (hasBylineSignature(content)) reasons.push("Firma o autor del medio original dentro del cuerpo.");
+  if (isBrokenExcerpt(excerpt)) reasons.push("La entradilla está incompleta o sin verbo.");
+  if (endsAbruptly(content)) reasons.push("El contenido termina en una frase cortada.");
+  if (endsAbruptly(headline.title || input.title)) reasons.push("El titular termina en una frase cortada.");
+  if (input.category) {
+    const sport = detectSportCategory(`${input.title} ${excerpt} ${content.slice(0, 1200)}`);
+    if (sport && sport !== input.category) {
+      reasons.push(`El contenido corresponde a ${sport} y no a la categoría ${input.category}.`);
+    }
+    if (!sport && input.category !== "historias") {
+      reasons.push("Mezcla varios deportes sin un tema predominante claro.");
+    }
+  }
+
   // Fuente original obligatoria: sin URL válida (y nunca bing.com) no se publica.
   if (input.sourceUrl !== undefined || input.source !== undefined) {
     if (!isValidSourceUrl(input.sourceUrl)) {
