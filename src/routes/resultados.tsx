@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { FootballFixtures } from "@/components/FootballFixtures";
+import { FootballFixtures, LiveBoard } from "@/components/FootballFixtures";
 
 export const Route = createFileRoute("/resultados")({
   head: () => {
