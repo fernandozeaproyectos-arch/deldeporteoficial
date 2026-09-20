@@ -1,0 +1,232 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+import {
+  type Fixture,
+  formatKickoff,
+  isFinished,
+  isLive,
+  statusText,
+  useUserTimeZone,
+} from "@/lib/football";
+
+const FIELDS =
+  "fixture_id, league_id, league_name, league_logo, country, season, round, kickoff_at, status_short, status_long, elapsed, home_team_name, home_team_logo, away_team_name, away_team_logo, home_score, away_score, venue, updated_at";
+
+type Mode = "live" | "results" | "calendar";
+
+async function loadFixtures(mode: Mode): Promise<Fixture[]> {
+  const now = new Date();
+  let q = supabase.from("football_fixtures").select(FIELDS);
+  if (mode === "results") {
+    q = q
+      .in("status_short", ["FT", "AET", "PEN"])
+      .lte("kickoff_at", now.toISOString())
+      .order("kickoff_at", { ascending: false })
+      .limit(40);
+  } else if (mode === "calendar") {
+    q = q
+      .in("status_short", ["NS", "TBD"])
+      .gte("kickoff_at", new Date(now.getTime() - 15 * 60_000).toISOString())
+      .order("kickoff_at", { ascending: true })
+      .limit(60);
+  } else {
+    q = q
+      .gte("kickoff_at", new Date(now.getTime() - 6 * 3600_000).toISOString())
+      .lte("kickoff_at", new Date(now.getTime() + 24 * 3600_000).toISOString())
+      .order("kickoff_at", { ascending: true })
+      .limit(60);
+  }
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as Fixture[];
+}
+
+export function useFixtures(mode: Mode) {
+  return useQuery({
+    queryKey: ["football-fixtures", mode],
+    queryFn: () => loadFixtures(mode),
+    refetchInterval: mode === "live" ? 60_000 : 300_000,
+    staleTime: 30_000,
+  });
+}
+
+export function MatchTime({
+  iso,
+  withDate = true,
+  tbd = false,
+}: {
+  iso: string;
+  withDate?: boolean;
+  tbd?: boolean;
+}) {
+  const tz = useUserTimeZone();
+  if (tbd) return <span className="text-muted-foreground">Horario por confirmar</span>;
+  if (!tz) return <span className="tabular-nums text-muted-foreground">—</span>;
+  return (
+    <span className="tabular-nums text-muted-foreground">
+      {formatKickoff(iso, tz, withDate)} · <span className="opacity-70">Hora local</span>
+    </span>
+  );
+}
+
+export function FixtureRow({ fixture: f }: { fixture: Fixture }) {
+  const live = isLive(f);
+  const done = isFinished(f);
+  const showScore = live || done;
+  return (
+    <li className="px-2 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {f.league_logo && (
+            <img src={f.league_logo} alt="" className="h-3.5 w-3.5 object-contain" loading="lazy" />
+          )}
+          <span className="truncate">{f.league_name}</span>
+        </span>
+        <span
+          className={cn(
+            "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+            live && "bg-red-600 text-white",
+            done && "bg-muted text-muted-foreground",
+            !live && !done && "bg-secondary text-foreground/70",
+          )}
+        >
+          {live && "● "}
+          {statusText(f)}
+        </span>
+      </div>
+      <div className="mt-2 grid gap-1">
+        <TeamLine
+          name={f.home_team_name}
+          logo={f.home_team_logo}
+          score={showScore ? f.home_score : null}
+        />
+        <TeamLine
+          name={f.away_team_name}
+          logo={f.away_team_logo}
+          score={showScore ? f.away_score : null}
+        />
+      </div>
+      <div className="mt-1.5 text-[11px]">
+        <MatchTime iso={f.kickoff_at} tbd={f.status_short === "TBD"} />
+      </div>
+    </li>
+  );
+}
+
+function TeamLine({
+  name,
+  logo,
+  score,
+}: {
+  name: string;
+  logo: string | null;
+  score: number | null;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      {logo ? (
+        <img src={logo} alt="" className="h-5 w-5 object-contain" loading="lazy" />
+      ) : (
+        <span className="inline-block h-5 w-5 rounded bg-muted" />
+      )}
+      <span className="flex-1 truncate text-sm font-medium">{name}</span>
+      {score !== null && (
+        <span className="font-display text-base font-bold tabular-nums">{score}</span>
+      )}
+    </div>
+  );
+}
+
+function sortByLeagueAndTime(a: Fixture, b: Fixture) {
+  if (a.league_name !== b.league_name) return a.league_name.localeCompare(b.league_name);
+  return a.kickoff_at.localeCompare(b.kickoff_at);
+}
+
+/** Lista de partidos según la sección. Diseño reutilizado del sitio. */
+export function FootballFixtures({ mode }: { mode: Mode }) {
+  const { data, isLoading, isError } = useFixtures(mode);
+  const tz = useUserTimeZone();
+  const fixtures = data ?? [];
+
+  if (isLoading) return <p className="px-2 py-6 text-sm text-muted-foreground">Cargando partidos…</p>;
+  if (isError)
+    return (
+      <p className="px-2 py-6 text-sm text-muted-foreground">
+        No pudimos mostrar los partidos en este momento.
+      </p>
+    );
+
+  if (mode === "live") {
+    const liveOnes = fixtures.filter(isLive).sort(sortByLeagueAndTime);
+    const upcoming = fixtures
+      .filter((f) => !isLive(f) && !isFinished(f))
+      .sort((a, b) => a.kickoff_at.localeCompare(b.kickoff_at))
+      .slice(0, 8);
+    const lastUpdate = fixtures.reduce<string | null>(
+      (acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc),
+      null,
+    );
+    const delayed =
+      liveOnes.length > 0 &&
+      lastUpdate != null &&
+      Date.now() - new Date(lastUpdate).getTime() > 15 * 60_000;
+
+    return (
+      <div>
+        {liveOnes.length === 0 ? (
+          <p className="px-2 py-4 text-sm text-muted-foreground">
+            No hay partidos en vivo en este momento
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {liveOnes.map((f) => (
+              <FixtureRow key={f.fixture_id} fixture={f} />
+            ))}
+          </ul>
+        )}
+
+        {upcoming.length > 0 && (
+          <>
+            <h3 className="mt-3 border-t border-border px-2 pt-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+              Próximos partidos
+            </h3>
+            <ul className="divide-y divide-border">
+              {upcoming.map((f) => (
+                <FixtureRow key={f.fixture_id} fixture={f} />
+              ))}
+            </ul>
+          </>
+        )}
+
+        {delayed && (
+          <p className="px-2 py-2 text-[11px] text-muted-foreground">
+            Actualización temporalmente demorada
+          </p>
+        )}
+        {lastUpdate && tz && (
+          <p className="px-2 pb-1 pt-2 text-[11px] text-muted-foreground">
+            Última actualización: {formatKickoff(lastUpdate, tz, false)} · Hora local
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (fixtures.length === 0)
+    return (
+      <p className="px-2 py-6 text-sm text-muted-foreground">
+        {mode === "results"
+          ? "Todavía no hay resultados recientes."
+          : "No hay partidos programados por ahora."}
+      </p>
+    );
+
+  return (
+    <ul className="divide-y divide-border">
+      {fixtures.map((f) => (
+        <FixtureRow key={f.fixture_id} fixture={f} />
+      ))}
+    </ul>
+  );
+}
