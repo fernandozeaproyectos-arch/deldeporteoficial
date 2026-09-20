@@ -659,8 +659,10 @@ async function runGeneration(limit = 8) {
       ...clean,
       source: source.source,
       sourceUrl: source.link,
+      category,
       automatic: true,
     });
+
     const forbiddenTitle = !review.ok || hasForbiddenPublicationText(article.title);
     if (!review.ok) {
       console.warn(`[generate-news] pendiente de revisión: ${review.reasons.join(" ")}`);
