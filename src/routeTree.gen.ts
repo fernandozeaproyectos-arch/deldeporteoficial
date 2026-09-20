@@ -13,7 +13,6 @@ import { Route as VideosRouteImport } from './routes/videos'
 import { Route as TerminosDeServicioRouteImport } from './routes/terminos-de-servicio'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.]xml'
-import { Route as SitemapArticlesPageDotxmlRouteImport } from './routes/sitemap-articles-$page[.]xml'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
 import { Route as RevistaRouteImport } from './routes/revista'
 import { Route as ResultadosRouteImport } from './routes/resultados'
@@ -89,12 +88,6 @@ const SitemapPagesDotxmlRoute = SitemapPagesDotxmlRouteImport.update({
   path: '/sitemap-pages.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SitemapArticlesPageDotxmlRoute =
-  SitemapArticlesPageDotxmlRouteImport.update({
-    id: '/sitemap-articles-$page.xml',
-    path: '/sitemap-articles-$page.xml',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const RssDotxmlRoute = RssDotxmlRouteImport.update({
   id: '/rss.xml',
   path: '/rss.xml',
@@ -405,7 +398,6 @@ export interface FileRoutesByFullPath {
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
-  '/sitemap-articles-$page.xml': typeof SitemapArticlesPageDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -465,7 +457,6 @@ export interface FileRoutesByTo {
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
-  '/sitemap-articles-$page.xml': typeof SitemapArticlesPageDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -526,7 +517,6 @@ export interface FileRoutesById {
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
-  '/sitemap-articles-$page.xml': typeof SitemapArticlesPageDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -588,7 +578,6 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/revista'
     | '/rss.xml'
-    | '/sitemap-articles-$page.xml'
     | '/sitemap-pages.xml'
     | '/sitemap.xml'
     | '/terminos-de-servicio'
@@ -648,7 +637,6 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/revista'
     | '/rss.xml'
-    | '/sitemap-articles-$page.xml'
     | '/sitemap-pages.xml'
     | '/sitemap.xml'
     | '/terminos-de-servicio'
@@ -708,7 +696,6 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/revista'
     | '/rss.xml'
-    | '/sitemap-articles-$page.xml'
     | '/sitemap-pages.xml'
     | '/sitemap.xml'
     | '/terminos-de-servicio'
@@ -770,7 +757,6 @@ export interface RootRouteChildren {
   ResultadosRoute: typeof ResultadosRoute
   RevistaRoute: typeof RevistaRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
-  SitemapArticlesPageDotxmlRoute: typeof SitemapArticlesPageDotxmlRoute
   SitemapPagesDotxmlRoute: typeof SitemapPagesDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TerminosDeServicioRoute: typeof TerminosDeServicioRoute
@@ -828,13 +814,6 @@ declare module '@tanstack/react-router' {
       path: '/sitemap-pages.xml'
       fullPath: '/sitemap-pages.xml'
       preLoaderRoute: typeof SitemapPagesDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap-articles-$page.xml': {
-      id: '/sitemap-articles-$page.xml'
-      path: '/sitemap-articles-$page.xml'
-      fullPath: '/sitemap-articles-$page.xml'
-      preLoaderRoute: typeof SitemapArticlesPageDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rss.xml': {
@@ -1277,7 +1256,6 @@ const rootRouteChildren: RootRouteChildren = {
   ResultadosRoute: ResultadosRoute,
   RevistaRoute: RevistaRoute,
   RssDotxmlRoute: RssDotxmlRoute,
-  SitemapArticlesPageDotxmlRoute: SitemapArticlesPageDotxmlRoute,
   SitemapPagesDotxmlRoute: SitemapPagesDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TerminosDeServicioRoute: TerminosDeServicioRoute,
