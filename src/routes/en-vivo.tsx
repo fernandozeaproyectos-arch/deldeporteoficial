@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
+import { LiveBoard } from "@/components/FootballFixtures";
 
 const liveQ = queryOptions({
   queryKey: ["live-articles"],
