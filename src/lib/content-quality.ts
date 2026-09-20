@@ -555,7 +555,7 @@ export function polishHeadline(raw: string, max = 160): string {
 
 /** Arranques prohibidos: fragmentos de artículo, no titulares. */
 const BAD_HEADLINE_STARTS =
-  /^(?:futbol|fútbol|seg[uú]n|aunque|a[uú]n\s+y\s+as[íi]|a[uú]n\s+as[íi]|pero|sin\s+embargo|adem[aá]s|mientras|porque|y\s|e\s|o\s|en\s+twitter|en\s+facebook|en\s+whatsapp|por\s+cierto|as[íi],|as[íi]\s+ha|as[íi]\s+qued|el\s+interno\b)/i;
+  /^(?:futbol|fútbol|seg[uú]n|aunque|a[uú]n\s+y\s+as[íi]|a[uú]n\s+as[íi]|pero|sin\s+embargo|adem[aá]s|mientras|porque|y\s|e\s|o\s|en\s+twitter|en\s+facebook|en\s+whatsapp|por\s+cierto|as[íi],|as[íi]\s+ha|as[íi]\s+qued|el\s+interno\b|te\s+invitamos|no\s+te\s+pierdas|ent[eé]rate|descubre|conoce\s+(?:aqu[íi]|todo)|mira\s+(?:aqu[íi]|el)|sigue\s+aqu[íi]|una\s+tr[aá]gica\s+noticia|esto\s+es\s+lo\s+que)/i;
 
 /** Hora o fecha al inicio del titular. */
 const STARTS_WITH_TIME_OR_DATE =
