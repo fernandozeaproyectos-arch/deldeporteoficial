@@ -227,3 +227,60 @@ describe("reviewPublication — puerta única de publicación", () => {
     expect(r.ok).toBe(true);
   });
 });
+
+describe("filtro editorial determinista", () => {
+  const TITLE_OK = "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU";
+  const EXCERPT_OK =
+    "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC y aparecerá en un episodio que se emitirá durante 2026.";
+
+  test("bloquea residuos de navegación tipo 'Google en en en Telegram en por Mail'", () => {
+    const r = reviewPublication({
+      title: TITLE_OK,
+      excerpt: EXCERPT_OK,
+      content: `${BODY_OK}\n\nGoogle en en en Telegram en por Mail 0 comentarios`,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/navegaci[oó]n|redes sociales/i);
+  });
+
+  test("bloquea una entradilla rota que termina en 'por. tras'", () => {
+    const r = reviewPublication({
+      title: TITLE_OK,
+      excerpt:
+        "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC por. tras",
+      content: BODY_OK,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/entradilla/i);
+  });
+
+  test("una noticia de futbol no puede publicarse en la categoría NFL", () => {
+    const r = reviewPublication({
+      title: "El América venció a Chivas en el clásico nacional de la Liga MX",
+      excerpt:
+        "El conjunto azulcrema se impuso en el estadio con goles en la segunda parte y se mantiene en la parte alta de la tabla general del torneo.",
+      content: [
+        "El América venció a Chivas en el clásico nacional disputado en la Liga MX. El equipo azulcrema controló el balón durante buena parte del encuentro.",
+        "El primer gol llegó tras una jugada por la banda derecha. El portero rival no alcanzó a desviar el remate dentro del área.",
+        "Con este resultado el conjunto local suma tres puntos y se mantiene en zona de clasificación directa a la siguiente fase del torneo.",
+      ].join("\n\n"),
+      category: "nfl",
+    });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/futbol|categor[ií]a/i);
+  });
+
+  test("una nota limpia con categoría correcta sí se publica", () => {
+    const r = reviewPublication({
+      title: TITLE_OK,
+      excerpt: EXCERPT_OK,
+      content: BODY_OK,
+      category: "nba",
+      source: "ESPN",
+      sourceUrl: "https://espn.com/nba/story/brunson",
+      automatic: true,
+    });
+    expect(r.reasons).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+});
