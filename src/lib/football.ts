@@ -133,11 +133,13 @@ export function boardState(f: Fixture, now: number = Date.now()): BoardState | n
 }
 
 /** Texto corto del tablero para cada estado. */
-export function boardLabel(f: Fixture, state: BoardState): string {
+export function boardLabel(f: Fixture, state: BoardState, stale = false): string {
   if (state === "prox") return "PROX";
   if (state === "fin") return "FIN";
   if (f.status_short === "HT" || f.status_short === "BT") return "DESCANSO";
   if (f.status_short === "P") return "PENALES";
+  // Si el dato está demorado no presentamos el minuto como información reciente.
+  if (stale) return "EN VIVO";
   return f.elapsed != null ? `EN VIVO · ${f.elapsed}'` : "EN VIVO";
 }
 
