@@ -67,7 +67,14 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: "https://deldeporte.com/" }],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(feedQuery),
+  loader: async ({ context }) => {
+    // El ticker se precarga en el servidor; nunca llama a API-Football.
+    const [feed] = await Promise.all([
+      context.queryClient.ensureQueryData(feedQuery),
+      context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
+    ]);
+    return feed;
+  },
   component: Home,
 });
 

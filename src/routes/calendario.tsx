@@ -1,10 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { FootballFixtures } from "@/components/FootballFixtures";
+import { FootballFixtures, fixturesQuery } from "@/components/FootballFixtures";
 import { Calendar } from "lucide-react";
 
 export const Route = createFileRoute("/calendario")({
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
+      context.queryClient.ensureQueryData(fixturesQuery("calendar")).catch(() => null),
+    ]).then(() => null),
   head: () => {
     const url = "https://deldeporte.com/calendario";
     return {
