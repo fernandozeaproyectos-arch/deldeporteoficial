@@ -2,7 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
+  type BoardState,
   type Fixture,
+  boardFixtures,
+  boardLabel,
+  boardState,
+  compareBoard,
   formatKickoff,
   isFinished,
   isLive,
@@ -11,14 +16,20 @@ import {
 } from "@/lib/football";
 
 const FIELDS =
-  "fixture_id, league_id, league_name, league_logo, country, season, round, kickoff_at, status_short, status_long, elapsed, home_team_name, home_team_logo, away_team_name, away_team_logo, home_score, away_score, venue, updated_at";
+  "fixture_id, league_id, league_name, league_logo, country, season, round, kickoff_at, status_short, status_long, elapsed, home_team_name, home_team_logo, away_team_name, away_team_logo, home_score, away_score, venue, updated_at, finished_at";
 
-type Mode = "live" | "results" | "calendar";
+type Mode = "live" | "results" | "calendar" | "board";
 
 async function loadFixtures(mode: Mode): Promise<Fixture[]> {
   const now = new Date();
   let q = supabase.from("football_fixtures").select(FIELDS);
-  if (mode === "results") {
+  if (mode === "board") {
+    q = q
+      .gte("kickoff_at", new Date(now.getTime() - 6 * 3600_000).toISOString())
+      .lte("kickoff_at", new Date(now.getTime() + 60 * 60_000).toISOString())
+      .order("kickoff_at", { ascending: true })
+      .limit(80);
+  } else if (mode === "results") {
     q = q
       .in("status_short", ["FT", "AET", "PEN"])
       .lte("kickoff_at", now.toISOString())
