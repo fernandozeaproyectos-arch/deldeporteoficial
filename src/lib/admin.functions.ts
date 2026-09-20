@@ -85,6 +85,8 @@ const ArticleInput = z.object({
   cover_fit: z.string().max(20).optional(),
   source: z.string().max(120).nullable().optional(),
   source_url: z.string().url().nullable().optional(),
+  image_credit: z.string().max(160).nullable().optional(),
+  image_caption: z.string().max(300).nullable().optional(),
   video_url: z.string().url().nullable().optional(),
   video_provider: z.string().max(40).nullable().optional(),
   podcast_audio_url: z.string().url().nullable().optional(),
@@ -127,8 +129,22 @@ export const saveArticle = createServerFn({ method: "POST" })
     // Redactors can only save as draft/review
     let status = data.status;
     // Puerta ÚNICA de publicación: mismo filtro en panel, importación y MCP.
-    const review = reviewPublication({ title: data.title, excerpt: data.excerpt, content: data.content });
-    const blocked = !review.ok;
+    const review = reviewPublication({
+      title: data.title,
+      excerpt: data.excerpt,
+      content: data.content,
+      source: data.source ?? null,
+      sourceUrl: data.source_url ?? null,
+    });
+    const extraReasons: string[] = [];
+    if (data.image_url && !String(data.image_credit ?? "").trim()) {
+      extraReasons.push("Falta el crédito de la imagen.");
+    }
+    if (data.image_url && !String(data.image_caption ?? "").trim()) {
+      extraReasons.push("Falta el pie de foto o descripción de la imagen.");
+    }
+    review.reasons.push(...extraReasons);
+    const blocked = !review.ok || extraReasons.length > 0;
     if (!isEditor && (status === "published" || status === "scheduled")) {
       status = "review";
     }
