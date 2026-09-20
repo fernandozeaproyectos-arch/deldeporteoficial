@@ -538,6 +538,8 @@ async function runGeneration(limit = 8) {
 
   // Pool de ESPN por categoría (se carga una vez por categoría usada).
   const pools = new Map<string, RealNewsItem[]>();
+  // Un candidato que ya falló no se vuelve a procesar en esta ejecución.
+  const failedLinks = new Set<string>();
   
 
   for (const category of plan) {
@@ -571,6 +573,7 @@ async function runGeneration(limit = 8) {
           continue;
         }
         if (!isRelated(category, withSafe)) continue;
+        if (failedLinks.has(withSafe.link)) continue;
         runStats.candidates += 1;
         const bad = preflight(withSafe);
         if (bad) {
@@ -600,6 +603,7 @@ async function runGeneration(limit = 8) {
               const candidate = { ...it, image: safe };
               if (!isFresh(candidate, maxHours)) continue;
               if (!isRelated(category, candidate)) continue;
+              if (failedLinks.has(candidate.link)) continue;
               runStats.candidates += 1;
               const bad = preflight(candidate);
               if (bad) {
@@ -630,8 +634,13 @@ async function runGeneration(limit = 8) {
     }
 
 
+    failedLinks.add(source.link);
     const article = await buildArticleFromSource(source, usedParagraphs);
-    if (!article) continue;
+    if (!article) {
+      runStats.rejected += 1;
+      runStats.reasons.push(`material insuficiente: ${source.title.slice(0, 60)}`);
+      continue;
+    }
 
     // PUERTA DE CALIDAD (obligatoria): entidades HTML, frases repetidas y
     // mezcla de temas. Si no pasa, la nota NO se escribe en la base.
