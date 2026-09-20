@@ -292,10 +292,6 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
       (acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc),
       null,
     );
-    const delayed =
-      board.some(isLive) &&
-      lastUpdate != null &&
-      now - new Date(lastUpdate).getTime() > 15 * 60_000;
 
     return (
       <div>
@@ -324,11 +320,6 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
           </>
         )}
 
-        {delayed && (
-          <p className="px-2 py-2 text-[11px] text-muted-foreground">
-            Actualización temporalmente demorada
-          </p>
-        )}
         {lastUpdate && tz && (
           <p className="px-2 pb-1 pt-2 text-[11px] text-muted-foreground">
             Última actualización: {formatKickoff(lastUpdate, tz, false)} · Hora local
