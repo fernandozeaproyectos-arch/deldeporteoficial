@@ -27,6 +27,7 @@ import {
   normalizedTitleKey,
   isValidSourceUrl,
   looksEnglish,
+  detectSportCategory,
 } from "@/lib/content-quality";
 
 
@@ -159,6 +160,8 @@ interface RewrittenArticle {
   title: string;
   excerpt: string;
   content: string;
+  /** Texto original del medio (sólo para comparar originalidad). */
+  sourceText?: string;
 }
 
 // =====================================================================
