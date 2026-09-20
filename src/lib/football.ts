@@ -98,6 +98,75 @@ export function statusText(f: Fixture): string {
   return STATUS_LABEL[f.status_short] ?? f.status_long ?? f.status_short;
 }
 
+/* ───────────── Tablero compartido (ticker, /en-vivo, /resultados, coberturas) ───────────── */
+
+export type BoardState = "prox" | "live" | "fin";
+
+/** PROX desde 10 min antes del inicio. */
+export const PROX_LEAD_MS = 10 * 60_000;
+/** Si sigue NS, PROX se mantiene hasta 30 min después de la hora programada. */
+export const PROX_GRACE_MS = 30 * 60_000;
+/** FIN permanece 10 min en el tablero. */
+export const FIN_WINDOW_MS = 10 * 60_000;
+
+/** Instante real de finalización (se guarda una sola vez). */
+export function finishedAt(f: Fixture): number | null {
+  const iso = f.finished_at ?? f.updated_at;
+  const t = iso ? new Date(iso).getTime() : NaN;
+  return Number.isFinite(t) ? t : null;
+}
+
+/** Estado visible en el tablero, o null si el partido no debe mostrarse. */
+export function boardState(f: Fixture, now: number = Date.now()): BoardState | null {
+  if (isLive(f)) return "live";
+  if (isFinished(f)) {
+    const end = finishedAt(f);
+    if (end == null) return null;
+    return now - end <= FIN_WINDOW_MS ? "fin" : null;
+  }
+  if (f.status_short === "NS") {
+    const ko = new Date(f.kickoff_at).getTime();
+    if (!Number.isFinite(ko)) return null;
+    if (now >= ko - PROX_LEAD_MS && now <= ko + PROX_GRACE_MS) return "prox";
+  }
+  return null;
+}
+
+/** Texto corto del tablero para cada estado. */
+export function boardLabel(f: Fixture, state: BoardState): string {
+  if (state === "prox") return "PROX";
+  if (state === "fin") return "FIN";
+  if (f.status_short === "HT" || f.status_short === "BT") return "DESCANSO";
+  if (f.status_short === "P") return "PENALES";
+  return f.elapsed != null ? `EN VIVO · ${f.elapsed}'` : "EN VIVO";
+}
+
+/** Prioridad de competiciones: Liga MX, Champions, LaLiga, Premier League. */
+export const LEAGUE_PRIORITY = [262, 2, 140, 39];
+
+const STATE_ORDER: Record<BoardState, number> = { live: 0, prox: 1, fin: 2 };
+
+export function leaguePriority(leagueId: number): number {
+  const i = LEAGUE_PRIORITY.indexOf(leagueId);
+  return i === -1 ? LEAGUE_PRIORITY.length : i;
+}
+
+/** Ordena por prioridad de liga, luego estado (en vivo → prox → fin), luego hora. */
+export function compareBoard(a: Fixture, b: Fixture, now: number = Date.now()): number {
+  const pa = leaguePriority(a.league_id);
+  const pb = leaguePriority(b.league_id);
+  if (pa !== pb) return pa - pb;
+  const sa = STATE_ORDER[boardState(a, now) ?? "fin"];
+  const sb = STATE_ORDER[boardState(b, now) ?? "fin"];
+  if (sa !== sb) return sa - sb;
+  return a.kickoff_at.localeCompare(b.kickoff_at);
+}
+
+/** Partidos del tablero (PROX + en vivo + FIN reciente), ya ordenados. */
+export function boardFixtures(list: Fixture[], now: number = Date.now()): Fixture[] {
+  return list.filter((f) => boardState(f, now) !== null).sort((a, b) => compareBoard(a, b, now));
+}
+
 /** Zona horaria del lector (fallback CDMX). Solo en el cliente. */
 export function useUserTimeZone(): string | null {
   const [tz, setTz] = useState<string | null>(null);
