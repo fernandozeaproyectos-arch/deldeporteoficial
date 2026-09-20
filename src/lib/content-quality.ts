@@ -554,7 +554,7 @@ export function polishHeadline(raw: string, max = 160): string {
 
 /** Arranques prohibidos: fragmentos de artículo, no titulares. */
 const BAD_HEADLINE_STARTS =
-  /^(?:futbol|fútbol|seg[uú]n|aunque|a[uú]n\s+y\s+as[íi]|a[uú]n\s+as[íi]|pero|sin\s+embargo|adem[aá]s|mientras|porque|y\s|e\s|o\s|en\s+twitter|en\s+facebook|en\s+whatsapp|por\s+cierto|as[íi]\s+ha|as[íi]\s+qued|el\s+interno\b)/i;
+  /^(?:futbol|fútbol|seg[uú]n|aunque|a[uú]n\s+y\s+as[íi]|a[uú]n\s+as[íi]|pero|sin\s+embargo|adem[aá]s|mientras|porque|y\s|e\s|o\s|en\s+twitter|en\s+facebook|en\s+whatsapp|por\s+cierto|as[íi],|as[íi]\s+ha|as[íi]\s+qued|el\s+interno\b)/i;
 
 /** Hora o fecha al inicio del titular. */
 const STARTS_WITH_TIME_OR_DATE =
@@ -623,15 +623,15 @@ export function reviewHeadline(raw: string): HeadlineReview {
     .replace(/\s{2,}/g, " ")
     .trim();
   text = collapseRepeatedHeadline(text);
-  text = polishHeadline(text, 140);
+  text = polishHeadline(text, 100);
 
   const reasons: string[] = [];
-  if (!text || text.length < 25) reasons.push("El titular es demasiado corto o quedó vacío tras la limpieza.");
-  if (text.length > 140) reasons.push("El titular es demasiado largo.");
+  if (!text || text.length < 55) reasons.push("Título demasiado corto (debe tener entre 55 y 100 caracteres).");
+  if (text.length > 100) reasons.push("Título demasiado largo (máximo 100 caracteres).");
   if (hasForbiddenPublicationText(text)) reasons.push("El titular contiene controles o metadatos de otro medio.");
   if (BAD_HEADLINE_STARTS.test(text)) reasons.push("El titular empieza como fragmento del artículo, no como titular.");
   if (STARTS_WITH_TIME_OR_DATE.test(text)) reasons.push("El titular empieza con una hora o fecha de otro portal.");
-  if (hasDuplicatedPhrase(text)) reasons.push("El titular repite la misma frase.");
+  if (hasDuplicatedPhrase(text)) reasons.push("Título repetido: la misma frase aparece dos veces.");
   if (hasUnbalancedQuotes(text)) reasons.push("El titular tiene comillas sin cerrar.");
   if (text && !hasProtagonist(text)) reasons.push("No se identifica al deportista, equipo o competencia protagonista.");
   if (/[,;:]$/.test(text)) reasons.push("El titular parece una entradilla incompleta.");
