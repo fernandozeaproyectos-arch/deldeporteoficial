@@ -366,7 +366,27 @@ function isFresh(item: RealNewsItem, maxHours: number): boolean {
   return age >= -2 && age <= maxHours;
 }
 
+// --- Prefiltro BARATO: se aplica ANTES de descargar y redactar la nota ---
+const NAV_FRAGMENT =
+  /(minuto a minuto|sigue en directo|siga las novedades|otras noticias|news finance sports|a post shared by|copiar url|preferir.{0,20}en google|agreg[aá].{0,20}medios)/i;
+
+const runStats = { candidates: 0, rejected: 0, reasons: [] as string[] };
+
+/** Devuelve el motivo de descarte, o null si el candidato puede generarse. */
+function preflight(item: RealNewsItem): string | null {
+  const text = `${item.title} ${item.description ?? ""}`;
+  if (!item.link || !isValidSourceUrl(item.link) || isSearchEngineHost(item.link))
+    return "sin URL de fuente original válida";
+  if (!item.image) return "sin imagen de la fuente";
+  if (EXCLUDED_TOPIC.test(text)) return "tema excluido (femenil / Liga de Expansión)";
+  if (hasForbiddenPublicationText(text)) return "texto prohibido en la fuente";
+  if (NAV_FRAGMENT.test(text)) return "fragmento de navegación o minuto a minuto";
+  if (looksEnglish(item.title)) return "titular en inglés";
+  return null;
+}
+
 async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
+
   if (!item?.image) return false;
   // Temáticas excluidas de la cobertura automática.
   if (EXCLUDED_TOPIC.test(`${item.title} ${item.description ?? ""}`)) return false;
