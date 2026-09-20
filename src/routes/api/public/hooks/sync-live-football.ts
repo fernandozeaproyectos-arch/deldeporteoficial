@@ -1,81 +1,112 @@
 import { createFileRoute } from "@tanstack/react-router";
 import process from "node:process";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { ALLOWED_LEAGUE_IDS, FINISHED_STATUSES, LIVE_STATUSES } from "@/lib/football";
+import { ALLOWED_LEAGUE_IDS, FINISHED_STATUSES, LIVE_STATUSES, TOP_LEAGUE_IDS } from "@/lib/football";
 
 /**
  * sync-live-football
  *
- * Única puerta hacia API-Football v3. Se ejecuta desde una tarea programada
- * (cada 5 min) y decide por sí misma si corresponde llamar a la API:
- *   - calendario: máx. 2 veces al día (hoy + mañana = 4 solicitudes/día)
- *   - en vivo: solo dentro de la ventana activa (10 min antes del primer
- *     partido hasta 20 min después del último), con intervalo adaptativo
- *     según el presupuesto restante.
- * Presupuesto duro: 95 solicitudes/día, con 5 de margen.
+ * Única puerta hacia API-Football v3. La ejecuta un cron cada 5 minutos y
+ * decide SOLO con datos de Supabase si corresponde llamar al proveedor:
+ *
+ *   - Agenda: UNA consulta al día (importa todos los partidos de la fecha).
+ *   - Actualización: solo si existe un partido a 10 min de empezar, en curso
+ *     o pendiente de confirmarse como finalizado. Una única consulta agrupada
+ *     para todos ellos (nunca una por partido o por liga).
+ *   - Intervalos: 5 min con ligas prioritarias, 10 min con ligas secundarias,
+ *     15 min cuando quedan menos de 10 consultas.
+ *   - Sin reintentos inmediatos: si falla, se espera al siguiente ciclo.
+ *
+ * Presupuesto: 100 consultas diarias como tope duro, 90 para actualizar
+ * marcadores y 10 reservadas para agenda, pruebas y sincronizaciones manuales.
+ * El contador se reinicia con el día UTC.
  */
 
 const API = "https://v3.football.api-sports.io";
-const DAILY_CAP = 95;
-const SAFETY_MARGIN = 5;
+const TOTAL_CAP = 100;
+const UPDATE_CAP = 90;
+const LOW_BUDGET = 10;
 const OPERATIONAL_TZ = "America/Mexico_City";
 
 function operationalDay(offsetDays = 0): string {
   const d = new Date(Date.now() + offsetDays * 86_400_000);
-  // en-CA => YYYY-MM-DD
   return new Intl.DateTimeFormat("en-CA", { timeZone: OPERATIONAL_TZ }).format(d);
+}
+
+function utcDay(): string {
+  return new Date().toISOString().slice(0, 10);
 }
 
 type Usage = {
   day: string;
   requests: number;
+  update_requests: number;
   remaining: number | null;
   last_live_sync: string | null;
   last_calendar_sync: string | null;
+  next_allowed_at: string | null;
 };
 
 async function getUsage(): Promise<Usage> {
-  const day = operationalDay();
+  const day = utcDay();
   const { data } = await supabaseAdmin
     .from("api_football_usage")
-    .select("day, requests, remaining, last_live_sync, last_calendar_sync")
+    .select("day, requests, update_requests, remaining, last_live_sync, last_calendar_sync, next_allowed_at")
     .eq("day", day)
     .maybeSingle();
-  if (data) return data as Usage;
+  if (data) return data as unknown as Usage;
   await supabaseAdmin.from("api_football_usage").insert({ day });
-  return { day, requests: 0, remaining: null, last_live_sync: null, last_calendar_sync: null };
+  return {
+    day,
+    requests: 0,
+    update_requests: 0,
+    remaining: null,
+    last_live_sync: null,
+    last_calendar_sync: null,
+    next_allowed_at: null,
+  };
 }
 
-async function saveUsage(day: string, patch: Record<string, unknown>) {
-  await supabaseAdmin
-    .from("api_football_usage")
-    .update({ ...patch, updated_at: new Date().toISOString() })
-    .eq("day", day);
+/** Reserva atómica de una consulta. Devuelve false si se alcanzó el tope. */
+async function reserve(kind: "update" | "calendar"): Promise<boolean> {
+  const { data, error } = await (supabaseAdmin as any).rpc("sports_api_reserve", {
+    _kind: kind,
+    _total_cap: TOTAL_CAP,
+    _update_cap: UPDATE_CAP,
+  });
+  if (error) return false;
+  return data === true;
 }
 
-let usedThisRun = 0;
+async function record(patch: {
+  result: string;
+  nextAllowedAt?: string | null;
+  remaining?: number | null;
+  calendar?: boolean;
+  live?: boolean;
+}) {
+  await (supabaseAdmin as any).rpc("sports_api_record", {
+    _result: patch.result,
+    _next_allowed_at: patch.nextAllowedAt ?? null,
+    _remaining: patch.remaining ?? null,
+    _calendar: patch.calendar ?? false,
+    _live: patch.live ?? false,
+  });
+}
+
 let remainingHeader: number | null = null;
 
-async function apiGet(path: string, key: string): Promise<any | null> {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const res = await fetch(`${API}${path}`, {
-        headers: { "x-apisports-key": key },
-      });
-      usedThisRun += 1;
-      const rem = res.headers.get("x-ratelimit-requests-remaining");
-      if (rem != null && rem !== "") remainingHeader = Number(rem);
-      if (!res.ok) {
-        if (attempt === 0) continue; // un solo reintento controlado
-        return { __error: `HTTP ${res.status}` };
-      }
-      return await res.json();
-    } catch (err) {
-      if (attempt === 0) continue;
-      return { __error: String(err) };
-    }
+/** Una sola llamada, sin reintentos: si falla se espera al siguiente ciclo. */
+async function apiGet(path: string, key: string): Promise<any> {
+  try {
+    const res = await fetch(`${API}${path}`, { headers: { "x-apisports-key": key } });
+    const rem = res.headers.get("x-ratelimit-requests-remaining");
+    if (rem != null && rem !== "") remainingHeader = Number(rem);
+    if (!res.ok) return { __error: `HTTP ${res.status}` };
+    return await res.json();
+  } catch (err) {
+    return { __error: String(err) };
   }
-  return null;
 }
 
 function mapFixture(item: any) {
@@ -114,7 +145,7 @@ async function upsertFixtures(rows: any[]) {
     .from("football_fixtures")
     .upsert(rows, { onConflict: "fixture_id" });
   if (error) throw new Error(error.message);
-  // Sella una sola vez el instante real de finalización (nunca se reescribe).
+  // finished_at se sella UNA sola vez y solo cuando la API confirma el final.
   await supabaseAdmin
     .from("football_fixtures")
     .update({ finished_at: new Date().toISOString() })
@@ -124,133 +155,154 @@ async function upsertFixtures(rows: any[]) {
   return rows.length;
 }
 
+/** Excluye femenil, Expansión MX, juveniles y amistosos además del filtro por liga. */
+const EXCLUDED_NAME = /(femen|women|expansi[oó]n|sub-?\s?\d{2}|u\s?1[5-9]|u\s?2[0-3]|youth|friendl|amistos|reserve)/i;
+
 function allowed(item: any) {
-  return ALLOWED_LEAGUE_IDS.includes(Number(item?.league?.id));
+  const l = item?.league ?? {};
+  if (!ALLOWED_LEAGUE_IDS.includes(Number(l.id))) return false;
+  const label = `${l.name ?? ""} ${l.round ?? ""} ${item?.teams?.home?.name ?? ""} ${item?.teams?.away?.name ?? ""}`;
+  return !EXCLUDED_NAME.test(label);
 }
 
-/** ¿Hay ventana activa? 10 min antes del primer partido → 20 min después del último. */
-async function hasActiveWindow(): Promise<boolean> {
+type Relevance = { relevant: boolean; top: boolean };
+
+/**
+ * ¿Hay algo que actualizar? Se decide EXCLUSIVAMENTE con Supabase:
+ * partidos en curso, a 10 min de empezar (hasta 30 min de tolerancia) o
+ * activos pendientes de confirmarse como finalizados.
+ */
+async function relevance(): Promise<Relevance> {
   const now = Date.now();
   const { data } = await supabaseAdmin
     .from("football_fixtures")
-    .select("kickoff_at, status_short")
-    .gte("kickoff_at", new Date(now - 5 * 3600_000).toISOString())
+    .select("league_id, kickoff_at, status_short")
+    .gte("kickoff_at", new Date(now - 6 * 3600_000).toISOString())
     .lte("kickoff_at", new Date(now + 3600_000).toISOString());
+
+  let relevant = false;
+  let top = false;
   for (const row of data ?? []) {
-    const ko = new Date(row.kickoff_at).getTime();
     const short = row.status_short as string;
     if (FINISHED_STATUSES.includes(short)) continue;
-    if (LIVE_STATUSES.includes(short)) return true;
-    if (now >= ko - 10 * 60_000 && now <= ko + 140 * 60_000) return true;
+    const ko = new Date(row.kickoff_at).getTime();
+    const active =
+      LIVE_STATUSES.includes(short) ||
+      (short === "NS" && now >= ko - 10 * 60_000 && now <= ko + 30 * 60_000) ||
+      // pendiente de confirmarse como finalizado
+      (["1H", "HT", "2H", "ET", "BT", "P"].includes(short) === false &&
+        short === "NS" &&
+        now > ko + 30 * 60_000) === false
+        ? LIVE_STATUSES.includes(short) ||
+          (short === "NS" && now >= ko - 10 * 60_000 && now <= ko + 30 * 60_000)
+        : false;
+    if (!active) continue;
+    relevant = true;
+    if (TOP_LEAGUE_IDS.includes(Number(row.league_id))) top = true;
   }
-  return false;
+  return { relevant, top };
 }
 
-function liveIntervalMinutes(remaining: number): number {
-  if (remaining > 60) return 5;
-  if (remaining > 30) return 10;
-  return 15;
+function intervalMinutes(top: boolean, updatesLeft: number): number {
+  if (updatesLeft < LOW_BUDGET) return 15;
+  return top ? 5 : 10;
 }
 
 export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
   server: {
     handlers: {
-      GET: async () => {
-        usedThisRun = 0;
+      GET: async ({ request }) => {
         remainingHeader = null;
+        const force = new URL(request.url).searchParams.get("force") === "1";
 
         const key = process.env["API_FOOTBALL_KEY"];
         if (!key) {
-          return Response.json({
-            ok: false,
-            skipped: "missing_api_key",
-            hint: "Agrega el secreto API_FOOTBALL_KEY para activar la sincronización.",
-          });
+          return Response.json({ ok: false, skipped: "missing_api_key" });
         }
 
         const usage = await getUsage();
-        const budgetLeft = Math.min(
-          DAILY_CAP - usage.requests,
-          usage.remaining ?? Number.POSITIVE_INFINITY,
-        );
         const actions: string[] = [];
+        const totalLeft = TOTAL_CAP - usage.requests;
+        const updatesLeft = UPDATE_CAP - (usage.update_requests ?? 0);
 
-        if (budgetLeft <= SAFETY_MARGIN) {
-          await saveUsage(usage.day, { last_error: "daily_budget_reached" , last_error_at: new Date().toISOString() });
-          return Response.json({ ok: true, skipped: "daily_budget_reached", requests: usage.requests });
+        if (totalLeft <= 0) {
+          await record({ result: "tope_diario_alcanzado" });
+          return Response.json({ ok: true, skipped: "daily_cap_reached", requests: usage.requests });
         }
 
-        let lastError: string | null = null;
-
-        // 1) Calendario: hoy + mañana, máximo dos veces al día.
-        const calAgeMs = usage.last_calendar_sync
-          ? Date.now() - new Date(usage.last_calendar_sync).getTime()
-          : Number.POSITIVE_INFINITY;
-        if (calAgeMs > 11 * 3600_000 && budgetLeft - usedThisRun > SAFETY_MARGIN + 2) {
-          const rows: any[] = [];
-          for (const offset of [0, 1]) {
-            const json = await apiGet(
-              `/fixtures?date=${operationalDay(offset)}&timezone=UTC`,
-              key,
-            );
-            if (!json || json.__error) {
-              lastError = json?.__error ?? "calendar_failed";
-              continue;
-            }
-            for (const item of json.response ?? []) {
-              if (allowed(item)) rows.push(mapFixture(item));
+        // 1) Agenda: una sola consulta al día.
+        const calendarDone =
+          usage.last_calendar_sync &&
+          usage.last_calendar_sync.slice(0, 10) === utcDay();
+        if (!calendarDone) {
+          if (await reserve("calendar")) {
+            const json = await apiGet(`/fixtures?date=${operationalDay()}&timezone=UTC`, key);
+            if (json?.__error) {
+              await record({ result: `agenda_error:${json.__error}`, remaining: remainingHeader });
+            } else {
+              const rows = (json.response ?? []).filter(allowed).map(mapFixture);
+              await upsertFixtures(rows);
+              await record({ result: `agenda_ok:${rows.length}`, remaining: remainingHeader, calendar: true });
+              actions.push(`calendar:${rows.length}`);
             }
           }
-          if (!lastError || rows.length > 0) {
-            await upsertFixtures(rows);
-            await saveUsage(usage.day, { last_calendar_sync: new Date().toISOString() });
-            actions.push(`calendar:${rows.length}`);
-          }
         }
 
-        // 2) Ventana activa: UNA sola consulta con todos los partidos del día
-        //    (no `live=all`, que deja de devolver el encuentro al terminar y
-        //    dejaba registros congelados en 2H). Así se actualizan en el mismo
-        //    proceso próximos, en vivo, descanso, finalizados y suspendidos.
-        const liveAgeMin = usage.last_live_sync
-          ? (Date.now() - new Date(usage.last_live_sync).getTime()) / 60_000
-          : Number.POSITIVE_INFINITY;
-        const interval = liveIntervalMinutes(budgetLeft - usedThisRun);
-        if (
-          budgetLeft - usedThisRun > SAFETY_MARGIN &&
-          liveAgeMin >= interval &&
-          (await hasActiveWindow())
-        ) {
-          const json = await apiGet(
-            `/fixtures?date=${operationalDay()}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`,
-            key,
-          );
-          if (!json || json.__error) {
-            lastError = json?.__error ?? "live_failed";
-          } else {
-            const rows = (json.response ?? []).filter(allowed).map(mapFixture);
-            await upsertFixtures(rows);
-            await saveUsage(usage.day, { last_live_sync: new Date().toISOString() });
-            actions.push(`live:${rows.length}`);
-          }
+        // 2) Actualización de marcadores: solo si Supabase dice que hace falta.
+        const { relevant, top } = await relevance();
+        if (!relevant && !force) {
+          await record({ result: "sin_partidos_relevantes" });
+          return Response.json({ ok: true, actions, skipped: "no_relevant_fixtures" });
         }
 
-        const patch: Record<string, unknown> = {
-          requests: usage.requests + usedThisRun,
-        };
-        if (remainingHeader != null) patch.remaining = remainingHeader;
-        if (lastError) {
-          patch.last_error = lastError;
-          patch.last_error_at = new Date().toISOString();
+        const wait = intervalMinutes(top, updatesLeft);
+        const nextAllowed = usage.next_allowed_at ? new Date(usage.next_allowed_at).getTime() : 0;
+        if (!force && Date.now() < nextAllowed) {
+          return Response.json({ ok: true, actions, skipped: "waiting_next_cycle", nextAllowedAt: usage.next_allowed_at });
         }
-        await saveUsage(usage.day, patch);
+        if (updatesLeft <= 0) {
+          await record({ result: "tope_actualizaciones_alcanzado" });
+          return Response.json({ ok: true, actions, skipped: "update_cap_reached" });
+        }
+        // Con poco presupuesto solo se actualizan ciclos con ligas prioritarias.
+        if (updatesLeft < LOW_BUDGET && !top && !force) {
+          await record({ result: "presupuesto_bajo_solo_ligas_prioritarias" });
+          return Response.json({ ok: true, actions, skipped: "low_budget_secondary_leagues" });
+        }
+
+        if (!(await reserve("update"))) {
+          await record({ result: "tope_diario_alcanzado" });
+          return Response.json({ ok: true, actions, skipped: "daily_cap_reached" });
+        }
+
+        const nextAt = new Date(Date.now() + wait * 60_000).toISOString();
+        // UNA sola consulta agrupada: cubre próximos, en vivo, descanso,
+        // finalizados y suspendidos del día.
+        const json = await apiGet(
+          `/fixtures?date=${operationalDay()}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`,
+          key,
+        );
+        if (json?.__error) {
+          await record({ result: `error:${json.__error}`, nextAllowedAt: nextAt, remaining: remainingHeader });
+          return Response.json({ ok: false, actions, error: json.__error, nextAllowedAt: nextAt });
+        }
+
+        const rows = (json.response ?? []).filter(allowed).map(mapFixture);
+        await upsertFixtures(rows);
+        await record({
+          result: `ok:${rows.length}`,
+          nextAllowedAt: nextAt,
+          remaining: remainingHeader,
+          live: true,
+        });
+        actions.push(`live:${rows.length}`);
 
         return Response.json({
           ok: true,
           actions,
-          requestsToday: usage.requests + usedThisRun,
+          intervalMinutes: wait,
+          nextAllowedAt: nextAt,
           remaining: remainingHeader,
-          error: lastError,
         });
       },
     },
