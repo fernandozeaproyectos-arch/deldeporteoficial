@@ -674,10 +674,38 @@ export interface PublicationReview {
  * `ok: false` con razones concretas ("Título repetido", "Título demasiado
  * largo", "Introducción duplicada", "Crédito fotográfico dentro del texto"…).
  */
+/** Fuentes que no se aceptan como origen periodístico. */
+const INVALID_SOURCE_HOSTS = /(?:^|\.)bing\.com$/i;
+
+/** ¿La URL de origen es una fuente periodística válida? */
+export function isValidSourceUrl(url?: string | null): boolean {
+  const raw = String(url ?? "").trim();
+  if (!raw) return false;
+  try {
+    const host = new URL(raw).hostname.replace(/^www\./, "");
+    return !INVALID_SOURCE_HOSTS.test(host);
+  } catch {
+    return false;
+  }
+}
+
+/** Extracto cortado a mitad de palabra o de frase. */
+function isTruncatedExcerpt(text: string): boolean {
+  const t = text.trim();
+  if (!t) return true;
+  if (/[…]$|\.{3}$/.test(t)) return true;
+  if (/[,;:]$/.test(t)) return true;
+  const last = t.split(/\s+/).pop() ?? "";
+  const word = last.replace(/[^\p{L}\p{N}]/gu, "");
+  return word.length > 0 && word.length <= 2 && !/[.!?"”»)]$/.test(t);
+}
+
 export function reviewPublication(input: {
   title: string;
   excerpt: string;
   content: string;
+  source?: string | null;
+  sourceUrl?: string | null;
 }): PublicationReview {
   const headline = reviewHeadline(input.title);
   const excerpt = dedupeSentences(cleanEditorialField(input.excerpt));
