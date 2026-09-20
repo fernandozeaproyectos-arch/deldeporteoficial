@@ -528,6 +528,9 @@ async function buildCategoryPlan(limit: number): Promise<string[]> {
 async function runGeneration(limit = 8) {
   const created: string[] = [];
   await repairShortArticles(4);
+  runStats.candidates = 0;
+  runStats.rejected = 0;
+  runStats.reasons = [];
   const usedParagraphs = await loadRecentParagraphSet();
   const plan = await buildCategoryPlan(limit);
 
@@ -536,6 +539,10 @@ async function runGeneration(limit = 8) {
   
 
   for (const category of plan) {
+    // Tope de candidatos evaluados por ejecución: no se procesa material
+    // de más ni se reintenta una nota que ya falló.
+    if (runStats.candidates >= MAX_CANDIDATES) break;
+
     if (!pools.has(category)) {
       const pool = await fetchEspnNews(category);
       // Lo más reciente primero: nunca reciclamos notas antiguas.
