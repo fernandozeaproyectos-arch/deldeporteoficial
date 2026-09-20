@@ -43,13 +43,12 @@ function withSecurityHeaders(response: Response): Response {
   if (!type.includes("text/html")) return response;
   const headers = new Headers(response.headers);
   if (!headers.has("X-Content-Type-Options")) headers.set("X-Content-Type-Options", "nosniff");
-  if (!headers.has("X-Frame-Options")) headers.set("X-Frame-Options", "SAMEORIGIN");
   if (!headers.has("Referrer-Policy")) headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   if (!headers.has("Permissions-Policy")) {
     headers.set("Permissions-Policy", "geolocation=(), microphone=(), camera=(), payment=()");
   }
   if (!headers.has("Content-Security-Policy")) {
-    headers.set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+    headers.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev; base-uri 'self'; object-src 'none'");
   }
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
