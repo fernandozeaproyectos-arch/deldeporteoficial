@@ -42,7 +42,7 @@ export default defineTool({
 
     // Puerta de calidad obligatoria: sin entidades HTML, sin frases repetidas
     // y sin mezcla de temas. Si falla, la nota no se crea.
-    const { reviewArticleQuality, issuesToText, sanitizeText, cleanEditorialField, reviewHeadline } = await import("@/lib/content-quality");
+    const { reviewArticleQuality, issuesToText, sanitizeText, cleanEditorialField, reviewPublication } = await import("@/lib/content-quality");
     const quality = reviewArticleQuality({
       title: input.title,
       excerpt: input.excerpt,
@@ -54,15 +54,15 @@ export default defineTool({
       );
     }
 
-    // Puerta ÚNICA de titulares (misma función que el panel).
-    const headline = reviewHeadline(quality.clean.title);
-    const forbiddenTitle = !headline.ok;
-    const safeStatus = forbiddenTitle && status === "published" ? "review" : status;
+    // Puerta ÚNICA de publicación (mismo filtro que el panel).
+    const review = reviewPublication(quality.clean);
+    const blocked = !review.ok;
+    const safeStatus = blocked && status === "published" ? "review" : status;
     const row = {
-      title: headline.title || cleanEditorialField(quality.clean.title),
-      slug: input.slug?.trim() || slugify(headline.title || quality.clean.title),
-      excerpt: cleanEditorialField(quality.clean.excerpt),
-      content: quality.clean.content,
+      title: review.clean.title || cleanEditorialField(quality.clean.title),
+      slug: input.slug?.trim() || slugify(review.clean.title || quality.clean.title),
+      excerpt: cleanEditorialField(review.clean.excerpt),
+      content: review.clean.content,
       category: input.category,
       article_type: input.article_type ?? "cronica",
       status: safeStatus,
@@ -84,7 +84,7 @@ export default defineTool({
       slug: data.slug,
       url: `https://deldeporte.com/noticia/${data.slug}`,
       status: safeStatus,
-      warning: forbiddenTitle ? `Pendiente de revisión: ${headline.reasons.join(" ")}` : undefined,
+      warning: blocked ? `Pendiente de revisión: ${review.reasons.join(" ")}` : undefined,
     };
     return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
   },
