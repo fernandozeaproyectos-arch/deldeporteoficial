@@ -17,7 +17,7 @@ import {
   reviewArticleQuality,
   issuesToText,
   polishHeadline,
-  reviewHeadline,
+  reviewPublication,
 } from "@/lib/content-quality";
 
 
@@ -554,11 +554,13 @@ async function runGeneration(limit = 8) {
       continue;
     }
     const clean = quality.clean;
-    // Puerta ÚNICA de titulares (misma función que usa el panel y el MCP).
-    const headline = reviewHeadline(clean.title);
-    const forbiddenTitle = !headline.ok || hasForbiddenPublicationText(article.title);
-    if (!headline.ok) {
-      console.warn(`[generate-news] titular pendiente de revisión: ${headline.reasons.join(" ")}`);
+    // Puerta ÚNICA de publicación (mismo filtro que el panel y el MCP):
+    // titular + entradilla + contenido. Si falla, la nota entra como
+    // "pendiente de revisión" y no llega ni a la web ni a Instagram.
+    const review = reviewPublication(clean);
+    const forbiddenTitle = !review.ok || hasForbiddenPublicationText(article.title);
+    if (!review.ok) {
+      console.warn(`[generate-news] pendiente de revisión: ${review.reasons.join(" ")}`);
     }
 
     // Verificación cruzada: el suceso tiene que aparecer en 2+ medios y sin
@@ -581,9 +583,9 @@ async function runGeneration(limit = 8) {
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
-      title: headline.title || cleanEditorialField(clean.title),
-      excerpt: cleanEditorialField(clean.excerpt),
-      content: stageNote + clean.content,
+      title: review.clean.title || cleanEditorialField(clean.title),
+      excerpt: cleanEditorialField(review.clean.excerpt),
+      content: stageNote + review.clean.content,
       category: category as never,
       image_url: source.image,
       author: "Steven Cudriz",

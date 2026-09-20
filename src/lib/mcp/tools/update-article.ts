@@ -26,8 +26,9 @@ export default defineTool({
     if (!ctx.isAuthenticated()) throw new ToolError("No autenticado");
     if (!input.id && !input.slug) throw new ToolError("Debes indicar id o slug");
     const supabase = supabaseForUser(ctx);
-    const { reviewArticleQuality, issuesToText, sanitizeText, reviewHeadline } = await import("@/lib/content-quality");
+    const { reviewArticleQuality, issuesToText, sanitizeText, reviewPublication } = await import("@/lib/content-quality");
 
+    let reviewWarning: string | undefined;
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     for (const key of [
       "title","excerpt","content","category","image_url","status","seo_title","seo_description","featured",
@@ -52,16 +53,15 @@ export default defineTool({
           `La actualización no cumple la guía editorial: ${issuesToText(quality.issues)}.`,
         );
       }
-      if (input.title) {
-        // Puerta ÚNICA de titulares.
-        const headline = reviewHeadline(quality.clean.title);
-        patch.title = headline.title || quality.clean.title;
-        if (!headline.ok && (patch.status ?? "") === "published") {
-          patch.status = "review";
-        }
+      // Puerta ÚNICA de publicación sobre el resultado fusionado.
+      const review = reviewPublication(merged);
+      if (input.title) patch.title = review.clean.title || quality.clean.title;
+      if (input.excerpt) patch.excerpt = review.clean.excerpt;
+      if (input.content) patch.content = review.clean.content;
+      if (!review.ok && (patch.status ?? "") === "published") {
+        patch.status = "review";
+        reviewWarning = `Pendiente de revisión: ${review.reasons.join(" ")}`;
       }
-      if (input.excerpt) patch.excerpt = quality.clean.excerpt;
-      if (input.content) patch.content = quality.clean.content;
     }
     if (input.seo_title) patch.seo_title = sanitizeText(input.seo_title);
     if (input.seo_description) patch.seo_description = sanitizeText(input.seo_description);
@@ -72,6 +72,7 @@ export default defineTool({
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     if (!data) return { content: [{ type: "text", text: "Nota no encontrada o sin permisos" }], isError: true };
 
-    return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: { article: data } };
+    const result = { ...data, warning: reviewWarning };
+    return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: { article: data, warning: reviewWarning } };
   },
 });

@@ -136,3 +136,94 @@ describe("residuos de scraping", () => {
     expect(r.ok).toBe(true);
   });
 });
+
+import { reviewPublication } from "../src/lib/content-quality";
+
+const BODY_OK = [
+  "Jalen Brunson confirmó su participación en un episodio de la próxima temporada de Law & Order: SVU. El base de los Knicks grabó sus escenas esta semana en Nueva York.",
+  "La franquicia de la NBA compartió imágenes del rodaje en sus canales oficiales. Brunson aparecerá como invitado especial interpretando un papel breve dentro de la trama del episodio.",
+  "No es la primera vez que un jugador de la NBA participa en televisión. La serie de NBC ha contado antes con figuras del deporte y el episodio con Brunson se emitirá en 2026.",
+].join("\n\n");
+
+describe("reviewPublication — puerta única de publicación", () => {
+  test("aprueba una noticia con titular y contenido válidos", () => {
+    const r = reviewPublication({
+      title: "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU",
+      excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
+      content: BODY_OK,
+    });
+    expect(r.ok).toBe(true);
+    expect(r.reasons).toHaveLength(0);
+  });
+
+  test("bloquea un título repetido", () => {
+    const r = reviewPublication({
+      title: "Jalen Brunson aparecerá en Law Order SVU mientras Brunson aparecerá en Law Order",
+      excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
+      content: BODY_OK,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/Título repetido/);
+  });
+
+  test("bloquea un título demasiado corto", () => {
+    const r = reviewPublication({
+      title: "Brunson sale en televisión",
+      excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
+      content: BODY_OK,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/Título demasiado corto/);
+  });
+
+  test("elimina automáticamente la introducción duplicada", () => {
+    const excerpt = "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.";
+    const r = reviewPublication({
+      title: "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU",
+      excerpt,
+      content: `${excerpt}\n\n${BODY_OK}`,
+    });
+    expect(r.clean.content.startsWith(excerpt)).toBe(false);
+    expect(r.ok).toBe(true);
+  });
+
+  test("elimina créditos fotográficos incrustados como párrafo", () => {
+    const r = reviewPublication({
+      title: "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU",
+      excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
+      content: `Foto de: Agencia AP\n\n${BODY_OK}`,
+    });
+    expect(r.clean.content).not.toMatch(/Foto de:/i);
+    expect(r.ok).toBe(true);
+  });
+
+  test("bloquea comillas claramente incompletas", () => {
+    const r = reviewPublication({
+      title: "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU",
+      excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
+      content: `${BODY_OK}\n\nEl jugador dijo: "fue una experiencia increíble y repetiría sin dudarlo.`,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/Comillas claramente incompletas/);
+  });
+
+  test("bloquea menciones crudas de redes sociales en el contenido", () => {
+    const r = reviewPublication({
+      title: "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU",
+      excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
+      content: `${BODY_OK}\n\nLa cuenta @brunson confirmó la noticia en sus redes sociales.`,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/Texto residual de redes sociales/);
+  });
+
+  test("elimina automáticamente botones residuales (Compartir, Whatsapp)", () => {
+    const r = reviewPublication({
+      title: "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU",
+      excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
+      content: `${BODY_OK}\n\nCompartir en Whatsapp y comentar la noticia con otros lectores.`,
+    });
+    expect(r.clean.content).not.toMatch(/whatsapp|compartir/i);
+    expect(r.ok).toBe(true);
+  });
+});
