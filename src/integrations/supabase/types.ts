@@ -21,8 +21,11 @@ export type Database = {
           last_error: string | null
           last_error_at: string | null
           last_live_sync: string | null
+          last_result: string | null
+          next_allowed_at: string | null
           remaining: number | null
           requests: number
+          update_requests: number
           updated_at: string
         }
         Insert: {
@@ -31,8 +34,11 @@ export type Database = {
           last_error?: string | null
           last_error_at?: string | null
           last_live_sync?: string | null
+          last_result?: string | null
+          next_allowed_at?: string | null
           remaining?: number | null
           requests?: number
+          update_requests?: number
           updated_at?: string
         }
         Update: {
@@ -41,8 +47,11 @@ export type Database = {
           last_error?: string | null
           last_error_at?: string | null
           last_live_sync?: string | null
+          last_result?: string | null
+          next_allowed_at?: string | null
           remaining?: number | null
           requests?: number
+          update_requests?: number
           updated_at?: string
         }
         Relationships: []
@@ -640,7 +649,36 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      sports_api_usage_daily: {
+        Row: {
+          consultas_actualizacion: number | null
+          consultas_totales: number | null
+          fecha_utc: string | null
+          proximo_ciclo: string | null
+          restantes_proveedor: number | null
+          resultado: string | null
+          ultima_consulta: string | null
+        }
+        Insert: {
+          consultas_actualizacion?: number | null
+          consultas_totales?: number | null
+          fecha_utc?: string | null
+          proximo_ciclo?: string | null
+          restantes_proveedor?: number | null
+          resultado?: string | null
+          ultima_consulta?: string | null
+        }
+        Update: {
+          consultas_actualizacion?: number | null
+          consultas_totales?: number | null
+          fecha_utc?: string | null
+          proximo_ciclo?: string | null
+          restantes_proveedor?: number | null
+          resultado?: string | null
+          ultima_consulta?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       chat_leaderboard: {
@@ -654,6 +692,20 @@ export type Database = {
       }
       decode_html_entities: { Args: { txt: string }; Returns: string }
       publish_scheduled_articles: { Args: never; Returns: undefined }
+      sports_api_record: {
+        Args: {
+          _calendar?: boolean
+          _live?: boolean
+          _next_allowed_at?: string
+          _remaining?: number
+          _result: string
+        }
+        Returns: undefined
+      }
+      sports_api_reserve: {
+        Args: { _kind: string; _total_cap?: number; _update_cap?: number }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "editor" | "redactor" | "fotografo"
