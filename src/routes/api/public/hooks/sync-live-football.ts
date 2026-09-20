@@ -188,14 +188,9 @@ async function relevance(): Promise<Relevance> {
     const ko = new Date(row.kickoff_at).getTime();
     const active =
       LIVE_STATUSES.includes(short) ||
-      (short === "NS" && now >= ko - 10 * 60_000 && now <= ko + 30 * 60_000) ||
-      // pendiente de confirmarse como finalizado
-      (["1H", "HT", "2H", "ET", "BT", "P"].includes(short) === false &&
-        short === "NS" &&
-        now > ko + 30 * 60_000) === false
-        ? LIVE_STATUSES.includes(short) ||
-          (short === "NS" && now >= ko - 10 * 60_000 && now <= ko + 30 * 60_000)
-        : false;
+      // NS: desde 10 min antes y hasta 3 h después, para confirmar el arranque
+      // o el aplazamiento sin dejar el partido congelado.
+      (short === "NS" && now >= ko - 10 * 60_000 && now <= ko + 180 * 60_000);
     if (!active) continue;
     relevant = true;
     if (TOP_LEAGUE_IDS.includes(Number(row.league_id))) top = true;
