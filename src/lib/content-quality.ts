@@ -744,7 +744,7 @@ export function normalizeForValidation(text: string): string {
 
 /** Menús, botones y controles del medio original incrustados en el texto. */
 const NAV_RESIDUE =
-  /(?:\bcompartir\b|\bpor\s+mail\b|\btelegram\b|\bwhatsapp\b|\bmessenger\b|\bsiguiente\s+noticia\b|\bnoticia\s+anterior\b|\botras\s+noticias\b|\bver\s+m[aá]s\b|\bleer\s+m[aá]s\b|\bsuscr[ií]b\w+\b|\b\d{1,4}\s+comentarios?\b|\bsin\s+comentarios\b|\bcopiar\s+enlace\b|\bcopiar\s+url\b|\bimprimir\b|\ben\s+en\s+en\b|\bgoogle\s+news\b)/i;
+  /(?:\bcompartir\b|\bcomp[aá]rtela\s+en\b|\bpor\s+mail\b|\btelegram\b|\bwhatsapp\b|\bmessenger\b|\bsiguiente\s+noticia\b|\bnoticia\s+anterior\b|\botras\s+noticias\b|\bver\s+m[aá]s\b|\bleer\s+m[aá]s\b|\bsuscr[ií]b\w+\b|\b\d{1,4}\s+comentarios?\b|\bsin\s+comentarios\b|\bcopiar\s+enlace\b|\bcopiar\s+url\b|\bimprimir\b|\ben\s+en\s+en\b|\bgoogle\s+news\b|\ben\s+google\b)/i;
 
 export function hasNavigationResidue(text: string): boolean {
   return NAV_RESIDUE.test(normalizeForValidation(text));
@@ -937,6 +937,8 @@ export function reviewPublication(input: {
   content: string;
   source?: string | null;
   sourceUrl?: string | null;
+  /** Texto original del medio ya obtenido: comparación local de originalidad. */
+  sourceText?: string | null;
   /** Categoría asignada: se comprueba contra el deporte predominante. */
   category?: string | null;
   /** Notas automáticas: validaciones adicionales de entradilla y temática. */
