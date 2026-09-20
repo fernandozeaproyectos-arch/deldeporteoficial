@@ -18,10 +18,10 @@ export const Route = createFileRoute("/en-vivo")({
     const url = "https://deldeporte.com/en-vivo";
     return {
       meta: [
-        { title: "En vivo — Marcadores y minuto a minuto | DelDeporte.com" },
-        { name: "description", content: "Sigue todos los partidos en vivo, marcadores en tiempo real y minuto a minuto de fútbol, F1, NBA y más." },
+        { title: "En vivo — Marcadores y resultados de fútbol en directo | DelDeporte.com" },
+        { name: "description", content: "Marcadores y resultados de fútbol en directo: sigue los partidos del día con marcador y estado actualizados." },
         { property: "og:title", content: "En vivo — DelDeporte.com" },
-        { property: "og:description", content: "Marcadores en tiempo real y cobertura minuto a minuto." },
+        { property: "og:description", content: "Marcadores y resultados de fútbol en directo." },
         { property: "og:url", content: url },
       ],
       links: [{ rel: "canonical", href: url }],
@@ -51,7 +51,7 @@ function LivePage() {
           <span className="inline-flex h-3 w-3 animate-pulse rounded-full bg-emerald-600" />
           <h1 className="font-display text-4xl md:text-5xl">En vivo</h1>
         </div>
-        <p className="mt-3 text-muted-foreground">Marcadores en tiempo real y cobertura minuto a minuto.</p>
+        <p className="mt-3 text-muted-foreground">Marcadores y resultados de fútbol en directo.</p>
 
         <section className="mt-6">
           <LiveScores />
