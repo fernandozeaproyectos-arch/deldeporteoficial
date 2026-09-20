@@ -752,7 +752,7 @@ async function runGeneration(limit = 8) {
       title: review.clean.title || cleanEditorialField(clean.title),
       excerpt: cleanEditorialField(review.clean.excerpt),
       content: stageNote + review.clean.content,
-      category: category as never,
+      category: finalCategory as never,
       image_url: source.image,
       author: "Steven Cudriz",
       status: (canPublish ? "published" : "review") as never,
