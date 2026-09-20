@@ -73,6 +73,7 @@ export const Route = createFileRoute("/")({
     const [feed] = await Promise.all([
       context.queryClient.ensureQueryData(feedQuery),
       context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
+      context.queryClient.ensureQueryData(fixturesQuery("live")).catch(() => null),
     ]);
     return feed;
   },
