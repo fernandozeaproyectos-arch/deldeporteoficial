@@ -38,12 +38,7 @@ function ResultsPage() {
         <h1 className="font-display text-4xl md:text-5xl border-b-2 border-primary pb-3">Resultados</h1>
         <p className="mt-3 text-muted-foreground">Partidos finalizados, con fecha y hora en tu zona horaria.</p>
 
-        <section className="mt-6">
-          <h2 className="font-display text-2xl border-b border-border pb-2">En vivo ahora</h2>
-          <div className="mt-3 rounded-xl border border-border bg-card p-3">
-            <LiveBoard onlyLive note="Marcador en directo · resultado parcial" />
-          </div>
-        </section>
+        <LiveNowSection />
 
         <section className="mt-8">
           <h2 className="font-display text-2xl border-b border-border pb-2">Resultados recientes</h2>
