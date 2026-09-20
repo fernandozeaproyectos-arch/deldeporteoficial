@@ -567,7 +567,7 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     const material = paragraphs.join(" ");
     if (paragraphs.length < 2 && material.length < 450) {
       runStats.rejected += 1;
-      runStats.reasons.push(`material insuficiente (${paragraphs.length}p/${material.length}c): ${title.slice(0, 40)} :: ${p.item.link}`);
+      runStats.reasons.push(`material insuficiente (${paragraphs.length} párrafos útiles): ${title.slice(0, 60)}`);
       continue;
     }
     const id = `c${batch.length + 1}`;
