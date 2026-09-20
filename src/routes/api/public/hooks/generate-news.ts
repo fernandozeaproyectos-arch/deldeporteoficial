@@ -17,7 +17,7 @@ import {
   reviewArticleQuality,
   issuesToText,
   polishHeadline,
-  reviewHeadline,
+  reviewPublication,
 } from "@/lib/content-quality";
 
 
@@ -583,9 +583,9 @@ async function runGeneration(limit = 8) {
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
-      title: headline.title || cleanEditorialField(clean.title),
-      excerpt: cleanEditorialField(clean.excerpt),
-      content: stageNote + clean.content,
+      title: review.clean.title || cleanEditorialField(clean.title),
+      excerpt: cleanEditorialField(review.clean.excerpt),
+      content: stageNote + review.clean.content,
       category: category as never,
       image_url: source.image,
       author: "Steven Cudriz",
