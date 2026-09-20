@@ -60,6 +60,29 @@ export function titleToImageQuery(title: string, category?: string) {
   return query.slice(0, 140);
 }
 
+/**
+ * Los RSS de Bing y Google News envuelven la nota original en un enlace de
+ * redirección (`apiclick.aspx?...&url=<original>`). Guardar ese enlace como
+ * fuente hacía que TODAS las notas automáticas fueran rechazadas por el filtro
+ * editorial. Aquí se recupera la URL original del medio.
+ */
+export function unwrapSourceLink(raw: string): string {
+  let link = String(raw ?? "").replace(/&amp;/g, "&").trim();
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const u = new URL(link);
+      const host = u.hostname.replace(/^www\./, "");
+      if (!/(^|\.)(bing\.com|google\.com|news\.google\.com)$/i.test(host)) break;
+      const target = u.searchParams.get("url") ?? u.searchParams.get("u");
+      if (!target || !/^https?:\/\//i.test(target)) break;
+      link = target;
+    } catch {
+      break;
+    }
+  }
+  return link;
+}
+
 async function fetchRssItems(
   url: string,
 ): Promise<Array<{ title: string; link: string; description: string; publishedAt?: string }>> {
@@ -76,7 +99,7 @@ async function fetchRssItems(
     const out: Array<{ title: string; link: string; description: string; publishedAt?: string }> = [];
     for (const match of items) {
       const block = match[1]!;
-      const link = decodeEntities(block.match(/<link>([^<]+)<\/link>/)?.[1] ?? "");
+      const link = unwrapSourceLink(decodeEntities(block.match(/<link>([^<]+)<\/link>/)?.[1] ?? ""));
       const title = decodeEntities(
         (block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "").trim(),
       );
