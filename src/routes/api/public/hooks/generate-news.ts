@@ -562,8 +562,20 @@ async function runGeneration(limit = 8) {
           continue;
         }
         if (!isRelated(category, withSafe)) continue;
-        if (!(await isUniqueSource(withSafe))) continue;
+        runStats.candidates += 1;
+        const bad = preflight(withSafe);
+        if (bad) {
+          runStats.rejected += 1;
+          runStats.reasons.push(`${bad}: ${withSafe.title.slice(0, 60)}`);
+          continue;
+        }
+        if (!(await isUniqueSource(withSafe))) {
+          runStats.rejected += 1;
+          runStats.reasons.push(`duplicado: ${withSafe.title.slice(0, 60)}`);
+          continue;
+        }
         source = withSafe;
+
       }
       espnPool.unshift(...rest);
 
