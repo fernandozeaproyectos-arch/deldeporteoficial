@@ -28,6 +28,7 @@ export default defineTool({
     const supabase = supabaseForUser(ctx);
     const { reviewArticleQuality, issuesToText, sanitizeText, reviewPublication } = await import("@/lib/content-quality");
 
+    let reviewWarning: string | undefined;
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     for (const key of [
       "title","excerpt","content","category","image_url","status","seo_title","seo_description","featured",
@@ -71,6 +72,7 @@ export default defineTool({
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     if (!data) return { content: [{ type: "text", text: "Nota no encontrada o sin permisos" }], isError: true };
 
-    return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: { article: data } };
+    const result = { ...data, warning: reviewWarning };
+    return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: { article: data, warning: reviewWarning } };
   },
 });
