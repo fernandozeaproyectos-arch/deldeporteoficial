@@ -158,7 +158,7 @@ describe("reviewPublication — puerta única de publicación", () => {
 
   test("bloquea un título repetido", () => {
     const r = reviewPublication({
-      title: "Jalen Brunson aparecerá en Law Order. Jalen Brunson aparecerá en Law Order.",
+      title: "Jalen Brunson aparecerá en Law Order SVU mientras Brunson aparecerá en Law Order",
       excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
       content: BODY_OK,
     });
@@ -207,12 +207,23 @@ describe("reviewPublication — puerta única de publicación", () => {
     expect(r.reasons.join(" ")).toMatch(/Comillas claramente incompletas/);
   });
 
-  test("bloquea texto residual de botones en el contenido", () => {
+  test("bloquea menciones crudas de redes sociales en el contenido", () => {
+    const r = reviewPublication({
+      title: "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU",
+      excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
+      content: `${BODY_OK}\n\nLa cuenta @brunson confirmó la noticia en sus redes sociales.`,
+    });
+    expect(r.ok).toBe(false);
+    expect(r.reasons.join(" ")).toMatch(/Texto residual de redes sociales/);
+  });
+
+  test("elimina automáticamente botones residuales (Compartir, Whatsapp)", () => {
     const r = reviewPublication({
       title: "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU",
       excerpt: "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.",
       content: `${BODY_OK}\n\nCompartir en Whatsapp y comentar la noticia con otros lectores.`,
     });
-    expect(r.ok).toBe(false);
+    expect(r.clean.content).not.toMatch(/whatsapp|compartir/i);
+    expect(r.ok).toBe(true);
   });
 });
