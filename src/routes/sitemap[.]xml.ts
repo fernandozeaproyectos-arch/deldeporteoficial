@@ -23,7 +23,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           .limit(1);
         const lastmod = latest?.[0]?.published_at ?? new Date().toISOString();
 
-        const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+        const pages = Math.min(4, Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE)));
         const entries = [
           `${BASE_URL}/sitemap-pages.xml`,
           ...Array.from({ length: pages }, (_, i) => `${BASE_URL}/sitemap-articles-${i + 1}.xml`),

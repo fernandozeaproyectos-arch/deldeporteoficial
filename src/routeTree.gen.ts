@@ -13,6 +13,10 @@ import { Route as VideosRouteImport } from './routes/videos'
 import { Route as TerminosDeServicioRouteImport } from './routes/terminos-de-servicio'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.]xml'
+import { Route as SitemapArticles4DotxmlRouteImport } from './routes/sitemap-articles-4[.]xml'
+import { Route as SitemapArticles3DotxmlRouteImport } from './routes/sitemap-articles-3[.]xml'
+import { Route as SitemapArticles2DotxmlRouteImport } from './routes/sitemap-articles-2[.]xml'
+import { Route as SitemapArticles1DotxmlRouteImport } from './routes/sitemap-articles-1[.]xml'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
 import { Route as RevistaRouteImport } from './routes/revista'
 import { Route as ResultadosRouteImport } from './routes/resultados'
@@ -86,6 +90,26 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const SitemapPagesDotxmlRoute = SitemapPagesDotxmlRouteImport.update({
   id: '/sitemap-pages.xml',
   path: '/sitemap-pages.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapArticles4DotxmlRoute = SitemapArticles4DotxmlRouteImport.update({
+  id: '/sitemap-articles-4.xml',
+  path: '/sitemap-articles-4.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapArticles3DotxmlRoute = SitemapArticles3DotxmlRouteImport.update({
+  id: '/sitemap-articles-3.xml',
+  path: '/sitemap-articles-3.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapArticles2DotxmlRoute = SitemapArticles2DotxmlRouteImport.update({
+  id: '/sitemap-articles-2.xml',
+  path: '/sitemap-articles-2.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapArticles1DotxmlRoute = SitemapArticles1DotxmlRouteImport.update({
+  id: '/sitemap-articles-1.xml',
+  path: '/sitemap-articles-1.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RssDotxmlRoute = RssDotxmlRouteImport.update({
@@ -398,6 +422,10 @@ export interface FileRoutesByFullPath {
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
+  '/sitemap-articles-1.xml': typeof SitemapArticles1DotxmlRoute
+  '/sitemap-articles-2.xml': typeof SitemapArticles2DotxmlRoute
+  '/sitemap-articles-3.xml': typeof SitemapArticles3DotxmlRoute
+  '/sitemap-articles-4.xml': typeof SitemapArticles4DotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -457,6 +485,10 @@ export interface FileRoutesByTo {
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
+  '/sitemap-articles-1.xml': typeof SitemapArticles1DotxmlRoute
+  '/sitemap-articles-2.xml': typeof SitemapArticles2DotxmlRoute
+  '/sitemap-articles-3.xml': typeof SitemapArticles3DotxmlRoute
+  '/sitemap-articles-4.xml': typeof SitemapArticles4DotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -517,6 +549,10 @@ export interface FileRoutesById {
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
+  '/sitemap-articles-1.xml': typeof SitemapArticles1DotxmlRoute
+  '/sitemap-articles-2.xml': typeof SitemapArticles2DotxmlRoute
+  '/sitemap-articles-3.xml': typeof SitemapArticles3DotxmlRoute
+  '/sitemap-articles-4.xml': typeof SitemapArticles4DotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -578,6 +614,10 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/revista'
     | '/rss.xml'
+    | '/sitemap-articles-1.xml'
+    | '/sitemap-articles-2.xml'
+    | '/sitemap-articles-3.xml'
+    | '/sitemap-articles-4.xml'
     | '/sitemap-pages.xml'
     | '/sitemap.xml'
     | '/terminos-de-servicio'
@@ -637,6 +677,10 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/revista'
     | '/rss.xml'
+    | '/sitemap-articles-1.xml'
+    | '/sitemap-articles-2.xml'
+    | '/sitemap-articles-3.xml'
+    | '/sitemap-articles-4.xml'
     | '/sitemap-pages.xml'
     | '/sitemap.xml'
     | '/terminos-de-servicio'
@@ -696,6 +740,10 @@ export interface FileRouteTypes {
     | '/resultados'
     | '/revista'
     | '/rss.xml'
+    | '/sitemap-articles-1.xml'
+    | '/sitemap-articles-2.xml'
+    | '/sitemap-articles-3.xml'
+    | '/sitemap-articles-4.xml'
     | '/sitemap-pages.xml'
     | '/sitemap.xml'
     | '/terminos-de-servicio'
@@ -757,6 +805,10 @@ export interface RootRouteChildren {
   ResultadosRoute: typeof ResultadosRoute
   RevistaRoute: typeof RevistaRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
+  SitemapArticles1DotxmlRoute: typeof SitemapArticles1DotxmlRoute
+  SitemapArticles2DotxmlRoute: typeof SitemapArticles2DotxmlRoute
+  SitemapArticles3DotxmlRoute: typeof SitemapArticles3DotxmlRoute
+  SitemapArticles4DotxmlRoute: typeof SitemapArticles4DotxmlRoute
   SitemapPagesDotxmlRoute: typeof SitemapPagesDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TerminosDeServicioRoute: typeof TerminosDeServicioRoute
@@ -814,6 +866,34 @@ declare module '@tanstack/react-router' {
       path: '/sitemap-pages.xml'
       fullPath: '/sitemap-pages.xml'
       preLoaderRoute: typeof SitemapPagesDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-articles-4.xml': {
+      id: '/sitemap-articles-4.xml'
+      path: '/sitemap-articles-4.xml'
+      fullPath: '/sitemap-articles-4.xml'
+      preLoaderRoute: typeof SitemapArticles4DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-articles-3.xml': {
+      id: '/sitemap-articles-3.xml'
+      path: '/sitemap-articles-3.xml'
+      fullPath: '/sitemap-articles-3.xml'
+      preLoaderRoute: typeof SitemapArticles3DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-articles-2.xml': {
+      id: '/sitemap-articles-2.xml'
+      path: '/sitemap-articles-2.xml'
+      fullPath: '/sitemap-articles-2.xml'
+      preLoaderRoute: typeof SitemapArticles2DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-articles-1.xml': {
+      id: '/sitemap-articles-1.xml'
+      path: '/sitemap-articles-1.xml'
+      fullPath: '/sitemap-articles-1.xml'
+      preLoaderRoute: typeof SitemapArticles1DotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rss.xml': {
@@ -1256,6 +1336,10 @@ const rootRouteChildren: RootRouteChildren = {
   ResultadosRoute: ResultadosRoute,
   RevistaRoute: RevistaRoute,
   RssDotxmlRoute: RssDotxmlRoute,
+  SitemapArticles1DotxmlRoute: SitemapArticles1DotxmlRoute,
+  SitemapArticles2DotxmlRoute: SitemapArticles2DotxmlRoute,
+  SitemapArticles3DotxmlRoute: SitemapArticles3DotxmlRoute,
+  SitemapArticles4DotxmlRoute: SitemapArticles4DotxmlRoute,
   SitemapPagesDotxmlRoute: SitemapPagesDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TerminosDeServicioRoute: TerminosDeServicioRoute,
