@@ -18,7 +18,9 @@ export const Route = createFileRoute("/sitemap-articles-$page.xml")({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const page = Math.max(1, Number((params as { page: string }).page) || 1);
+        const raw = (params as unknown as Record<string, string>)["page"] ??
+          (params as unknown as Record<string, string>)["page.xml"] ?? "1";
+        const page = Math.max(1, Number(String(raw).replace(/\.xml$/i, "")) || 1);
         const from = (page - 1) * PAGE_SIZE;
 
         const { data } = await supabaseAdmin
