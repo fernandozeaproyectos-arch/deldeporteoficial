@@ -1,17 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { useFixtures } from "./FootballFixtures";
-import { type Fixture, formatKickoff, isFinished, isLive, useUserTimeZone } from "@/lib/football";
+import { useBoard } from "./FootballFixtures";
+import { type BoardState, type Fixture, boardLabel, boardState } from "@/lib/football";
 
 export function ScoreBar() {
-  const { data, isLoading } = useFixtures("live");
-  const tz = useUserTimeZone();
-  const fixtures = data ?? [];
-  const liveOnes = fixtures.filter(isLive).slice(0, 3);
-  const next = fixtures
-    .filter((f) => !isLive(f) && !isFinished(f))
-    .sort((a, b) => a.kickoff_at.localeCompare(b.kickoff_at))[0];
+  const { fixtures, isLoading, now } = useBoard();
+  const shown = fixtures.slice(0, 4);
 
-  if (!isLoading && liveOnes.length === 0 && !next) {
+  if (!isLoading && shown.length === 0) {
     return (
       <div className="border-y border-border bg-card">
         <div className="mx-auto max-w-[1400px] px-4 py-2.5 text-xs text-muted-foreground">
@@ -37,41 +32,37 @@ export function ScoreBar() {
             {isLoading && (
               <div className="px-4 py-2.5 text-xs text-muted-foreground">Cargando marcadores…</div>
             )}
-            {!isLoading && liveOnes.length === 0 && next && (
-              <div className="px-4 py-2.5 text-xs text-muted-foreground">
-                Próximo: <span className="font-semibold text-foreground">{next.home_team_name} vs {next.away_team_name}</span>
-                {tz && <> · {formatKickoff(next.kickoff_at, tz)} · Hora local</>}
-              </div>
-            )}
-            {liveOnes.map((f) => (
-              <ScoreCell key={f.fixture_id} fixture={f} />
+            {shown.map((f) => (
+              <ScoreCell key={f.fixture_id} fixture={f} state={boardState(f, now) ?? "prox"} />
             ))}
           </div>
         </div>
 
         <Link
-          to={liveOnes.length > 0 ? "/en-vivo" : "/calendario"}
-          aria-label={liveOnes.length > 0 ? "Ver todos los partidos en vivo" : "Ver el calendario"}
+          to="/en-vivo"
+          aria-label="Ver todos los partidos"
           className="flex shrink-0 items-center border-l border-border px-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground hover:text-primary"
         >
-          {liveOnes.length > 0 ? "Ver todos →" : "Calendario →"}
+          Ver todos →
         </Link>
       </div>
     </div>
   );
 }
 
-function ScoreCell({ fixture: f }: { fixture: Fixture }) {
+function ScoreCell({ fixture: f, state }: { fixture: Fixture; state: BoardState }) {
+  const showScore = state !== "prox";
   return (
     <div className="shrink-0 px-3 py-1.5 min-w-[180px]">
       <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
         <span className="truncate">{f.league_name}</span>
-        <span className="font-bold text-red-600">
-          ● {f.status_short === "HT" ? "MT" : `${f.elapsed ?? ""}'`}
+        <span className={state === "live" ? "font-bold text-red-600" : "font-bold"}>
+          {state === "live" && "● "}
+          {boardLabel(f, state)}
         </span>
       </div>
-      <Row name={f.home_team_name} logo={f.home_team_logo} score={f.home_score} />
-      <Row name={f.away_team_name} logo={f.away_team_logo} score={f.away_score} />
+      <Row name={f.home_team_name} logo={f.home_team_logo} score={showScore ? f.home_score : null} />
+      <Row name={f.away_team_name} logo={f.away_team_logo} score={showScore ? f.away_score : null} />
     </div>
   );
 }

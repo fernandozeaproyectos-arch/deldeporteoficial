@@ -2,7 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
+  type BoardState,
   type Fixture,
+  boardFixtures,
+  boardLabel,
+  boardState,
   formatKickoff,
   isFinished,
   isLive,
@@ -11,14 +15,20 @@ import {
 } from "@/lib/football";
 
 const FIELDS =
-  "fixture_id, league_id, league_name, league_logo, country, season, round, kickoff_at, status_short, status_long, elapsed, home_team_name, home_team_logo, away_team_name, away_team_logo, home_score, away_score, venue, updated_at";
+  "fixture_id, league_id, league_name, league_logo, country, season, round, kickoff_at, status_short, status_long, elapsed, home_team_name, home_team_logo, away_team_name, away_team_logo, home_score, away_score, venue, updated_at, finished_at";
 
-type Mode = "live" | "results" | "calendar";
+type Mode = "live" | "results" | "calendar" | "board";
 
 async function loadFixtures(mode: Mode): Promise<Fixture[]> {
   const now = new Date();
   let q = supabase.from("football_fixtures").select(FIELDS);
-  if (mode === "results") {
+  if (mode === "board") {
+    q = q
+      .gte("kickoff_at", new Date(now.getTime() - 6 * 3600_000).toISOString())
+      .lte("kickoff_at", new Date(now.getTime() + 60 * 60_000).toISOString())
+      .order("kickoff_at", { ascending: true })
+      .limit(80);
+  } else if (mode === "results") {
     q = q
       .in("status_short", ["FT", "AET", "PEN"])
       .lte("kickoff_at", now.toISOString())
@@ -46,9 +56,111 @@ export function useFixtures(mode: Mode) {
   return useQuery({
     queryKey: ["football-fixtures", mode],
     queryFn: () => loadFixtures(mode),
-    refetchInterval: mode === "live" ? 60_000 : 300_000,
-    staleTime: 30_000,
+    refetchInterval: mode === "live" || mode === "board" ? 30_000 : 300_000,
+    staleTime: 15_000,
   });
+}
+
+/**
+ * Tablero compartido: mismos partidos (PROX, EN VIVO, FIN) para el ticker,
+ * /en-vivo, "Coberturas en directo" y el bloque "En vivo ahora" de /resultados.
+ * Una sola consulta a Supabase; nunca llama a API-Football.
+ */
+export function useBoard() {
+  const { data, isLoading, isError } = useFixtures("board");
+  const all = data ?? [];
+  const now = Date.now();
+  const fixtures = boardFixtures(all, now);
+  const lastUpdate = all.reduce<string | null>(
+    (acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc),
+    null,
+  );
+  return { fixtures, isLoading, isError, lastUpdate, now };
+}
+
+export function BoardPill({ fixture: f, state }: { fixture: Fixture; state: BoardState }) {
+  return (
+    <span
+      className={cn(
+        "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+        state === "live" && "bg-red-600 text-white",
+        state === "fin" && "bg-muted text-muted-foreground",
+        state === "prox" && "bg-secondary text-foreground/70",
+      )}
+    >
+      {state === "live" && "● "}
+      {boardLabel(f, state)}
+    </span>
+  );
+}
+
+/** Fila del tablero con marcador parcial y estado PROX / EN VIVO / FIN. */
+export function BoardRow({ fixture: f, now = Date.now() }: { fixture: Fixture; now?: number }) {
+  const state = boardState(f, now) ?? "prox";
+  const showScore = state !== "prox";
+  return (
+    <li className="px-2 py-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {f.league_logo && (
+            <img src={f.league_logo} alt="" className="h-3.5 w-3.5 object-contain" loading="lazy" />
+          )}
+          <span className="truncate">{f.league_name}</span>
+        </span>
+        <BoardPill fixture={f} state={state} />
+      </div>
+      <div className="mt-2 grid gap-1">
+        <TeamLine
+          name={f.home_team_name}
+          logo={f.home_team_logo}
+          score={showScore ? f.home_score : null}
+        />
+        <TeamLine
+          name={f.away_team_name}
+          logo={f.away_team_logo}
+          score={showScore ? f.away_score : null}
+        />
+      </div>
+      <div className="mt-1.5 text-[11px]">
+        <MatchTime iso={f.kickoff_at} />
+      </div>
+    </li>
+  );
+}
+
+/** Lista del tablero reutilizable. `onlyLive` para el bloque "En vivo ahora". */
+export function LiveBoard({
+  onlyLive = false,
+  emptyText,
+  note,
+}: {
+  onlyLive?: boolean;
+  emptyText?: string;
+  note?: string;
+}) {
+  const { fixtures, isLoading, isError, lastUpdate, now } = useBoard();
+  const tz = useUserTimeZone();
+  const list = onlyLive ? fixtures.filter(isLive) : fixtures;
+
+  if (isLoading) return <p className="px-2 py-6 text-sm text-muted-foreground">Cargando partidos…</p>;
+  if (isError || list.length === 0)
+    return emptyText ? <p className="px-2 py-6 text-sm text-muted-foreground">{emptyText}</p> : null;
+
+  return (
+    <div>
+      {note && <p className="px-2 pb-2 text-[11px] uppercase tracking-wider text-muted-foreground">{note}</p>}
+      <ul className="divide-y divide-border">
+        {list.map((f) => (
+          <BoardRow key={f.fixture_id} fixture={f} now={now} />
+        ))}
+      </ul>
+      {lastUpdate && tz && (
+        <p className="px-2 pb-1 pt-2 text-[11px] text-muted-foreground">
+          Última actualización: {formatKickoff(lastUpdate, tz, false)} · Hora local
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function MatchTime({
@@ -138,10 +250,6 @@ function TeamLine({
   );
 }
 
-function sortByLeagueAndTime(a: Fixture, b: Fixture) {
-  if (a.league_name !== b.league_name) return a.league_name.localeCompare(b.league_name);
-  return a.kickoff_at.localeCompare(b.kickoff_at);
-}
 
 /** Lista de partidos según la sección. Diseño reutilizado del sitio. */
 export function FootballFixtures({ mode }: { mode: Mode }) {
@@ -158,9 +266,11 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
     );
 
   if (mode === "live") {
-    const liveOnes = fixtures.filter(isLive).sort(sortByLeagueAndTime);
+    const now = Date.now();
+    const board = boardFixtures(fixtures, now);
+    const boardIds = new Set(board.map((f) => f.fixture_id));
     const upcoming = fixtures
-      .filter((f) => !isLive(f) && !isFinished(f))
+      .filter((f) => !boardIds.has(f.fixture_id) && !isLive(f) && !isFinished(f))
       .sort((a, b) => a.kickoff_at.localeCompare(b.kickoff_at))
       .slice(0, 8);
     const lastUpdate = fixtures.reduce<string | null>(
@@ -168,20 +278,20 @@ export function FootballFixtures({ mode }: { mode: Mode }) {
       null,
     );
     const delayed =
-      liveOnes.length > 0 &&
+      board.some(isLive) &&
       lastUpdate != null &&
-      Date.now() - new Date(lastUpdate).getTime() > 15 * 60_000;
+      now - new Date(lastUpdate).getTime() > 15 * 60_000;
 
     return (
       <div>
-        {liveOnes.length === 0 ? (
+        {board.length === 0 ? (
           <p className="px-2 py-4 text-sm text-muted-foreground">
             No hay partidos en vivo en este momento
           </p>
         ) : (
           <ul className="divide-y divide-border">
-            {liveOnes.map((f) => (
-              <FixtureRow key={f.fixture_id} fixture={f} />
+            {board.map((f) => (
+              <BoardRow key={f.fixture_id} fixture={f} now={now} />
             ))}
           </ul>
         )}
