@@ -8,6 +8,7 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { HeroSlider } from "@/components/HeroSlider";
 import { SmartCover } from "@/components/SmartCover";
+import { fixturesQuery } from "@/components/FootballFixtures";
 
 
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
