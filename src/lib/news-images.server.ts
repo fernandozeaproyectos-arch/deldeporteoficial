@@ -66,22 +66,40 @@ export function titleToImageQuery(title: string, category?: string) {
  * fuente hacía que TODAS las notas automáticas fueran rechazadas por el filtro
  * editorial. Aquí se recupera la URL original del medio.
  */
+export const SEARCH_ENGINE_HOST =
+  /(^|\.)(bing\.com|google\.[a-z.]+|news\.google\.com|duckduckgo\.com|yahoo\.com|msn\.com|search\.marcia\.com)$/i;
+
+/** ¿El host es un buscador/agregador y no el medio original? */
+export function isSearchEngineHost(url: string): boolean {
+  try {
+    return SEARCH_ENGINE_HOST.test(new URL(url).hostname);
+  } catch {
+    return true;
+  }
+}
+
 export function unwrapSourceLink(raw: string): string {
   let link = String(raw ?? "").replace(/&amp;/g, "&").trim();
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     try {
       const u = new URL(link);
-      const host = u.hostname.replace(/^www\./, "");
-      if (!/(^|\.)(bing\.com|google\.com|news\.google\.com)$/i.test(host)) break;
-      const target = u.searchParams.get("url") ?? u.searchParams.get("u");
-      if (!target || !/^https?:\/\//i.test(target)) break;
-      link = target;
+      if (!SEARCH_ENGINE_HOST.test(u.hostname)) break;
+      const target =
+        u.searchParams.get("url") ??
+        u.searchParams.get("u") ??
+        u.searchParams.get("q") ??
+        u.searchParams.get("target");
+      if (!target) break;
+      const decoded = decodeURIComponent(target);
+      if (!/^https?:\/\//i.test(decoded)) break;
+      link = decoded;
     } catch {
       break;
     }
   }
   return link;
 }
+
 
 async function fetchRssItems(
   url: string,
