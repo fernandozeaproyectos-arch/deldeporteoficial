@@ -1,10 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { FootballFixtures, LiveBoard, useBoard } from "@/components/FootballFixtures";
+import { FootballFixtures, LiveBoard, fixturesQuery, useBoard } from "@/components/FootballFixtures";
 import { isLive } from "@/lib/football";
 
 export const Route = createFileRoute("/resultados")({
+  // Precarga en el servidor: el HTML inicial ya trae los resultados.
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
+      context.queryClient.ensureQueryData(fixturesQuery("results")).catch(() => null),
+    ]).then(() => null),
   head: () => {
     const url = "https://deldeporte.com/resultados";
     return {
