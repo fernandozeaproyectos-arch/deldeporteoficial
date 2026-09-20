@@ -125,6 +125,22 @@
               "type": "string",
               "description": "URL absoluta de la portada."
             },
+            "source": {
+              "type": "string",
+              "description": "Nombre del medio de origen."
+            },
+            "source_url": {
+              "type": "string",
+              "description": "URL de la nota original. Obligatoria para publicar; bing.com no se acepta."
+            },
+            "image_credit": {
+              "type": "string",
+              "description": "Crédito de la imagen. Obligatorio si hay portada."
+            },
+            "image_caption": {
+              "type": "string",
+              "description": "Pie de foto o descripción de la imagen."
+            },
             "status": {
               "type": "string",
               "enum": [
