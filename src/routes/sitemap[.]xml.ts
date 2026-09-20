@@ -68,6 +68,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           push(p, undefined, "monthly", "0.4");
         }
         for (const p of ["/en-vivo", "/resultados", "/calendario", "/galerias", "/videos", "/podcasts"]) {
+          if (["/galerias", "/videos", "/podcasts"].includes(p) && !activeMedia.has(p)) continue;
           push(p, latestOverall, "hourly", "0.85");
         }
         for (const c of CATEGORIES) {
