@@ -114,6 +114,13 @@ async function upsertFixtures(rows: any[]) {
     .from("football_fixtures")
     .upsert(rows, { onConflict: "fixture_id" });
   if (error) throw new Error(error.message);
+  // Sella una sola vez el instante real de finalización (nunca se reescribe).
+  await supabaseAdmin
+    .from("football_fixtures")
+    .update({ finished_at: new Date().toISOString() })
+    .in("fixture_id", rows.map((r) => r.fixture_id))
+    .in("status_short", FINISHED_STATUSES)
+    .is("finished_at", null);
   return rows.length;
 }
 
