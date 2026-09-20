@@ -58,9 +58,13 @@ function LivePage() {
 
         <section className="mt-10">
           <h2 className="font-display text-2xl border-b border-border pb-2">Coberturas en directo</h2>
-          {items.length === 0 ? (
-            <p className="mt-6 text-muted-foreground">No hay coberturas en vivo en este momento.</p>
-          ) : (
+          <div className="mt-3 rounded-xl border border-border bg-card p-3">
+            <LiveBoard
+              note="Marcador en directo"
+              emptyText="No hay partidos en directo en este momento."
+            />
+          </div>
+          {items.length > 0 && (
             <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {items.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
             </div>
