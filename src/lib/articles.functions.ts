@@ -111,6 +111,25 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
   return { articles: (rows ?? []).map(sanitizeRow) };
 });
 
+/** Listado de categoría: sólo los campos de las tarjetas (sin cuerpo). */
+export const listArticleCards = createServerFn({ method: "GET" })
+  .inputValidator((d: { category?: CategorySlug; limit?: number }) => d)
+  .handler(async ({ data }) => {
+    let q = supabaseAdmin
+      .from("articles")
+      .select(CARD_FIELDS)
+      .eq("status", "published")
+      .order("published_at", { ascending: false })
+      .limit(Math.min(data.limit ?? 30, 60));
+    if (data.category) q = q.eq("category", data.category as never);
+    const { data: rows, error } = await q;
+    if (error) {
+      console.error("listArticleCards error", error);
+      return { articles: [] as ArticleRow[] };
+    }
+    return { articles: (rows ?? []).map(sanitizeRow) };
+  });
+
 export const searchArticles = createServerFn({ method: "GET" })
   .inputValidator((d: { q: string; limit?: number }) => d)
   .handler(async ({ data }) => {
