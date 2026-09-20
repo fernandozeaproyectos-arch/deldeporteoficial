@@ -320,7 +320,14 @@ async function buildArticleFromSource(
 
   for (const p of shaped) usedParagraphs.add(normalizeParagraph(p));
 
-  return { title: article.title, excerpt: article.excerpt, content: shaped.join("\n\n") };
+  return {
+    title: article.title,
+    excerpt: article.excerpt,
+    content: shaped.join("\n\n"),
+    // Texto original ya obtenido: se usa sólo para la comparación local de
+    // originalidad, nunca se publica.
+    sourceText: extracted.join("\n\n"),
+  };
 }
 
 
