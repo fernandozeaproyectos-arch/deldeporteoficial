@@ -543,3 +543,98 @@ export function polishHeadline(raw: string, max = 160): string {
   if (!text) return "";
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 6. Puerta ÚNICA de titulares.
+// `reviewHeadline` es la única función autorizada para limpiar y validar un
+// titular antes de guardarlo o publicarlo (panel, importación automática,
+// coberturas automatizadas, MCP y futuras fuentes). No inventa protagonistas
+// ni hechos: sólo limpia ruido técnico y decide si el titular es publicable.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Arranques prohibidos: fragmentos de artículo, no titulares. */
+const BAD_HEADLINE_STARTS =
+  /^(?:futbol|fútbol|seg[uú]n|aunque|a[uú]n\s+y\s+as[íi]|a[uú]n\s+as[íi]|pero|sin\s+embargo|adem[aá]s|mientras|porque|y\s|e\s|o\s|en\s+twitter|en\s+facebook|en\s+whatsapp|por\s+cierto|as[íi]\s+ha|as[íi]\s+qued|el\s+interno\b)/i;
+
+/** Hora o fecha al inicio del titular. */
+const STARTS_WITH_TIME_OR_DATE =
+  /^(?:en\s+)?(?:\d{1,2}[:.]\d{2}\b|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\d{1,2}\s+de\s+[a-záéíóú]+\s+de\s+\d{4}\b|\d{1,2}\.\d{2}\.\d{4}\b)/i;
+
+/** Palabras clave que bastan para reconocer un protagonista o competencia. */
+const HEADLINE_SUBJECTS =
+  /\b(?:liga|laliga|premier|champions|mundial|copa|s[eé]rie|serie\s+a|bundesliga|eurocopa|libertadores|nba|nfl|mlb|f1|f[oó]rmula\s*1|motogp|atp|wta|roland\s+garros|wimbledon|us\s+open|australian\s+open|gran\s+premio|selecci[oó]n|cl[aá]sico|derbi|playoffs?|final(?:es)?|semifinal(?:es)?)\b/i;
+
+/** Detecta una secuencia de 4+ palabras repetida dentro del titular. */
+function hasDuplicatedPhrase(text: string): boolean {
+  const words = norm(text).split(" ").filter(Boolean);
+  const seen = new Set<string>();
+  for (let i = 0; i + 4 <= words.length; i += 1) {
+    const gram = words.slice(i, i + 4).join(" ");
+    if (seen.has(gram)) return true;
+    seen.add(gram);
+  }
+  return false;
+}
+
+/** Elimina una repetición literal contigua del mismo titular ("X. X"). */
+function collapseRepeatedHeadline(text: string): string {
+  const half = Math.floor(text.length / 2);
+  const a = text.slice(0, half).trim().replace(/[\s.·|–—-]+$/u, "");
+  const b = text.slice(half).trim().replace(/^[\s.·|–—-]+/u, "");
+  if (a.length > 15 && norm(a) === norm(b)) return a;
+  return text;
+}
+
+function hasProtagonist(text: string): boolean {
+  if (HEADLINE_SUBJECTS.test(text)) return true;
+  const words = text.split(/\s+/).filter(Boolean);
+  // Nombre propio en cualquier posición distinta a la primera palabra.
+  return words.slice(1).some((w) => /^[A-ZÁÉÍÓÚÑ][\p{L}'’.-]{2,}$/u.test(w.replace(/[^\p{L}'’.-]/gu, "")));
+}
+
+function hasUnbalancedQuotes(text: string): boolean {
+  const straight = (text.match(/"/g) ?? []).length;
+  const open = (text.match(/[“«]/g) ?? []).length;
+  const close = (text.match(/[”»]/g) ?? []).length;
+  return straight % 2 !== 0 || open !== close;
+}
+
+export interface HeadlineReview {
+  /** true si el titular puede publicarse tal cual. */
+  ok: boolean;
+  /** Titular limpio (siempre devuelto, aunque no sea publicable). */
+  title: string;
+  /** Motivos legibles del rechazo, para mostrar en el panel. */
+  reasons: string[];
+}
+
+/**
+ * Limpieza + validación única de titulares. Úsala SIEMPRE antes de guardar o
+ * publicar; si `ok` es false, la nota debe quedar en borrador/revisión con los
+ * `reasons` visibles para que un editor corrija el titular manualmente.
+ */
+export function reviewHeadline(raw: string): HeadlineReview {
+  let text = cleanEditorialField(String(raw ?? ""));
+  text = text
+    .replace(/\b(?:compartir|comentar|enviar\s+por\s+correo|env[íi]ar|imprimir|guardar)\b\s*[:|·—–-]?\s*/gi, " ")
+    .replace(/^\s*en\s+\d{1,2}[:.]\d{2}\s*/i, "")
+    .replace(/^\s*\d{1,2}[:.]\d{2}\s*/, "")
+    .replace(/^\s*\d{1,2}\.\d{2}\.\d{4}(?:\s+\d{1,2}[:.]\d{2})?\s*/, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  text = collapseRepeatedHeadline(text);
+  text = polishHeadline(text, 140);
+
+  const reasons: string[] = [];
+  if (!text || text.length < 25) reasons.push("El titular es demasiado corto o quedó vacío tras la limpieza.");
+  if (text.length > 140) reasons.push("El titular es demasiado largo.");
+  if (hasForbiddenPublicationText(text)) reasons.push("El titular contiene controles o metadatos de otro medio.");
+  if (BAD_HEADLINE_STARTS.test(text)) reasons.push("El titular empieza como fragmento del artículo, no como titular.");
+  if (STARTS_WITH_TIME_OR_DATE.test(text)) reasons.push("El titular empieza con una hora o fecha de otro portal.");
+  if (hasDuplicatedPhrase(text)) reasons.push("El titular repite la misma frase.");
+  if (hasUnbalancedQuotes(text)) reasons.push("El titular tiene comillas sin cerrar.");
+  if (text && !hasProtagonist(text)) reasons.push("No se identifica al deportista, equipo o competencia protagonista.");
+  if (/[,;:]$/.test(text)) reasons.push("El titular parece una entradilla incompleta.");
+
+  return { ok: reasons.length === 0, title: text, reasons };
+}
