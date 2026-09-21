@@ -325,3 +325,55 @@ export const getSportsApiUsage = createServerFn({ method: "GET" })
       nextAllowedAt: (data as any)?.next_allowed_at ?? null,
     };
   });
+
+/** Estado del ciclo automático de noticias (panel editorial). */
+export const getNewsAutomationStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertStaff(context as any);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: runs } = await supabaseAdmin
+      .from("news_run_log")
+      .select("started_at, finished_at, candidates, rejected, sent_to_ai, published, pending, duplicates, error, outcome")
+      .order("started_at", { ascending: false })
+      .limit(20);
+    const list = (runs ?? []) as any[];
+    const last = list[0] ?? null;
+    const lastError = list.find((r) => r.error)?.error ?? null;
+
+    const { data: lastArticle } = await supabaseAdmin
+      .from("articles")
+      .select("slug, title, published_at")
+      .eq("status", "published" as never)
+      .order("published_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const lastPublishedAt = (lastArticle as any)?.published_at ?? null;
+    const hoursSince = lastPublishedAt
+      ? (Date.now() - Date.parse(lastPublishedAt)) / 3_600_000
+      : null;
+
+    // Cron cada 30 min: la próxima corrida cae en :00 o :30.
+    const next = new Date();
+    next.setSeconds(0, 0);
+    next.setMinutes(next.getMinutes() < 30 ? 30 : 60);
+
+    return {
+      lastRunAt: last?.started_at ?? null,
+      lastOutcome: last?.outcome ?? null,
+      candidates: last?.candidates ?? 0,
+      published: last?.published ?? 0,
+      pending: last?.pending ?? 0,
+      duplicates: last?.duplicates ?? 0,
+      sentToAi: last?.sent_to_ai ?? 0,
+      lastError,
+      lastArticle: lastArticle
+        ? { slug: (lastArticle as any).slug, title: (lastArticle as any).title, publishedAt: lastPublishedAt }
+        : null,
+      staleAlert: hoursSince !== null && hoursSince >= 6,
+      hoursSincePublish: hoursSince,
+      nextRunAt: next.toISOString(),
+    };
+  });

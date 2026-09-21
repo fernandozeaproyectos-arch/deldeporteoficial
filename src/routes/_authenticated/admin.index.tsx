@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listAdminArticles, getSportsApiUsage } from "@/lib/admin.functions";
+import { listAdminArticles, getSportsApiUsage, getNewsAutomationStatus } from "@/lib/admin.functions";
 import { FileText, Clock, CheckCircle2, Archive, Pencil } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -43,6 +43,8 @@ function AdminDashboard() {
         <Stat label="Publicados" value={byStatus.published} icon={<CheckCircle2 className="h-4 w-4" />} />
         <Stat label="Archivados" value={byStatus.archived} icon={<Archive className="h-4 w-4" />} />
       </div>
+
+      <NewsAutomation />
 
       <SportsApiUsage />
 
@@ -105,6 +107,45 @@ function SportsApiUsage() {
         <div><dt className="text-xs text-muted-foreground">Última actualización</dt><dd>{fmt(data.lastUpdate)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Último resultado</dt><dd className="truncate">{data.lastResult ?? "—"}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Próximo ciclo</dt><dd>{fmt(data.nextAllowedAt)}</dd></div>
+      </dl>
+    </section>
+  );
+}
+
+/** Estado del ciclo automático de noticias. */
+function NewsAutomation() {
+  const fetchStatus = useServerFn(getNewsAutomationStatus);
+  const { data } = useQuery({
+    queryKey: ["news-automation"],
+    queryFn: () => fetchStatus({}),
+    refetchInterval: 120_000,
+  });
+  if (!data) return null;
+  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
+  return (
+    <section className="rounded-lg border bg-background">
+      <header className="border-b px-4 py-3 text-sm font-semibold">Publicación automática de noticias</header>
+      {data.staleAlert && (
+        <p className="border-b bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800">
+          Alerta: han pasado más de 6 horas sin una noticia nueva publicada.
+        </p>
+      )}
+      <dl className="grid gap-3 p-4 text-sm sm:grid-cols-4">
+        <div><dt className="text-xs text-muted-foreground">Última ejecución</dt><dd>{fmt(data.lastRunAt)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Último resultado</dt><dd className="font-semibold">{data.lastOutcome ?? "—"}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Candidatos</dt><dd className="font-semibold tabular-nums">{data.candidates}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Próxima ejecución</dt><dd>{fmt(data.nextRunAt)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Publicadas</dt><dd className="font-semibold tabular-nums">{data.published}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Pendientes</dt><dd className="font-semibold tabular-nums">{data.pending}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Duplicadas</dt><dd className="font-semibold tabular-nums">{data.duplicates}</dd></div>
+        <div className="sm:col-span-1">
+          <dt className="text-xs text-muted-foreground">Última noticia publicada</dt>
+          <dd className="truncate">{data.lastArticle ? `${data.lastArticle.title} · ${fmt(data.lastArticle.publishedAt)}` : "—"}</dd>
+        </div>
+        <div className="sm:col-span-4">
+          <dt className="text-xs text-muted-foreground">Error más reciente</dt>
+          <dd className="truncate">{data.lastError ?? "Sin errores"}</dd>
+        </div>
       </dl>
     </section>
   );

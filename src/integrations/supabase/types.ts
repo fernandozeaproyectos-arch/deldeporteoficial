@@ -605,6 +605,51 @@ export type Database = {
         }
         Relationships: []
       }
+      news_run_log: {
+        Row: {
+          candidates: number
+          detail: string | null
+          duplicates: number
+          error: string | null
+          finished_at: string | null
+          id: string
+          outcome: string
+          pending: number
+          published: number
+          rejected: number
+          sent_to_ai: number
+          started_at: string
+        }
+        Insert: {
+          candidates?: number
+          detail?: string | null
+          duplicates?: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          outcome?: string
+          pending?: number
+          published?: number
+          rejected?: number
+          sent_to_ai?: number
+          started_at?: string
+        }
+        Update: {
+          candidates?: number
+          detail?: string | null
+          duplicates?: number
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          outcome?: string
+          pending?: number
+          published?: number
+          rejected?: number
+          sent_to_ai?: number
+          started_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
