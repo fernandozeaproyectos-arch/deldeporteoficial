@@ -707,6 +707,66 @@ async function purgeBadImages() {
   return { ok: true, deleted, total: rows?.length ?? 0 };
 }
 
+/**
+ * Ventana horaria (hora de Ciudad de México). El cron corre cada 30 min;
+ * de 6:00 a 23:59 se ejecuta siempre y en la madrugada sólo cada dos horas.
+ */
+function withinSchedule(now = new Date()): boolean {
+  const mx = new Date(now.toLocaleString("en-US", { timeZone: "America/Mexico_City" }));
+  const h = mx.getHours();
+  const m = mx.getMinutes();
+  if (h >= 6) return true;
+  return h % 2 === 0 && m < 30;
+}
+
+/** Ejecuta el ciclo dejando siempre un registro en news_run_log. */
+async function executeAndLog(limit: number) {
+  const startedAt = new Date().toISOString();
+  const { data: logRow } = await supabaseAdmin
+    .from("news_run_log")
+    .insert({ started_at: startedAt } as never)
+    .select("id")
+    .maybeSingle();
+  const logId = (logRow as any)?.id as string | undefined;
+
+  let created: string[] = [];
+  let errorText: string | null = null;
+  try {
+    created = await runCycle(limit);
+  } catch (err) {
+    errorText = err instanceof Error ? err.message : String(err);
+    console.error("[generate-news] ciclo con error", err);
+  }
+
+  const outcome = errorText
+    ? "error"
+    : runStats.published > 0
+      ? "publicado"
+      : runStats.candidates === 0
+        ? "sin candidatos"
+        : "sin publicaciones";
+
+  if (logId) {
+    await supabaseAdmin
+      .from("news_run_log")
+      .update({
+        finished_at: new Date().toISOString(),
+        candidates: runStats.candidates,
+        rejected: runStats.rejected,
+        duplicates: runStats.duplicates,
+        sent_to_ai: runStats.sentToAi,
+        published: runStats.published,
+        pending: runStats.review,
+        error: errorText,
+        outcome,
+        detail: runStats.reasons.join(" | ").slice(0, 1500),
+      } as never)
+      .eq("id", logId);
+  }
+
+  return { created, outcome, error: errorText };
+}
+
 export const Route = createFileRoute("/api/public/hooks/generate-news")({
   server: {
     handlers: {
@@ -717,8 +777,12 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
           return Response.json(result);
         }
         const limit = Math.max(1, Math.min(2, Number(url.searchParams.get("limit") ?? "2")));
-        const created = await runCycle(limit);
-        return Response.json({ ok: true, created, stats: { ...runStats } });
+        const forced = url.searchParams.get("force") === "1";
+        if (!forced && !withinSchedule()) {
+          return Response.json({ ok: true, skipped: "fuera de la ventana horaria", created: [] });
+        }
+        const res = await executeAndLog(limit);
+        return Response.json({ ok: !res.error, ...res, stats: { ...runStats } });
       },
       POST: async ({ request }) => {
         let limit = 2;
@@ -728,8 +792,11 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         } catch {
           /* empty body ok */
         }
-        const created = await runCycle(limit);
-        return Response.json({ ok: true, created, stats: { ...runStats } });
+        if (!withinSchedule()) {
+          return Response.json({ ok: true, skipped: "fuera de la ventana horaria", created: [] });
+        }
+        const res = await executeAndLog(limit);
+        return Response.json({ ok: !res.error, ...res, stats: { ...runStats } });
       },
     },
   },
