@@ -236,7 +236,18 @@ export const Route = createFileRoute("/noticia/$slug")({
               ],
             },
             mainEntityOfPage: url,
-            ...(a.image_url ? { image: [a.image_url] } : {}),
+            ...(a.image_url
+              ? {
+                  image: [
+                    {
+                      "@type": "ImageObject",
+                      url: a.image_url,
+                      ...((a as any).image_caption ? { caption: (a as any).image_caption } : {}),
+                      ...((a as any).image_credit ? { creditText: (a as any).image_credit } : {}),
+                    },
+                  ],
+                }
+              : {}),
             articleSection: a.category,
             inLanguage: "es",
             isAccessibleForFree: true,
@@ -304,6 +315,8 @@ function ArticlePage() {
       : null;
   const claves = extractClaves(article.content);
   const sourceLabel = formatSourceLabel(article.source, article.source_url);
+  const imageCaption = String((article as any).image_caption ?? "").trim();
+  const imageCredit = String((article as any).image_credit ?? "").trim();
 
   return (
     <div className="min-h-screen">
@@ -348,8 +361,19 @@ function ArticlePage() {
         {article.article_type !== "video" && (
           <figure className="my-8">
             <div className="aspect-[16/9] w-full overflow-hidden rounded-md shadow-elegant">
-              <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} eager />
+              <SmartCover src={article.image_url} alt={imageCaption || article.title} fit={article.cover_fit} eager />
             </div>
+            {(imageCaption || imageCredit) && (
+              <figcaption className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                {imageCaption}
+                {imageCredit && (
+                  <span className="block mt-1">
+                    <span className="font-semibold uppercase tracking-widest text-foreground">Crédito de imagen: </span>
+                    {imageCredit}
+                  </span>
+                )}
+              </figcaption>
+            )}
           </figure>
         )}
 

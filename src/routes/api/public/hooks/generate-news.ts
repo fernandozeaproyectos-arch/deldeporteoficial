@@ -7,7 +7,8 @@ import {
   type RealNewsItem,
 } from "@/lib/news-images.server";
 import { fetchAndSummarize } from "@/lib/article-extractor.server";
-import { rewriteBatch, type BatchCandidate } from "@/lib/ai-news-writer.server";
+import { rewriteBatch, failedFlags, type BatchCandidate } from "@/lib/ai-news-writer.server";
+import { checkTemporal } from "@/lib/news-temporal.server";
 import {
   validateArticleShape,
   ARTICLE_MAX_PARAGRAPHS,
@@ -429,6 +430,29 @@ const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp",
 const MAX_PER_CYCLE = 2;
 const MAX_AUTO_PER_DAY = 6;
 
+/**
+ * Publicación automática. Se mantiene en false mientras se despliegan cambios
+ * del flujo (modo seguro: todo entra como `review`) y se reactiva tras superar
+ * la prueba controlada.
+ */
+const AUTO_PUBLISH = true;
+
+/** Frases vacías prohibidas por la política de originalidad. */
+const CLICHE_RX =
+  /\b(al filo de (?:sus|los) asientos|duelo electrizante|choque vibrante|gran espect[aá]culo|lleno de emociones|emociones a flor de piel)\b/i;
+
+/** Fuentes primarias oficiales: basta una para dar por confirmado el hecho. */
+const OFFICIAL_HOSTS =
+  /(^|\.)(fifa\.com|uefa\.com|conmebol\.com|concacaf\.com|ligamx\.net|laliga\.com|premierleague\.com|bundesliga\.com|legaseriea\.it|ligue1\.com|formula1\.com|fia\.com|nba\.com|nfl\.com|atptour\.com|wtatennis\.com|motogp\.com|olympics\.com)$/i;
+
+function isOfficialSource(link: string): boolean {
+  try {
+    return OFFICIAL_HOSTS.test(new URL(link).hostname.replace(/^www\./, ""));
+  } catch {
+    return false;
+  }
+}
+
 async function autoPublishedToday(): Promise<number> {
   const start = new Date();
   start.setUTCHours(0, 0, 0, 0);
@@ -561,13 +585,23 @@ async function runCycle(limit = MAX_PER_CYCLE) {
   for (const p of picked) {
     const title = cleanTitleSource(p.item.title);
     const description = scrubSourceMentions(decodeEntities(p.item.description || ""));
+    if (batch.length >= room) break;
+
+    // CONTROL TEMPORAL ANTES DE LA IA: previas caducadas, resultados viejos y
+    // arranques de temporada ya iniciados se descartan sin gastar créditos.
+    const pre = await checkTemporal({ title, description, sourcePublishedAt: p.item.publishedAt ?? null });
+    if (!pre.ok) {
+      runStats.rejected += 1;
+      runStats.reasons.push(`${pre.reasons.join(", ")}: ${title.slice(0, 60)}`);
+      continue;
+    }
+
     const summary = await fetchAndSummarize(p.item.link, {
       title,
       description,
       minParagraphs: 2,
       maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
     });
-    if (batch.length >= room) break;
     const paragraphs = summary?.paragraphs ?? [];
     const material = paragraphs.join(" ");
     if (paragraphs.length < 2 && material.length < 450) {
@@ -583,6 +617,9 @@ async function runCycle(limit = MAX_PER_CYCLE) {
       description,
       sourceName: prettySourceName(p.item.source, p.item.link),
       paragraphs,
+      kind: pre.kind,
+      eventState: pre.state,
+      eventAt: pre.eventAt,
     });
   }
   if (batch.length === 0) {
@@ -643,14 +680,39 @@ async function runCycle(limit = MAX_PER_CYCLE) {
       body: clean.content,
       sourceHost: source.source,
     });
+    if (verification.status === "conflict") reasons.push("sources_conflict");
     if (!verification.publishable) {
-      reasons.push(`Verificación pendiente: ${verification.reason ?? "sin contraste"}`);
+      reasons.push(`result_not_verified: ${verification.reason ?? "sin contraste"}`);
+    }
+    // Fuente oficial primaria o segunda fuente independiente (máx. 2 fuentes).
+    const official = isOfficialSource(source.link);
+    if (!official && verification.sources.length < 2) reasons.push("insufficient_verification");
+
+    // Control temporal sobre el TEXTO YA REDACTADO.
+    const post = await checkTemporal({
+      title: review.clean.title || clean.title,
+      description: review.clean.excerpt,
+      body: review.clean.content,
+    });
+    if (!post.ok) reasons.push(...post.reasons);
+
+    // Autoevaluación estructurada devuelta en la misma llamada de IA.
+    const failed = failedFlags(draft.assessment);
+    if (failed.length > 0) reasons.push(`autoevaluación negativa: ${failed.join(", ")}`);
+
+    // Originalidad real: sin frases genéricas de relleno.
+    if (CLICHE_RX.test(`${review.clean.title} ${review.clean.excerpt} ${review.clean.content}`)) {
+      reasons.push("frases genéricas de relleno");
     }
 
     const validSource = isValidSourceUrl(source.link) && !isSearchEngineHost(source.link);
     if (!validSource) reasons.push("Falta la URL original del medio.");
 
-    const canPublish = reasons.length === 0;
+    // Crédito de imagen comprobable: sin procedencia verificable no se publica.
+    const imageCredit = source.image ? prettySourceName(source.source, source.link) : null;
+    if (!imageCredit) reasons.push("imagen sin crédito verificable");
+
+    const canPublish = AUTO_PUBLISH && reasons.length === 0;
     const baseSlug = slugify(review.clean.title || clean.title);
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
     const nowIso = new Date().toISOString();
@@ -664,12 +726,16 @@ async function runCycle(limit = MAX_PER_CYCLE) {
       image_url: source.image,
       author: "Steven Cudriz",
       status: (canPublish ? "published" : "review") as never,
-      review_reason: canPublish ? null : reasons.join(" ").slice(0, 600),
+      review_reason: canPublish
+        ? null
+        : (reasons.length ? reasons.join(" ") : "modo seguro: revisión editorial previa").slice(0, 600),
       source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}`.slice(0, 200),
       source_url: validSource ? source.link : null,
-      image_credit: source.image ? prettySourceName(source.source, source.link) : null,
+      image_credit: imageCredit,
       image_source_url: source.image ?? null,
-      image_caption: source.image ? review.clean.title || clean.title : null,
+      image_caption: source.image
+        ? `${review.clean.title || clean.title}. Imagen difundida por ${imageCredit}.`.slice(0, 300)
+        : null,
       needs_source_review: !validSource,
       content_modified_at: nowIso,
       featured: false,
