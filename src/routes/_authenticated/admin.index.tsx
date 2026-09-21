@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listAdminArticles, getSportsApiUsage } from "@/lib/admin.functions";
+import { listAdminArticles, getSportsApiUsage, getNewsAutomationStatus } from "@/lib/admin.functions";
 import { FileText, Clock, CheckCircle2, Archive, Pencil } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -43,6 +43,8 @@ function AdminDashboard() {
         <Stat label="Publicados" value={byStatus.published} icon={<CheckCircle2 className="h-4 w-4" />} />
         <Stat label="Archivados" value={byStatus.archived} icon={<Archive className="h-4 w-4" />} />
       </div>
+
+      <NewsAutomation />
 
       <SportsApiUsage />
 
