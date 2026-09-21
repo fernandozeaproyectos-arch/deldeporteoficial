@@ -533,6 +533,8 @@ async function runCycle(limit = MAX_PER_CYCLE) {
   const created: string[] = [];
   runStats.candidates = 0;
   runStats.rejected = 0;
+  runStats.duplicates = 0;
+  runStats.sentToAi = 0;
   runStats.reasons = [];
   runStats.aiCalls = 0;
   runStats.published = 0;
@@ -583,7 +585,11 @@ async function runCycle(limit = MAX_PER_CYCLE) {
       paragraphs,
     });
   }
-  if (batch.length === 0) return created;
+  if (batch.length === 0) {
+    runStats.reasons.push("sin candidatos nuevos con material aprovechable");
+    return created;
+  }
+  runStats.sentToAi = batch.length;
 
   // ÚNICA llamada de IA del ciclo.
   const rewritten = await rewriteBatch(batch);
