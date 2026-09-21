@@ -589,10 +589,13 @@ async function runCycle(limit = MAX_PER_CYCLE) {
 
     // CONTROL TEMPORAL ANTES DE LA IA: previas caducadas, resultados viejos y
     // arranques de temporada ya iniciados se descartan sin gastar créditos.
+    // Una fecha no verificable no se descarta aquí: sigue y queda en revisión
+    // con su motivo exacto tras la redacción.
     const pre = await checkTemporal({ title, description, sourcePublishedAt: p.item.publishedAt ?? null });
-    if (!pre.ok) {
+    const hardBlock = pre.reasons.filter((r) => r !== "event_date_unverified");
+    if (hardBlock.length > 0) {
       runStats.rejected += 1;
-      runStats.reasons.push(`${pre.reasons.join(", ")}: ${title.slice(0, 60)}`);
+      runStats.reasons.push(`${hardBlock.join(", ")}: ${title.slice(0, 60)}`);
       continue;
     }
 
