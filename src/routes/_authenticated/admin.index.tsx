@@ -111,3 +111,42 @@ function SportsApiUsage() {
     </section>
   );
 }
+
+/** Estado del ciclo automático de noticias. */
+function NewsAutomation() {
+  const fetchStatus = useServerFn(getNewsAutomationStatus);
+  const { data } = useQuery({
+    queryKey: ["news-automation"],
+    queryFn: () => fetchStatus({}),
+    refetchInterval: 120_000,
+  });
+  if (!data) return null;
+  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
+  return (
+    <section className="rounded-lg border bg-background">
+      <header className="border-b px-4 py-3 text-sm font-semibold">Publicación automática de noticias</header>
+      {data.staleAlert && (
+        <p className="border-b bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800">
+          Alerta: han pasado más de 6 horas sin una noticia nueva publicada.
+        </p>
+      )}
+      <dl className="grid gap-3 p-4 text-sm sm:grid-cols-4">
+        <div><dt className="text-xs text-muted-foreground">Última ejecución</dt><dd>{fmt(data.lastRunAt)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Último resultado</dt><dd className="font-semibold">{data.lastOutcome ?? "—"}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Candidatos</dt><dd className="font-semibold tabular-nums">{data.candidates}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Próxima ejecución</dt><dd>{fmt(data.nextRunAt)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Publicadas</dt><dd className="font-semibold tabular-nums">{data.published}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Pendientes</dt><dd className="font-semibold tabular-nums">{data.pending}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Duplicadas</dt><dd className="font-semibold tabular-nums">{data.duplicates}</dd></div>
+        <div className="sm:col-span-1">
+          <dt className="text-xs text-muted-foreground">Última noticia publicada</dt>
+          <dd className="truncate">{data.lastArticle ? `${data.lastArticle.title} · ${fmt(data.lastArticle.publishedAt)}` : "—"}</dd>
+        </div>
+        <div className="sm:col-span-4">
+          <dt className="text-xs text-muted-foreground">Error más reciente</dt>
+          <dd className="truncate">{data.lastError ?? "Sin errores"}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
