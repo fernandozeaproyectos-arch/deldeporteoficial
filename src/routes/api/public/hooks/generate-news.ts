@@ -290,6 +290,8 @@ const MAX_CANDIDATES = 24;
 const runStats = {
   candidates: 0,
   rejected: 0,
+  duplicates: 0,
+  sentToAi: 0,
   published: 0,
   review: 0,
   aiCalls: 0,
@@ -462,6 +464,7 @@ async function acceptCandidate(
   // porque queda registrado como nota en revisión con su misma URL.
   if (!(await isUniqueSource(candidate))) {
     runStats.rejected += 1;
+    runStats.duplicates += 1;
     runStats.reasons.push(`duplicado o procesado en 48 h: ${candidate.title.slice(0, 60)}`);
     return null;
   }
