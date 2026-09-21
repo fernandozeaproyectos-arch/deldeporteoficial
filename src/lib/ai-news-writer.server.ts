@@ -1,11 +1,11 @@
 /**
  * Redacción original en LOTE — una sola llamada de IA por ciclo editorial.
  *
- * El motor determinista (`non-ai-news-writer.server.ts`) reutilizaba los
- * párrafos del medio y la comparación de originalidad bloqueaba todas las
- * notas. Aquí se reescriben hasta dos candidatos con UNA sola petición al
- * gateway de IA; el resultado se valida después localmente (originalidad,
- * residuos, categoría) sin consumir más créditos.
+ * Se reescriben hasta dos candidatos con UNA sola petición al gateway de IA.
+ * La IA recibe el contexto temporal ya calculado localmente (fecha actual,
+ * tipo de contenido y estado del evento) y devuelve, junto al texto, una
+ * autoevaluación estructurada. El resultado se valida después localmente
+ * (originalidad, residuos, categoría, temporalidad) sin gastar más créditos.
  */
 
 export interface BatchCandidate {
@@ -15,6 +15,22 @@ export interface BatchCandidate {
   sourceName: string;
   /** Párrafos reales ya extraídos del medio (materia prima, nunca se publica). */
   paragraphs: string[];
+  /** Contexto temporal determinado localmente antes de llamar a la IA. */
+  kind?: string;
+  eventState?: string;
+  eventAt?: string | null;
+  /** Segunda fuente verificada (titulares) para sintetizar, máximo una. */
+  secondSource?: { name: string; headline: string } | null;
+}
+
+export interface SelfAssessment {
+  temporally_valid: boolean;
+  facts_verified: boolean;
+  chronology_consistent: boolean;
+  different_structure: boolean;
+  adds_verified_value: boolean;
+  source_supports_every_claim: boolean;
+  publishable: boolean;
 }
 
 export interface BatchResult {
@@ -22,6 +38,7 @@ export interface BatchResult {
   title: string;
   excerpt: string;
   content: string;
+  assessment: SelfAssessment;
 }
 
 const ENDPOINT = "https://ai.gateway.lovable.dev/v1/chat/completions";
@@ -29,33 +46,46 @@ const MODEL = "google/gemini-2.5-flash";
 
 const SYSTEM = [
   "Eres editor de una revista deportiva mexicana en español.",
-  "Reescribes noticias con redacción propia a partir de los hechos entregados.",
-  "Reglas estrictas:",
+  "Escribes notas propias a partir de hechos verificados, nunca paráfrasis del medio original.",
+  "Reglas estrictas de forma:",
   "- Titular original de 45 a 110 caracteres, en español, completo y natural, con protagonista y hecho.",
-  "- Entradilla original de 120 a 220 caracteres que aporte información distinta al titular.",
+  "- Entradilla original de 120 a 220 caracteres contados; cuéntalos antes de responder.",
   "- Cuerpo de 4 a 7 párrafos (300 a 650 palabras) separados por una línea en blanco.",
-  "- Prohibido copiar oraciones del material: reescribe con estructura y orden propios.",
-  "- Nunca reutilices más de 6 palabras seguidas del material original, ni siquiera en frases descriptivas.",
-  "- Cambia el orden de los hechos, fusiona o divide ideas y usa sinónimos: ningún párrafo debe parecerse al original.",
-  "- La entradilla debe tener entre 120 y 220 caracteres contados: cuéntalos antes de responder.",
+  "Reglas estrictas de originalidad:",
+  "- Nunca reutilices más de 6 palabras seguidas del material original.",
+  "- Prohibido conservar el mismo orden de párrafos, la misma secuencia de hechos, la misma introducción y el mismo cierre del material.",
+  "- Elige un ángulo editorial propio y reordena los hechos por importancia periodística.",
+  "- Descarta la información secundaria que no aporte al ángulo; no alargues el texto artificialmente.",
+  "- Añade contexto comprobable presente en el material (clasificación, antecedente, consecuencia o próximo compromiso). Si no hay contexto en el material, no lo inventes.",
+  "- Prohibidas las frases genéricas: 'al filo de sus asientos', 'duelo electrizante', 'emociones', 'choque vibrante', 'gran espectáculo'.",
+  "- Tono informativo, concreto y profesional.",
+  "Reglas temporales y factuales:",
+  "- Respeta el CONTEXTO TEMPORAL entregado: si el evento ya terminó, jamás escribas en futuro sobre él.",
+  "- No mezcles hechos de temporadas distintas ni atribuyas a un equipo logros conseguidos con otro club o escudería: identifica el año y el equipo de cada hecho.",
   "- No inventes datos, citas, cifras, fechas ni declaraciones: usa sólo los hechos entregados.",
   "- Sin menús, botones, créditos de agencia, firmas, enlaces ni texto de redes sociales.",
-  "- Sin frases cortadas y sin repetir el titular dentro del cuerpo.",
+  "Autoevaluación: además del texto devuelves un objeto booleano honesto.",
+  "Si cualquier criterio no se cumple con el material disponible, marca ese criterio y 'publishable' como false.",
 ].join("\n");
 
-function buildUserPrompt(items: BatchCandidate[]): string {
+function buildUserPrompt(items: BatchCandidate[], nowLabel: string): string {
   const blocks = items.map((it) =>
     [
       `### CANDIDATO ${it.id}`,
       `Titular del medio (${it.sourceName}): ${it.title}`,
       `Resumen: ${it.description}`,
+      `CONTEXTO TEMPORAL: tipo=${it.kind ?? "desconocido"}; estado del evento=${it.eventState ?? "desconocido"}; fecha del evento=${it.eventAt ?? "no determinada"}.`,
+      it.secondSource
+        ? `Segunda fuente (${it.secondSource.name}): ${it.secondSource.headline}`
+        : "Segunda fuente: no disponible.",
       "Hechos disponibles:",
       ...it.paragraphs.slice(0, 10).map((p) => `- ${p}`),
     ].join("\n"),
   );
   return [
-    "Reescribe cada candidato como una nota original.",
-    'Responde SOLO un JSON con la forma {"articles":[{"id":"...","title":"...","excerpt":"...","content":"..."}]}.',
+    `Fecha y hora actuales en Ciudad de México: ${nowLabel}.`,
+    "Reescribe cada candidato como una nota original con ángulo propio.",
+    'Responde SOLO un JSON con la forma {"articles":[{"id":"...","title":"...","excerpt":"...","content":"...","assessment":{"temporally_valid":true,"facts_verified":true,"chronology_consistent":true,"different_structure":true,"adds_verified_value":true,"source_supports_every_claim":true,"publishable":true}}]}.',
     'En "content" separa los párrafos con \\n\\n.',
     "",
     ...blocks,
@@ -74,6 +104,27 @@ function parseJsonBlock(raw: string): any {
   }
 }
 
+const FLAGS: Array<keyof SelfAssessment> = [
+  "temporally_valid",
+  "facts_verified",
+  "chronology_consistent",
+  "different_structure",
+  "adds_verified_value",
+  "source_supports_every_claim",
+  "publishable",
+];
+
+function parseAssessment(raw: any): SelfAssessment {
+  const out = {} as SelfAssessment;
+  for (const f of FLAGS) out[f] = raw?.[f] === true;
+  return out;
+}
+
+/** Devuelve las banderas en false (motivos exactos para la revisión). */
+export function failedFlags(a: SelfAssessment): string[] {
+  return FLAGS.filter((f) => !a[f]);
+}
+
 /** UNA sola llamada de IA para todo el lote. Devuelve los textos reescritos. */
 export async function rewriteBatch(items: BatchCandidate[]): Promise<BatchResult[]> {
   if (items.length === 0) return [];
@@ -82,6 +133,8 @@ export async function rewriteBatch(items: BatchCandidate[]): Promise<BatchResult
     console.warn("[ai-news-writer] falta LOVABLE_API_KEY: no se reescribe el lote");
     return [];
   }
+
+  const nowLabel = new Date().toLocaleString("es-MX", { timeZone: "America/Mexico_City" });
 
   let res: Response;
   try {
@@ -92,7 +145,7 @@ export async function rewriteBatch(items: BatchCandidate[]): Promise<BatchResult
         model: MODEL,
         messages: [
           { role: "system", content: SYSTEM },
-          { role: "user", content: buildUserPrompt(items) },
+          { role: "user", content: buildUserPrompt(items, nowLabel) },
         ],
       }),
       signal: AbortSignal.timeout(90_000),
@@ -119,7 +172,7 @@ export async function rewriteBatch(items: BatchCandidate[]): Promise<BatchResult
     const excerpt = String(a?.excerpt ?? "").trim();
     const content = String(a?.content ?? "").trim();
     if (!id || !title || !excerpt || content.length < 400) continue;
-    out.push({ id, title, excerpt, content });
+    out.push({ id, title, excerpt, content, assessment: parseAssessment(a?.assessment) });
   }
   return out;
 }
