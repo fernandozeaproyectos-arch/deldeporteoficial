@@ -683,6 +683,19 @@ async function collectCandidates(
     pool.push({ category, item: ok, score, ageHours });
   };
 
+  // CAPTACIÓN DIRECTA de las fuentes oficiales (RSS o página índice oficial),
+  // con caché de dos horas y sin IA. El buscador general sigue funcionando,
+  // pero ya no es el único mecanismo para obtener noticias oficiales.
+  try {
+    const officialDirect = await fetchAllOfficialSources();
+    for (const raw of officialDirect) {
+      if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+      await consider("futbol", raw as RealNewsItem, FRESH_HOURS_MAX);
+    }
+  } catch (err) {
+    console.error("[generate-news] captación oficial directa falló", err);
+  }
+
   // Primera pasada con 24 h; si no hay material suficiente, se amplía a 48 h.
   for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
     if (pool.length >= max) break;
