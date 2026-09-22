@@ -651,7 +651,7 @@ async function collectCandidates(
   return pool;
 }
 
-async function runCycle(limit = MAX_PER_CYCLE) {
+async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   const created: string[] = [];
   runStats.candidates = 0;
   runStats.rejected = 0;
@@ -674,11 +674,19 @@ async function runCycle(limit = MAX_PER_CYCLE) {
   }
 
   const championsFixtures = await championsFixtureDates();
+  const clasicoAt = await clasicoFixtureDate();
 
   // Se recogen más candidatos de los necesarios: algunos no tendrán cuerpo
   // aprovechable y se descartan sin coste de IA. La lista llega ordenada por
   // puntuación editorial determinista (clubes, jugadores, Champions, frescura).
-  const picked = await collectCandidates(room * 4, championsFixtures);
+  const picked = (await collectCandidates(room * 4, championsFixtures, clasicoAt)).filter(
+    (p) => p.score.score >= MIN_AI_SCORE,
+  );
+  if (picked.length === 0) {
+    runStats.failureKind = "sin candidatos";
+    runStats.reasons.push(`ningún candidato supera la puntuación mínima (${MIN_AI_SCORE})`);
+    return created;
+  }
 
   // Material real del medio: se extrae ANTES de la llamada de IA; sin cuerpo
   // aprovechable el candidato se descarta sin gastar créditos.
