@@ -672,6 +672,11 @@ async function collectCandidates(
       score.priority = true;
       if (!score.subject) score.subject = "Clásico Nacional";
     }
+    if (isOfficialPriorityUrl(ok.link)) {
+      score.score += 30;
+      score.priority = true;
+      if (!score.subject) score.subject = "fuente oficial";
+    }
     if (score.priority) runStats.priority += 1;
     pool.push({ category, item: ok, score, ageHours });
   };
@@ -687,6 +692,19 @@ async function collectCandidates(
       for (const raw of espn) {
         if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
         await consider(category, raw, maxHours);
+      }
+
+      // Fuentes oficiales prioritarias (mismo cron, misma captación): pasan
+      // por todos los controles de duplicados, calidad y vigencia.
+      if (category === "futbol") {
+        for (const q of OFFICIAL_PRIORITY_QUERIES) {
+          if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+          const official = await fetchRealNewsItems(q, 3, { officialOnly: false });
+          for (const raw of official) {
+            if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+            await consider(category, raw, maxHours);
+          }
+        }
       }
 
       for (const q of (CATEGORY_QUERIES[category] ?? []).slice(0, 3)) {
@@ -718,6 +736,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   runStats.priority = 0;
   runStats.topPriority = null;
   runStats.failureKind = null;
+  ledger = new CandidateLedger();
 
   const already = await autoPublishedToday();
   const room = Math.min(limit, MAX_PER_CYCLE, Math.max(0, MAX_AUTO_PER_DAY - already));
@@ -818,6 +837,28 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     return created;
   }
   runStats.sentToAi = batch.length;
+  for (const b of batch) ledger.update(b.title, "sent_to_ai");
+
+  // Reserva de llamadas: las dos últimas del día (7 y 8) quedan sólo para
+  // temas prioritarios (América, Chivas, Real Madrid, Barcelona, Champions en
+  // jornada o los jugadores prioritarios ya configurados).
+  const usedToday = await aiCallsUsedToday();
+  const batchHasPriority = [...ctxById.values()].some((c) => c.score.priority);
+  const gate = canUseAiCall(usedToday, batchHasPriority);
+  if (!gate.allowed) {
+    runStats.sentToAi = 0;
+    for (const b of batch) ledger.update(b.title, gate.reason ?? "skipped_daily_cap");
+    runStats.failureKind =
+      gate.reason === "skipped_reserved_call"
+        ? "llamadas reservadas a temas prioritarios"
+        : "tope de llamadas de IA";
+    runStats.reasons.push(
+      gate.reason === "skipped_reserved_call"
+        ? "las llamadas 7 y 8 están reservadas a candidatos prioritarios"
+        : `tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`,
+    );
+    return created;
+  }
 
   // Reserva atómica del presupuesto diario ANTES de contactar a la IA.
   if (!(await reserveAiCall(logId))) {
@@ -843,6 +884,11 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     const source = ctx.item;
 
     const reasons: string[] = [];
+    // Validación individual del elemento: un objeto defectuoso no descarta el
+    // resto del lote.
+    reasons.push(
+      ...validateAiDraft(draft, { declaredCategory: ctx.category, sourceText: ctx.sourceText }),
+    );
     // Entradilla: se recorta si excede 220 caracteres (nunca se inventa texto).
     const excerpt = draft.excerpt.length > 220 ? trimTo(draft.excerpt, 216) : draft.excerpt;
     const quality = reviewArticleQuality({
@@ -854,10 +900,14 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     const clean = quality.clean;
 
     // La categoría se calcula del propio texto (titular + entradilla + cuerpo).
-    const detected = detectSportCategory(
+    const decision = normalizeCategory(
       `${clean.title} ${clean.excerpt} ${clean.content.slice(0, 1600)}`,
+      ctx.category,
     );
-    const finalCategory = detected ?? ctx.category;
+    const finalCategory = decision.category ?? detectSportCategory(clean.content) ?? ctx.category;
+    if (!decision.confident && decision.category !== ctx.category) {
+      reasons.push("categoría ambigua: requiere revisión");
+    }
 
     const intendedArticleType = isBreakingEligible(ctx.ageHours)
       ? "breaking"
@@ -966,10 +1016,12 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     }
     if (canPublish) {
       runStats.published += 1;
+      ledger.update(draft.title, "published");
       if (!runStats.topPriority && ctx.score.subject) runStats.topPriority = ctx.score.subject;
       created.push(slug);
     } else {
       runStats.review += 1;
+      ledger.update(draft.title, "pending_post_ai", reasons);
       runStats.reasons.push(`pendiente de revisión (${slug}): ${reasons.join(" ")}`);
     }
   }
@@ -1262,7 +1314,14 @@ async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal
         failure_kind: errorText ? "falló la captación" : runStats.failureKind,
         error: errorText,
         outcome,
-        detail: runStats.reasons.join(" | ").slice(0, 1500),
+        detail: ledger.entries.length
+          ? ledger.summary({
+              sent: runStats.sentToAi,
+              aiCalls: runStats.aiCalls,
+              aiLimit: MAX_AI_CALLS_PER_DAY,
+              reasons: runStats.reasons.slice(0, 10),
+            })
+          : runStats.reasons.join(" | ").slice(0, 1500),
       } as never)
       .eq("id", logId);
   }
