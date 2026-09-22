@@ -1177,7 +1177,7 @@ async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal
   let created: string[] = [];
   let errorText: string | null = null;
   try {
-    created = await runCycle(limit);
+    created = mode === "clasico" ? await runClasicoCycle(logId) : await runCycle(limit, logId);
   } catch (err) {
     errorText = err instanceof Error ? err.message : String(err);
     console.error("[generate-news] ciclo con error", err);
@@ -1227,6 +1227,11 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         }
         const limit = Math.max(1, Math.min(MAX_PER_CYCLE, Number(url.searchParams.get("limit") ?? String(MAX_PER_CYCLE))));
         const forced = url.searchParams.get("force") === "1";
+        // Ejecución especial América – Chivas: sólo candidatos ya captados.
+        if (url.searchParams.get("clasico") === "1") {
+          const special = await executeAndLog(1, "clasico");
+          return Response.json({ ok: !special.error, ...special, stats: { ...runStats } });
+        }
         if (!forced && !withinSchedule()) {
           return Response.json({ ok: true, skipped: "fuera de la ventana horaria", created: [] });
         }
