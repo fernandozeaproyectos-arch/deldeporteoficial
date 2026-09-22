@@ -2,6 +2,7 @@ import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
+import { isDisplayable } from "@/lib/display-quality";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
