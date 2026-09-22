@@ -623,7 +623,7 @@ async function acceptCandidate(
       publishedAt: candidate.publishedAt,
       declaredCategory: category,
     },
-    { maxAgeHours: maxHours },
+    { maxAgeHours: maxHours, knownCanonicals: suppressedCanonicals },
   );
   if (evaluation.resolvedSource.ok) candidate.link = evaluation.resolvedSource.url;
 
@@ -800,6 +800,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     return created;
   }
 
+  suppressedCanonicals = await loadSuppressedCanonicals();
   const championsFixtures = await championsFixtureDates();
   const clasicoAt = await clasicoFixtureDate();
 
