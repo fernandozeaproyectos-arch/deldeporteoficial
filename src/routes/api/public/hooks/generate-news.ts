@@ -22,13 +22,15 @@ import {
 import {
   evaluateCandidate,
   validateAiDraft,
-  canUseAiCall,
   normalizeCategory,
   CandidateLedger,
   OFFICIAL_PRIORITY_QUERIES,
   normalizeCanonical,
   isOfficialPriorityUrl,
 } from "@/lib/news-source";
+import { repairExcerpt } from "@/lib/excerpt-repair";
+import { canSpendAiCall, isReservedPriority, mexicoHour } from "@/lib/ai-call-budget";
+import { fetchAllOfficialSources, officialSourceStatus } from "@/lib/official-feeds.server";
 import {
   validateArticleShape,
   ARTICLE_MAX_PARAGRAPHS,
@@ -889,8 +891,12 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     reasons.push(
       ...validateAiDraft(draft, { declaredCategory: ctx.category, sourceText: ctx.sourceText }),
     );
-    // Entradilla: se recorta si excede 220 caracteres (nunca se inventa texto).
-    const excerpt = draft.excerpt.length > 220 ? trimTo(draft.excerpt, 216) : draft.excerpt;
+    // Entradilla: nunca se corta por caracteres. Si excede 220 se conserva
+    // hasta el último punto; si está incompleta se reconstruye con oraciones
+    // completas del cuerpo ya generado. Sin segunda llamada de IA.
+    const fixed = repairExcerpt(draft.excerpt, draft.content);
+    if (!fixed.ok) reasons.push(fixed.reason ?? "entradilla irreparable");
+    const excerpt = fixed.excerpt;
     const quality = reviewArticleQuality({
       title: draft.title,
       excerpt,
@@ -1167,7 +1173,9 @@ async function runClasicoCycle(logId?: string) {
     const row = ctx.row;
 
     const reasons: string[] = [];
-    const excerpt = draft.excerpt.length > 220 ? trimTo(draft.excerpt, 216) : draft.excerpt;
+    const fixed = repairExcerpt(draft.excerpt, draft.content);
+    if (!fixed.ok) reasons.push(fixed.reason ?? "entradilla irreparable");
+    const excerpt = fixed.excerpt;
     const quality = reviewArticleQuality({ title: draft.title, excerpt, content: draft.content });
     if (!quality.ok) reasons.push(issuesToText(quality.issues));
     const clean = quality.clean;
