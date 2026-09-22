@@ -568,7 +568,11 @@ interface ScoredCandidate {
   ageHours: number | null;
 }
 
-async function collectCandidates(max: number, championsFixtures: string[]): Promise<ScoredCandidate[]> {
+async function collectCandidates(
+  max: number,
+  championsFixtures: string[],
+  clasicoAt: string | null = null,
+): Promise<ScoredCandidate[]> {
   const pool: ScoredCandidate[] = [];
   const seen = new Set<string>();
   // Diversidad de medios: ningún dominio aporta más de dos candidatos por ciclo.
@@ -600,6 +604,20 @@ async function collectCandidates(max: number, championsFixtures: string[]): Prom
       ageHours,
       championsFixtures,
     });
+    // Ventana especial América – Chivas (Clásico Nacional).
+    const text = `${ok.title} ${ok.description ?? ""}`;
+    const clasico = clasicoWindow(text, { eventAt: clasicoAt });
+    if (clasico.bonus > 0) {
+      // Pasadas las seis horas no se admite una nota que sólo repita el marcador.
+      if (!clasico.allowScoreOnly && isScoreOnlyAngle(text)) {
+        runStats.rejected += 1;
+        runStats.reasons.push(`clásico sin ángulo posterior: ${ok.title.slice(0, 60)}`);
+        return;
+      }
+      score.score += clasico.bonus;
+      score.priority = true;
+      if (!score.subject) score.subject = "Clásico Nacional";
+    }
     if (score.priority) runStats.priority += 1;
     pool.push({ category, item: ok, score, ageHours });
   };
