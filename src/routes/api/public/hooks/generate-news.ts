@@ -13,6 +13,10 @@ import {
   editorialScore,
   ageHoursOf,
   isBreakingEligible,
+  clasicoWindow,
+  isClasicoTopic,
+  mentionsClasicoClub,
+  isScoreOnlyAngle,
   type EditorialScore,
 } from "@/lib/news-priority";
 import {
