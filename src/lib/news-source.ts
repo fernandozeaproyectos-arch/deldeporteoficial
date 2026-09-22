@@ -487,7 +487,7 @@ export function validateAiDraft(
   const content = draft.content.trim();
 
   if (title.length < 30) reasons.push("titular incompleto");
-  if (looksEnglish(title)) reasons.push("titular generado en inglés");
+  if (looksEnglish(title) || isEnglishHeadline(title)) reasons.push("titular generado en inglés");
   if (endsAbruptly(title) || TRUNCATION_RX.test(title)) reasons.push("titular truncado");
   if (excerpt.length < 120 || excerpt.length > 220) reasons.push("entradilla fuera de 120–220 caracteres");
   if (isBrokenExcerpt(excerpt) || TRUNCATION_RX.test(excerpt)) reasons.push("entradilla cortada o sin verbo");
@@ -502,6 +502,15 @@ export function validateAiDraft(
     reasons.push("copia más de seis palabras consecutivas de la fuente");
   }
   return reasons;
+}
+
+/** Titular claramente en inglés: sin marcadores del español y con los suyos. */
+export function isEnglishHeadline(title: string): boolean {
+  const t = ` ${title.toLowerCase()} `;
+  const spanish = /[áéíóúñ¿¡]|\b(el|la|los|las|un|una|de|del|en|con|por|para|tras|que|se|su|sus|y|al)\b/;
+  if (spanish.test(t)) return false;
+  const english = /\b(the|of|in|on|at|with|and|to|for|after|defeats?|wins?|beats?|sets?|straight|against|from)\b/g;
+  return (t.match(english) ?? []).length >= 2;
 }
 
 function wordsOf(text: string): string[] {
