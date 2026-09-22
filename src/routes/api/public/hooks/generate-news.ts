@@ -813,7 +813,9 @@ async function runCycle(limit = MAX_PER_CYCLE) {
       review_reason: canPublish
         ? null
         : (reasons.length ? reasons.join(" ") : "modo seguro: revisión editorial previa").slice(0, 600),
-      source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}`.slice(0, 200),
+      source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}${
+        singleSource ? " · atribución: fuente única" : ""
+      }`.slice(0, 200),
       source_url: validSource ? source.link : null,
       image_credit: imageCredit,
       image_source_url: source.image ?? null,
@@ -831,12 +833,15 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     }
     if (canPublish) {
       runStats.published += 1;
+      if (!runStats.topPriority && ctx.score.subject) runStats.topPriority = ctx.score.subject;
       created.push(slug);
     } else {
       runStats.review += 1;
       runStats.reasons.push(`pendiente de revisión (${slug}): ${reasons.join(" ")}`);
     }
   }
+
+  if (runStats.published === 0 && runStats.review > 0) runStats.failureKind = "falló la calidad";
 
   return created;
 }
