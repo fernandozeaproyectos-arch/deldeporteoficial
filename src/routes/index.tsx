@@ -92,7 +92,9 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { data } = useSuspenseQuery(feedQuery);
-  const articles = data.articles;
+  // Filtro editorial determinista: los titulares defectuosos no se usan como
+  // contenido visible (siguen accesibles por su URL, archivo y categoría).
+  const articles = data.articles.filter((a) => isDisplayable(a as any));
   // Referencia temporal calculada en el servidor: misma selección en ambos lados.
   const nowMs = Date.parse((data as any).now ?? new Date().toISOString());
 
@@ -123,13 +125,22 @@ function Home() {
   };
   const sliderArticles = pickTop(6).map((s) => s.a);
   const sliderIds = new Set(sliderArticles.map((a) => a.id));
-  // "Lo más importante": puntuación editorial, máximo 48 h.
-  const related = within(48)
-    .filter((s) => !sliderIds.has(s.a.id))
-    .slice(0, 5)
+  // "Lo más importante": últimas 48 h ordenadas por puntuación editorial y
+  // después por fecha. Sólo se excluye el hero; si no hay suficientes notas
+  // fuera del slider, se completan con las restantes (nunca con contenido
+  // de más de 48 h). El módulo se oculta únicamente si no queda ninguna.
+  const heroId = sliderArticles[0]?.id;
+  const topPool = within(48)
+    .filter((s) => s.a.id !== heroId)
+    .sort((x, y) => y.score - x.score || x.age - y.age);
+  const related = [
+    ...topPool.filter((s) => !sliderIds.has(s.a.id)),
+    ...topPool.filter((s) => sliderIds.has(s.a.id)),
+  ]
+    .slice(0, 4)
     .map((s) => s.a);
   const leadStory = related[0];
-  const secondaryStories = related.slice(1, 5);
+  const secondaryStories = related.slice(1, 4);
   const prominentIds = new Set([...sliderArticles, ...related].map((a) => a.id));
   // Secciones: primero 72 h; si hay menos de tres, respaldo hasta 14 días.
   // Las noticias principales sólo se repiten cuando no hay otra alternativa.
