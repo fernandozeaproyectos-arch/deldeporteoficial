@@ -66,13 +66,18 @@ function extractClaves(content: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   const plain = isHtmlContent(content) ? htmlToText(content) : content;
-  for (const sentence of plain.replace(/\n+/g, " ").split(/(?<=[.!?])\s+/)) {
-
+  // Las claves no pueden repetir los dos primeros párrafos del cuerpo.
+  const paragraphs = plain.split(/\n{2,}/).filter((p) => p.trim().length > 0);
+  const opening = paragraphs.slice(0, 2).join(" ").toLowerCase();
+  const rest = paragraphs.slice(2).join(" ");
+  for (const sentence of rest.replace(/\n+/g, " ").split(/(?<=[.!?])\s+/)) {
     const s = sentence.trim();
     if (s.length < 60 || s.length > 190) continue;
     if (!/\d/.test(s)) continue;
+    // Máximo 25 palabras por clave.
+    if (s.split(/\s+/).length > 25) continue;
     const key = s.slice(0, 40).toLowerCase();
-    if (seen.has(key)) continue;
+    if (seen.has(key) || opening.includes(key)) continue;
     seen.add(key);
     out.push(s);
     if (out.length === 3) break;
