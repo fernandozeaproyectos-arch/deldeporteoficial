@@ -12,6 +12,7 @@ import { fixturesQuery } from "@/components/FootballFixtures";
 
 
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
+import { editorialScore } from "@/lib/news-priority";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
