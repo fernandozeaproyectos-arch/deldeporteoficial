@@ -98,17 +98,20 @@ const CARD_FIELDS =
   "id, slug, title, excerpt, category, image_url, author, published_at, article_type, cover_fit, featured";
 
 export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () => {
+  // `now` se envía al cliente para que la selección por antigüedad sea idéntica
+  // en servidor y navegador (sin desajustes de hidratación).
+  const now = new Date().toISOString();
   const { data: rows, error } = await supabaseAdmin
     .from("articles")
     .select(CARD_FIELDS)
     .eq("status", "published")
     .order("published_at", { ascending: false })
-    .limit(40);
+    .limit(60);
   if (error) {
     console.error("getHomeFeed error", error);
-    return { articles: [] as ArticleRow[] };
+    return { articles: [] as ArticleRow[], now };
   }
-  return { articles: (rows ?? []).map(sanitizeRow) };
+  return { articles: (rows ?? []).map(sanitizeRow), now };
 });
 
 /** Listado de categoría: sólo los campos de las tarjetas (sin cuerpo). */
