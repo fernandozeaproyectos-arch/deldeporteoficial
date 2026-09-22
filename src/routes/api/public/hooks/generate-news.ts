@@ -1165,7 +1165,7 @@ function withinSchedule(now = new Date()): boolean {
 }
 
 /** Ejecuta el ciclo dejando siempre un registro en news_run_log. */
-async function executeAndLog(limit: number) {
+async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal") {
   const startedAt = new Date().toISOString();
   const { data: logRow } = await supabaseAdmin
     .from("news_run_log")
