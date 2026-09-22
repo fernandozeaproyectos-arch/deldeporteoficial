@@ -607,46 +607,58 @@ export type Database = {
       }
       news_run_log: {
         Row: {
+          ai_calls: number
           candidates: number
           detail: string | null
           duplicates: number
           error: string | null
+          failure_kind: string | null
           finished_at: string | null
           id: string
           outcome: string
           pending: number
+          priority_candidates: number
           published: number
           rejected: number
           sent_to_ai: number
           started_at: string
+          top_priority: string | null
         }
         Insert: {
+          ai_calls?: number
           candidates?: number
           detail?: string | null
           duplicates?: number
           error?: string | null
+          failure_kind?: string | null
           finished_at?: string | null
           id?: string
           outcome?: string
           pending?: number
+          priority_candidates?: number
           published?: number
           rejected?: number
           sent_to_ai?: number
           started_at?: string
+          top_priority?: string | null
         }
         Update: {
+          ai_calls?: number
           candidates?: number
           detail?: string | null
           duplicates?: number
           error?: string | null
+          failure_kind?: string | null
           finished_at?: string | null
           id?: string
           outcome?: string
           pending?: number
+          priority_candidates?: number
           published?: number
           rejected?: number
           sent_to_ai?: number
           started_at?: string
+          top_priority?: string | null
         }
         Relationships: []
       }

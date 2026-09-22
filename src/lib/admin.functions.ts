@@ -335,12 +335,25 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
 
     const { data: runs } = await supabaseAdmin
       .from("news_run_log")
-      .select("started_at, finished_at, candidates, rejected, sent_to_ai, published, pending, duplicates, error, outcome")
+      .select(
+        "started_at, finished_at, candidates, rejected, sent_to_ai, published, pending, duplicates, error, outcome, detail, priority_candidates, ai_calls, top_priority, failure_kind",
+      )
       .order("started_at", { ascending: false })
-      .limit(20);
+      .limit(40);
     const list = (runs ?? []) as any[];
     const last = list[0] ?? null;
     const lastError = list.find((r) => r.error)?.error ?? null;
+
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    const todayRuns = list.filter((r) => Date.parse(r.started_at) >= dayStart.getTime());
+    const aiCallsToday = todayRuns.reduce((n, r) => n + (r.ai_calls ?? 0), 0);
+
+    const { count: publishedToday } = await supabaseAdmin
+      .from("articles")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published" as never)
+      .gte("published_at", dayStart.toISOString());
 
     const { data: lastArticle } = await supabaseAdmin
       .from("articles")
@@ -355,10 +368,33 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       ? (Date.now() - Date.parse(lastPublishedAt)) / 3_600_000
       : null;
 
+    // Motivos principales de rechazo del último ciclo.
+    const rejectReasons = String(last?.detail ?? "")
+      .split(" | ")
+      .map((s) => s.split(":")[0]?.trim() ?? "")
+      .filter(Boolean);
+    const reasonCount = new Map<string, number>();
+    for (const r of rejectReasons) reasonCount.set(r, (reasonCount.get(r) ?? 0) + 1);
+    const topReasons = [...reasonCount.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([reason, n]) => `${reason} (${n})`);
+
     // Cron cada 30 min: la próxima corrida cae en :00 o :30.
     const next = new Date();
     next.setSeconds(0, 0);
     next.setMinutes(next.getMinutes() < 30 ? 30 : 60);
+
+    const mxHour = Number(
+      new Intl.DateTimeFormat("en-US", {
+        hour: "numeric",
+        hour12: false,
+        timeZone: "America/Mexico_City",
+      }).format(new Date()),
+    );
+    const activeHours = mxHour >= 6;
+    const priorityPending =
+      (last?.priority_candidates ?? 0) > 0 && hoursSince !== null && hoursSince >= 2;
 
     return {
       lastRunAt: last?.started_at ?? null,
@@ -368,10 +404,23 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       pending: last?.pending ?? 0,
       duplicates: last?.duplicates ?? 0,
       sentToAi: last?.sent_to_ai ?? 0,
+      priorityCandidates: last?.priority_candidates ?? 0,
+      topPriority: last?.top_priority ?? null,
+      failureKind: last?.failure_kind ?? null,
+      aiCallsToday,
+      publishedToday: publishedToday ?? 0,
+      topReasons,
       lastError,
       lastArticle: lastArticle
         ? { slug: (lastArticle as any).slug, title: (lastArticle as any).title, publishedAt: lastPublishedAt }
         : null,
+      alertLevel:
+        hoursSince !== null && hoursSince >= 6
+          ? "roja"
+          : hoursSince !== null && hoursSince >= 3 && activeHours
+            ? "amarilla"
+            : null,
+      priorityAlert: priorityPending,
       staleAlert: hoursSince !== null && hoursSince >= 6,
       hoursSincePublish: hoursSince,
       nextRunAt: next.toISOString(),

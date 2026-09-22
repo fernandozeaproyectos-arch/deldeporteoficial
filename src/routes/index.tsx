@@ -12,6 +12,7 @@ import { fixturesQuery } from "@/components/FootballFixtures";
 
 
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
+import { editorialScore } from "@/lib/news-priority";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -83,24 +84,62 @@ export const Route = createFileRoute("/")({
 function Home() {
   const { data } = useSuspenseQuery(feedQuery);
   const articles = data.articles;
+  // Referencia temporal calculada en el servidor: misma selección en ambos lados.
+  const nowMs = Date.parse((data as any).now ?? new Date().toISOString());
 
-  const sliderArticles = articles.slice(0, 6);
-  const related = articles.slice(6, 11); // 5 related at slider height
+  const ageH = (iso: string) => (nowMs - Date.parse(iso)) / 3_600_000;
+  const scored = articles.map((a) => {
+    const age = ageH(a.published_at);
+    const ed = editorialScore({ title: a.title, description: a.excerpt, ageHours: age });
+    // Un destacado manual sólo pesa durante 48 horas.
+    const featuredBonus = a.featured && age <= 48 ? 15 : 0;
+    return { a, age, score: ed.score + featuredBonus, priority: ed.priority };
+  });
+  const byScore = [...scored].sort((x, y) => y.score - x.score);
+  const within = (h: number) => byScore.filter((s) => s.age <= h);
+
+  // Hero + primeras seis: menos de 24 h; sólo se completa con 48 h si faltan.
+  const freshPool = within(24);
+  const pickTop = (count: number) => {
+    const base = freshPool.length >= count ? freshPool : [...freshPool, ...within(48).filter((s) => s.age > 24)];
+    const chosen = base.slice(0, count);
+    // Al menos dos notas prioritarias entre las primeras seis, si existen.
+    const priorities = base.filter((s) => s.priority);
+    for (const p of priorities) {
+      if (chosen.filter((c) => c.priority).length >= 2) break;
+      if (chosen.some((c) => c.a.id === p.a.id)) continue;
+      chosen.splice(Math.max(1, chosen.length - 1), 1, p);
+    }
+    return chosen;
+  };
+  const sliderArticles = pickTop(6).map((s) => s.a);
+  const sliderIds = new Set(sliderArticles.map((a) => a.id));
+  // "Lo más importante": puntuación editorial, máximo 48 h.
+  const related = within(48)
+    .filter((s) => !sliderIds.has(s.a.id))
+    .slice(0, 5)
+    .map((s) => s.a);
   const leadStory = related[0];
   const secondaryStories = related.slice(1, 5);
   const prominentIds = new Set([...sliderArticles, ...related].map((a) => a.id));
-  const categoryItems = (category: string, limit: number) => {
-    const inCategory = articles.filter((a) => a.category === category);
-    const fresh = inCategory.filter((a) => !prominentIds.has(a.id));
-    return [...fresh, ...inCategory.filter((a) => prominentIds.has(a.id))].slice(0, limit);
-  };
+  // Secciones: contenido de menos de 72 h; si no hay, se muestran menos tarjetas.
+  const categoryItems = (category: string, limit: number) =>
+    byScore
+      .filter((s) => s.a.category === category && s.age <= 72 && !prominentIds.has(s.a.id))
+      .slice(0, limit)
+      .map((s) => s.a);
   const futbol = categoryItems("futbol", 6);
   const f1 = categoryItems("formula-1", 4);
   const nba = categoryItems("nba", 4);
   const tenis = categoryItems("tenis", 2);
   const historias = categoryItems("historias", 2);
   const usedIds = new Set([...sliderArticles, ...related, ...futbol, ...f1, ...nba, ...tenis, ...historias].map((a) => a.id));
-  const sidebar = articles.filter((a) => !usedIds.has(a.id)).slice(0, 7);
+  // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua.
+  const sidebar = scored
+    .filter((s) => s.age <= 24 && !usedIds.has(s.a.id))
+    .sort((x, y) => x.age - y.age)
+    .slice(0, 7)
+    .map((s) => s.a);
 
   return (
     <div className="min-h-screen bg-background">

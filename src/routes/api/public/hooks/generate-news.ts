@@ -10,6 +10,12 @@ import { fetchAndSummarize } from "@/lib/article-extractor.server";
 import { rewriteBatch, failedFlags, type BatchCandidate } from "@/lib/ai-news-writer.server";
 import { checkTemporal } from "@/lib/news-temporal.server";
 import {
+  editorialScore,
+  ageHoursOf,
+  isBreakingEligible,
+  type EditorialScore,
+} from "@/lib/news-priority";
+import {
   validateArticleShape,
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
@@ -296,6 +302,9 @@ const runStats = {
   published: 0,
   review: 0,
   aiCalls: 0,
+  priority: 0,
+  topPriority: null as string | null,
+  failureKind: null as string | null,
   reasons: [] as string[],
 };
 
@@ -328,13 +337,13 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
     if (byUrl && byUrl.length > 0) return false;
   }
 
-  // De-dupe por título normalizado en las últimas 48 h.
+  // De-dupe por título normalizado en las últimas 72 h.
   const key = normalizedTitleKey(item.title);
   const { data: recent } = await supabaseAdmin
     .from("articles")
     .select("title")
-    .gte("published_at", new Date(Date.now() - 48 * 3600_000).toISOString())
-    .limit(300);
+    .gte("published_at", new Date(Date.now() - 72 * 3600_000).toISOString())
+    .limit(400);
   for (const row of recent ?? []) {
     const other = normalizedTitleKey(String(row.title ?? ""));
     if (!other) continue;
@@ -427,8 +436,23 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
 
 /** Prioridad editorial de las secciones. */
 const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp", "historias"];
-const MAX_PER_CYCLE = 2;
-const MAX_AUTO_PER_DAY = 6;
+const MAX_PER_CYCLE = 3;
+const MAX_AUTO_PER_DAY = 12;
+
+/** Fechas de los partidos de Champions en el calendario LOCAL (sin API externa). */
+async function championsFixtureDates(): Promise<string[]> {
+  const from = new Date(Date.now() - 36 * 3600_000).toISOString();
+  const to = new Date(Date.now() + 36 * 3600_000).toISOString();
+  const { data } = await supabaseAdmin
+    .from("football_fixtures")
+    .select("kickoff_at, league_name")
+    .gte("kickoff_at", from)
+    .lte("kickoff_at", to)
+    .limit(200);
+  return (data ?? [])
+    .filter((f: any) => /champions/i.test(String(f.league_name ?? "")))
+    .map((f: any) => String(f.kickoff_at));
+}
 
 /**
  * Publicación automática. Se mantiene en false mientras se despliegan cambios
@@ -484,19 +508,26 @@ async function acceptCandidate(
     return null;
   }
   // `isUniqueSource` descarta por URL ya importada y por título normalizado de
-  // las últimas 48 h: un candidato fallido no se reintenta durante ese plazo
+  // las últimas 72 h: un candidato fallido no se reintenta durante ese plazo
   // porque queda registrado como nota en revisión con su misma URL.
   if (!(await isUniqueSource(candidate))) {
     runStats.rejected += 1;
     runStats.duplicates += 1;
-    runStats.reasons.push(`duplicado o procesado en 48 h: ${candidate.title.slice(0, 60)}`);
+    runStats.reasons.push(`duplicado o procesado en 72 h: ${candidate.title.slice(0, 60)}`);
     return null;
   }
   return candidate;
 }
 
-async function collectCandidates(max: number): Promise<Array<{ category: string; item: RealNewsItem }>> {
-  const picked: Array<{ category: string; item: RealNewsItem }> = [];
+interface ScoredCandidate {
+  category: string;
+  item: RealNewsItem;
+  score: EditorialScore;
+  ageHours: number | null;
+}
+
+async function collectCandidates(max: number, championsFixtures: string[]): Promise<ScoredCandidate[]> {
+  const pool: ScoredCandidate[] = [];
   const seen = new Set<string>();
   // Diversidad de medios: ningún dominio aporta más de dos candidatos por ciclo.
   const perHost = new Map<string, number>();
@@ -511,46 +542,53 @@ async function collectCandidates(max: number): Promise<Array<{ category: string;
     return { host, full: (perHost.get(host) ?? 0) >= 2 };
   };
 
+  const consider = async (category: string, raw: RealNewsItem, maxHours: number) => {
+    if (!raw.link || seen.has(raw.link)) return;
+    seen.add(raw.link);
+    const h = hostFull(raw);
+    if (h.full) return;
+    const ok = await acceptCandidate(category, raw, maxHours);
+    if (!ok) return;
+    perHost.set(h.host, (perHost.get(h.host) ?? 0) + 1);
+    const ageHours = ageHoursOf(ok.publishedAt ?? null);
+    const score = editorialScore({
+      title: ok.title,
+      description: ok.description,
+      link: ok.link,
+      ageHours,
+      championsFixtures,
+    });
+    if (score.priority) runStats.priority += 1;
+    pool.push({ category, item: ok, score, ageHours });
+  };
+
   // Primera pasada con 24 h; si no hay material suficiente, se amplía a 48 h.
   for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
-  if (picked.length >= max) break;
-  for (const category of EDITORIAL_ORDER) {
-    if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+    if (pool.length >= max) break;
+    for (const category of EDITORIAL_ORDER) {
+      if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
 
-    const pool = await fetchEspnNews(category);
-    pool.sort((a, b) => Date.parse(b.publishedAt ?? "0") - Date.parse(a.publishedAt ?? "0"));
-    for (const raw of pool) {
-      if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-      if (!raw.link || seen.has(raw.link)) continue;
-      seen.add(raw.link);
-      const h = hostFull(raw);
-      if (h.full) continue;
-      const ok = await acceptCandidate(category, raw, maxHours);
-      if (ok) {
-        perHost.set(h.host, (perHost.get(h.host) ?? 0) + 1);
-        picked.push({ category, item: ok });
+      const espn = await fetchEspnNews(category);
+      espn.sort((a, b) => Date.parse(b.publishedAt ?? "0") - Date.parse(a.publishedAt ?? "0"));
+      for (const raw of espn) {
+        if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        await consider(category, raw, maxHours);
       }
-    }
 
-    for (const q of (CATEGORY_QUERIES[category] ?? []).slice(0, 3)) {
-      if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-      const items = await fetchRealNewsItems(q, 6, { officialOnly: false });
-      for (const raw of items) {
-        if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-        if (!raw.link || seen.has(raw.link)) continue;
-        seen.add(raw.link);
-        const h = hostFull(raw);
-        if (h.full) continue;
-        const ok = await acceptCandidate(category, raw, maxHours);
-        if (ok) {
-          perHost.set(h.host, (perHost.get(h.host) ?? 0) + 1);
-          picked.push({ category, item: ok });
+      for (const q of (CATEGORY_QUERIES[category] ?? []).slice(0, 3)) {
+        if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        const items = await fetchRealNewsItems(q, 6, { officialOnly: false });
+        for (const raw of items) {
+          if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+          await consider(category, raw, maxHours);
         }
       }
     }
   }
-  }
-  return picked;
+
+  // Selección determinista: mejor puntuación editorial primero.
+  pool.sort((a, b) => b.score.score - a.score.score);
+  return pool;
 }
 
 async function runCycle(limit = MAX_PER_CYCLE) {
@@ -563,24 +601,38 @@ async function runCycle(limit = MAX_PER_CYCLE) {
   runStats.aiCalls = 0;
   runStats.published = 0;
   runStats.review = 0;
+  runStats.priority = 0;
+  runStats.topPriority = null;
+  runStats.failureKind = null;
 
   const already = await autoPublishedToday();
   const room = Math.min(limit, MAX_PER_CYCLE, Math.max(0, MAX_AUTO_PER_DAY - already));
   if (room === 0) {
-    runStats.reasons.push("tope diario alcanzado (6 notas automáticas)");
+    runStats.failureKind = "tope diario";
+    runStats.reasons.push(`tope diario alcanzado (${MAX_AUTO_PER_DAY} notas automáticas)`);
     return created;
   }
 
+  const championsFixtures = await championsFixtureDates();
+
   // Se recogen más candidatos de los necesarios: algunos no tendrán cuerpo
-  // aprovechable y se descartan sin coste de IA.
-  const picked = await collectCandidates(room * 5);
+  // aprovechable y se descartan sin coste de IA. La lista llega ordenada por
+  // puntuación editorial determinista (clubes, jugadores, Champions, frescura).
+  const picked = await collectCandidates(room * 4, championsFixtures);
 
   // Material real del medio: se extrae ANTES de la llamada de IA; sin cuerpo
   // aprovechable el candidato se descarta sin gastar créditos.
   const batch: BatchCandidate[] = [];
   const ctxById = new Map<
     string,
-    { category: string; item: RealNewsItem; sourceText: string }
+    {
+      category: string;
+      item: RealNewsItem;
+      sourceText: string;
+      score: EditorialScore;
+      ageHours: number | null;
+      kind: string;
+    }
   >();
   for (const p of picked) {
     const title = cleanTitleSource(p.item.title);
@@ -613,28 +665,43 @@ async function runCycle(limit = MAX_PER_CYCLE) {
       continue;
     }
     const id = `c${batch.length + 1}`;
-    ctxById.set(id, { category: p.category, item: p.item, sourceText: paragraphs.join("\n\n") });
+    ctxById.set(id, {
+      category: p.category,
+      item: p.item,
+      sourceText: paragraphs.join("\n\n"),
+      score: p.score,
+      ageHours: p.ageHours,
+      kind: pre.kind,
+    });
     batch.push({
       id,
       title,
       description,
+      // Sólo los hechos esenciales: no se envían cuerpos completos a la IA.
       sourceName: prettySourceName(p.item.source, p.item.link),
-      paragraphs,
+      paragraphs: paragraphs.slice(0, 8),
       kind: pre.kind,
       eventState: pre.state,
       eventAt: pre.eventAt,
     });
   }
   if (batch.length === 0) {
+    runStats.failureKind =
+      runStats.candidates === 0
+        ? "sin candidatos"
+        : runStats.duplicates >= runStats.rejected
+          ? "todos duplicados"
+          : "sin material aprovechable";
     runStats.reasons.push("sin candidatos nuevos con material aprovechable");
     return created;
   }
   runStats.sentToAi = batch.length;
 
-  // ÚNICA llamada de IA del ciclo.
+  // ÚNICA llamada de IA del ciclo (hasta tres candidatos, un objeto por nota).
   const rewritten = await rewriteBatch(batch);
   runStats.aiCalls = 1;
   if (rewritten.length === 0) {
+    runStats.failureKind = "falló la IA";
     runStats.reasons.push("la redacción en lote no devolvió texto utilizable");
     return created;
   }
@@ -645,9 +712,11 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     const source = ctx.item;
 
     const reasons: string[] = [];
+    // Entradilla: se recorta si excede 220 caracteres (nunca se inventa texto).
+    const excerpt = draft.excerpt.length > 220 ? trimTo(draft.excerpt, 216) : draft.excerpt;
     const quality = reviewArticleQuality({
       title: draft.title,
-      excerpt: draft.excerpt,
+      excerpt,
       content: draft.content,
     });
     if (!quality.ok) reasons.push(issuesToText(quality.issues));
@@ -687,9 +756,10 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     if (!verification.publishable) {
       reasons.push(`result_not_verified: ${verification.reason ?? "sin contraste"}`);
     }
-    // Fuente oficial primaria o segunda fuente independiente (máx. 2 fuentes).
+    // Se usan hasta dos fuentes. Una sola fuente NO bloquea: se permite cuando
+    // es oficial o la única que reportó el hecho, dejando clara la atribución.
     const official = isOfficialSource(source.link);
-    if (!official && verification.sources.length < 2) reasons.push("insufficient_verification");
+    const singleSource = !official && verification.sources.length < 2;
 
     // Control temporal sobre el TEXTO YA REDACTADO.
     const post = await checkTemporal({
@@ -720,19 +790,32 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
     const nowIso = new Date().toISOString();
 
+    // "Última hora" sólo si la fuente publicó hace menos de 3 horas; el resto
+    // usa el género que corresponde al contenido.
+    const articleType = isBreakingEligible(ctx.ageHours)
+      ? "breaking"
+      : ctx.kind === "resultado"
+        ? "resultado"
+        : ctx.kind === "analisis"
+          ? "opinion"
+          : "cronica";
+
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
       title: review.clean.title || cleanEditorialField(clean.title),
       excerpt: cleanEditorialField(review.clean.excerpt),
       content: review.clean.content,
       category: finalCategory as never,
+      article_type: articleType as never,
       image_url: source.image,
-      author: "Steven Cudriz",
+      author: "Redacción DelDeporte",
       status: (canPublish ? "published" : "review") as never,
       review_reason: canPublish
         ? null
         : (reasons.length ? reasons.join(" ") : "modo seguro: revisión editorial previa").slice(0, 600),
-      source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}`.slice(0, 200),
+      source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}${
+        singleSource ? " · atribución: fuente única" : ""
+      }`.slice(0, 200),
       source_url: validSource ? source.link : null,
       image_credit: imageCredit,
       image_source_url: source.image ?? null,
@@ -750,12 +833,15 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     }
     if (canPublish) {
       runStats.published += 1;
+      if (!runStats.topPriority && ctx.score.subject) runStats.topPriority = ctx.score.subject;
       created.push(slug);
     } else {
       runStats.review += 1;
       runStats.reasons.push(`pendiente de revisión (${slug}): ${reasons.join(" ")}`);
     }
   }
+
+  if (runStats.published === 0 && runStats.review > 0) runStats.failureKind = "falló la calidad";
 
   return created;
 }
@@ -826,6 +912,10 @@ async function executeAndLog(limit: number) {
         sent_to_ai: runStats.sentToAi,
         published: runStats.published,
         pending: runStats.review,
+        priority_candidates: runStats.priority,
+        ai_calls: runStats.aiCalls,
+        top_priority: runStats.topPriority,
+        failure_kind: errorText ? "falló la captación" : runStats.failureKind,
         error: errorText,
         outcome,
         detail: runStats.reasons.join(" | ").slice(0, 1500),
@@ -845,7 +935,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
           const result = await purgeBadImages();
           return Response.json(result);
         }
-        const limit = Math.max(1, Math.min(2, Number(url.searchParams.get("limit") ?? "2")));
+        const limit = Math.max(1, Math.min(MAX_PER_CYCLE, Number(url.searchParams.get("limit") ?? String(MAX_PER_CYCLE))));
         const forced = url.searchParams.get("force") === "1";
         if (!forced && !withinSchedule()) {
           return Response.json({ ok: true, skipped: "fuera de la ventana horaria", created: [] });
@@ -854,10 +944,10 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         return Response.json({ ok: !res.error, ...res, stats: { ...runStats } });
       },
       POST: async ({ request }) => {
-        let limit = 2;
+        let limit = MAX_PER_CYCLE;
         try {
           const body = (await request.json()) as { limit?: number };
-          if (typeof body.limit === "number" && body.limit > 0 && body.limit <= 2) limit = body.limit;
+          if (typeof body.limit === "number" && body.limit > 0 && body.limit <= MAX_PER_CYCLE) limit = body.limit;
         } catch {
           /* empty body ok */
         }
