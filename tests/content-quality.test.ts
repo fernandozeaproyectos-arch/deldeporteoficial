@@ -245,6 +245,16 @@ describe("filtro editorial determinista", () => {
     expect(r.reasons.join(" ")).toMatch(/Fragmento temporal incompleto/);
   });
 
+  test("reserva Crónica para eventos terminados con resultado y desarrollo", () => {
+    const r = reviewPublication({
+      title: TITLE_OK,
+      excerpt: EXCERPT_OK,
+      content: BODY_OK,
+      articleType: "cronica",
+    });
+    expect(r.reasons.join(" ")).toMatch(/Crónica requiere/);
+  });
+
   test("bloquea residuos de navegación tipo 'Google en en en Telegram en por Mail'", () => {
     const r = reviewPublication({
       title: TITLE_OK,

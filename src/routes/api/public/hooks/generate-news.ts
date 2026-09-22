@@ -728,6 +728,13 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     );
     const finalCategory = detected ?? ctx.category;
 
+    const intendedArticleType = isBreakingEligible(ctx.ageHours)
+      ? "breaking"
+      : ctx.kind === "resultado"
+        ? "resultado"
+        : ctx.kind === "analisis"
+          ? "opinion"
+          : "noticia";
     const review = reviewPublication({
       ...clean,
       source: source.source,
@@ -735,6 +742,7 @@ async function runCycle(limit = MAX_PER_CYCLE) {
       sourceText: ctx.sourceText,
       category: finalCategory,
       automatic: true,
+      articleType: intendedArticleType,
     });
     reasons.push(...review.reasons);
 
@@ -792,13 +800,7 @@ async function runCycle(limit = MAX_PER_CYCLE) {
 
     // "Última hora" sólo si la fuente publicó hace menos de 3 horas; el resto
     // usa el género que corresponde al contenido.
-    const articleType = isBreakingEligible(ctx.ageHours)
-      ? "breaking"
-      : ctx.kind === "resultado"
-        ? "resultado"
-        : ctx.kind === "analisis"
-          ? "opinion"
-          : "noticia";
+    const articleType = intendedArticleType;
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,

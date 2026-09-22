@@ -951,6 +951,8 @@ export function reviewPublication(input: {
   category?: string | null;
   /** Notas automáticas: validaciones adicionales de entradilla y temática. */
   automatic?: boolean;
+  /** Género editorial elegido; "cronica" exige un evento ya celebrado. */
+  articleType?: string | null;
 }): PublicationReview {
 
   const headline = reviewHeadline(input.title);
@@ -999,6 +1001,15 @@ export function reviewPublication(input: {
   if (endsAbruptly(headline.title || input.title)) reasons.push("El titular termina en una frase cortada.");
   if (hasIncompleteTemporalFragment(`${input.title}\n${excerpt}\n${content}`)) {
     reasons.push("Fragmento temporal incompleto: falta fecha, sustantivo o complemento.");
+  }
+  if (input.articleType === "cronica") {
+    const completeEvent =
+      /\b(venci[oó]|gan[oó]|derrot[oó]|empat[oó]|se impuso|termin[oó]|finaliz[oó]|marcador|resultado)\b/i.test(content);
+    const eventDevelopment =
+      /\b(primer tiempo|segundo tiempo|minuto|gol|set|cuarto|vuelta|podio|largada|tiempo extra)\b/i.test(content);
+    if (!completeEvent || !eventDevelopment) {
+      reasons.push("Crónica requiere un evento ya celebrado, resultado y momentos relevantes.");
+    }
   }
   if (hasAgencyResidue(`${excerpt}\n${content}`)) {
     reasons.push("Crédito de agencia suelto (IMAGO, GETTY, EFE…) dentro del texto.");

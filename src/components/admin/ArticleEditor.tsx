@@ -11,7 +11,7 @@ import { Upload, Save } from "lucide-react";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { reviewPublication } from "@/lib/content-quality";
 
-const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
+const TYPES = ["noticia","breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
 
 function slugify(s: string) {
@@ -32,7 +32,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     excerpt: initial?.excerpt ?? "",
     content: initial?.content ?? "",
     category: initial?.category ?? "futbol",
-    article_type: initial?.article_type ?? "cronica",
+    article_type: initial?.article_type ?? "noticia",
     status: initial?.status ?? "draft",
     image_url: initial?.image_url ?? "",
     scheduled_at: initial?.scheduled_at ? new Date(initial.scheduled_at).toISOString().slice(0,16) : "",
@@ -142,6 +142,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         content: text,
         source: payload.source ?? null,
         sourceUrl: payload.source_url ?? null,
+        articleType: payload.article_type,
       });
       const reasons = [...review.reasons];
       if (payload.image_url && !String(payload.image_credit ?? "").trim()) {

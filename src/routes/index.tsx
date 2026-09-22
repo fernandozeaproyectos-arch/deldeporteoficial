@@ -28,6 +28,14 @@ function timeAgo(iso: string): string {
   }).format(new Date(iso));
 }
 
+function formatHomeDate(iso: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "short",
+    timeZone: "America/Mexico_City",
+  }).format(new Date(iso)).replace(".", "");
+}
+
 /** Tiempo relativo sólo en cliente: evita desajustes de hidratación. */
 function TimeAgo({ iso }: { iso: string }) {
   const [label, setLabel] = useState<string | null>(null);
@@ -195,7 +203,7 @@ function Home() {
                             {leadStory.title}
                           </h4>
                           <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
-                            {timeAgo(leadStory.published_at)}
+                            {formatHomeDate(leadStory.published_at)}
                           </div>
                         </Link>
                       )}
@@ -216,7 +224,7 @@ function Home() {
                                   {a.title}
                                 </h4>
                                  <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
-                                   {timeAgo(a.published_at)}
+                                   {formatHomeDate(a.published_at)}
                                  </div>
                               </div>
                             </Link>
