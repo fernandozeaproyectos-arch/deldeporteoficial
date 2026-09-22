@@ -26,6 +26,10 @@ import {
   normalizedTitleKey,
   isValidSourceUrl,
   looksEnglish,
+  detectSportCategory,
+  endsAbruptly,
+  isBrokenExcerpt,
+  hasIncompleteTemporalFragment,
 } from "@/lib/content-quality";
 
 /** Periodo recuperable (hora de Ciudad de México, UTC-6). */
@@ -92,6 +96,7 @@ async function runRecovery() {
       "id, slug, title, excerpt, content, category, image_url, image_credit, source, source_url, created_at, published_at",
     )
     .eq("status", "review" as never)
+    .eq("is_archive_recovery", false as never)
     .gte("created_at", PERIOD_START)
     .lt("created_at", PERIOD_END)
     .limit(1000);
@@ -127,6 +132,13 @@ async function runRecovery() {
     if (seenTitle.has(tkey)) continue;
     const paragraphs = paragraphsOf(r.content);
     if (paragraphs.length < 3) continue;
+    // Material aprovechable: titular completo, entradilla sana y tema
+    // coherente con su categoría. Sin esto no hay ángulo editorial útil.
+    const title = String(r.title ?? "");
+    if (title.length < 40 || endsAbruptly(title) || hasIncompleteTemporalFragment(title)) continue;
+    if (isBrokenExcerpt(String(r.excerpt ?? ""))) continue;
+    const detected = detectSportCategory(`${title} ${paragraphs.join(" ").slice(0, 1500)}`);
+    if (detected && detected !== String(r.category)) continue;
 
     seenUrl.add(url);
     seenTitle.add(tkey);
