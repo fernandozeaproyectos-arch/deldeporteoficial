@@ -765,9 +765,18 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   }
   runStats.sentToAi = batch.length;
 
-  // ÚNICA llamada de IA del ciclo (hasta tres candidatos, un objeto por nota).
-  const rewritten = await rewriteBatch(batch);
+  // Reserva atómica del presupuesto diario ANTES de contactar a la IA.
+  if (!(await reserveAiCall(logId))) {
+    runStats.sentToAi = 0;
+    runStats.failureKind = "tope de llamadas de IA";
+    runStats.reasons.push(`tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`);
+    return created;
+  }
   runStats.aiCalls = 1;
+
+  // ÚNICA llamada de IA del ciclo (hasta tres candidatos, un objeto por nota).
+  // Sin reintentos: una respuesta fallida termina el ciclo.
+  const rewritten = await rewriteBatch(batch);
   if (rewritten.length === 0) {
     runStats.failureKind = "falló la IA";
     runStats.reasons.push("la redacción en lote no devolvió texto utilizable");
