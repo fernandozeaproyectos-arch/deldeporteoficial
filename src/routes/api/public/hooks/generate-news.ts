@@ -1041,6 +1041,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
  */
 async function runClasicoCycle(logId?: string) {
   const created: string[] = [];
+  ledger = new CandidateLedger();
   runStats.candidates = 0;
   runStats.rejected = 0;
   runStats.duplicates = 0;
