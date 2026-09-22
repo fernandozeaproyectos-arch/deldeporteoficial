@@ -2,6 +2,7 @@ import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
+import { isDisplayable } from "@/lib/display-quality";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -306,9 +307,15 @@ function ArticlePage() {
   const { slug } = Route.useParams();
   const { data } = useSuspenseQuery(articleQuery(slug));
   const article = data.article!;
-  const related = useSuspenseQuery(relatedQuery(article.category)).data.articles
-    .filter((a) => a.id !== article.id)
-    .slice(0, 4);
+  // Recomendaciones: misma categoría, primero 72 h y respaldo hasta 14 días.
+  // El filtro editorial impide usar titulares defectuosos como relleno.
+  const relatedPool = useSuspenseQuery(relatedQuery(article.category)).data.articles
+    .filter((a) => a.id !== article.id && isDisplayable(a as any))
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+  const relatedFresh = relatedPool.filter(
+    (a) => Date.now() - Date.parse(a.published_at) <= 72 * 3_600_000,
+  );
+  const related = (relatedFresh.length >= 3 ? relatedFresh : relatedPool).slice(0, 4);
   const cat = CATEGORY_MAP[article.category];
   const date = formatArticleDate(article.published_at);
   // Fecha visible de actualización: sólo cambios editoriales reales.

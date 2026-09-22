@@ -176,6 +176,78 @@ export function editorialScore(input: EditorialScoreInput): EditorialScore {
   return { score, subject, priority };
 }
 
+// ── Ventana especial América – Chivas (Clásico Nacional) ────────────────────
+// Excepción determinista: el Clásico mantiene prioridad editorial durante
+// tres días, pero después de las primeras seis horas una nota sólo es válida
+// si aporta un ángulo posterior (reacciones, consecuencias, ausencias…), no
+// si se limita a repetir el marcador.
+
+const AMERICA_RX = /\b(club america|america|americanistas?|aguilas del america|las aguilas|aguilas)\b/;
+const CHIVAS_RX = /\b(chivas|guadalajara|rebano sagrado|rebano)\b/;
+const CLASICO_RX = /\b(clasico nacional|clasico de mexico|clasico mexicano)\b/;
+
+/** ¿El texto trata realmente de América, Chivas o el Clásico Nacional? */
+export function isClasicoTopic(text: string): boolean {
+  const t = norm(text);
+  if (CLASICO_RX.test(t)) return true;
+  return AMERICA_RX.test(t) && CHIVAS_RX.test(t);
+}
+
+/** ¿El texto habla de América o de Chivas (aunque sea por separado)? */
+export function mentionsClasicoClub(text: string): boolean {
+  const t = norm(text);
+  return CLASICO_RX.test(t) || AMERICA_RX.test(t) || CHIVAS_RX.test(t);
+}
+
+const ANGLE_RX =
+  /\b(reaccion|reacciones|declaracion|declaraciones|dijo|lesion|lesiones|baja|bajas|ausencia|ausencias|consecuencia|consecuencias|analisis|tabla|posicion|posiciones|clasificacion|proximo|proximos|compromiso|compromisos|actuacion|rendimiento|sancion|castigo|refuerzo|mercado|entrenador|tecnico)\b/;
+const SCORE_RX =
+  /\b(empat\w+|empate|gan\w+|venci\w+|derrot\w+|marcador|resultado|2\s*2|goles?)\b/;
+
+/**
+ * ¿La nota se limita a repetir el marcador? Determinista: menciona resultado
+ * y no aporta ningún ángulo posterior comprobable.
+ */
+export function isScoreOnlyAngle(text: string): boolean {
+  const t = norm(text);
+  return SCORE_RX.test(t) && !ANGLE_RX.test(t);
+}
+
+export type ClasicoPhase = "previa" | "en-curso" | "resultado-inmediato" | "posterior" | "fuera";
+
+export interface ClasicoWindow {
+  /** true si el texto trata del Clásico o de uno de sus protagonistas. */
+  topic: boolean;
+  phase: ClasicoPhase;
+  /** Bonificación editorial aplicable dentro de la ventana. */
+  bonus: number;
+  /** true si aún se admite una nota centrada sólo en el marcador. */
+  allowScoreOnly: boolean;
+  /** Horas transcurridas desde el partido (negativas antes del inicio). */
+  hoursFromEvent: number | null;
+}
+
+export function clasicoWindow(
+  text: string,
+  opts: { eventAt?: string | null; now?: number } = {},
+): ClasicoWindow {
+  const topic = isClasicoTopic(text);
+  const now = opts.now ?? Date.now();
+  const ts = opts.eventAt ? Date.parse(opts.eventAt) : NaN;
+  const hours = Number.isFinite(ts) ? (now - ts) / 3_600_000 : null;
+  if (!topic || hours === null) {
+    return { topic, phase: "fuera", bonus: 0, allowScoreOnly: false, hoursFromEvent: hours };
+  }
+  if (hours < -24) return { topic, phase: "fuera", bonus: 0, allowScoreOnly: false, hoursFromEvent: hours };
+  if (hours < 0) return { topic, phase: "previa", bonus: 45, allowScoreOnly: false, hoursFromEvent: hours };
+  if (hours <= 2.5) return { topic, phase: "en-curso", bonus: 60, allowScoreOnly: true, hoursFromEvent: hours };
+  if (hours <= 6)
+    return { topic, phase: "resultado-inmediato", bonus: 50, allowScoreOnly: true, hoursFromEvent: hours };
+  if (hours <= 72)
+    return { topic, phase: "posterior", bonus: 35, allowScoreOnly: false, hoursFromEvent: hours };
+  return { topic, phase: "fuera", bonus: 0, allowScoreOnly: false, hoursFromEvent: hours };
+}
+
 /** "Última hora" sólo para material de la fuente con menos de 3 horas. */
 export function isBreakingEligible(ageHours: number | null): boolean {
   return ageHours !== null && ageHours >= -2 && ageHours <= 3;

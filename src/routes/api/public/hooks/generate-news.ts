@@ -13,6 +13,10 @@ import {
   editorialScore,
   ageHoursOf,
   isBreakingEligible,
+  clasicoWindow,
+  isClasicoTopic,
+  mentionsClasicoClub,
+  isScoreOnlyAngle,
   type EditorialScore,
 } from "@/lib/news-priority";
 import {
@@ -438,6 +442,44 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
 const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp", "historias"];
 const MAX_PER_CYCLE = 3;
 const MAX_AUTO_PER_DAY = 12;
+/** Tope real de llamadas de IA por día (zona horaria de Ciudad de México). */
+const MAX_AI_CALLS_PER_DAY = 8;
+/** Puntuación editorial mínima para que un candidato merezca gastar IA. */
+const MIN_AI_SCORE = 10;
+
+/**
+ * Reserva ATÓMICA de una llamada de IA contra la bitácora existente
+ * (news_run_log). Devuelve false cuando ya se agotaron las ocho del día.
+ */
+async function reserveAiCall(logId?: string): Promise<boolean> {
+  if (!logId) return false;
+  const { data, error } = await (supabaseAdmin as any).rpc("reserve_news_ai_call", {
+    p_log_id: logId,
+    p_limit: MAX_AI_CALLS_PER_DAY,
+  });
+  if (error) {
+    console.error("[generate-news] no se pudo reservar la llamada de IA", error);
+    return false;
+  }
+  return data === true;
+}
+
+/** Fecha del Clásico Nacional (América–Chivas) en el calendario LOCAL. */
+async function clasicoFixtureDate(): Promise<string | null> {
+  const from = new Date(Date.now() - 96 * 3600_000).toISOString();
+  const to = new Date(Date.now() + 96 * 3600_000).toISOString();
+  const { data } = await supabaseAdmin
+    .from("football_fixtures")
+    .select("kickoff_at, home_team_name, away_team_name")
+    .gte("kickoff_at", from)
+    .lte("kickoff_at", to)
+    .limit(300);
+  for (const f of data ?? []) {
+    const pair = `${(f as any).home_team_name ?? ""} ${(f as any).away_team_name ?? ""}`;
+    if (isClasicoTopic(pair)) return String((f as any).kickoff_at);
+  }
+  return null;
+}
 
 /** Fechas de los partidos de Champions en el calendario LOCAL (sin API externa). */
 async function championsFixtureDates(): Promise<string[]> {
@@ -526,7 +568,11 @@ interface ScoredCandidate {
   ageHours: number | null;
 }
 
-async function collectCandidates(max: number, championsFixtures: string[]): Promise<ScoredCandidate[]> {
+async function collectCandidates(
+  max: number,
+  championsFixtures: string[],
+  clasicoAt: string | null = null,
+): Promise<ScoredCandidate[]> {
   const pool: ScoredCandidate[] = [];
   const seen = new Set<string>();
   // Diversidad de medios: ningún dominio aporta más de dos candidatos por ciclo.
@@ -558,6 +604,20 @@ async function collectCandidates(max: number, championsFixtures: string[]): Prom
       ageHours,
       championsFixtures,
     });
+    // Ventana especial América – Chivas (Clásico Nacional).
+    const text = `${ok.title} ${ok.description ?? ""}`;
+    const clasico = clasicoWindow(text, { eventAt: clasicoAt });
+    if (clasico.bonus > 0) {
+      // Pasadas las seis horas no se admite una nota que sólo repita el marcador.
+      if (!clasico.allowScoreOnly && isScoreOnlyAngle(text)) {
+        runStats.rejected += 1;
+        runStats.reasons.push(`clásico sin ángulo posterior: ${ok.title.slice(0, 60)}`);
+        return;
+      }
+      score.score += clasico.bonus;
+      score.priority = true;
+      if (!score.subject) score.subject = "Clásico Nacional";
+    }
     if (score.priority) runStats.priority += 1;
     pool.push({ category, item: ok, score, ageHours });
   };
@@ -591,7 +651,7 @@ async function collectCandidates(max: number, championsFixtures: string[]): Prom
   return pool;
 }
 
-async function runCycle(limit = MAX_PER_CYCLE) {
+async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   const created: string[] = [];
   runStats.candidates = 0;
   runStats.rejected = 0;
@@ -614,11 +674,19 @@ async function runCycle(limit = MAX_PER_CYCLE) {
   }
 
   const championsFixtures = await championsFixtureDates();
+  const clasicoAt = await clasicoFixtureDate();
 
   // Se recogen más candidatos de los necesarios: algunos no tendrán cuerpo
   // aprovechable y se descartan sin coste de IA. La lista llega ordenada por
   // puntuación editorial determinista (clubes, jugadores, Champions, frescura).
-  const picked = await collectCandidates(room * 4, championsFixtures);
+  const picked = (await collectCandidates(room * 4, championsFixtures, clasicoAt)).filter(
+    (p) => p.score.score >= MIN_AI_SCORE,
+  );
+  if (picked.length === 0) {
+    runStats.failureKind = "sin candidatos";
+    runStats.reasons.push(`ningún candidato supera la puntuación mínima (${MIN_AI_SCORE})`);
+    return created;
+  }
 
   // Material real del medio: se extrae ANTES de la llamada de IA; sin cuerpo
   // aprovechable el candidato se descarta sin gastar créditos.
@@ -697,9 +765,18 @@ async function runCycle(limit = MAX_PER_CYCLE) {
   }
   runStats.sentToAi = batch.length;
 
-  // ÚNICA llamada de IA del ciclo (hasta tres candidatos, un objeto por nota).
-  const rewritten = await rewriteBatch(batch);
+  // Reserva atómica del presupuesto diario ANTES de contactar a la IA.
+  if (!(await reserveAiCall(logId))) {
+    runStats.sentToAi = 0;
+    runStats.failureKind = "tope de llamadas de IA";
+    runStats.reasons.push(`tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`);
+    return created;
+  }
   runStats.aiCalls = 1;
+
+  // ÚNICA llamada de IA del ciclo (hasta tres candidatos, un objeto por nota).
+  // Sin reintentos: una respuesta fallida termina el ciclo.
+  const rewritten = await rewriteBatch(batch);
   if (rewritten.length === 0) {
     runStats.failureKind = "falló la IA";
     runStats.reasons.push("la redacción en lote no devolvió texto utilizable");
@@ -849,6 +926,217 @@ async function runCycle(limit = MAX_PER_CYCLE) {
 }
 
 
+/**
+ * CICLO ESPECIAL AMÉRICA – CHIVAS.
+ * Revisa únicamente los candidatos recientes (72 h) ya captados sobre el
+ * Clásico Nacional: no consulta fuentes nuevas, no recorre la cola histórica,
+ * usa como máximo UNA llamada de IA (que cuenta dentro del tope diario) y
+ * publica como máximo una nota con ángulo posterior vigente.
+ */
+async function runClasicoCycle(logId?: string) {
+  const created: string[] = [];
+  runStats.candidates = 0;
+  runStats.rejected = 0;
+  runStats.duplicates = 0;
+  runStats.sentToAi = 0;
+  runStats.reasons = [];
+  runStats.aiCalls = 0;
+  runStats.published = 0;
+  runStats.review = 0;
+  runStats.priority = 0;
+  runStats.topPriority = "Clásico Nacional";
+  runStats.failureKind = null;
+
+  const clasicoAt = await clasicoFixtureDate();
+  const since = new Date(Date.now() - 72 * 3600_000).toISOString();
+
+  const { data: rows } = await supabaseAdmin
+    .from("articles")
+    .select(
+      "id, slug, title, excerpt, content, category, image_url, image_credit, image_caption, source, source_url, created_at, published_at",
+    )
+    .eq("status", "review" as never)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(150);
+
+  // Ángulos ya publicados en las últimas 72 h: no se repiten.
+  const { data: publishedRows } = await supabaseAdmin
+    .from("articles")
+    .select("title")
+    .eq("status", "published" as never)
+    .gte("published_at", since)
+    .limit(200);
+  const publishedKeys = new Set(
+    (publishedRows ?? [])
+      .map((r: any) => String(r.title ?? ""))
+      .filter((t) => isClasicoTopic(t))
+      .map((t) => normalizedTitleKey(t)),
+  );
+
+  const batch: BatchCandidate[] = [];
+  const ctxById = new Map<string, any>();
+
+  for (const r of (rows ?? []) as any[]) {
+    if (batch.length >= 3) break;
+    const head = `${r.title ?? ""} ${r.excerpt ?? ""}`;
+    const full = `${head} ${String(r.content ?? "").slice(0, 1500)}`;
+    if (!mentionsClasicoClub(head) || !isClasicoTopic(full)) continue;
+    runStats.candidates += 1;
+
+    if (!isValidSourceUrl(r.source_url) || isSearchEngineHost(String(r.source_url ?? ""))) {
+      runStats.rejected += 1;
+      runStats.reasons.push(`falta de fuente verificable: ${String(r.title).slice(0, 60)}`);
+      continue;
+    }
+    const win = clasicoWindow(full, { eventAt: clasicoAt });
+    if (win.phase === "fuera") {
+      runStats.rejected += 1;
+      runStats.reasons.push(`antigüedad fuera de la ventana del Clásico: ${String(r.title).slice(0, 60)}`);
+      continue;
+    }
+    if (!win.allowScoreOnly && isScoreOnlyAngle(full)) {
+      runStats.rejected += 1;
+      runStats.reasons.push(`sólo repite el marcador, sin ángulo posterior: ${String(r.title).slice(0, 60)}`);
+      continue;
+    }
+    if (publishedKeys.has(normalizedTitleKey(String(r.title ?? "")))) {
+      runStats.rejected += 1;
+      runStats.duplicates += 1;
+      runStats.reasons.push(`ángulo ya publicado: ${String(r.title).slice(0, 60)}`);
+      continue;
+    }
+
+    const paragraphs = String(r.content ?? "")
+      .split(/\n\n+/)
+      .map((p: string) => p.trim())
+      .filter(Boolean);
+    if (paragraphs.length < 3) {
+      runStats.rejected += 1;
+      runStats.reasons.push(`material insuficiente: ${String(r.title).slice(0, 60)}`);
+      continue;
+    }
+
+    const id = `k${batch.length + 1}`;
+    ctxById.set(id, { row: r, sourceText: paragraphs.join("\n\n"), phase: win.phase });
+    batch.push({
+      id,
+      title: cleanTitleSource(String(r.title ?? "")),
+      description: String(r.excerpt ?? ""),
+      sourceName: prettySourceName(r.source, r.source_url),
+      paragraphs: paragraphs.slice(0, 8),
+      kind: win.phase === "previa" ? "previa" : "analisis",
+      eventState: win.phase === "previa" ? "programado" : "finalizado",
+      eventAt: clasicoAt,
+    });
+  }
+
+  if (batch.length === 0) {
+    runStats.failureKind = runStats.candidates === 0 ? "sin candidatos" : "sin material aprovechable";
+    runStats.reasons.push("sin candidatos válidos del Clásico en las últimas 72 horas");
+    return created;
+  }
+  runStats.sentToAi = batch.length;
+
+  if (!(await reserveAiCall(logId))) {
+    runStats.sentToAi = 0;
+    runStats.failureKind = "tope de llamadas de IA";
+    runStats.reasons.push(`tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`);
+    return created;
+  }
+  runStats.aiCalls = 1;
+
+  const rewritten = await rewriteBatch(batch);
+  if (rewritten.length === 0) {
+    runStats.failureKind = "falló la IA";
+    runStats.reasons.push("la redacción del Clásico no devolvió texto utilizable");
+    return created;
+  }
+
+  for (const draft of rewritten) {
+    if (runStats.published >= 1) break; // máximo una nota por ejecución especial
+    const ctx = ctxById.get(draft.id);
+    if (!ctx) continue;
+    const row = ctx.row;
+
+    const reasons: string[] = [];
+    const excerpt = draft.excerpt.length > 220 ? trimTo(draft.excerpt, 216) : draft.excerpt;
+    const quality = reviewArticleQuality({ title: draft.title, excerpt, content: draft.content });
+    if (!quality.ok) reasons.push(issuesToText(quality.issues));
+    const clean = quality.clean;
+
+    const review = reviewPublication({
+      ...clean,
+      source: row.source,
+      sourceUrl: row.source_url,
+      sourceText: ctx.sourceText,
+      category: "futbol",
+      automatic: true,
+      articleType: "noticia",
+    });
+    reasons.push(...review.reasons);
+
+    const paragraphCount = review.clean.content.split(/\n\n+/).filter(Boolean).length;
+    if (paragraphCount < 4) reasons.push("El cuerpo tiene menos de cuatro párrafos.");
+    const shape = validateArticleShape(review.clean.content);
+    if (!shape.ok) reasons.push(`Forma del artículo: ${shape.reason}`);
+    const failed = failedFlags(draft.assessment);
+    if (failed.length > 0) reasons.push(`autoevaluación negativa: ${failed.join(", ")}`);
+    if (CLICHE_RX.test(`${review.clean.title} ${review.clean.excerpt} ${review.clean.content}`)) {
+      reasons.push("frases genéricas de relleno");
+    }
+    const post = await checkTemporal({
+      title: review.clean.title || clean.title,
+      description: review.clean.excerpt,
+      body: review.clean.content,
+    });
+    if (!post.ok) reasons.push(...post.reasons);
+    if (isScoreOnlyAngle(`${review.clean.title} ${review.clean.excerpt} ${review.clean.content}`)) {
+      reasons.push("la nota sólo repite el marcador");
+    }
+    const imageCredit = row.image_credit ?? (row.image_url ? prettySourceName(row.source, row.source_url) : null);
+    if (!row.image_url || !imageCredit) reasons.push("imagen sin crédito verificable");
+
+    const canPublish = AUTO_PUBLISH && reasons.length === 0;
+    const nowIso = new Date().toISOString();
+    const finalTitle = review.clean.title || cleanEditorialField(clean.title);
+
+    const { error } = await supabaseAdmin
+      .from("articles")
+      .update({
+        title: finalTitle,
+        excerpt: cleanEditorialField(review.clean.excerpt),
+        content: review.clean.content,
+        article_type: "noticia" as never,
+        author: "Redacción DelDeporte",
+        status: (canPublish ? "published" : "review") as never,
+        review_reason: canPublish ? null : reasons.join(" ").slice(0, 600),
+        image_credit: imageCredit,
+        image_caption: row.image_url
+          ? `${finalTitle}. Imagen difundida por ${imageCredit}.`.slice(0, 300)
+          : null,
+        published_at: canPublish ? nowIso : row.published_at,
+        content_modified_at: nowIso,
+      } as never)
+      .eq("id", row.id);
+
+    if (error) {
+      console.error("clasico update failed", error);
+      continue;
+    }
+    if (canPublish) {
+      runStats.published += 1;
+      created.push(String(row.slug));
+    } else {
+      runStats.review += 1;
+      runStats.reasons.push(`pendiente de revisión (${row.slug}): ${reasons.join(" ")}`);
+    }
+  }
+
+  if (runStats.published === 0 && runStats.review > 0) runStats.failureKind = "falló la calidad";
+  return created;
+}
+
 async function purgeBadImages() {
   const { data: rows, error } = await supabaseAdmin
     .from("articles")
@@ -877,7 +1165,7 @@ function withinSchedule(now = new Date()): boolean {
 }
 
 /** Ejecuta el ciclo dejando siempre un registro en news_run_log. */
-async function executeAndLog(limit: number) {
+async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal") {
   const startedAt = new Date().toISOString();
   const { data: logRow } = await supabaseAdmin
     .from("news_run_log")
@@ -889,7 +1177,7 @@ async function executeAndLog(limit: number) {
   let created: string[] = [];
   let errorText: string | null = null;
   try {
-    created = await runCycle(limit);
+    created = mode === "clasico" ? await runClasicoCycle(logId) : await runCycle(limit, logId);
   } catch (err) {
     errorText = err instanceof Error ? err.message : String(err);
     console.error("[generate-news] ciclo con error", err);
@@ -939,6 +1227,11 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         }
         const limit = Math.max(1, Math.min(MAX_PER_CYCLE, Number(url.searchParams.get("limit") ?? String(MAX_PER_CYCLE))));
         const forced = url.searchParams.get("force") === "1";
+        // Ejecución especial América – Chivas: sólo candidatos ya captados.
+        if (url.searchParams.get("clasico") === "1") {
+          const special = await executeAndLog(1, "clasico");
+          return Response.json({ ok: !special.error, ...special, stats: { ...runStats } });
+        }
         if (!forced && !withinSchedule()) {
           return Response.json({ ok: true, skipped: "fuera de la ventana horaria", created: [] });
         }
