@@ -415,6 +415,8 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       topPriority: last?.top_priority ?? null,
       failureKind: last?.failure_kind ?? null,
       aiCallsToday,
+      aiCallsLimit,
+      aiCallsAvailable,
       publishedToday: publishedToday ?? 0,
       topReasons,
       lastError,
