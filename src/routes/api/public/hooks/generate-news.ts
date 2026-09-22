@@ -22,13 +22,15 @@ import {
 import {
   evaluateCandidate,
   validateAiDraft,
-  canUseAiCall,
   normalizeCategory,
   CandidateLedger,
   OFFICIAL_PRIORITY_QUERIES,
   normalizeCanonical,
   isOfficialPriorityUrl,
 } from "@/lib/news-source";
+import { repairExcerpt } from "@/lib/excerpt-repair";
+import { canSpendAiCall, cumulativeBudget, isReservedPriority, mexicoHour } from "@/lib/ai-call-budget";
+import { fetchAllOfficialSources, officialSourceStatus } from "@/lib/official-feeds.server";
 import {
   validateArticleShape,
   ARTICLE_MAX_PARAGRAPHS,
@@ -559,6 +561,38 @@ async function autoPublishedToday(): Promise<number> {
   return count ?? 0;
 }
 
+/**
+ * Candidatos ya descartados (duplicados o rechazados) en las últimas 72 horas.
+ * Se leen de la bitácora existente: un candidato suprimido no vuelve a competir
+ * ni a gastar procesamiento en cada ciclo.
+ */
+let suppressedCanonicals = new Set<string>();
+
+async function loadSuppressedCanonicals(): Promise<Set<string>> {
+  const out = new Set<string>();
+  const since = new Date(Date.now() - 72 * 3600_000).toISOString();
+  const { data } = await supabaseAdmin
+    .from("news_run_log")
+    .select("detail")
+    .gte("started_at", since)
+    .limit(200);
+  for (const row of data ?? []) {
+    const raw = (row as any).detail;
+    if (typeof raw !== "string" || !raw.trim().startsWith("{")) continue;
+    try {
+      const parsed = JSON.parse(raw);
+      for (const c of parsed?.candidates ?? []) {
+        if ((c?.outcome === "duplicate" || c?.outcome === "rejected_pre_ai") && c?.source) {
+          out.add(normalizeCanonical(String(c.source)));
+        }
+      }
+    } catch {
+      /* detalle antiguo en texto plano */
+    }
+  }
+  return out;
+}
+
 /** Filtros baratos y dedupe. Devuelve el candidato limpio o null. */
 async function acceptCandidate(
   category: string,
@@ -569,7 +603,14 @@ async function acceptCandidate(
   if (!safe) return null;
   const candidate = { ...item, image: safe };
   if (!isRelated(category, candidate)) return null;
+
+  // Supresión temporal: descartado en las últimas 72 h, no vuelve a competir.
+  if (candidate.link && suppressedCanonicals.has(normalizeCanonical(candidate.link))) {
+    runStats.duplicates += 1;
+    return null;
+  }
   runStats.candidates += 1;
+
 
   // FILTRO DETERMINISTA ORDENADO: fuente original → fecha → temas excluidos →
   // categoría → titular y entradilla completos → duplicados → prioridad.
@@ -582,7 +623,7 @@ async function acceptCandidate(
       publishedAt: candidate.publishedAt,
       declaredCategory: category,
     },
-    { maxAgeHours: maxHours },
+    { maxAgeHours: maxHours, knownCanonicals: suppressedCanonicals },
   );
   if (evaluation.resolvedSource.ok) candidate.link = evaluation.resolvedSource.url;
 
@@ -681,6 +722,19 @@ async function collectCandidates(
     pool.push({ category, item: ok, score, ageHours });
   };
 
+  // CAPTACIÓN DIRECTA de las fuentes oficiales (RSS o página índice oficial),
+  // con caché de dos horas y sin IA. El buscador general sigue funcionando,
+  // pero ya no es el único mecanismo para obtener noticias oficiales.
+  try {
+    const officialDirect = await fetchAllOfficialSources();
+    for (const raw of officialDirect) {
+      if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+      await consider("futbol", raw as RealNewsItem, FRESH_HOURS_MAX);
+    }
+  } catch (err) {
+    console.error("[generate-news] captación oficial directa falló", err);
+  }
+
   // Primera pasada con 24 h; si no hay material suficiente, se amplía a 48 h.
   for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
     if (pool.length >= max) break;
@@ -746,6 +800,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     return created;
   }
 
+  suppressedCanonicals = await loadSuppressedCanonicals();
   const championsFixtures = await championsFixtureDates();
   const clasicoAt = await clasicoFixtureDate();
 
@@ -843,19 +898,29 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   // temas prioritarios (América, Chivas, Real Madrid, Barcelona, Champions en
   // jornada o los jugadores prioritarios ya configurados).
   const usedToday = await aiCallsUsedToday();
-  const batchHasPriority = [...ctxById.values()].some((c) => c.score.priority);
-  const gate = canUseAiCall(usedToday, batchHasPriority);
+  // Prioridad ESTRICTA para las llamadas 7 y 8: América, Chivas, Real Madrid,
+  // Barcelona, Champions en jornada activa o los jugadores prioritarios.
+  const batchHasPriority = [...ctxById.values()].some((c) =>
+    isReservedPriority(`${c.item.title} ${c.item.description ?? ""}`, { championsFixtures }),
+  );
+  const hourMx = mexicoHour();
+  const gate = canSpendAiCall(usedToday, batchHasPriority, { hourMx });
   if (!gate.allowed) {
     runStats.sentToAi = 0;
-    for (const b of batch) ledger.update(b.title, gate.reason ?? "skipped_daily_cap");
+    const outcome = gate.reason === "skipped_reserved_call" ? "skipped_reserved_call" : "skipped_daily_cap";
+    for (const b of batch) ledger.update(b.title, outcome);
     runStats.failureKind =
       gate.reason === "skipped_reserved_call"
         ? "llamadas reservadas a temas prioritarios"
-        : "tope de llamadas de IA";
+        : gate.reason === "skipped_hour_budget"
+          ? "presupuesto de la franja horaria"
+          : "tope de llamadas de IA";
     runStats.reasons.push(
       gate.reason === "skipped_reserved_call"
         ? "las llamadas 7 y 8 están reservadas a candidatos prioritarios"
-        : `tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`,
+        : gate.reason === "skipped_hour_budget"
+          ? `presupuesto horario agotado (${usedToday}/${gate.budget} hasta las ${hourMx}:59 en Ciudad de México)`
+          : `tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`,
     );
     return created;
   }
@@ -889,8 +954,12 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     reasons.push(
       ...validateAiDraft(draft, { declaredCategory: ctx.category, sourceText: ctx.sourceText }),
     );
-    // Entradilla: se recorta si excede 220 caracteres (nunca se inventa texto).
-    const excerpt = draft.excerpt.length > 220 ? trimTo(draft.excerpt, 216) : draft.excerpt;
+    // Entradilla: nunca se corta por caracteres. Si excede 220 se conserva
+    // hasta el último punto; si está incompleta se reconstruye con oraciones
+    // completas del cuerpo ya generado. Sin segunda llamada de IA.
+    const fixed = repairExcerpt(draft.excerpt, draft.content);
+    if (!fixed.ok) reasons.push(fixed.reason ?? "entradilla irreparable");
+    const excerpt = fixed.excerpt;
     const quality = reviewArticleQuality({
       title: draft.title,
       excerpt,
@@ -1167,7 +1236,9 @@ async function runClasicoCycle(logId?: string) {
     const row = ctx.row;
 
     const reasons: string[] = [];
-    const excerpt = draft.excerpt.length > 220 ? trimTo(draft.excerpt, 216) : draft.excerpt;
+    const fixed = repairExcerpt(draft.excerpt, draft.content);
+    if (!fixed.ok) reasons.push(fixed.reason ?? "entradilla irreparable");
+    const excerpt = fixed.excerpt;
     const quality = reviewArticleQuality({ title: draft.title, excerpt, content: draft.content });
     if (!quality.ok) reasons.push(issuesToText(quality.issues));
     const clean = quality.clean;
@@ -1320,6 +1391,9 @@ async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal
               sent: runStats.sentToAi,
               aiCalls: runStats.aiCalls,
               aiLimit: MAX_AI_CALLS_PER_DAY,
+              hourBudget: cumulativeBudget(mexicoHour()),
+              officialSources: Object.fromEntries(officialSourceStatus),
+              suppressed: suppressedCanonicals.size,
               reasons: runStats.reasons.slice(0, 10),
             })
           : runStats.reasons.join(" | ").slice(0, 1500),
