@@ -912,6 +912,10 @@ async function executeAndLog(limit: number) {
         sent_to_ai: runStats.sentToAi,
         published: runStats.published,
         pending: runStats.review,
+        priority_candidates: runStats.priority,
+        ai_calls: runStats.aiCalls,
+        top_priority: runStats.topPriority,
+        failure_kind: errorText ? "falló la captación" : runStats.failureKind,
         error: errorText,
         outcome,
         detail: runStats.reasons.join(" | ").slice(0, 1500),
@@ -931,7 +935,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
           const result = await purgeBadImages();
           return Response.json(result);
         }
-        const limit = Math.max(1, Math.min(2, Number(url.searchParams.get("limit") ?? "2")));
+        const limit = Math.max(1, Math.min(MAX_PER_CYCLE, Number(url.searchParams.get("limit") ?? String(MAX_PER_CYCLE))));
         const forced = url.searchParams.get("force") === "1";
         if (!forced && !withinSchedule()) {
           return Response.json({ ok: true, skipped: "fuera de la ventana horaria", created: [] });
