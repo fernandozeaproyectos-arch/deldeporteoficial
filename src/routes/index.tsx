@@ -94,7 +94,12 @@ function Home() {
   const { data } = useSuspenseQuery(feedQuery);
   // Filtro editorial determinista: los titulares defectuosos no se usan como
   // contenido visible (siguen accesibles por su URL, archivo y categoría).
-  const articles = data.articles.filter((a) => isDisplayable(a as any));
+  const displayable = data.articles.filter((a) => isDisplayable(a as any));
+  // Las recuperaciones de archivo nunca compiten con la actualidad: quedan
+  // fuera del hero, de "Ahora" y de "Lo más importante"; sólo pueden aparecer
+  // al final de su sección deportiva, siempre con su fecha real.
+  const articles = displayable.filter((a) => !(a as any).is_archive_recovery);
+  const archiveArticles = displayable.filter((a) => (a as any).is_archive_recovery);
   // Referencia temporal calculada en el servidor: misma selección en ambos lados.
   const nowMs = Date.parse((data as any).now ?? new Date().toISOString());
 
@@ -156,7 +161,10 @@ function Home() {
     const backup = inCategory.filter((s) => s.age > 72 && !prominentIds.has(s.a.id));
     const repeated = inCategory.filter((s) => prominentIds.has(s.a.id));
     const target = Math.min(limit, Math.max(1, fresh.length >= 3 ? fresh.length : 3));
-    return unique([...fresh, ...backup, ...repeated]).slice(0, target).map((s) => s.a);
+    const archive = archiveArticles
+      .filter((a) => a.category === category)
+      .map((a) => ({ a, age: ageH(a.published_at) }));
+    return unique([...fresh, ...backup, ...repeated, ...archive]).slice(0, target).map((s) => s.a);
   };
   const futbol = categoryItems("futbol");
   const f1 = categoryItems("formula-1", 4);
