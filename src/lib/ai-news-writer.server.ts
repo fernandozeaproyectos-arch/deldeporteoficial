@@ -167,6 +167,8 @@ export async function rewriteBatch(items: BatchCandidate[]): Promise<BatchResult
       headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: MODEL,
+        // Margen suficiente para hasta tres notas completas en una sola llamada.
+        max_tokens: 12000,
         messages: [
           { role: "system", content: SYSTEM },
           { role: "user", content: buildUserPrompt(items, nowLabel) },
@@ -188,6 +190,13 @@ export async function rewriteBatch(items: BatchCandidate[]): Promise<BatchResult
   const text = String(json?.choices?.[0]?.message?.content ?? "");
   const parsed = parseJsonBlock(text);
   const list: any[] = Array.isArray(parsed?.articles) ? parsed.articles : [];
+  if (list.length === 0) {
+    console.error(
+      `[ai-news-writer] respuesta sin notas utilizables (finish=${json?.choices?.[0]?.finish_reason}, len=${text.length})`,
+    );
+  }
+
+
 
   const out: BatchResult[] = [];
   for (const a of list) {
