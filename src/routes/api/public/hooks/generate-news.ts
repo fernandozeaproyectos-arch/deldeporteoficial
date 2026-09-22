@@ -601,24 +601,38 @@ async function runCycle(limit = MAX_PER_CYCLE) {
   runStats.aiCalls = 0;
   runStats.published = 0;
   runStats.review = 0;
+  runStats.priority = 0;
+  runStats.topPriority = null;
+  runStats.failureKind = null;
 
   const already = await autoPublishedToday();
   const room = Math.min(limit, MAX_PER_CYCLE, Math.max(0, MAX_AUTO_PER_DAY - already));
   if (room === 0) {
-    runStats.reasons.push("tope diario alcanzado (6 notas automáticas)");
+    runStats.failureKind = "tope diario";
+    runStats.reasons.push(`tope diario alcanzado (${MAX_AUTO_PER_DAY} notas automáticas)`);
     return created;
   }
 
+  const championsFixtures = await championsFixtureDates();
+
   // Se recogen más candidatos de los necesarios: algunos no tendrán cuerpo
-  // aprovechable y se descartan sin coste de IA.
-  const picked = await collectCandidates(room * 5);
+  // aprovechable y se descartan sin coste de IA. La lista llega ordenada por
+  // puntuación editorial determinista (clubes, jugadores, Champions, frescura).
+  const picked = await collectCandidates(room * 4, championsFixtures);
 
   // Material real del medio: se extrae ANTES de la llamada de IA; sin cuerpo
   // aprovechable el candidato se descarta sin gastar créditos.
   const batch: BatchCandidate[] = [];
   const ctxById = new Map<
     string,
-    { category: string; item: RealNewsItem; sourceText: string }
+    {
+      category: string;
+      item: RealNewsItem;
+      sourceText: string;
+      score: EditorialScore;
+      ageHours: number | null;
+      kind: string;
+    }
   >();
   for (const p of picked) {
     const title = cleanTitleSource(p.item.title);
@@ -651,13 +665,21 @@ async function runCycle(limit = MAX_PER_CYCLE) {
       continue;
     }
     const id = `c${batch.length + 1}`;
-    ctxById.set(id, { category: p.category, item: p.item, sourceText: paragraphs.join("\n\n") });
+    ctxById.set(id, {
+      category: p.category,
+      item: p.item,
+      sourceText: paragraphs.join("\n\n"),
+      score: p.score,
+      ageHours: p.ageHours,
+      kind: pre.kind,
+    });
     batch.push({
       id,
       title,
       description,
+      // Sólo los hechos esenciales: no se envían cuerpos completos a la IA.
       sourceName: prettySourceName(p.item.source, p.item.link),
-      paragraphs,
+      paragraphs: paragraphs.slice(0, 8),
       kind: pre.kind,
       eventState: pre.state,
       eventAt: pre.eventAt,
