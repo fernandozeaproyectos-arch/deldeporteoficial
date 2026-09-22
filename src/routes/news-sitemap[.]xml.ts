@@ -23,6 +23,7 @@ export const Route = createFileRoute("/news-sitemap.xml")({
           .from("articles")
           .select("slug, title, published_at, category, image_url")
           .eq("status", "published")
+          .eq("is_archive_recovery", false)
           .gte("published_at", cutoff)
           .order("published_at", { ascending: false })
           .limit(1000);

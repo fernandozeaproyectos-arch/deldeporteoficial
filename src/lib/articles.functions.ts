@@ -35,6 +35,12 @@ export interface ArticleRow {
   is_live?: boolean | null;
   live_updates?: LiveUpdate[] | null;
   reading_time?: number | null;
+  /** Recuperación de archivo: hechos antiguos publicados ahora. */
+  is_archive_recovery?: boolean | null;
+  /** Fecha real de los hechos recuperados. */
+  archive_event_date?: string | null;
+  /** Fecha de publicación de la fuente original. */
+  source_published_at?: string | null;
 }
 
 function sanitizeRow(row: any): ArticleRow {
@@ -98,7 +104,7 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
 
 /** Sólo los campos que usan las tarjetas: la portada no descarga cuerpos. */
 const CARD_FIELDS =
-  "id, slug, title, excerpt, category, image_url, author, published_at, article_type, cover_fit, featured";
+  "id, slug, title, excerpt, category, image_url, author, published_at, article_type, cover_fit, featured, is_archive_recovery, archive_event_date";
 
 export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () => {
   // `now` se envía al cliente para que la selección por antigüedad sea idéntica

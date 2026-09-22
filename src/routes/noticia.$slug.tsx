@@ -329,6 +329,16 @@ function ArticlePage() {
   const sourceLabel = formatSourceLabel(article.source, article.source_url);
   const imageCaption = String((article as any).image_caption ?? "").trim();
   const imageCredit = String((article as any).image_credit ?? "").trim();
+  // Recuperación de archivo: se indica siempre la fecha real de los hechos.
+  const archiveDate = (article as any).archive_event_date as string | undefined;
+  const archiveLabel = (article as any).is_archive_recovery
+    ? `Archivo · Hechos del ${new Intl.DateTimeFormat("es-MX", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "America/Mexico_City",
+      }).format(new Date(`${archiveDate ?? article.published_at.slice(0, 10)}T12:00:00Z`))}`
+    : null;
 
   return (
     <div className="min-h-screen">
@@ -351,6 +361,11 @@ function ArticlePage() {
           </div>
           <ArticleTypeBadge type={article.article_type} size="md" />
         </div>
+        {archiveLabel && (
+          <div className="mt-4 rounded border border-border bg-secondary px-3 py-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            {archiveLabel}
+          </div>
+        )}
         <h1 className="mt-3 font-display text-4xl md:text-6xl leading-[1.05] text-balance">
           {article.title}
         </h1>

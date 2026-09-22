@@ -21,6 +21,7 @@ export const Route = createFileRoute("/rss.xml")({
           .from("articles")
           .select("slug, title, excerpt, image_url, published_at, content_modified_at, category, author")
           .eq("status", "published")
+          .eq("is_archive_recovery", false)
           .order("published_at", { ascending: false })
           .limit(50);
 

@@ -13,3 +13,5 @@
 - [ ] Reducir y deduplicar las noticias de la portada
 - [ ] Completar ajustes SEO, imágenes de respaldo y legibilidad solicitados
 - [ ] Verificar escritorio, móvil, consola y funciones existentes
+
+- [x] Recuperación editorial única 14–20 sep 2026 (sin notas publicables: 14–19 sin fuente verificable; 20 sin candidato que superara calidad)
