@@ -1,0 +1,1 @@
+ALTER TABLE public.articles ALTER COLUMN article_type SET DEFAULT 'noticia'::public.article_type;

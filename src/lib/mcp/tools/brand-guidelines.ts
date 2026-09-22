@@ -53,7 +53,7 @@ const GUIDELINES = {
   cadencia: "4 publicaciones al día: mañana, medio día, tarde-noche post-partidos y noche (hora de México).",
   categorias_validas: ["futbol", "formula-1", "historias", "nba", "tenis", "nfl", "motogp"],
   tipos_de_articulo: [
-    "breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna",
+    "noticia","breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna",
   ],
 };
 

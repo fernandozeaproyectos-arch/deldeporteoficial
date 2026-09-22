@@ -28,6 +28,14 @@ function timeAgo(iso: string): string {
   }).format(new Date(iso));
 }
 
+function formatHomeDate(iso: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "short",
+    timeZone: "America/Mexico_City",
+  }).format(new Date(iso)).replace(".", "");
+}
+
 /** Tiempo relativo sólo en cliente: evita desajustes de hidratación. */
 function TimeAgo({ iso }: { iso: string }) {
   const [label, setLabel] = useState<string | null>(null);
@@ -122,21 +130,32 @@ function Home() {
   const leadStory = related[0];
   const secondaryStories = related.slice(1, 5);
   const prominentIds = new Set([...sliderArticles, ...related].map((a) => a.id));
-  // Secciones: contenido de menos de 72 h; si no hay, se muestran menos tarjetas.
-  const categoryItems = (category: string, limit: number) =>
-    byScore
-      .filter((s) => s.a.category === category && s.age <= 72 && !prominentIds.has(s.a.id))
-      .slice(0, limit)
-      .map((s) => s.a);
-  const futbol = categoryItems("futbol", 6);
+  // Secciones: primero 72 h; si hay menos de tres, respaldo hasta 14 días.
+  // Las noticias principales sólo se repiten cuando no hay otra alternativa.
+  const categoryItems = (category: string, limit = 4) => {
+    const inCategory = scored
+      .filter((s) => s.a.category === category && s.age <= 14 * 24)
+      .sort((x, y) => x.age - y.age);
+    const unique = <T extends { a: { id: string } }>(items: T[]) => {
+      const ids = new Set<string>();
+      return items.filter((item) => !ids.has(item.a.id) && Boolean(ids.add(item.a.id)));
+    };
+    const fresh = inCategory.filter((s) => s.age <= 72 && !prominentIds.has(s.a.id));
+    const backup = inCategory.filter((s) => s.age > 72 && !prominentIds.has(s.a.id));
+    const repeated = inCategory.filter((s) => prominentIds.has(s.a.id));
+    const target = Math.min(limit, Math.max(1, fresh.length >= 3 ? fresh.length : 3));
+    return unique([...fresh, ...backup, ...repeated]).slice(0, target).map((s) => s.a);
+  };
+  const futbol = categoryItems("futbol");
   const f1 = categoryItems("formula-1", 4);
+  const nfl = categoryItems("nfl", 4);
   const nba = categoryItems("nba", 4);
-  const tenis = categoryItems("tenis", 2);
-  const historias = categoryItems("historias", 2);
-  const usedIds = new Set([...sliderArticles, ...related, ...futbol, ...f1, ...nba, ...tenis, ...historias].map((a) => a.id));
+  const tenis = categoryItems("tenis", 4);
+  const motogp = categoryItems("motogp", 4);
+  const historias = categoryItems("historias", 4);
   // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua.
   const sidebar = scored
-    .filter((s) => s.age <= 24 && !usedIds.has(s.a.id))
+    .filter((s) => s.age <= 24 && !prominentIds.has(s.a.id))
     .sort((x, y) => x.age - y.age)
     .slice(0, 7)
     .map((s) => s.a);
@@ -155,14 +174,14 @@ function Home() {
         ) : (
           <>
             {/* HERO: slider (left) + related news (right) — equal height */}
-            <section className="mx-auto max-w-[1400px] px-4 pt-6">
+            {sliderArticles.length > 0 && <section className="mx-auto max-w-[1400px] px-4 pt-6">
               <div className="grid gap-5 lg:grid-cols-12">
-                <div className="lg:col-span-8">
+                <div className={related.length > 0 ? "lg:col-span-8" : "lg:col-span-12"}>
                   <div className="h-[420px] md:h-[480px] lg:h-[540px]">
                     <HeroSlider articles={sliderArticles} />
                   </div>
                 </div>
-                <aside className="lg:col-span-4">
+                {related.length > 0 && <aside className="lg:col-span-4">
                   <div className="flex h-[420px] md:h-[480px] lg:h-[540px] flex-col rounded-lg border border-border bg-card">
                     <h3 className="border-b border-border px-4 py-3 font-display text-sm font-bold uppercase tracking-widest text-primary">
                       Lo más importante
@@ -183,6 +202,9 @@ function Home() {
                           <h4 className="mt-1 font-display text-base leading-snug line-clamp-3 hover:text-primary">
                             {leadStory.title}
                           </h4>
+                          <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+                            {formatHomeDate(leadStory.published_at)}
+                          </div>
                         </Link>
                       )}
                       <ol className="divide-y divide-border">
@@ -201,6 +223,9 @@ function Home() {
                                 <h4 className="mt-0.5 text-sm font-semibold leading-snug line-clamp-3 hover:text-primary">
                                   {a.title}
                                 </h4>
+                                 <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+                                   {formatHomeDate(a.published_at)}
+                                 </div>
                               </div>
                             </Link>
                           </li>
@@ -208,27 +233,27 @@ function Home() {
                       </ol>
                     </div>
                   </div>
-                </aside>
+                </aside>}
               </div>
-            </section>
+            </section>}
 
             {/* Fútbol */}
-            <section className="mx-auto max-w-[1400px] px-4 mt-12 grid gap-8 lg:grid-cols-12">
-              <div className="lg:col-span-8">
-                {futbol.length > 0 && (
-                  <>
+            {futbol.length > 0 && (
+              <section className="mx-auto max-w-[1400px] px-4 mt-12">
                     <SectionTitle title="Fútbol" slug="futbol" />
-                    <div className="mt-5 grid gap-6 md:grid-cols-2">
+                    <div className="mt-5 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                       {futbol.map((a) => (
                         <ArticleCard key={a.id} article={a} size="md" />
                       ))}
                     </div>
-                  </>
-                )}
-              </div>
-              <aside className="lg:col-span-4 space-y-6">
+              </section>
+            )}
+
+            <section className="mx-auto max-w-[1400px] px-4 mt-12 grid gap-8 lg:grid-cols-12">
+              <div className={sidebar.length > 0 ? "lg:col-span-8" : "lg:col-span-12"}>
                 <LiveScores variant="compact" />
-                {sidebar.length > 0 && (
+              </div>
+              {sidebar.length > 0 && <aside className="lg:col-span-4">
                   <div className="rounded-lg border border-border bg-card p-4">
                     <h3 className="mb-3 flex items-center gap-2 border-b border-border pb-2 font-display text-base font-bold uppercase tracking-wider">
                       <span className="relative flex h-2 w-2">
@@ -248,8 +273,7 @@ function Home() {
                       ))}
                     </div>
                   </div>
-                )}
-              </aside>
+              </aside>}
             </section>
 
             {/* F1 */}
@@ -259,6 +283,14 @@ function Home() {
                   {f1.map((a) => (
                     <ArticleCard key={a.id} article={a} size="md" />
                   ))}
+                </div>
+              </SectionBlock>
+            )}
+
+            {nfl.length > 0 && (
+              <SectionBlock title="NFL" slug="nfl">
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                  {nfl.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
                 </div>
               </SectionBlock>
             )}
@@ -287,6 +319,14 @@ function Home() {
                   </div>
                 )}
               </section>
+            )}
+
+            {motogp.length > 0 && (
+              <SectionBlock title="MotoGP" slug="motogp" subtitle="Pilotos, equipos y Grandes Premios">
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                  {motogp.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
+                </div>
+              </SectionBlock>
             )}
 
             {/* Historias */}

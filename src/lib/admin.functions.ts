@@ -77,8 +77,8 @@ const ArticleInput = z.object({
   content: z.string().min(20),
   category: z.string().min(1).max(50),
   article_type: z.enum([
-    "breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna",
-  ]).default("cronica"),
+    "noticia","breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna",
+  ]).default("noticia"),
   status: z.enum(["draft","review","scheduled","published","archived"]).default("draft"),
   scheduled_at: z.string().datetime().nullable().optional(),
   image_url: z.string().url().nullable().optional(),
@@ -135,6 +135,7 @@ export const saveArticle = createServerFn({ method: "POST" })
       content: data.content,
       source: data.source ?? null,
       sourceUrl: data.source_url ?? null,
+      articleType: data.article_type,
     });
     const extraReasons: string[] = [];
     if (data.image_url && !String(data.image_credit ?? "").trim()) {

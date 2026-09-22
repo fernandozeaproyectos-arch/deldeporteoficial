@@ -808,6 +808,7 @@ export type Database = {
         | "video"
         | "podcast"
         | "columna"
+        | "noticia"
       chat_author_type: "user" | "ai" | "bot"
     }
     CompositeTypes: {
@@ -960,6 +961,7 @@ export const Constants = {
         "video",
         "podcast",
         "columna",
+        "noticia",
       ],
       chat_author_type: ["user", "ai", "bot"],
     },

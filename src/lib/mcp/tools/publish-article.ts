@@ -3,7 +3,7 @@ import { z } from "zod";
 import { supabaseForUser } from "../supabase";
 
 const CATEGORIES = ["futbol","formula-1","historias","nba","tenis","nfl","motogp"] as const;
-const TYPES = ["breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
+const TYPES = ["noticia","breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 
 function slugify(input: string) {
   return input
@@ -63,6 +63,7 @@ export default defineTool({
       ...quality.clean,
       source: input.source ?? null,
       sourceUrl: input.source_url ?? null,
+      articleType: input.article_type ?? "noticia",
     });
     if (input.image_url && !input.image_credit?.trim()) {
       review.reasons.push("Falta el crédito de la imagen.");
@@ -78,7 +79,7 @@ export default defineTool({
       excerpt: cleanEditorialField(review.clean.excerpt),
       content: review.clean.content,
       category: input.category,
-      article_type: input.article_type ?? "cronica",
+      article_type: input.article_type ?? "noticia",
       status: safeStatus,
       image_url: input.image_url ?? null,
       source: input.source ?? null,

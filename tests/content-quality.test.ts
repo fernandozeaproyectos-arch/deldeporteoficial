@@ -13,6 +13,7 @@ import {
   hasSocialEmbed,
   hasPhotoCredit,
   hasSourceMeta,
+  hasIncompleteTemporalFragment,
 } from "../src/lib/content-quality";
 
 describe("entidades HTML", () => {
@@ -232,6 +233,27 @@ describe("filtro editorial determinista", () => {
   const TITLE_OK = "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU";
   const EXCERPT_OK =
     "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC y aparecerá en un episodio que se emitirá durante 2026.";
+
+  test("bloquea complementos temporales incompletos", () => {
+    expect(hasIncompleteTemporalFragment("Mediante un comunicado oficial emitido el pasado, el club respondió.")).toBe(true);
+    expect(hasIncompleteTemporalFragment("La decisión fue anunciada este martes por el club.")).toBe(false);
+    const r = reviewPublication({
+      title: TITLE_OK,
+      excerpt: EXCERPT_OK,
+      content: `${BODY_OK}\n\nMediante un comunicado oficial emitido el pasado, el club explicó su postura.`,
+    });
+    expect(r.reasons.join(" ")).toMatch(/Fragmento temporal incompleto/);
+  });
+
+  test("reserva Crónica para eventos terminados con resultado y desarrollo", () => {
+    const r = reviewPublication({
+      title: TITLE_OK,
+      excerpt: EXCERPT_OK,
+      content: BODY_OK,
+      articleType: "cronica",
+    });
+    expect(r.reasons.join(" ")).toMatch(/Crónica requiere/);
+  });
 
   test("bloquea residuos de navegación tipo 'Google en en en Telegram en por Mail'", () => {
     const r = reviewPublication({

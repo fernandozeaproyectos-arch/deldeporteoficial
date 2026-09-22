@@ -2,6 +2,7 @@ import type { ArticleType } from "@/lib/articles.functions";
 import { Radio, Mic, Video, Image as ImageIcon, MessageSquare, FileText, BookOpen, Trophy, Quote, Zap, Newspaper } from "lucide-react";
 
 const MAP: Record<ArticleType, { label: string; cls: string; Icon: React.ComponentType<{ className?: string }> }> = {
+  noticia:    { label: "Noticia",     cls: "bg-secondary text-secondary-foreground", Icon: Newspaper },
   breaking:   { label: "Última hora", cls: "bg-red-600 text-white",                Icon: Zap },
   live:       { label: "En vivo",     cls: "bg-emerald-600 text-white animate-pulse", Icon: Radio },
   cronica:    { label: "Crónica",     cls: "bg-amber-600 text-white",               Icon: BookOpen },
