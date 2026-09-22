@@ -1391,6 +1391,9 @@ async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal
               sent: runStats.sentToAi,
               aiCalls: runStats.aiCalls,
               aiLimit: MAX_AI_CALLS_PER_DAY,
+              hourBudget: cumulativeBudget(mexicoHour()),
+              officialSources: Object.fromEntries(officialSourceStatus),
+              suppressed: suppressedCanonicals.size,
               reasons: runStats.reasons.slice(0, 10),
             })
           : runStats.reasons.join(" | ").slice(0, 1500),
