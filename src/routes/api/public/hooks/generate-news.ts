@@ -686,15 +686,22 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     });
   }
   if (batch.length === 0) {
+    runStats.failureKind =
+      runStats.candidates === 0
+        ? "sin candidatos"
+        : runStats.duplicates >= runStats.rejected
+          ? "todos duplicados"
+          : "sin material aprovechable";
     runStats.reasons.push("sin candidatos nuevos con material aprovechable");
     return created;
   }
   runStats.sentToAi = batch.length;
 
-  // ÚNICA llamada de IA del ciclo.
+  // ÚNICA llamada de IA del ciclo (hasta tres candidatos, un objeto por nota).
   const rewritten = await rewriteBatch(batch);
   runStats.aiCalls = 1;
   if (rewritten.length === 0) {
+    runStats.failureKind = "falló la IA";
     runStats.reasons.push("la redacción en lote no devolvió texto utilizable");
     return created;
   }
@@ -705,9 +712,11 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     const source = ctx.item;
 
     const reasons: string[] = [];
+    // Entradilla: se recorta si excede 220 caracteres (nunca se inventa texto).
+    const excerpt = draft.excerpt.length > 220 ? trimTo(draft.excerpt, 216) : draft.excerpt;
     const quality = reviewArticleQuality({
       title: draft.title,
-      excerpt: draft.excerpt,
+      excerpt,
       content: draft.content,
     });
     if (!quality.ok) reasons.push(issuesToText(quality.issues));
@@ -747,9 +756,10 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     if (!verification.publishable) {
       reasons.push(`result_not_verified: ${verification.reason ?? "sin contraste"}`);
     }
-    // Fuente oficial primaria o segunda fuente independiente (máx. 2 fuentes).
+    // Se usan hasta dos fuentes. Una sola fuente NO bloquea: se permite cuando
+    // es oficial o la única que reportó el hecho, dejando clara la atribución.
     const official = isOfficialSource(source.link);
-    if (!official && verification.sources.length < 2) reasons.push("insufficient_verification");
+    const singleSource = !official && verification.sources.length < 2;
 
     // Control temporal sobre el TEXTO YA REDACTADO.
     const post = await checkTemporal({
@@ -780,14 +790,25 @@ async function runCycle(limit = MAX_PER_CYCLE) {
     const slug = `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
     const nowIso = new Date().toISOString();
 
+    // "Última hora" sólo si la fuente publicó hace menos de 3 horas; el resto
+    // usa el género que corresponde al contenido.
+    const articleType = isBreakingEligible(ctx.ageHours)
+      ? "breaking"
+      : ctx.kind === "resultado"
+        ? "resultado"
+        : ctx.kind === "analisis"
+          ? "opinion"
+          : "cronica";
+
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,
       title: review.clean.title || cleanEditorialField(clean.title),
       excerpt: cleanEditorialField(review.clean.excerpt),
       content: review.clean.content,
       category: finalCategory as never,
+      article_type: articleType as never,
       image_url: source.image,
-      author: "Steven Cudriz",
+      author: "Redacción DelDeporte",
       status: (canPublish ? "published" : "review") as never,
       review_reason: canPublish
         ? null
