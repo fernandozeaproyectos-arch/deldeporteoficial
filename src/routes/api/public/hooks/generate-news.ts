@@ -944,10 +944,10 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         return Response.json({ ok: !res.error, ...res, stats: { ...runStats } });
       },
       POST: async ({ request }) => {
-        let limit = 2;
+        let limit = MAX_PER_CYCLE;
         try {
           const body = (await request.json()) as { limit?: number };
-          if (typeof body.limit === "number" && body.limit > 0 && body.limit <= 2) limit = body.limit;
+          if (typeof body.limit === "number" && body.limit > 0 && body.limit <= MAX_PER_CYCLE) limit = body.limit;
         } catch {
           /* empty body ok */
         }
