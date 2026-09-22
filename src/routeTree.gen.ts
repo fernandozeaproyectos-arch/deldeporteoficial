@@ -66,6 +66,7 @@ import { Route as ApiPublicHooksReprocessIgCoversRouteImport } from './routes/ap
 import { Route as ApiPublicHooksReprocessArticlesRouteImport } from './routes/api/public/hooks/reprocess-articles'
 import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
 import { Route as ApiPublicHooksRefreshIgTokenRouteImport } from './routes/api/public/hooks/refresh-ig-token'
+import { Route as ApiPublicHooksRecoverArchiveRouteImport } from './routes/api/public/hooks/recover-archive'
 import { Route as ApiPublicHooksPublishInstagramRouteImport } from './routes/api/public/hooks/publish-instagram'
 import { Route as ApiPublicHooksGenerateNewsRouteImport } from './routes/api/public/hooks/generate-news'
 import { Route as ApiPublicGifsSearchRouteImport } from './routes/api/public/gifs/search'
@@ -369,6 +370,12 @@ const ApiPublicHooksRefreshIgTokenRoute =
     path: '/api/public/hooks/refresh-ig-token',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksRecoverArchiveRoute =
+  ApiPublicHooksRecoverArchiveRouteImport.update({
+    id: '/api/public/hooks/recover-archive',
+    path: '/api/public/hooks/recover-archive',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksPublishInstagramRoute =
   ApiPublicHooksPublishInstagramRouteImport.update({
     id: '/api/public/hooks/publish-instagram',
@@ -448,6 +455,7 @@ export interface FileRoutesByFullPath {
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
+  '/api/public/hooks/recover-archive': typeof ApiPublicHooksRecoverArchiveRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-articles': typeof ApiPublicHooksReprocessArticlesRoute
@@ -510,6 +518,7 @@ export interface FileRoutesByTo {
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
+  '/api/public/hooks/recover-archive': typeof ApiPublicHooksRecoverArchiveRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-articles': typeof ApiPublicHooksReprocessArticlesRoute
@@ -575,6 +584,7 @@ export interface FileRoutesById {
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/generate-news': typeof ApiPublicHooksGenerateNewsRoute
   '/api/public/hooks/publish-instagram': typeof ApiPublicHooksPublishInstagramRoute
+  '/api/public/hooks/recover-archive': typeof ApiPublicHooksRecoverArchiveRoute
   '/api/public/hooks/refresh-ig-token': typeof ApiPublicHooksRefreshIgTokenRoute
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-articles': typeof ApiPublicHooksReprocessArticlesRoute
@@ -640,6 +650,7 @@ export interface FileRouteTypes {
     | '/api/public/gifs/search'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
+    | '/api/public/hooks/recover-archive'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-articles'
@@ -702,6 +713,7 @@ export interface FileRouteTypes {
     | '/api/public/gifs/search'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
+    | '/api/public/hooks/recover-archive'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-articles'
@@ -766,6 +778,7 @@ export interface FileRouteTypes {
     | '/api/public/gifs/search'
     | '/api/public/hooks/generate-news'
     | '/api/public/hooks/publish-instagram'
+    | '/api/public/hooks/recover-archive'
     | '/api/public/hooks/refresh-ig-token'
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-articles'
@@ -824,6 +837,7 @@ export interface RootRouteChildren {
   ApiPublicGifsSearchRoute: typeof ApiPublicGifsSearchRoute
   ApiPublicHooksGenerateNewsRoute: typeof ApiPublicHooksGenerateNewsRoute
   ApiPublicHooksPublishInstagramRoute: typeof ApiPublicHooksPublishInstagramRoute
+  ApiPublicHooksRecoverArchiveRoute: typeof ApiPublicHooksRecoverArchiveRoute
   ApiPublicHooksRefreshIgTokenRoute: typeof ApiPublicHooksRefreshIgTokenRoute
   ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
   ApiPublicHooksReprocessArticlesRoute: typeof ApiPublicHooksReprocessArticlesRoute
@@ -1239,6 +1253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksRefreshIgTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/recover-archive': {
+      id: '/api/public/hooks/recover-archive'
+      path: '/api/public/hooks/recover-archive'
+      fullPath: '/api/public/hooks/recover-archive'
+      preLoaderRoute: typeof ApiPublicHooksRecoverArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/publish-instagram': {
       id: '/api/public/hooks/publish-instagram'
       path: '/api/public/hooks/publish-instagram'
@@ -1356,6 +1377,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicGifsSearchRoute: ApiPublicGifsSearchRoute,
   ApiPublicHooksGenerateNewsRoute: ApiPublicHooksGenerateNewsRoute,
   ApiPublicHooksPublishInstagramRoute: ApiPublicHooksPublishInstagramRoute,
+  ApiPublicHooksRecoverArchiveRoute: ApiPublicHooksRecoverArchiveRoute,
   ApiPublicHooksRefreshIgTokenRoute: ApiPublicHooksRefreshIgTokenRoute,
   ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
   ApiPublicHooksReprocessArticlesRoute: ApiPublicHooksReprocessArticlesRoute,
