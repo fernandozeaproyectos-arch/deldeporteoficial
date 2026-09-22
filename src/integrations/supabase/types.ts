@@ -79,6 +79,7 @@ export type Database = {
       }
       articles: {
         Row: {
+          archive_event_date: string | null
           article_type: Database["public"]["Enums"]["article_type"]
           author: string
           author_id: string | null
@@ -98,6 +99,7 @@ export type Database = {
           image_license: string | null
           image_source_url: string | null
           image_url: string | null
+          is_archive_recovery: boolean
           is_live: boolean
           live_updates: Json | null
           match_id: string | null
@@ -114,6 +116,7 @@ export type Database = {
           seo_title: string | null
           slug: string
           source: string | null
+          source_published_at: string | null
           source_url: string | null
           status: Database["public"]["Enums"]["article_status"]
           title: string
@@ -122,6 +125,7 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
+          archive_event_date?: string | null
           article_type?: Database["public"]["Enums"]["article_type"]
           author?: string
           author_id?: string | null
@@ -141,6 +145,7 @@ export type Database = {
           image_license?: string | null
           image_source_url?: string | null
           image_url?: string | null
+          is_archive_recovery?: boolean
           is_live?: boolean
           live_updates?: Json | null
           match_id?: string | null
@@ -157,6 +162,7 @@ export type Database = {
           seo_title?: string | null
           slug: string
           source?: string | null
+          source_published_at?: string | null
           source_url?: string | null
           status?: Database["public"]["Enums"]["article_status"]
           title: string
@@ -165,6 +171,7 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          archive_event_date?: string | null
           article_type?: Database["public"]["Enums"]["article_type"]
           author?: string
           author_id?: string | null
@@ -184,6 +191,7 @@ export type Database = {
           image_license?: string | null
           image_source_url?: string | null
           image_url?: string | null
+          is_archive_recovery?: boolean
           is_live?: boolean
           live_updates?: Json | null
           match_id?: string | null
@@ -200,6 +208,7 @@ export type Database = {
           seo_title?: string | null
           slug?: string
           source?: string | null
+          source_published_at?: string | null
           source_url?: string | null
           status?: Database["public"]["Enums"]["article_status"]
           title?: string
