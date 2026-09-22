@@ -436,8 +436,23 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
 
 /** Prioridad editorial de las secciones. */
 const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp", "historias"];
-const MAX_PER_CYCLE = 2;
-const MAX_AUTO_PER_DAY = 6;
+const MAX_PER_CYCLE = 3;
+const MAX_AUTO_PER_DAY = 12;
+
+/** Fechas de los partidos de Champions en el calendario LOCAL (sin API externa). */
+async function championsFixtureDates(): Promise<string[]> {
+  const from = new Date(Date.now() - 36 * 3600_000).toISOString();
+  const to = new Date(Date.now() + 36 * 3600_000).toISOString();
+  const { data } = await supabaseAdmin
+    .from("football_fixtures")
+    .select("kickoff_at, league_name")
+    .gte("kickoff_at", from)
+    .lte("kickoff_at", to)
+    .limit(200);
+  return (data ?? [])
+    .filter((f: any) => /champions/i.test(String(f.league_name ?? "")))
+    .map((f: any) => String(f.kickoff_at));
+}
 
 /**
  * Publicación automática. Se mantiene en false mientras se despliegan cambios
@@ -493,12 +508,12 @@ async function acceptCandidate(
     return null;
   }
   // `isUniqueSource` descarta por URL ya importada y por título normalizado de
-  // las últimas 48 h: un candidato fallido no se reintenta durante ese plazo
+  // las últimas 72 h: un candidato fallido no se reintenta durante ese plazo
   // porque queda registrado como nota en revisión con su misma URL.
   if (!(await isUniqueSource(candidate))) {
     runStats.rejected += 1;
     runStats.duplicates += 1;
-    runStats.reasons.push(`duplicado o procesado en 48 h: ${candidate.title.slice(0, 60)}`);
+    runStats.reasons.push(`duplicado o procesado en 72 h: ${candidate.title.slice(0, 60)}`);
     return null;
   }
   return candidate;
