@@ -519,8 +519,15 @@ async function acceptCandidate(
   return candidate;
 }
 
-async function collectCandidates(max: number): Promise<Array<{ category: string; item: RealNewsItem }>> {
-  const picked: Array<{ category: string; item: RealNewsItem }> = [];
+interface ScoredCandidate {
+  category: string;
+  item: RealNewsItem;
+  score: EditorialScore;
+  ageHours: number | null;
+}
+
+async function collectCandidates(max: number, championsFixtures: string[]): Promise<ScoredCandidate[]> {
+  const pool: ScoredCandidate[] = [];
   const seen = new Set<string>();
   // Diversidad de medios: ningún dominio aporta más de dos candidatos por ciclo.
   const perHost = new Map<string, number>();
@@ -535,46 +542,53 @@ async function collectCandidates(max: number): Promise<Array<{ category: string;
     return { host, full: (perHost.get(host) ?? 0) >= 2 };
   };
 
+  const consider = async (category: string, raw: RealNewsItem, maxHours: number) => {
+    if (!raw.link || seen.has(raw.link)) return;
+    seen.add(raw.link);
+    const h = hostFull(raw);
+    if (h.full) return;
+    const ok = await acceptCandidate(category, raw, maxHours);
+    if (!ok) return;
+    perHost.set(h.host, (perHost.get(h.host) ?? 0) + 1);
+    const ageHours = ageHoursOf(ok.publishedAt ?? null);
+    const score = editorialScore({
+      title: ok.title,
+      description: ok.description,
+      link: ok.link,
+      ageHours,
+      championsFixtures,
+    });
+    if (score.priority) runStats.priority += 1;
+    pool.push({ category, item: ok, score, ageHours });
+  };
+
   // Primera pasada con 24 h; si no hay material suficiente, se amplía a 48 h.
   for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
-  if (picked.length >= max) break;
-  for (const category of EDITORIAL_ORDER) {
-    if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+    if (pool.length >= max) break;
+    for (const category of EDITORIAL_ORDER) {
+      if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
 
-    const pool = await fetchEspnNews(category);
-    pool.sort((a, b) => Date.parse(b.publishedAt ?? "0") - Date.parse(a.publishedAt ?? "0"));
-    for (const raw of pool) {
-      if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-      if (!raw.link || seen.has(raw.link)) continue;
-      seen.add(raw.link);
-      const h = hostFull(raw);
-      if (h.full) continue;
-      const ok = await acceptCandidate(category, raw, maxHours);
-      if (ok) {
-        perHost.set(h.host, (perHost.get(h.host) ?? 0) + 1);
-        picked.push({ category, item: ok });
+      const espn = await fetchEspnNews(category);
+      espn.sort((a, b) => Date.parse(b.publishedAt ?? "0") - Date.parse(a.publishedAt ?? "0"));
+      for (const raw of espn) {
+        if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        await consider(category, raw, maxHours);
       }
-    }
 
-    for (const q of (CATEGORY_QUERIES[category] ?? []).slice(0, 3)) {
-      if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-      const items = await fetchRealNewsItems(q, 6, { officialOnly: false });
-      for (const raw of items) {
-        if (picked.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-        if (!raw.link || seen.has(raw.link)) continue;
-        seen.add(raw.link);
-        const h = hostFull(raw);
-        if (h.full) continue;
-        const ok = await acceptCandidate(category, raw, maxHours);
-        if (ok) {
-          perHost.set(h.host, (perHost.get(h.host) ?? 0) + 1);
-          picked.push({ category, item: ok });
+      for (const q of (CATEGORY_QUERIES[category] ?? []).slice(0, 3)) {
+        if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        const items = await fetchRealNewsItems(q, 6, { officialOnly: false });
+        for (const raw of items) {
+          if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+          await consider(category, raw, maxHours);
         }
       }
     }
   }
-  }
-  return picked;
+
+  // Selección determinista: mejor puntuación editorial primero.
+  pool.sort((a, b) => b.score.score - a.score.score);
+  return pool;
 }
 
 async function runCycle(limit = MAX_PER_CYCLE) {
