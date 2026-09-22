@@ -24,8 +24,15 @@ interface Props {
   size?: "sm" | "md" | "lg" | "hero";
 }
 
+const ArchiveTag = () => (
+  <span className="inline-flex items-center rounded border border-border bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+    Archivo
+  </span>
+);
+
 export function ArticleCard({ article, size = "md" }: Props) {
   const cat = CATEGORY_MAP[article.category];
+  const isArchive = Boolean((article as any).is_archive_recovery);
   const showTypeBadge = article.article_type && article.article_type !== "breaking";
   if (size === "hero") {
     return (
@@ -75,8 +82,9 @@ export function ArticleCard({ article, size = "md" }: Props) {
           {article.title}
         </h3>
         <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{article.excerpt}</p>
-        <div className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+        <div className="mt-2 flex items-center gap-1.5 text-[11px] uppercase tracking-widest text-muted-foreground">
           {formatDate(article.published_at)}
+          {isArchive && <ArchiveTag />}
         </div>
       </Link>
     );
@@ -104,8 +112,9 @@ export function ArticleCard({ article, size = "md" }: Props) {
           <h4 className="mt-1 font-display text-base leading-tight group-hover:text-primary transition-colors line-clamp-3">
             {article.title}
           </h4>
-          <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+          <div className="mt-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
             {formatDate(article.published_at)}
+            {isArchive && <ArchiveTag />}
           </div>
         </div>
       </Link>
@@ -128,8 +137,9 @@ export function ArticleCard({ article, size = "md" }: Props) {
       <h3 className="mt-3 font-display text-lg leading-tight group-hover:text-primary transition-colors line-clamp-3">
         {article.title}
       </h3>
-      <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+      <div className="mt-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
         {formatDate(article.published_at)}
+        {isArchive && <ArchiveTag />}
       </div>
     </Link>
   );
