@@ -845,19 +845,29 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   // temas prioritarios (América, Chivas, Real Madrid, Barcelona, Champions en
   // jornada o los jugadores prioritarios ya configurados).
   const usedToday = await aiCallsUsedToday();
-  const batchHasPriority = [...ctxById.values()].some((c) => c.score.priority);
-  const gate = canUseAiCall(usedToday, batchHasPriority);
+  // Prioridad ESTRICTA para las llamadas 7 y 8: América, Chivas, Real Madrid,
+  // Barcelona, Champions en jornada activa o los jugadores prioritarios.
+  const batchHasPriority = [...ctxById.values()].some((c) =>
+    isReservedPriority(`${c.item.title} ${c.item.description ?? ""}`, { championsFixtures }),
+  );
+  const hourMx = mexicoHour();
+  const gate = canSpendAiCall(usedToday, batchHasPriority, { hourMx });
   if (!gate.allowed) {
     runStats.sentToAi = 0;
-    for (const b of batch) ledger.update(b.title, gate.reason ?? "skipped_daily_cap");
+    const outcome = gate.reason === "skipped_reserved_call" ? "skipped_reserved_call" : "skipped_daily_cap";
+    for (const b of batch) ledger.update(b.title, outcome);
     runStats.failureKind =
       gate.reason === "skipped_reserved_call"
         ? "llamadas reservadas a temas prioritarios"
-        : "tope de llamadas de IA";
+        : gate.reason === "skipped_hour_budget"
+          ? "presupuesto de la franja horaria"
+          : "tope de llamadas de IA";
     runStats.reasons.push(
       gate.reason === "skipped_reserved_call"
         ? "las llamadas 7 y 8 están reservadas a candidatos prioritarios"
-        : `tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`,
+        : gate.reason === "skipped_hour_budget"
+          ? `presupuesto horario agotado (${usedToday}/${gate.budget} hasta las ${hourMx}:59 en Ciudad de México)`
+          : `tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`,
     );
     return created;
   }
