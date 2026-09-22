@@ -345,10 +345,16 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
     const last = list[0] ?? null;
     const lastError = list.find((r) => r.error)?.error ?? null;
 
-    const dayStart = new Date();
-    dayStart.setHours(0, 0, 0, 0);
+    // El día editorial se reinicia a medianoche en Ciudad de México.
+    const mxNow = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Mexico_City" }));
+    const offsetMs = Date.now() - mxNow.getTime();
+    const mxMidnight = new Date(mxNow);
+    mxMidnight.setHours(0, 0, 0, 0);
+    const dayStart = new Date(mxMidnight.getTime() + offsetMs);
     const todayRuns = list.filter((r) => Date.parse(r.started_at) >= dayStart.getTime());
     const aiCallsToday = todayRuns.reduce((n, r) => n + (r.ai_calls ?? 0), 0);
+    const aiCallsLimit = 8;
+    const aiCallsAvailable = Math.max(0, aiCallsLimit - aiCallsToday);
 
     const { count: publishedToday } = await supabaseAdmin
       .from("articles")
