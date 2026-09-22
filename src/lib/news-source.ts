@@ -333,7 +333,8 @@ export async function evaluateCandidate(
   // 2. Fecha y vigencia.
   const ts = input.publishedAt ? Date.parse(input.publishedAt) : NaN;
   if (!Number.isFinite(ts)) {
-    reasons.push("fecha de la fuente no verificable");
+    // Sin fecha original verificable el candidato NUNCA llega a la IA.
+    reasons.push("missing_source_date");
   } else if (opts.maxAgeHours) {
     const age = ((opts.now ?? Date.now()) - ts) / 3_600_000;
     if (age > opts.maxAgeHours) reasons.push("fuente fuera de la ventana de vigencia");
