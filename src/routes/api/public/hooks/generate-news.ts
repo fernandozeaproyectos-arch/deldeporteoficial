@@ -798,7 +798,7 @@ async function runCycle(limit = MAX_PER_CYCLE) {
         ? "resultado"
         : ctx.kind === "analisis"
           ? "opinion"
-          : "cronica";
+          : "noticia";
 
     const { error } = await supabaseAdmin.from("articles").insert({
       slug,

@@ -769,6 +769,14 @@ export function endsAbruptly(text: string): boolean {
   return DANGLING_WORD.test(stripped);
 }
 
+/** Complementos temporales incompletos que dejan la oración sin fecha o sustantivo. */
+const INCOMPLETE_TEMPORAL_FRAGMENT =
+  /\b(?:emitid[oa]|publicad[oa]|anunciad[oa]|presentad[oa]|celebrad[oa]|disputad[oa])\s+(?:el|la)\s+(?:pasad[oa]|reciente|pr[oó]xim[oa])\s*,|\bdurante\s+(?:el|la)\s+(?:reciente|pasad[oa]|pr[oó]xim[oa])\s*,|\b(?:el|la)\s+pr[oó]xim[oa]\s*,/i;
+
+export function hasIncompleteTemporalFragment(text: string): boolean {
+  return INCOMPLETE_TEMPORAL_FRAGMENT.test(normalizeForValidation(text));
+}
+
 /** Entradilla sin verbo o con residuos del tipo "por. tras". */
 const VERB_HINT =
   /\b\p{L}+(?:ar|er|ir|ará|erá|irá|aron|ieron|aba|ía|ó|an|en|es|e|a)\b/u;
@@ -989,6 +997,9 @@ export function reviewPublication(input: {
   if (isBrokenExcerpt(excerpt)) reasons.push("La entradilla está incompleta o sin verbo.");
   if (endsAbruptly(content)) reasons.push("El contenido termina en una frase cortada.");
   if (endsAbruptly(headline.title || input.title)) reasons.push("El titular termina en una frase cortada.");
+  if (hasIncompleteTemporalFragment(`${input.title}\n${excerpt}\n${content}`)) {
+    reasons.push("Fragmento temporal incompleto: falta fecha, sustantivo o complemento.");
+  }
   if (hasAgencyResidue(`${excerpt}\n${content}`)) {
     reasons.push("Crédito de agencia suelto (IMAGO, GETTY, EFE…) dentro del texto.");
   }

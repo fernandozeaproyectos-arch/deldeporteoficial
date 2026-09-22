@@ -5,7 +5,7 @@ import { sanitizeArticleImageUrl } from "./news-images.server";
 import { cleanEditorialField } from "./content-quality";
 
 export type ArticleType =
-  | "breaking" | "live" | "cronica" | "entrevista" | "reportaje" | "opinion"
+  | "noticia" | "breaking" | "live" | "cronica" | "entrevista" | "reportaje" | "opinion"
   | "resultado" | "galeria" | "video" | "podcast" | "columna";
 
 export interface GalleryImage { url: string; caption?: string; credit?: string }
@@ -60,7 +60,7 @@ export const getPublicContentAvailability = createServerFn({ method: "GET" }).ha
 });
 
 export const listArticles = createServerFn({ method: "GET" })
-  .inputValidator((d: { category?: CategorySlug; limit?: number }) => d)
+  .inputValidator((d: { category?: CategorySlug; limit?: number; maxAgeDays?: number }) => d)
   .handler(async ({ data }) => {
     let q = supabaseAdmin
       .from("articles")
@@ -69,6 +69,9 @@ export const listArticles = createServerFn({ method: "GET" })
       .order("published_at", { ascending: false })
       .limit(data.limit ?? 30);
     if (data.category) q = q.eq("category", data.category as never);
+    if (data.maxAgeDays) {
+      q = q.gte("published_at", new Date(Date.now() - data.maxAgeDays * 86_400_000).toISOString());
+    }
     const { data: rows, error } = await q;
     if (error) {
       console.error("listArticles error", error);
@@ -105,8 +108,9 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
     .from("articles")
     .select(CARD_FIELDS)
     .eq("status", "published")
+    .gte("published_at", new Date(Date.now() - 14 * 86_400_000).toISOString())
     .order("published_at", { ascending: false })
-    .limit(60);
+    .limit(200);
   if (error) {
     console.error("getHomeFeed error", error);
     return { articles: [] as ArticleRow[], now };

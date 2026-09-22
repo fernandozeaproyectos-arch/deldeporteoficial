@@ -299,7 +299,7 @@ export const Route = createFileRoute("/noticia/$slug")({
 const relatedQuery = (cat: CategorySlug) =>
   queryOptions({
     queryKey: ["related", cat],
-    queryFn: () => listArticles({ data: { category: cat, limit: 6 } }),
+    queryFn: () => listArticles({ data: { category: cat, limit: 8, maxAgeDays: 14 } }),
   });
 
 function ArticlePage() {
