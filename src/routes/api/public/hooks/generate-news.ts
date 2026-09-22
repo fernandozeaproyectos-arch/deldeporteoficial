@@ -10,6 +10,12 @@ import { fetchAndSummarize } from "@/lib/article-extractor.server";
 import { rewriteBatch, failedFlags, type BatchCandidate } from "@/lib/ai-news-writer.server";
 import { checkTemporal } from "@/lib/news-temporal.server";
 import {
+  editorialScore,
+  ageHoursOf,
+  isBreakingEligible,
+  type EditorialScore,
+} from "@/lib/news-priority";
+import {
   validateArticleShape,
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
@@ -296,6 +302,9 @@ const runStats = {
   published: 0,
   review: 0,
   aiCalls: 0,
+  priority: 0,
+  topPriority: null as string | null,
+  failureKind: null as string | null,
   reasons: [] as string[],
 };
 
@@ -328,13 +337,13 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
     if (byUrl && byUrl.length > 0) return false;
   }
 
-  // De-dupe por título normalizado en las últimas 48 h.
+  // De-dupe por título normalizado en las últimas 72 h.
   const key = normalizedTitleKey(item.title);
   const { data: recent } = await supabaseAdmin
     .from("articles")
     .select("title")
-    .gte("published_at", new Date(Date.now() - 48 * 3600_000).toISOString())
-    .limit(300);
+    .gte("published_at", new Date(Date.now() - 72 * 3600_000).toISOString())
+    .limit(400);
   for (const row of recent ?? []) {
     const other = normalizedTitleKey(String(row.title ?? ""));
     if (!other) continue;
