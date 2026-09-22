@@ -561,6 +561,38 @@ async function autoPublishedToday(): Promise<number> {
   return count ?? 0;
 }
 
+/**
+ * Candidatos ya descartados (duplicados o rechazados) en las últimas 72 horas.
+ * Se leen de la bitácora existente: un candidato suprimido no vuelve a competir
+ * ni a gastar procesamiento en cada ciclo.
+ */
+let suppressedCanonicals = new Set<string>();
+
+async function loadSuppressedCanonicals(): Promise<Set<string>> {
+  const out = new Set<string>();
+  const since = new Date(Date.now() - 72 * 3600_000).toISOString();
+  const { data } = await supabaseAdmin
+    .from("news_run_log")
+    .select("detail")
+    .gte("started_at", since)
+    .limit(200);
+  for (const row of data ?? []) {
+    const raw = (row as any).detail;
+    if (typeof raw !== "string" || !raw.trim().startsWith("{")) continue;
+    try {
+      const parsed = JSON.parse(raw);
+      for (const c of parsed?.candidates ?? []) {
+        if ((c?.outcome === "duplicate" || c?.outcome === "rejected_pre_ai") && c?.source) {
+          out.add(normalizeCanonical(String(c.source)));
+        }
+      }
+    } catch {
+      /* detalle antiguo en texto plano */
+    }
+  }
+  return out;
+}
+
 /** Filtros baratos y dedupe. Devuelve el candidato limpio o null. */
 async function acceptCandidate(
   category: string,
@@ -571,7 +603,14 @@ async function acceptCandidate(
   if (!safe) return null;
   const candidate = { ...item, image: safe };
   if (!isRelated(category, candidate)) return null;
+
+  // Supresión temporal: descartado en las últimas 72 h, no vuelve a competir.
+  if (candidate.link && suppressedCanonicals.has(normalizeCanonical(candidate.link))) {
+    runStats.duplicates += 1;
+    return null;
+  }
   runStats.candidates += 1;
+
 
   // FILTRO DETERMINISTA ORDENADO: fuente original → fecha → temas excluidos →
   // categoría → titular y entradilla completos → duplicados → prioridad.
