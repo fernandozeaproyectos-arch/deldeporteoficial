@@ -763,7 +763,6 @@ export type Database = {
         }[]
       }
       decode_html_entities: { Args: { txt: string }; Returns: string }
-      news_ai_calls_today: { Args: never; Returns: number }
       publish_scheduled_articles: { Args: never; Returns: undefined }
       reserve_news_ai_call: {
         Args: { p_limit: number; p_log_id: string }
