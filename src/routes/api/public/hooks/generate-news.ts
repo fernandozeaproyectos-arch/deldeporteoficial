@@ -29,7 +29,7 @@ import {
   isOfficialPriorityUrl,
 } from "@/lib/news-source";
 import { repairExcerpt } from "@/lib/excerpt-repair";
-import { canSpendAiCall, isReservedPriority, mexicoHour } from "@/lib/ai-call-budget";
+import { canSpendAiCall, cumulativeBudget, isReservedPriority, mexicoHour } from "@/lib/ai-call-budget";
 import { fetchAllOfficialSources, officialSourceStatus } from "@/lib/official-feeds.server";
 import {
   validateArticleShape,
