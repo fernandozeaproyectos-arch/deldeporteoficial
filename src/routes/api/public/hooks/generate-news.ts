@@ -20,6 +20,16 @@ import {
   type EditorialScore,
 } from "@/lib/news-priority";
 import {
+  evaluateCandidate,
+  validateAiDraft,
+  canUseAiCall,
+  normalizeCategory,
+  CandidateLedger,
+  OFFICIAL_PRIORITY_QUERIES,
+  normalizeCanonical,
+  isOfficialPriorityUrl,
+} from "@/lib/news-source";
+import {
   validateArticleShape,
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
@@ -312,6 +322,24 @@ const runStats = {
   reasons: [] as string[],
 };
 
+/** Destino exacto de cada candidato del ciclo (bitácora completa). */
+let ledger = new CandidateLedger();
+
+/** Llamadas de IA ya consumidas hoy (día editorial de Ciudad de México). */
+async function aiCallsUsedToday(): Promise<number> {
+  const mxNow = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Mexico_City" }));
+  const offsetMs = Date.now() - mxNow.getTime();
+  const mxMidnight = new Date(mxNow);
+  mxMidnight.setHours(0, 0, 0, 0);
+  const dayStart = new Date(mxMidnight.getTime() + offsetMs).toISOString();
+  const { data } = await supabaseAdmin
+    .from("news_run_log")
+    .select("ai_calls")
+    .gte("started_at", dayStart)
+    .limit(200);
+  return (data ?? []).reduce((sum: number, r: any) => sum + (r.ai_calls ?? 0), 0);
+}
+
 /** Devuelve el motivo de descarte, o null si el candidato puede generarse. */
 function preflight(item: RealNewsItem): string | null {
   const text = `${item.title} ${item.description ?? ""}`;
@@ -540,24 +568,50 @@ async function acceptCandidate(
   const safe = sanitizeArticleImageUrl(item.image);
   if (!safe) return null;
   const candidate = { ...item, image: safe };
-  if (!isFresh(candidate, maxHours)) return null;
   if (!isRelated(category, candidate)) return null;
   runStats.candidates += 1;
+
+  // FILTRO DETERMINISTA ORDENADO: fuente original → fecha → temas excluidos →
+  // categoría → titular y entradilla completos → duplicados → prioridad.
+  const evaluation = await evaluateCandidate(
+    {
+      title: candidate.title,
+      description: candidate.description,
+      link: candidate.link,
+      sourceName: candidate.source,
+      publishedAt: candidate.publishedAt,
+      declaredCategory: category,
+    },
+    { maxAgeHours: maxHours },
+  );
+  if (evaluation.resolvedSource.ok) candidate.link = evaluation.resolvedSource.url;
+
+  if (!evaluation.eligible) {
+    runStats.rejected += 1;
+    const dup = evaluation.reasons.some((r) => r.startsWith("duplicado"));
+    if (dup) runStats.duplicates += 1;
+    ledger.record(candidate.title, dup ? "duplicate" : "rejected_pre_ai", evaluation.reasons, candidate.link);
+    runStats.reasons.push(`${evaluation.reasons.join(", ")}: ${candidate.title.slice(0, 60)}`);
+    return null;
+  }
+
   const bad = preflight(candidate);
   if (bad) {
     runStats.rejected += 1;
+    ledger.record(candidate.title, "rejected_pre_ai", [bad], candidate.link);
     runStats.reasons.push(`${bad}: ${candidate.title.slice(0, 60)}`);
     return null;
   }
   // `isUniqueSource` descarta por URL ya importada y por título normalizado de
-  // las últimas 72 h: un candidato fallido no se reintenta durante ese plazo
-  // porque queda registrado como nota en revisión con su misma URL.
+  // las últimas 72 h: un candidato fallido no se reintenta durante ese plazo.
   if (!(await isUniqueSource(candidate))) {
     runStats.rejected += 1;
     runStats.duplicates += 1;
+    ledger.record(candidate.title, "duplicate", ["duplicado o procesado en 72 h"], candidate.link);
     runStats.reasons.push(`duplicado o procesado en 72 h: ${candidate.title.slice(0, 60)}`);
     return null;
   }
+  (candidate as any).normalizedCategory = evaluation.normalizedCategory ?? category;
   return candidate;
 }
 
@@ -618,6 +672,11 @@ async function collectCandidates(
       score.priority = true;
       if (!score.subject) score.subject = "Clásico Nacional";
     }
+    if (isOfficialPriorityUrl(ok.link)) {
+      score.score += 30;
+      score.priority = true;
+      if (!score.subject) score.subject = "fuente oficial";
+    }
     if (score.priority) runStats.priority += 1;
     pool.push({ category, item: ok, score, ageHours });
   };
@@ -633,6 +692,19 @@ async function collectCandidates(
       for (const raw of espn) {
         if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
         await consider(category, raw, maxHours);
+      }
+
+      // Fuentes oficiales prioritarias (mismo cron, misma captación): pasan
+      // por todos los controles de duplicados, calidad y vigencia.
+      if (category === "futbol") {
+        for (const q of OFFICIAL_PRIORITY_QUERIES) {
+          if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+          const official = await fetchRealNewsItems(q, 3, { officialOnly: false });
+          for (const raw of official) {
+            if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+            await consider(category, raw, maxHours);
+          }
+        }
       }
 
       for (const q of (CATEGORY_QUERIES[category] ?? []).slice(0, 3)) {
@@ -664,6 +736,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   runStats.priority = 0;
   runStats.topPriority = null;
   runStats.failureKind = null;
+  ledger = new CandidateLedger();
 
   const already = await autoPublishedToday();
   const room = Math.min(limit, MAX_PER_CYCLE, Math.max(0, MAX_AUTO_PER_DAY - already));
@@ -764,6 +837,28 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     return created;
   }
   runStats.sentToAi = batch.length;
+  for (const b of batch) ledger.update(b.title, "sent_to_ai");
+
+  // Reserva de llamadas: las dos últimas del día (7 y 8) quedan sólo para
+  // temas prioritarios (América, Chivas, Real Madrid, Barcelona, Champions en
+  // jornada o los jugadores prioritarios ya configurados).
+  const usedToday = await aiCallsUsedToday();
+  const batchHasPriority = [...ctxById.values()].some((c) => c.score.priority);
+  const gate = canUseAiCall(usedToday, batchHasPriority);
+  if (!gate.allowed) {
+    runStats.sentToAi = 0;
+    for (const b of batch) ledger.update(b.title, gate.reason ?? "skipped_daily_cap");
+    runStats.failureKind =
+      gate.reason === "skipped_reserved_call"
+        ? "llamadas reservadas a temas prioritarios"
+        : "tope de llamadas de IA";
+    runStats.reasons.push(
+      gate.reason === "skipped_reserved_call"
+        ? "las llamadas 7 y 8 están reservadas a candidatos prioritarios"
+        : `tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`,
+    );
+    return created;
+  }
 
   // Reserva atómica del presupuesto diario ANTES de contactar a la IA.
   if (!(await reserveAiCall(logId))) {
@@ -789,6 +884,11 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     const source = ctx.item;
 
     const reasons: string[] = [];
+    // Validación individual del elemento: un objeto defectuoso no descarta el
+    // resto del lote.
+    reasons.push(
+      ...validateAiDraft(draft, { declaredCategory: ctx.category, sourceText: ctx.sourceText }),
+    );
     // Entradilla: se recorta si excede 220 caracteres (nunca se inventa texto).
     const excerpt = draft.excerpt.length > 220 ? trimTo(draft.excerpt, 216) : draft.excerpt;
     const quality = reviewArticleQuality({
@@ -800,10 +900,14 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     const clean = quality.clean;
 
     // La categoría se calcula del propio texto (titular + entradilla + cuerpo).
-    const detected = detectSportCategory(
+    const decision = normalizeCategory(
       `${clean.title} ${clean.excerpt} ${clean.content.slice(0, 1600)}`,
+      ctx.category,
     );
-    const finalCategory = detected ?? ctx.category;
+    const finalCategory = decision.category ?? detectSportCategory(clean.content) ?? ctx.category;
+    if (!decision.confident && decision.category !== ctx.category) {
+      reasons.push("categoría ambigua: requiere revisión");
+    }
 
     const intendedArticleType = isBreakingEligible(ctx.ageHours)
       ? "breaking"
@@ -912,10 +1016,12 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     }
     if (canPublish) {
       runStats.published += 1;
+      ledger.update(draft.title, "published");
       if (!runStats.topPriority && ctx.score.subject) runStats.topPriority = ctx.score.subject;
       created.push(slug);
     } else {
       runStats.review += 1;
+      ledger.update(draft.title, "pending_post_ai", reasons);
       runStats.reasons.push(`pendiente de revisión (${slug}): ${reasons.join(" ")}`);
     }
   }
@@ -935,6 +1041,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
  */
 async function runClasicoCycle(logId?: string) {
   const created: string[] = [];
+  ledger = new CandidateLedger();
   runStats.candidates = 0;
   runStats.rejected = 0;
   runStats.duplicates = 0;
@@ -1208,7 +1315,14 @@ async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal
         failure_kind: errorText ? "falló la captación" : runStats.failureKind,
         error: errorText,
         outcome,
-        detail: runStats.reasons.join(" | ").slice(0, 1500),
+        detail: ledger.entries.length
+          ? ledger.summary({
+              sent: runStats.sentToAi,
+              aiCalls: runStats.aiCalls,
+              aiLimit: MAX_AI_CALLS_PER_DAY,
+              reasons: runStats.reasons.slice(0, 10),
+            })
+          : runStats.reasons.join(" | ").slice(0, 1500),
       } as never)
       .eq("id", logId);
   }
