@@ -97,11 +97,35 @@ function parseJsonBlock(raw: string): any {
   const start = cleaned.indexOf("{");
   const end = cleaned.lastIndexOf("}");
   if (start === -1 || end === -1) return null;
+  const body = cleaned.slice(start, end + 1);
   try {
-    return JSON.parse(cleaned.slice(start, end + 1));
+    return JSON.parse(body);
   } catch {
-    return null;
+    /* respuesta truncada: se rescatan las notas completas */
   }
+  // Rescate: cada objeto de artículo completo dentro del arreglo.
+  const articles: any[] = [];
+  let depth = 0;
+  let objStart = -1;
+  const arrStart = body.indexOf("[");
+  for (let i = arrStart + 1; i < body.length; i += 1) {
+    const ch = body[i];
+    if (ch === "{") {
+      if (depth === 0) objStart = i;
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0 && objStart >= 0) {
+        try {
+          articles.push(JSON.parse(body.slice(objStart, i + 1)));
+        } catch {
+          /* objeto incompleto: se ignora */
+        }
+        objStart = -1;
+      }
+    }
+  }
+  return articles.length > 0 ? { articles } : null;
 }
 
 const FLAGS: Array<keyof SelfAssessment> = [
