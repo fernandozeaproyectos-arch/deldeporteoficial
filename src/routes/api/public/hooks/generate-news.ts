@@ -442,6 +442,44 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
 const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp", "historias"];
 const MAX_PER_CYCLE = 3;
 const MAX_AUTO_PER_DAY = 12;
+/** Tope real de llamadas de IA por día (zona horaria de Ciudad de México). */
+const MAX_AI_CALLS_PER_DAY = 8;
+/** Puntuación editorial mínima para que un candidato merezca gastar IA. */
+const MIN_AI_SCORE = 10;
+
+/**
+ * Reserva ATÓMICA de una llamada de IA contra la bitácora existente
+ * (news_run_log). Devuelve false cuando ya se agotaron las ocho del día.
+ */
+async function reserveAiCall(logId?: string): Promise<boolean> {
+  if (!logId) return false;
+  const { data, error } = await (supabaseAdmin as any).rpc("reserve_news_ai_call", {
+    p_log_id: logId,
+    p_limit: MAX_AI_CALLS_PER_DAY,
+  });
+  if (error) {
+    console.error("[generate-news] no se pudo reservar la llamada de IA", error);
+    return false;
+  }
+  return data === true;
+}
+
+/** Fecha del Clásico Nacional (América–Chivas) en el calendario LOCAL. */
+async function clasicoFixtureDate(): Promise<string | null> {
+  const from = new Date(Date.now() - 96 * 3600_000).toISOString();
+  const to = new Date(Date.now() + 96 * 3600_000).toISOString();
+  const { data } = await supabaseAdmin
+    .from("football_fixtures")
+    .select("kickoff_at, home_team_name, away_team_name")
+    .gte("kickoff_at", from)
+    .lte("kickoff_at", to)
+    .limit(300);
+  for (const f of data ?? []) {
+    const pair = `${(f as any).home_team_name ?? ""} ${(f as any).away_team_name ?? ""}`;
+    if (isClasicoTopic(pair)) return String((f as any).kickoff_at);
+  }
+  return null;
+}
 
 /** Fechas de los partidos de Champions en el calendario LOCAL (sin API externa). */
 async function championsFixtureDates(): Promise<string[]> {
