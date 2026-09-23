@@ -7,8 +7,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import {
-  isBrokenExcerpt,
-  endsAbruptly,
+  excerptProblem,
   EXCERPT_IDEAL_RANGE,
   EXCERPT_ALLOWED_RANGE,
 } from "./content-quality";
@@ -39,13 +38,7 @@ function isComplete(sentence: string): boolean {
 }
 
 function valid(text: string): boolean {
-  const t = text.trim();
-  if (t.length < EXCERPT_MIN || t.length > EXCERPT_MAX) return false;
-  if (TRUNCATION_RX.test(t)) return false;
-  // Una oración terminada en punto es válida aunque la heurística de verbo
-  // dude: la detección mecánica de verbos no puede bloquear por sí sola.
-  if (/[.!?]$/.test(t) && !endsAbruptly(t)) return true;
-  return !isBrokenExcerpt(t) && !endsAbruptly(t);
+  return excerptProblem(text) === null;
 }
 
 /** Une oraciones completas mientras quepan dentro del límite. */
