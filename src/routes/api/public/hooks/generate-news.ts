@@ -920,19 +920,26 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
       continue;
     }
 
+    // Extracción por capas (JSON-LD → article → main → selectores → lectura
+    // limpia → resumen del feed). El material se clasifica en NOTA COMPLETA o
+    // NOTA BREVE; sin tres hechos verificables se rechaza sin gastar IA.
     const summary = await fetchAndSummarize(p.item.link, {
       title,
       description,
       minParagraphs: 2,
       maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
+      feedDescription: (p.item as any).feedDescription ?? p.item.description,
     });
     const paragraphs = summary?.paragraphs ?? [];
-    const material = paragraphs.join(" ");
-    if (paragraphs.length < 2 && material.length < 450) {
+    const format = summary?.format ?? null;
+    if (!format || paragraphs.length === 0) {
       runStats.rejected += 1;
-      runStats.reasons.push(`material insuficiente (${paragraphs.length} párrafos útiles): ${title.slice(0, 60)}`);
+      const why = summary?.reason ?? "sin cuerpo legible";
+      ledger.record(title, "rejected_pre_ai", [why], p.item.link);
+      runStats.reasons.push(`${why} (${summary?.chars ?? 0} car., ${summary?.facts ?? 0} hechos): ${title.slice(0, 60)}`);
       continue;
     }
+    if ((p.item as any).feedId) recordUsable(String((p.item as any).feedId), summary?.method ?? undefined);
     const id = `c${batch.length + 1}`;
     ctxById.set(id, {
       category: p.category,
@@ -952,6 +959,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
       kind: pre.kind,
       eventState: pre.state,
       eventAt: pre.eventAt,
+      format,
     });
   }
   if (batch.length === 0) {
