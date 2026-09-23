@@ -320,6 +320,8 @@ export const FEED_SOURCES: FeedSource[] = [
     kind: "rss",
     url: "https://www.espn.com/espn/rss/nba/news",
     category: "nba",
+    disabled: true,
+    disabledReason: "las páginas de artículo responden 202 sin cuerpo legible (contenido cargado por script)",
   },
   {
     id: "marca-nba",
@@ -336,6 +338,8 @@ export const FEED_SOURCES: FeedSource[] = [
     kind: "rss",
     url: "https://www.espn.com/espn/rss/nfl/news",
     category: "nfl",
+    disabled: true,
+    disabledReason: "las páginas de artículo responden 202 sin cuerpo legible (contenido cargado por script)",
   },
   {
     id: "espn-tenis",
@@ -344,6 +348,8 @@ export const FEED_SOURCES: FeedSource[] = [
     kind: "rss",
     url: "https://www.espn.com/espn/rss/tennis/news",
     category: "tenis",
+    disabled: true,
+    disabledReason: "las páginas de artículo responden 202 sin cuerpo legible (contenido cargado por script)",
   },
   {
     id: "as-tenis",
@@ -368,6 +374,8 @@ export const FEED_SOURCES: FeedSource[] = [
     kind: "rss",
     url: "https://www.espn.com/espn/rss/f1/news",
     category: "formula-1",
+    disabled: true,
+    disabledReason: "las páginas de artículo responden 202 sin cuerpo legible (contenido cargado por script)",
   },
   {
     id: "nba-com",
