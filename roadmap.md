@@ -15,3 +15,11 @@
 - [ ] Verificar escritorio, móvil, consola y funciones existentes
 
 - [x] Recuperación editorial única 14–20 sep 2026 (sin notas publicables: 14–19 sin fuente verificable; 20 sin candidato que superara calidad)
+
+## Captación y extracción (completado)
+- [x] Registro de fuentes con RSS/índices comprobados y desactivación con motivo (ESPN desactivada: páginas 202 sin cuerpo).
+- [x] Extracción por capas (JSON-LD, article, main, selectores, lectura limpia, resumen del feed) y limpieza de ruido.
+- [x] Clasificación nota completa / nota breve con mínimo de hechos verificables.
+- [x] Caché por prioridad con ETag/Last-Modified y no repetir URLs ya analizadas en 24 h.
+- [x] Salud de fuentes en bitácora y tabla en el panel con alertas.
+- [x] 111 pruebas con fixtures; captación real de prueba: 198 candidatos frescos, 40/40 aprovechables fuera de ESPN.
