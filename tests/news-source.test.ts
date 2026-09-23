@@ -118,15 +118,16 @@ describe("rechazos previos a la IA", () => {
     declaredCategory: "futbol",
   };
 
-  test("un titular incompleto se rechaza", async () => {
+  test("un titular incompleto no bloquea: queda anotado como advertencia", async () => {
     const r = await evaluateCandidate(
       { ...base, title: "Sevilla - Barcelona: resumen, goles y", description: LONG_BODY },
       { fetchImpl: noRedirect },
     );
-    expect(r.eligible).toBe(false);
+    expect(r.eligible).toBe(true);
+    expect((r.warnings ?? []).join(" ")).toContain("titular");
   });
 
-  test("una entradilla truncada se rechaza", async () => {
+  test("una entradilla truncada no bloquea: se repara o va a revisión", async () => {
     const r = await evaluateCandidate(
       {
         ...base,
@@ -135,8 +136,8 @@ describe("rechazos previos a la IA", () => {
       },
       { fetchImpl: noRedirect },
     );
-    expect(r.eligible).toBe(false);
-    expect(r.reasons.join(" ")).toContain("entradilla");
+    expect(r.eligible).toBe(true);
+    expect((r.warnings ?? []).join(" ")).toContain("entradilla");
   });
 
   test("un duplicado por canónica se detecta sin IA", async () => {

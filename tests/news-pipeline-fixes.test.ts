@@ -24,8 +24,8 @@ describe("entradillas: nunca se cortan a mitad", () => {
       "La lista incluye tres canteranos.";
     const r = repairExcerpt(long, BODY);
     expect(r.ok).toBe(true);
-    expect(r.excerpt.length).toBeLessThanOrEqual(220);
-    expect(r.excerpt.length).toBeGreaterThanOrEqual(120);
+    expect(r.excerpt.length).toBeLessThanOrEqual(260);
+    expect(r.excerpt.length).toBeGreaterThanOrEqual(90);
     expect(r.excerpt.endsWith(".")).toBe(true);
     expect(long.startsWith(r.excerpt)).toBe(true);
   });

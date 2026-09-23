@@ -27,6 +27,7 @@ import {
   OFFICIAL_PRIORITY_QUERIES,
   normalizeCanonical,
   isOfficialPriorityUrl,
+  reduceCopiedSentences,
 } from "@/lib/news-source";
 import { repairExcerpt } from "@/lib/excerpt-repair";
 import { canSpendAiCall, cumulativeBudget, isReservedPriority, mexicoHour } from "@/lib/ai-call-budget";
@@ -319,6 +320,8 @@ const runStats = {
   review: 0,
   aiCalls: 0,
   priority: 0,
+  /** Candidatos corregidos automáticamente (imagen, categoría, entradilla…). */
+  repaired: 0,
   topPriority: null as string | null,
   failureKind: null as string | null,
   reasons: [] as string[],
@@ -342,12 +345,14 @@ async function aiCallsUsedToday(): Promise<number> {
   return (data ?? []).reduce((sum: number, r: any) => sum + (r.ai_calls ?? 0), 0);
 }
 
-/** Devuelve el motivo de descarte, o null si el candidato puede generarse. */
+/**
+ * Motivo de descarte GRAVE, o null si el candidato puede generarse.
+ * La falta de imagen ya no descarta: se publica con respaldo visual.
+ */
 function preflight(item: RealNewsItem): string | null {
   const text = `${item.title} ${item.description ?? ""}`;
   if (!item.link || !isValidSourceUrl(item.link) || isSearchEngineHost(item.link))
     return "sin URL de fuente original válida";
-  if (!item.image) return "sin imagen de la fuente";
   if (EXCLUDED_TOPIC.test(text)) return "tema excluido (femenil / Liga de Expansión)";
   if (hasForbiddenPublicationText(text)) return "texto prohibido en la fuente";
   if (NAV_FRAGMENT.test(text)) return "fragmento de navegación o minuto a minuto";
@@ -355,43 +360,58 @@ function preflight(item: RealNewsItem): string | null {
   return null;
 }
 
-async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
+/** Ventana de duplicado SEMÁNTICO: 24 h y mismo hecho central. */
+const DUPLICATE_HOURS = 24;
 
-  if (!item?.image) return false;
+async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
   // Temáticas excluidas de la cobertura automática.
   if (EXCLUDED_TOPIC.test(`${item.title} ${item.description ?? ""}`)) return false;
 
-  // De-dupe por URL de origen en las últimas 48 h.
+  // Duplicado PERMANENTE: la misma URL canónica ya importada.
   if (item.link) {
+    const canonical = normalizeCanonical(item.link);
     const { data: byUrl } = await supabaseAdmin
       .from("articles")
-      .select("id")
-      .eq("source_url", item.link)
+      .select("source_url")
+      .in("source_url", [item.link, canonical])
       .limit(1);
     if (byUrl && byUrl.length > 0) return false;
   }
 
-  // De-dupe por título normalizado en las últimas 72 h.
+  // Duplicado SEMÁNTICO: mismo hecho central en las últimas 24 h. Mencionar de
+  // nuevo a un club o jugador NO es un duplicado: previa, alineaciones,
+  // resultado, declaraciones, lesiones o sanciones son noticias distintas.
   const key = normalizedTitleKey(item.title);
   const { data: recent } = await supabaseAdmin
     .from("articles")
     .select("title")
-    .gte("published_at", new Date(Date.now() - 72 * 3600_000).toISOString())
+    .gte("published_at", new Date(Date.now() - DUPLICATE_HOURS * 3600_000).toISOString())
     .limit(400);
   for (const row of recent ?? []) {
     const other = normalizedTitleKey(String(row.title ?? ""));
-    if (!other) continue;
-    if (other === key || other.includes(key) || key.includes(other)) return false;
+    if (!other || !key) continue;
+    if (other === key) return false;
+    if (sameCentralFact(key, other)) return false;
   }
+  return true;
+}
 
-  // De-dupe SOLO por titulo. No descartamos por imagen porque varias notas
-  // en vivo comparten foto y eso bloqueaba la generacion durante horas.
-  const { data: t } = await supabaseAdmin
-    .from("articles")
-    .select("id")
-    .ilike("title", item.title.slice(0, 60))
-    .limit(1);
-  return !(t && t.length > 0);
+/** Ángulos distintos de una misma historia: no son el mismo hecho central. */
+const ANGLE_RX =
+  /\b(previa|alineaci|convocator|resultado|cr[oó]nica|goles|declarac|dijo|asegur|lesi[oó]n|baja|sanci[oó]n|expuls|castigo|reacci|an[aá]lisis|fichaje|renovaci|rueda de prensa|entrevista)/i;
+
+/** ¿Dos títulos normalizados relatan exactamente el mismo hecho? */
+export function sameCentralFact(a: string, b: string): boolean {
+  const wa = a.split(/\s+/).filter((w) => w.length > 3);
+  const wb = new Set(b.split(/\s+/).filter((w) => w.length > 3));
+  if (wa.length < 4) return false;
+  const shared = wa.filter((w) => wb.has(w)).length / wa.length;
+  if (shared < 0.8) return false;
+  // Con ángulos editoriales distintos se consideran noticias diferentes.
+  const angleA = a.match(ANGLE_RX)?.[0]?.toLowerCase() ?? "";
+  const angleB = b.match(ANGLE_RX)?.[0]?.toLowerCase() ?? "";
+  if (angleA && angleB && angleA !== angleB) return false;
+  return true;
 }
 
 // Fuente PRIMARIA: ESPN news API por categoría. Devuelve articulos reales
@@ -471,11 +491,17 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
 /** Prioridad editorial de las secciones. */
 const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp", "historias"];
 const MAX_PER_CYCLE = 3;
-const MAX_AUTO_PER_DAY = 12;
+/** Meta operativa 12–18 notas; máximo posible 24 (8 llamadas × 3 notas). */
+const MAX_AUTO_PER_DAY = 24;
+export const DAILY_TARGET_MIN = 12;
+export const DAILY_TARGET_MAX = 18;
 /** Tope real de llamadas de IA por día (zona horaria de Ciudad de México). */
 const MAX_AI_CALLS_PER_DAY = 8;
-/** Puntuación editorial mínima para que un candidato merezca gastar IA. */
-const MIN_AI_SCORE = 10;
+/**
+ * La puntuación editorial ORDENA los candidatos; no excluye noticias válidas.
+ * Sólo se descarta la puntuación negativa (señal de contenido irrelevante).
+ */
+const MIN_AI_SCORE = 0;
 
 /**
  * Reserva ATÓMICA de una llamada de IA contra la bitácora existente
@@ -562,15 +588,31 @@ async function autoPublishedToday(): Promise<number> {
 }
 
 /**
- * Candidatos ya descartados (duplicados o rechazados) en las últimas 72 horas.
- * Se leen de la bitácora existente: un candidato suprimido no vuelve a competir
- * ni a gastar procesamiento en cada ciclo.
+ * Candidatos ya descartados (duplicados o bloqueos graves) en las últimas
+ * 24 horas. Se leen de la bitácora existente: un candidato suprimido no vuelve
+ * a competir ni a gastar procesamiento en cada ciclo.
  */
 let suppressedCanonicals = new Set<string>();
 
+/** Imagen institucional de respaldo: la imagen nunca bloquea una nota válida. */
+const FALLBACK_IMAGE: Record<string, string> = {
+  futbol: "https://www.deldeporte.com/respaldo/futbol.jpg",
+  "formula-1": "https://www.deldeporte.com/respaldo/formula-1.jpg",
+  nba: "https://www.deldeporte.com/respaldo/nba.jpg",
+};
+const FALLBACK_GENERAL = "https://www.deldeporte.com/respaldo/general.jpg";
+
+export function fallbackImageFor(category: string): string {
+  return FALLBACK_IMAGE[category] ?? FALLBACK_GENERAL;
+}
+
+/** Medios deportivos configurados como confiables (fecha estimada permitida). */
+const TRUSTED_MEDIA =
+  /(marca|as|mundodeportivo|sport|estadiodeportivo|record|mediotiempo|espn|tudn|foxsports|elfutbolero|olympics|atptour|wtatennis|nba|nfl|formula1|motogp|uefa|fifa)\./i;
+
 async function loadSuppressedCanonicals(): Promise<Set<string>> {
   const out = new Set<string>();
-  const since = new Date(Date.now() - 72 * 3600_000).toISOString();
+  const since = new Date(Date.now() - DUPLICATE_HOURS * 3600_000).toISOString();
   const { data } = await supabaseAdmin
     .from("news_run_log")
     .select("detail")
@@ -593,27 +635,35 @@ async function loadSuppressedCanonicals(): Promise<Set<string>> {
   return out;
 }
 
-/** Filtros baratos y dedupe. Devuelve el candidato limpio o null. */
+/**
+ * Filtros deterministas. Sólo bloquean las causas GRAVES; lo demás se repara
+ * automáticamente o se anota como advertencia para la revisión posterior.
+ */
 async function acceptCandidate(
   category: string,
   item: RealNewsItem,
   maxHours: number,
 ): Promise<RealNewsItem | null> {
+  // Sin imagen utilizable se continúa con el respaldo institucional.
   const safe = sanitizeArticleImageUrl(item.image);
-  if (!safe) return null;
-  const candidate = { ...item, image: safe };
+  const candidate = { ...item, image: safe ?? fallbackImageFor(category) };
+  if (!safe) {
+    runStats.repaired += 1;
+    (candidate as any).imageIsFallback = true;
+  }
   if (!isRelated(category, candidate)) return null;
 
-  // Supresión temporal: descartado en las últimas 72 h, no vuelve a competir.
+  // Supresión temporal: descartado en las últimas 24 h, no vuelve a competir.
   if (candidate.link && suppressedCanonicals.has(normalizeCanonical(candidate.link))) {
     runStats.duplicates += 1;
     return null;
   }
   runStats.candidates += 1;
 
-
   // FILTRO DETERMINISTA ORDENADO: fuente original → fecha → temas excluidos →
-  // categoría → titular y entradilla completos → duplicados → prioridad.
+  // categoría → titular y entradilla → duplicados → prioridad.
+  const trusted =
+    isOfficialPriorityUrl(candidate.link ?? "") || TRUSTED_MEDIA.test(candidate.link ?? "");
   const evaluation = await evaluateCandidate(
     {
       title: candidate.title,
@@ -623,7 +673,12 @@ async function acceptCandidate(
       publishedAt: candidate.publishedAt,
       declaredCategory: category,
     },
-    { maxAgeHours: maxHours, knownCanonicals: suppressedCanonicals },
+    {
+      maxAgeHours: maxHours,
+      knownCanonicals: suppressedCanonicals,
+      trustedSource: trusted,
+      firstSeenAt: Date.now(),
+    },
   );
   if (evaluation.resolvedSource.ok) candidate.link = evaluation.resolvedSource.url;
 
@@ -636,6 +691,13 @@ async function acceptCandidate(
     return null;
   }
 
+  // Advertencias: no bloquean, se corrigen o viajan a la revisión posterior.
+  const warnings = (evaluation as any).warnings as string[] | undefined;
+  if (warnings?.length) {
+    runStats.repaired += 1;
+    (candidate as any).warnings = warnings;
+  }
+
   const bad = preflight(candidate);
   if (bad) {
     runStats.rejected += 1;
@@ -643,16 +705,16 @@ async function acceptCandidate(
     runStats.reasons.push(`${bad}: ${candidate.title.slice(0, 60)}`);
     return null;
   }
-  // `isUniqueSource` descarta por URL ya importada y por título normalizado de
-  // las últimas 72 h: un candidato fallido no se reintenta durante ese plazo.
+  // Duplicado real: misma URL canónica o mismo hecho central en 24 h.
   if (!(await isUniqueSource(candidate))) {
     runStats.rejected += 1;
     runStats.duplicates += 1;
-    ledger.record(candidate.title, "duplicate", ["duplicado o procesado en 72 h"], candidate.link);
-    runStats.reasons.push(`duplicado o procesado en 72 h: ${candidate.title.slice(0, 60)}`);
+    ledger.record(candidate.title, "duplicate", ["duplicado real en 24 h"], candidate.link);
+    runStats.reasons.push(`duplicado real en 24 h: ${candidate.title.slice(0, 60)}`);
     return null;
   }
   (candidate as any).normalizedCategory = evaluation.normalizedCategory ?? category;
+  (candidate as any).sourceDateConfidence = (evaluation as any).sourceDateConfidence ?? null;
   return candidate;
 }
 
@@ -788,6 +850,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   runStats.published = 0;
   runStats.review = 0;
   runStats.priority = 0;
+  runStats.repaired = 0;
   runStats.topPriority = null;
   runStats.failureKind = null;
   ledger = new CandidateLedger();
@@ -949,16 +1012,25 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     const source = ctx.item;
 
     const reasons: string[] = [];
+    // Reparación local de originalidad: se eliminan hasta dos oraciones
+    // literales de la fuente. Si la copia es sustancial, sólo esa nota queda
+    // en revisión. Nunca se hace una segunda llamada de IA.
+    const dedupText = reduceCopiedSentences(draft.content, ctx.sourceText);
+    if (dedupText.substantial) reasons.push("copia sustancial de la fuente");
+    if (dedupText.removed > 0) runStats.repaired += 1;
+    draft.content = dedupText.content;
+
     // Validación individual del elemento: un objeto defectuoso no descarta el
     // resto del lote.
     reasons.push(
       ...validateAiDraft(draft, { declaredCategory: ctx.category, sourceText: ctx.sourceText }),
     );
-    // Entradilla: nunca se corta por caracteres. Si excede 220 se conserva
-    // hasta el último punto; si está incompleta se reconstruye con oraciones
-    // completas del cuerpo ya generado. Sin segunda llamada de IA.
+    // Entradilla: nunca se corta por caracteres. Si excede el máximo se
+    // conserva hasta el último punto; si está incompleta se reconstruye con
+    // oraciones completas del cuerpo. Sin segunda llamada de IA.
     const fixed = repairExcerpt(draft.excerpt, draft.content);
     if (!fixed.ok) reasons.push(fixed.reason ?? "entradilla irreparable");
+    if (fixed.method !== "original") runStats.repaired += 1;
     const excerpt = fixed.excerpt;
     const quality = reviewArticleQuality({
       title: draft.title,
@@ -1039,9 +1111,13 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     const validSource = isValidSourceUrl(source.link) && !isSearchEngineHost(source.link);
     if (!validSource) reasons.push("Falta la URL original del medio.");
 
-    // Crédito de imagen comprobable: sin procedencia verificable no se publica.
-    const imageCredit = source.image ? prettySourceName(source.source, source.link) : null;
-    if (!imageCredit) reasons.push("imagen sin crédito verificable");
+    // Imagen: nunca bloquea. Con foto del medio se acredita al medio; sin ella
+    // se usa el respaldo institucional acreditado a DelDeporte.
+    const usesFallback = (source as any).imageIsFallback === true || !source.image;
+    const imageUrl = source.image || fallbackImageFor(finalCategory);
+    const imageCredit = usesFallback
+      ? "DelDeporte"
+      : prettySourceName(source.source, source.link);
 
     const canPublish = AUTO_PUBLISH && reasons.length === 0;
     const baseSlug = slugify(review.clean.title || clean.title);
@@ -1059,7 +1135,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
       content: review.clean.content,
       category: finalCategory as never,
       article_type: articleType as never,
-      image_url: source.image,
+      image_url: imageUrl,
       author: "Redacción DelDeporte",
       status: (canPublish ? "published" : "review") as never,
       review_reason: canPublish
@@ -1070,10 +1146,10 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
       }`.slice(0, 200),
       source_url: validSource ? source.link : null,
       image_credit: imageCredit,
-      image_source_url: source.image ?? null,
-      image_caption: source.image
-        ? `${review.clean.title || clean.title}. Imagen difundida por ${imageCredit}.`.slice(0, 300)
-        : null,
+      image_source_url: usesFallback ? null : (source.image ?? null),
+      image_caption: usesFallback
+        ? `${review.clean.title || clean.title}. Imagen institucional de DelDeporte.`.slice(0, 300)
+        : `${review.clean.title || clean.title}. Imagen difundida por ${imageCredit}.`.slice(0, 300),
       needs_source_review: !validSource,
       content_modified_at: nowIso,
       featured: false,
@@ -1120,6 +1196,7 @@ async function runClasicoCycle(logId?: string) {
   runStats.published = 0;
   runStats.review = 0;
   runStats.priority = 0;
+  runStats.repaired = 0;
   runStats.topPriority = "Clásico Nacional";
   runStats.failureKind = null;
 
@@ -1394,6 +1471,8 @@ async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal
               hourBudget: cumulativeBudget(mexicoHour()),
               officialSources: Object.fromEntries(officialSourceStatus),
               suppressed: suppressedCanonicals.size,
+              repaired: runStats.repaired,
+              dailyTarget: `${DAILY_TARGET_MIN}-${DAILY_TARGET_MAX}`,
               reasons: runStats.reasons.slice(0, 10),
             })
           : runStats.reasons.join(" | ").slice(0, 1500),
