@@ -47,7 +47,7 @@ describe("extracción por capas", () => {
   });
 
   it("extrae el cuerpo desde <article> cuando no hay JSON-LD", () => {
-    const html = page(`<article><p>${FACTS}</p><p>${FACTS}</p><p>${FACTS}</p></article>`);
+    const html = page(`<article><p>${FACTS}</p><p>Uno. ${FACTS}</p><p>Dos. ${FACTS}</p></article>`);
     const res = extractArticleContent(html, "https://www.mediotiempo.com/futbol/liga-mx/nota-de-prueba");
     expect(res.method).toBe("article");
     expect(res.chars).toBeGreaterThanOrEqual(800);
@@ -55,7 +55,7 @@ describe("extracción por capas", () => {
 
   it("usa la lectura limpia tipo Readability como respaldo", () => {
     const html = page(
-      `<div class="contenedor"><div class="texto-nota"><p>${FACTS}</p><p>${FACTS}</p><p>${FACTS}</p></div></div>`,
+      `<div class="contenedor"><div class="texto-nota"><p>${FACTS}</p><p>Uno. ${FACTS}</p><p>Dos. ${FACTS}</p></div></div>`,
     );
     const res = extractArticleContent(html, "https://medio-desconocido.example/nota");
     expect(res.method).toBe("readability");
@@ -104,7 +104,7 @@ describe("formatos editoriales", () => {
 
   it("acepta contenido de servicio sólo cuando está completo", () => {
     const completo =
-      "Dónde ver América vs Chivas por la jornada 10 del Apertura 2026. El partido se juega el sábado 12 de octubre a las 21:05 en el Estadio Azteca y lo transmite TUDN para todo México. La cobertura previa inicia una hora antes con el análisis de los once titulares de ambos equipos y las bajas confirmadas por lesión.";
+      "Dónde ver América vs Chivas por la jornada 10 del Apertura 2026. El partido se juega el sábado 12 de octubre a las 21:05 en el Estadio Azteca y lo transmite TUDN para todo México. La cobertura previa inicia una hora antes con el análisis de los once titulares de ambos equipos y las bajas confirmadas por lesión. El ganador quedará en la parte alta de la tabla general del torneo mexicano.";
     const incompleto = "Dónde ver el partido de este fin de semana. Consulta la tabla completa en el botón de abajo para conocer horarios, canales y el resto de la programación deportiva disponible durante toda la jornada.";
     expect(isServiceContent(completo)).toBe(true);
     expect(serviceContentComplete(completo)).toBe(true);
