@@ -121,7 +121,7 @@ function NewsAutomation() {
     refetchInterval: 120_000,
   });
   if (!data) return null;
-  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
+  const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
   return (
     <section className="rounded-lg border bg-background">
       <header className="border-b px-4 py-3 text-sm font-semibold">Publicación automática de noticias</header>
