@@ -16,6 +16,7 @@ import {
   looksEnglish,
   normalizedTitleKey,
   EXCLUDED_TOPIC,
+  excerptProblem,
 } from "./content-quality";
 
 /** Buscadores y agregadores: nunca son fuente original. */
