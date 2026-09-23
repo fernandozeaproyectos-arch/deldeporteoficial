@@ -475,7 +475,7 @@ export class CandidateLedger {
 
   /** Resumen serializable para la columna `detail` de la bitácora. */
   summary(extra: Record<string, unknown> = {}): string {
-    return JSON.stringify({ counts: this.counts(), candidates: this.entries, ...extra }).slice(0, 1500);
+    return JSON.stringify({ counts: this.counts(), candidates: this.entries, ...extra }).slice(0, 20000);
   }
 }
 

@@ -864,6 +864,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   runStats.topPriority = null;
   runStats.failureKind = null;
   ledger = new CandidateLedger();
+  resetSourceHealth();
 
   const already = await autoPublishedToday();
   const room = Math.min(limit, MAX_PER_CYCLE, Math.max(0, MAX_AUTO_PER_DAY - already));
@@ -1488,6 +1489,9 @@ async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal
               aiLimit: MAX_AI_CALLS_PER_DAY,
               hourBudget: cumulativeBudget(mexicoHour()),
               officialSources: Object.fromEntries(officialSourceStatus),
+              sources: sourceHealthSnapshot(),
+              sourceAlerts: sourceHealthAlerts(sourceHealthSnapshot()),
+              disabledSources: DISABLED_FEEDS.map((f) => ({ name: f.name, reason: f.disabledReason })),
               suppressed: suppressedCanonicals.size,
               repaired: runStats.repaired,
               dailyTarget: `${DAILY_TARGET_MIN}-${DAILY_TARGET_MAX}`,
