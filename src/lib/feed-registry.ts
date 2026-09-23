@@ -32,7 +32,7 @@ export interface FeedSource {
 export const FEED_SOURCES: FeedSource[] = [
   // ── México y Liga MX ──────────────────────────────────────────────────────
   {
-    id: "clubamerica",
+    id: "america",
     name: "Club América",
     host: "clubamerica.com.mx",
     kind: "rss",
