@@ -289,10 +289,15 @@ export interface CandidateInput {
 
 export interface CandidateEvaluation {
   eligible: boolean;
+  /** Bloqueos GRAVES: el candidato no llega a la IA. */
   reasons: string[];
+  /** Defectos menores, corregibles o de revisión posterior. */
+  warnings: string[];
   resolvedSource: ResolvedSource;
   normalizedCategory: string | null;
   priorityScore: number;
+  /** "exact" cuando la fuente declaró fecha; "estimated" si se infirió. */
+  sourceDateConfidence: "exact" | "estimated" | null;
   /** Clave de deduplicación por título normalizado. */
   titleKey: string;
 }
@@ -306,23 +311,35 @@ export interface EvaluateOptions extends ResolveOptions {
   priorityScore?: number;
   /** Antigüedad máxima aceptada de la fuente, en horas. */
   maxAgeHours?: number;
+  /** Medio configurado como confiable: admite fecha estimada. */
+  trustedSource?: boolean;
+  /** Primera vez que se vio el candidato (ms). Admite fecha estimada. */
+  firstSeenAt?: number;
   now?: number;
 }
 
+const SPORT_SIGNAL =
+  /\b(f[uú]tbol|futbol|gol(es)?|partido|liga|torneo|equipo|club|jugador|entrenador|t[eé]cnico|fichaje|lesi[oó]n|jornada|copa|mundial|nba|nfl|mlb|tenis|atp|wta|motogp|f[oó]rmula|gran premio|carrera|marcador|selecci[oó]n|campeonato|temporada|baloncesto|b[eé]isbol|box(eo)?|ciclismo|atletismo)\b/i;
+
 /**
  * Orden estricto: fuente → fecha → temas excluidos → categoría → titular y
- * entradilla completos → duplicados → prioridad. Todo determinista, sin IA.
+ * entradilla → duplicados → prioridad. Todo determinista, sin IA.
+ *
+ * Sólo bloquean las causas GRAVES (fuente inexistente o irresoluble, duplicado
+ * real, tema excluido, ausencia total de hechos, contenido ajeno al deporte).
+ * Lo demás viaja en `warnings` para repararse o revisarse después.
  */
 export async function evaluateCandidate(
   input: CandidateInput,
   opts: EvaluateOptions = {},
 ): Promise<CandidateEvaluation> {
   const reasons: string[] = [];
+  const warnings: string[] = [];
   const title = String(input.title ?? "").trim();
   const description = String(input.description ?? "").trim();
   const text = `${title} ${description} ${String(input.bodyText ?? "").slice(0, 1200)}`;
 
-  // 1. Fuente original.
+  // 1. Fuente original (BLOQUEO).
   const resolved = await resolveOriginalSourceUrl(input.link, {
     publishedAt: input.publishedAt,
     sourceName: input.sourceName,
@@ -331,46 +348,61 @@ export async function evaluateCandidate(
   if (!resolved.ok) reasons.push(resolved.reason ?? "fuente no resoluble");
 
   // 2. Fecha y vigencia.
+  const now = opts.now ?? Date.now();
   const ts = input.publishedAt ? Date.parse(input.publishedAt) : NaN;
-  if (!Number.isFinite(ts)) {
-    // Sin fecha original verificable el candidato NUNCA llega a la IA.
-    reasons.push("missing_source_date");
-  } else if (opts.maxAgeHours) {
-    const age = ((opts.now ?? Date.now()) - ts) / 3_600_000;
-    if (age > opts.maxAgeHours) reasons.push("fuente fuera de la ventana de vigencia");
+  let sourceDateConfidence: "exact" | "estimated" | null = null;
+  if (Number.isFinite(ts)) {
+    sourceDateConfidence = "exact";
+    if (opts.maxAgeHours && (now - ts) / 3_600_000 > opts.maxAgeHours) {
+      reasons.push("fuente fuera de la ventana de vigencia");
+    }
+  } else {
+    // Fuente oficial o medio confiable descubierto en las últimas 2 horas:
+    // se acepta con fecha estimada en lugar de bloquear.
+    const freshDiscovery =
+      opts.firstSeenAt === undefined || (now - opts.firstSeenAt) / 3_600_000 <= 2;
+    if ((resolved.official || opts.trustedSource) && resolved.ok && freshDiscovery) {
+      sourceDateConfidence = "estimated";
+      warnings.push("fecha de la fuente estimada por descubrimiento reciente");
+    } else {
+      reasons.push("missing_source_date");
+    }
   }
 
-  // 3. Temas excluidos.
+  // 3. Temas excluidos (BLOQUEO).
   if (EXCLUDED_TOPIC.test(text)) reasons.push("tema excluido (femenil / Liga de Expansión)");
   if (YOUTH_RX.test(text)) reasons.push("tema excluido (juveniles / fuerzas básicas)");
   if (FRIENDLY_RX.test(text) && !/\b(liga mx|laliga|champions|premier|selecci[oó]n)\b/i.test(text)) {
     reasons.push("tema excluido (amistoso sin relevancia)");
   }
 
-  // 4. Categoría determinista.
+  // 4. Categoría: corregible sin IA; sólo bloquea si el texto no es deportivo.
   const decision = normalizeCategory(text, input.declaredCategory ?? null);
-  if (!decision.category) reasons.push("categoría indeterminable");
-  else if (!decision.confident && decision.category !== input.declaredCategory) {
-    reasons.push("categoría ambigua: requiere revisión");
+  if (!decision.category) {
+    if (SPORT_SIGNAL.test(text)) warnings.push("categoría por confirmar");
+    else reasons.push("contenido ajeno al deporte");
+  } else if (!decision.confident && decision.category !== input.declaredCategory) {
+    warnings.push(`categoría corregida a ${decision.category}`);
   }
 
-  // 5. Titular y entradilla completos.
-  if (title.length < 30) reasons.push("titular demasiado corto o fragmentado");
+  // 5. Titular y entradilla: defectos reparables, no bloqueos.
+  if (title.length < 20) reasons.push("titular inexistente o fragmentado");
+  else if (title.length < 40 || title.length > 120) warnings.push("titular fuera del rango ideal");
   if (looksEnglish(title)) reasons.push("titular en inglés");
-  if (endsAbruptly(title) || TRUNCATION_RX.test(title)) reasons.push("titular truncado");
+  if (endsAbruptly(title) || TRUNCATION_RX.test(title)) warnings.push("titular truncado: se repara");
   if (hasIncompleteTemporalFragment(title) || hasIncompleteTemporalFragment(description)) {
-    reasons.push("fragmento temporal incompleto");
+    warnings.push("fragmento temporal incompleto");
   }
   if (description && (isBrokenExcerpt(description) || TRUNCATION_RX.test(description))) {
-    reasons.push("entradilla cortada o sin verbo");
+    warnings.push("entradilla de origen incompleta: se reescribe");
   }
   if (DATELINE_RX.test(title) || DATELINE_RX.test(description)) {
-    reasons.push("comienza con ciudad, firma o crédito copiado");
+    warnings.push("comienza con ciudad o firma: se limpia");
   }
   const material = `${description} ${String(input.bodyText ?? "")}`.trim();
-  if (material.length < 200) reasons.push("contenido insuficiente para redactar una nota original");
+  if (material.length < 120) reasons.push("contenido insuficiente para redactar una nota original");
 
-  // 6. Duplicados por canónica y título.
+  // 6. Duplicados reales (BLOQUEO).
   const titleKey = normalizedTitleKey(title);
   if (resolved.ok && opts.knownCanonicals?.has(resolved.canonical)) reasons.push("duplicado por URL canónica");
   if (opts.knownTitleKeys?.has(titleKey)) reasons.push("duplicado por título");
@@ -381,9 +413,11 @@ export async function evaluateCandidate(
   return {
     eligible: reasons.length === 0,
     reasons,
+    warnings,
     resolvedSource: resolved,
     normalizedCategory: decision.category,
     priorityScore,
+    sourceDateConfidence,
     titleKey,
   };
 }
@@ -474,7 +508,11 @@ export interface AiDraftLike {
   content: string;
 }
 
-/** Comprueba un único resultado de IA; nunca descarta el lote completo. */
+/**
+ * Comprueba un único resultado de IA; nunca descarta el lote completo.
+ * Sólo devuelve BLOQUEOS: la extensión imperfecta del titular o una entradilla
+ * dentro del rango permitido no impiden publicar.
+ */
 export function validateAiDraft(
   draft: Partial<AiDraftLike> | null | undefined,
   ctx: { declaredCategory?: string | null; sourceText?: string | null } = {},
@@ -487,11 +525,13 @@ export function validateAiDraft(
   const excerpt = draft.excerpt.trim();
   const content = draft.content.trim();
 
-  if (title.length < 30) reasons.push("titular incompleto");
+  if (title.length < 40 || title.length > 120) reasons.push("titular fuera del rango permitido (40–120)");
   if (looksEnglish(title) || isEnglishHeadline(title)) reasons.push("titular generado en inglés");
   if (endsAbruptly(title) || TRUNCATION_RX.test(title)) reasons.push("titular truncado");
-  if (excerpt.length < 120 || excerpt.length > 220) reasons.push("entradilla fuera de 120–220 caracteres");
-  if (isBrokenExcerpt(excerpt) || TRUNCATION_RX.test(excerpt)) reasons.push("entradilla cortada o sin verbo");
+  // La entradilla se repara antes con `repairExcerpt`; aquí sólo se comprueba
+  // el rango PERMITIDO (90–260) y el truncamiento evidente.
+  if (excerpt.length < 90 || excerpt.length > 260) reasons.push("entradilla fuera de 90–260 caracteres");
+  if (TRUNCATION_RX.test(excerpt)) reasons.push("entradilla truncada");
   if (hasIncompleteTemporalFragment(`${title} ${excerpt} ${content}`)) {
     reasons.push("expresión temporal incompleta o engañosa");
   }
@@ -499,8 +539,8 @@ export function validateAiDraft(
   if (decision.category && ctx.declaredCategory && decision.confident && decision.category !== ctx.declaredCategory) {
     reasons.push(`categoría incoherente (${decision.category})`);
   }
-  if (ctx.sourceText && sharesSixWords(content, ctx.sourceText)) {
-    reasons.push("copia más de seis palabras consecutivas de la fuente");
+  if (ctx.sourceText && sharesLongPhrase(content, ctx.sourceText)) {
+    reasons.push("copia una frase de más de 12 palabras de la fuente");
   }
   return reasons;
 }
@@ -535,4 +575,76 @@ export function sharesSixWords(a: string, b: string): boolean {
     if (grams.has(wa.slice(i, i + 7).join(" "))) return true;
   }
   return false;
+}
+
+// ── Originalidad razonable ──────────────────────────────────────────────────
+// En una nota deportiva coinciden inevitablemente nombres, equipos, torneos,
+// marcadores y cifras. Sólo bloquea una frase literal larga con suficientes
+// palabras comunes, no las coincidencias factuales normales.
+
+const PHRASE_WORDS = 13;
+
+interface Tok {
+  norm: string;
+  /** Palabra común: no es nombre propio, cifra ni denominación oficial. */
+  common: boolean;
+}
+
+function tokensOf(text: string): Tok[] {
+  return String(text ?? "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => ({
+      norm: w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
+      common: !/^\p{Lu}/u.test(w) && !/\d/.test(w),
+    }));
+}
+
+/**
+ * ¿Reproduce una frase literal de más de 12 palabras consecutivas, excluidos
+ * nombres propios, denominaciones oficiales, marcadores y cifras?
+ */
+export function sharesLongPhrase(a: string, b: string): boolean {
+  const ta = tokensOf(a);
+  const tb = tokensOf(b);
+  if (ta.length < PHRASE_WORDS || tb.length < PHRASE_WORDS) return false;
+  const grams = new Set<string>();
+  for (let i = 0; i + PHRASE_WORDS <= tb.length; i += 1) {
+    grams.add(tb.slice(i, i + PHRASE_WORDS).map((t) => t.norm).join(" "));
+  }
+  for (let i = 0; i + PHRASE_WORDS <= ta.length; i += 1) {
+    const window = ta.slice(i, i + PHRASE_WORDS);
+    // Al menos siete palabras comunes: si casi todo son nombres y cifras,
+    // la coincidencia es factual y no una copia.
+    if (window.filter((t) => t.common).length < 7) continue;
+    if (grams.has(window.map((t) => t.norm).join(" "))) return true;
+  }
+  return false;
+}
+
+/**
+ * Reparación local: elimina hasta dos oraciones que reproducen literalmente a
+ * la fuente. Si hay más, la copia es sustancial y la nota queda en revisión.
+ */
+export function reduceCopiedSentences(
+  content: string,
+  sourceText: string,
+): { content: string; removed: number; substantial: boolean } {
+  const paragraphs = String(content ?? "").split(/\n\n+/);
+  let removed = 0;
+  const out = paragraphs.map((p) => {
+    const sentences = p.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const kept = sentences.filter((s) => {
+      if (s.split(/\s+/).length < PHRASE_WORDS) return true;
+      if (!sharesLongPhrase(s, sourceText)) return true;
+      removed += 1;
+      return false;
+    });
+    return kept.join(" ").trim();
+  });
+  if (removed === 0) return { content, removed: 0, substantial: false };
+  if (removed > 2) return { content, removed, substantial: true };
+  const cleaned = out.filter((p) => p.trim().length > 0).join("\n\n");
+  return { content: cleaned, removed, substantial: false };
 }

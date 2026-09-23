@@ -891,10 +891,10 @@ export function sourceCopyReasons(articleText: string, sourceText?: string | nul
 
   const srcSentences = splitSentencesEs(normalizeForValidation(sourceText)).map(normalizeForCompare);
   const artSentences = splitSentencesEs(normalizeForValidation(articleText)).map(normalizeForCompare);
-  const longSrc = new Set(srcSentences.filter((s) => s.split(" ").length >= 12));
+  const longSrc = new Set(srcSentences.filter((s) => s.split(" ").length > 12));
 
-  if (artSentences.some((s) => s.split(" ").length >= 12 && longSrc.has(s))) {
-    reasons.push("Contiene una oración idéntica a la fuente de 12 palabras o más.");
+  if (artSentences.some((s) => s.split(" ").length > 12 && longSrc.has(s))) {
+    reasons.push("Contiene una frase copiada de más de 12 palabras consecutivas.");
   }
 
   let ordered = 0;
@@ -907,8 +907,8 @@ export function sourceCopyReasons(articleText: string, sourceText?: string | nul
       last = idx;
     }
   }
-  if (ordered >= 2) {
-    reasons.push("Dos o más oraciones extensas conservan el orden y la redacción de la fuente.");
+  if (ordered >= 3) {
+    reasons.push("Varias oraciones extensas conservan el orden y la redacción de la fuente.");
   }
 
   const srcParas = normalizeForValidation(sourceText)
@@ -917,22 +917,23 @@ export function sourceCopyReasons(articleText: string, sourceText?: string | nul
   const artParas = normalizeForValidation(articleText)
     .split(/\n\n+/)
     .filter((p) => compareWords(p).length >= 25);
-  outer: for (const p of artParas) {
+  // Sólo bloquea la copia SUSTANCIAL de varios párrafos, no la coincidencia
+  // inevitable de nombres, equipos, competiciones, marcadores y cifras.
+  let copiedParas = 0;
+  for (const p of artParas) {
     const tokens = contentTokens(p);
-    for (const sp of srcParas) {
-      if (overlap(tokens, contentTokens(sp)) >= 0.65) {
-        reasons.push("Un párrafo reproduce la fuente con una similitud igual o superior al 65 %.");
-        break outer;
-      }
-    }
+    if (srcParas.some((sp) => overlap(tokens, contentTokens(sp)) >= 0.85)) copiedParas += 1;
+  }
+  if (copiedParas >= 2) {
+    reasons.push("Varios párrafos reproducen sustancialmente el texto de la fuente.");
   }
 
   const srcSh = shingles(srcWords);
   const artSh = [...shingles(artWords)];
   if (artSh.length >= 10) {
     const hits = artSh.filter((s) => srcSh.has(s)).length / artSh.length;
-    if (hits > 0.3) {
-      reasons.push("Más del 30 % del texto coincide literalmente con la fuente.");
+    if (hits > 0.5) {
+      reasons.push("Más de la mitad del texto coincide literalmente con la fuente.");
     }
   }
 

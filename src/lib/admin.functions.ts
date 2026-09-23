@@ -403,7 +403,26 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
     const priorityPending =
       (last?.priority_candidates ?? 0) > 0 && hoursSince !== null && hoursSince >= 2;
 
+    // Reparaciones automáticas y bloqueos graves del día (bitácora en JSON).
+    let repairedToday = 0;
+    for (const r of todayRuns) {
+      const raw = String(r.detail ?? "");
+      if (!raw.trim().startsWith("{")) continue;
+      try {
+        repairedToday += Number(JSON.parse(raw)?.repaired ?? 0);
+      } catch {
+        /* detalle antiguo en texto plano */
+      }
+    }
+    const blockedToday = todayRuns.reduce((n, r) => n + (r.rejected ?? 0), 0);
+    const notesPerCall = aiCallsToday > 0 ? (publishedToday ?? 0) / aiCallsToday : 0;
+
     return {
+      dailyTargetMin: 12,
+      dailyTargetMax: 18,
+      repairedToday,
+      blockedToday,
+      notesPerCall: Math.round(notesPerCall * 10) / 10,
       lastRunAt: last?.started_at ?? null,
       lastOutcome: last?.outcome ?? null,
       candidates: last?.candidates ?? 0,
@@ -424,7 +443,8 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
         ? { slug: (lastArticle as any).slug, title: (lastArticle as any).title, publishedAt: lastPublishedAt }
         : null,
       alertLevel:
-        hoursSince !== null && hoursSince >= 6
+        (mxHour >= 10 && (publishedToday ?? 0) === 0) ||
+        (hoursSince !== null && hoursSince >= 6)
           ? "roja"
           : hoursSince !== null && hoursSince >= 3 && activeHours
             ? "amarilla"
