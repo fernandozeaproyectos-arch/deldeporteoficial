@@ -417,7 +417,26 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
     const blockedToday = todayRuns.reduce((n, r) => n + (r.rejected ?? 0), 0);
     const notesPerCall = aiCallsToday > 0 ? (publishedToday ?? 0) / aiCallsToday : 0;
 
+    // Salud de fuentes: se guarda en la bitácora del último ciclo.
+    let sources: any[] = [];
+    let sourceAlerts: string[] = [];
+    let disabledSources: any[] = [];
+    try {
+      const raw = String(last?.detail ?? "");
+      if (raw.trim().startsWith("{")) {
+        const parsed = JSON.parse(raw);
+        sources = Array.isArray(parsed?.sources) ? parsed.sources : [];
+        sourceAlerts = Array.isArray(parsed?.sourceAlerts) ? parsed.sourceAlerts : [];
+        disabledSources = Array.isArray(parsed?.disabledSources) ? parsed.disabledSources : [];
+      }
+    } catch {
+      /* detalle antiguo o truncado */
+    }
+
     return {
+      sources,
+      sourceAlerts,
+      disabledSources,
       dailyTargetMin: 12,
       dailyTargetMax: 18,
       repairedToday,

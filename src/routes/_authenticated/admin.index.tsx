@@ -121,7 +121,7 @@ function NewsAutomation() {
     refetchInterval: 120_000,
   });
   if (!data) return null;
-  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
+  const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
   return (
     <section className="rounded-lg border bg-background">
       <header className="border-b px-4 py-3 text-sm font-semibold">Publicación automática de noticias</header>
@@ -189,6 +189,52 @@ function NewsAutomation() {
           <dd className="truncate">{data.lastError ?? "Sin errores"}</dd>
         </div>
       </dl>
+
+      {data.sourceAlerts?.length ? (
+        <div className="border-t px-4 py-3 text-sm text-destructive">
+          {data.sourceAlerts.map((a: string) => (
+            <p key={a}>⚠ {a}</p>
+          ))}
+        </div>
+      ) : null}
+
+      {data.sources?.length ? (
+        <div className="border-t">
+          <header className="px-4 py-3 text-sm font-semibold">Salud de fuentes</header>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-muted-foreground">
+                <tr className="border-b">
+                  <th className="px-4 py-2 text-left font-medium">Fuente</th>
+                  <th className="px-2 py-2 text-left font-medium">Última consulta</th>
+                  <th className="px-2 py-2 text-left font-medium">Resultado</th>
+                  <th className="px-2 py-2 text-right font-medium">Encontradas</th>
+                  <th className="px-2 py-2 text-right font-medium">Utilizables</th>
+                  <th className="px-2 py-2 text-left font-medium">Método</th>
+                  <th className="px-2 py-2 text-left font-medium">Más reciente</th>
+                  <th className="px-2 py-2 text-left font-medium">Error</th>
+                  <th className="px-4 py-2 text-left font-medium">Próxima</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.sources.map((s: any) => (
+                  <tr key={s.id} className="border-b last:border-0">
+                    <td className="px-4 py-2 font-medium">{s.name}</td>
+                    <td className="px-2 py-2">{fmt(s.lastCheckedAt)}</td>
+                    <td className="px-2 py-2">{s.result}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{s.found}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{s.usable}</td>
+                    <td className="px-2 py-2">{s.method ?? "—"}</td>
+                    <td className="px-2 py-2">{fmt(s.latestAt)}</td>
+                    <td className="px-2 py-2 max-w-[16rem] truncate">{s.lastError ?? "—"}</td>
+                    <td className="px-4 py-2">{fmt(s.nextCheckAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

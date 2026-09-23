@@ -21,6 +21,8 @@ export interface BatchCandidate {
   eventAt?: string | null;
   /** Segunda fuente verificada (titulares) para sintetizar, máximo una. */
   secondSource?: { name: string; headline: string } | null;
+  /** Formato editorial: nota completa (300-500 palabras) o breve (180-300). */
+  format?: "full" | "brief";
 }
 
 export interface SelfAssessment {
@@ -78,6 +80,9 @@ function buildUserPrompt(items: BatchCandidate[], nowLabel: string): string {
       `Titular del medio (${it.sourceName}): ${it.title}`,
       `Resumen: ${it.description}`,
       `CONTEXTO TEMPORAL: tipo=${it.kind ?? "desconocido"}; estado del evento=${it.eventState ?? "desconocido"}; fecha del evento=${it.eventAt ?? "no determinada"}.`,
+      it.format === "brief"
+        ? "FORMATO: NOTA BREVE de 180 a 300 palabras, con contexto y atribución a la fuente. No la alargues ni completes huecos con suposiciones."
+        : "FORMATO: NOTA COMPLETA de 300 a 500 palabras.",
       it.secondSource
         ? `Segunda fuente (${it.secondSource.name}): ${it.secondSource.headline}`
         : "Segunda fuente: no disponible.",

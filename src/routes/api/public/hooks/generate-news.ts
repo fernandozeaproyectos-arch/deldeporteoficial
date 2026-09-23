@@ -32,6 +32,8 @@ import {
 import { repairExcerpt } from "@/lib/excerpt-repair";
 import { canSpendAiCall, cumulativeBudget, isReservedPriority, mexicoHour } from "@/lib/ai-call-budget";
 import { fetchAllOfficialSources, officialSourceStatus } from "@/lib/official-feeds.server";
+import { isNonArticleUrl, DISABLED_FEEDS } from "@/lib/feed-registry";
+import { recordUsable, resetSourceHealth, sourceHealthSnapshot, sourceHealthAlerts } from "@/lib/source-health";
 import {
   validateArticleShape,
   ARTICLE_MAX_PARAGRAPHS,
@@ -290,7 +292,8 @@ function scrubSourceMentions(text: string): string {
 // primero se intenta con material de las últimas 24 h y, si no hay nada nuevo
 // en esa categoría, se amplía la ventana hasta 48 h como máximo.
 const FRESH_HOURS_STRICT = 24;
-const FRESH_HOURS_MAX = 48;
+// Hasta 36 h sólo para análisis, declaraciones o seguimiento todavía vigente.
+const FRESH_HOURS_MAX = 36;
 
 function sourceAgeHours(item: RealNewsItem): number | null {
   if (!item.publishedAt) return null;
@@ -309,7 +312,7 @@ function isFresh(item: RealNewsItem, maxHours: number): boolean {
 const NAV_FRAGMENT =
   /(minuto a minuto|sigue en directo|siga las novedades|otras noticias|news finance sports|a post shared by|copiar url|preferir.{0,20}en google|agreg[aá].{0,20}medios)/i;
 
-const MAX_CANDIDATES = 24;
+const MAX_CANDIDATES = 60;
 
 const runStats = {
   candidates: 0,
@@ -652,6 +655,8 @@ async function acceptCandidate(
     (candidate as any).imageIsFallback = true;
   }
   if (!isRelated(category, candidate)) return null;
+  // Etiquetas, tablas, calendarios, galerías y vídeos nunca son una noticia.
+  if (candidate.link && isNonArticleUrl(candidate.link)) return null;
 
   // Supresión temporal: descartado en las últimas 24 h, no vuelve a competir.
   if (candidate.link && suppressedCanonicals.has(normalizeCanonical(candidate.link))) {
@@ -784,20 +789,25 @@ async function collectCandidates(
     pool.push({ category, item: ok, score, ageHours });
   };
 
-  // CAPTACIÓN DIRECTA de las fuentes oficiales (RSS o página índice oficial),
-  // con caché de dos horas y sin IA. El buscador general sigue funcionando,
-  // pero ya no es el único mecanismo para obtener noticias oficiales.
+  // CAPTACIÓN DIRECTA (RSS o página índice oficial) de todo el registro de
+  // fuentes, con caché por prioridad y sin IA. Es el mecanismo principal: el
+  // buscador general queda sólo como respaldo. Una fuente caída no detiene el
+  // ciclo, se anota en la tabla de salud de fuentes y se continúa.
   try {
-    const officialDirect = await fetchAllOfficialSources();
-    for (const raw of officialDirect) {
-      if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-      await consider("futbol", raw as RealNewsItem, FRESH_HOURS_MAX);
+    const officialDirect = await fetchAllOfficialSources({ skipUrls: suppressedCanonicals });
+    // Primero las últimas 24 h; si falta material, se amplía hasta 36 h.
+    for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
+      for (const raw of officialDirect) {
+        if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        await consider((raw as any).category ?? "futbol", raw as RealNewsItem, maxHours);
+      }
+      if (pool.length >= max) break;
     }
   } catch (err) {
-    console.error("[generate-news] captación oficial directa falló", err);
+    console.error("[generate-news] captación directa falló", err);
   }
 
-  // Primera pasada con 24 h; si no hay material suficiente, se amplía a 48 h.
+  // Respaldo: buscador general y ESPN, sólo si las fuentes directas no llenaron.
   for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
     if (pool.length >= max) break;
     for (const category of EDITORIAL_ORDER) {
@@ -854,6 +864,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   runStats.topPriority = null;
   runStats.failureKind = null;
   ledger = new CandidateLedger();
+  resetSourceHealth();
 
   const already = await autoPublishedToday();
   const room = Math.min(limit, MAX_PER_CYCLE, Math.max(0, MAX_AUTO_PER_DAY - already));
@@ -910,19 +921,26 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
       continue;
     }
 
+    // Extracción por capas (JSON-LD → article → main → selectores → lectura
+    // limpia → resumen del feed). El material se clasifica en NOTA COMPLETA o
+    // NOTA BREVE; sin tres hechos verificables se rechaza sin gastar IA.
     const summary = await fetchAndSummarize(p.item.link, {
       title,
       description,
       minParagraphs: 2,
       maxParagraphs: ARTICLE_MAX_PARAGRAPHS,
+      feedDescription: (p.item as any).feedDescription ?? p.item.description,
     });
     const paragraphs = summary?.paragraphs ?? [];
-    const material = paragraphs.join(" ");
-    if (paragraphs.length < 2 && material.length < 450) {
+    const format = summary?.format ?? null;
+    if (!format || paragraphs.length === 0) {
       runStats.rejected += 1;
-      runStats.reasons.push(`material insuficiente (${paragraphs.length} párrafos útiles): ${title.slice(0, 60)}`);
+      const why = summary?.reason ?? "sin cuerpo legible";
+      ledger.record(title, "rejected_pre_ai", [why], p.item.link);
+      runStats.reasons.push(`${why} (${summary?.chars ?? 0} car., ${summary?.facts ?? 0} hechos): ${title.slice(0, 60)}`);
       continue;
     }
+    if ((p.item as any).feedId) recordUsable(String((p.item as any).feedId), summary?.method ?? undefined);
     const id = `c${batch.length + 1}`;
     ctxById.set(id, {
       category: p.category,
@@ -942,6 +960,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
       kind: pre.kind,
       eventState: pre.state,
       eventAt: pre.eventAt,
+      format,
     });
   }
   if (batch.length === 0) {
@@ -1470,6 +1489,9 @@ async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal
               aiLimit: MAX_AI_CALLS_PER_DAY,
               hourBudget: cumulativeBudget(mexicoHour()),
               officialSources: Object.fromEntries(officialSourceStatus),
+              sources: sourceHealthSnapshot(),
+              sourceAlerts: sourceHealthAlerts(sourceHealthSnapshot()),
+              disabledSources: DISABLED_FEEDS.map((f) => ({ name: f.name, reason: f.disabledReason })),
               suppressed: suppressedCanonicals.size,
               repaired: runStats.repaired,
               dailyTarget: `${DAILY_TARGET_MIN}-${DAILY_TARGET_MAX}`,
