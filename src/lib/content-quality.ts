@@ -822,6 +822,28 @@ export const EXCERPT_IDEAL_RANGE = { min: 120, max: 220 } as const;
 /** Rango PERMITIDO de la entradilla: única regla que puede bloquear. */
 export const EXCERPT_ALLOWED_RANGE = { min: 90, max: 260 } as const;
 
+/**
+ * VALIDADOR ÚNICO de la entradilla (lo usan repairExcerpt, validateAiDraft,
+ * normalizeGeneratedDraft y reviewPublication). Devuelve el motivo del
+ * bloqueo o null. Reglas: 90–260 caracteres, oración completa terminada en
+ * punto, sin puntos suspensivos ni conectores abiertos ni frase cortada, y
+ * con al menos un verbo.
+ */
+export function excerptProblem(text: string): string | null {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (t.length < EXCERPT_ALLOWED_RANGE.min || t.length > EXCERPT_ALLOWED_RANGE.max) {
+    return `entradilla fuera de ${EXCERPT_ALLOWED_RANGE.min}–${EXCERPT_ALLOWED_RANGE.max} caracteres`;
+  }
+  if (/(\.\.\.|…)\s*$/.test(t)) return "entradilla termina en puntos suspensivos";
+  if (!/[.!?]["”»')]?$/.test(t) || endsAbruptly(t)) return "entradilla termina en una frase cortada";
+  // Verbo: terminación verbal española frecuente o verbo auxiliar común.
+  const hasVerb =
+    /\b(es|son|fue|fueron|ser[aá]n?|est[aá]n?|ha|han|hab[ií]a|tiene|tienen|hay|puede|pueden|va|van)\b/i.test(t) ||
+    /\b\w+(ó|aron|ieron|aba|aban|[ai]r[aá]n?|ar[aá]|er[aá]|ir[aá]|ando|iendo|ado|ido|a|an|e|en)\b/i.test(t);
+  if (!hasVerb) return "entradilla sin verbo";
+  return null;
+}
+
 /** Puntuación por deporte del texto (coincidencias fuertes y débiles). */
 export function sportScores(text: string): Array<{ sport: string; score: number; strong: number }> {
   const t = normalizeForValidation(text);
@@ -1083,15 +1105,10 @@ export function reviewPublication(input: {
     if (EXCLUDED_TOPIC.test(`${input.title} ${excerpt}`)) {
       reasons.push("Tema excluido (femenil o Liga de Expansión MX).");
     }
-    // REGLA ÚNICA de entradilla: ideal 120–220, PERMITIDO 90–260. No existe
-    // ningún otro validador que vuelva a exigir el rango ideal.
-    if (
-      excerpt.length < EXCERPT_ALLOWED_RANGE.min ||
-      excerpt.length > EXCERPT_ALLOWED_RANGE.max
-    ) {
-      reasons.push(
-        `La entradilla automática debe tener entre ${EXCERPT_ALLOWED_RANGE.min} y ${EXCERPT_ALLOWED_RANGE.max} caracteres.`,
-      );
+    // REGLA ÚNICA de entradilla: excerptProblem() (90–260, oración completa).
+    {
+      const problem = excerptProblem(excerpt);
+      if (problem) reasons.push(`La entradilla no es válida: ${problem}.`);
     }
     if (looksEnglish(headline.title || input.title)) {
       reasons.push("El titular no está en español.");

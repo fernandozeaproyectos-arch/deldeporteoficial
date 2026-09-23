@@ -16,6 +16,7 @@ import {
   looksEnglish,
   normalizedTitleKey,
   EXCLUDED_TOPIC,
+  excerptProblem,
 } from "./content-quality";
 
 /** Buscadores y agregadores: nunca son fuente original. */
@@ -532,10 +533,11 @@ export function validateAiDraft(
   if (title.length < 40 || title.length > 120) reasons.push("titular fuera del rango permitido (40–120)");
   if (looksEnglish(title) || isEnglishHeadline(title)) reasons.push("titular generado en inglés");
   if (endsAbruptly(title) || TRUNCATION_RX.test(title)) reasons.push("titular truncado");
-  // La entradilla se repara antes con `repairExcerpt`; aquí sólo se comprueba
-  // el rango PERMITIDO (90–260) y el truncamiento evidente.
-  if (excerpt.length < 90 || excerpt.length > 260) reasons.push("entradilla fuera de 90–260 caracteres");
-  if (TRUNCATION_RX.test(excerpt)) reasons.push("entradilla truncada");
+  // Validador ÚNICO de la entradilla (misma función que la ruta de publicación).
+  {
+    const problem = excerptProblem(excerpt);
+    if (problem) reasons.push(problem);
+  }
   if (hasIncompleteTemporalFragment(`${title} ${excerpt} ${content}`)) {
     reasons.push("expresión temporal incompleta o engañosa");
   }

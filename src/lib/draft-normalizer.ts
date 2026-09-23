@@ -8,7 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { repairExcerpt } from "./excerpt-repair";
-import { EXCERPT_ALLOWED_RANGE } from "./content-quality";
+import { excerptProblem } from "./content-quality";
 
 export interface RawDraft {
   title: string;
@@ -70,8 +70,8 @@ export function normalizeGeneratedDraft(draft: Partial<RawDraft> | null | undefi
 
   const fixed = repairExcerpt(tidy(String(draft?.excerpt ?? "")), content);
   const excerpt = tidy(fixed.excerpt);
-  const inRange =
-    excerpt.length >= EXCERPT_ALLOWED_RANGE.min && excerpt.length <= EXCERPT_ALLOWED_RANGE.max;
+  const problem = excerptProblem(excerpt);
+  const inRange = problem === null;
 
   // Tres párrafos informativos = nota breve; no es motivo de bloqueo.
   const format: "full" | "brief" = paras.length >= 4 ? "full" : "brief";

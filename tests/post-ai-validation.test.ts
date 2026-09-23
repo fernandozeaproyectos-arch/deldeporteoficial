@@ -119,3 +119,21 @@ describe("registro individual del lote", () => {
     expect(counts.parse_error).toBe(1);
   });
 });
+
+import { excerptProblem } from "@/lib/content-quality";
+describe("validador único de entradilla", () => {
+  it("acepta 90–260 con oración completa", () => {
+    const e = "El Barcelona confirmó este martes la renovación de su portero hasta 2029 tras varias semanas de negociación con su representante.";
+    expect(e.length).toBeGreaterThan(90);
+    expect(excerptProblem(e)).toBeNull();
+  });
+  it("rechaza puntos suspensivos y frases cortadas", () => {
+    expect(excerptProblem("El Barcelona confirmó este martes la renovación de su portero hasta 2029 tras varias semanas de negociación y...")).not.toBeNull();
+    expect(excerptProblem("El Barcelona confirmó este martes la renovación de su portero hasta 2029 tras varias semanas de negociación con el")).not.toBeNull();
+  });
+  it("ya no existe la regla 120–220", () => {
+    const e = "El Barcelona confirmó la renovación de su portero hasta 2029 tras varias semanas de negociación intensa.";
+    expect(e.length).toBeLessThan(120);
+    expect(excerptProblem(e)).toBeNull();
+  });
+});
