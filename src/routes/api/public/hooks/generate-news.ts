@@ -290,7 +290,8 @@ function scrubSourceMentions(text: string): string {
 // primero se intenta con material de las últimas 24 h y, si no hay nada nuevo
 // en esa categoría, se amplía la ventana hasta 48 h como máximo.
 const FRESH_HOURS_STRICT = 24;
-const FRESH_HOURS_MAX = 48;
+// Hasta 36 h sólo para análisis, declaraciones o seguimiento todavía vigente.
+const FRESH_HOURS_MAX = 36;
 
 function sourceAgeHours(item: RealNewsItem): number | null {
   if (!item.publishedAt) return null;
@@ -309,7 +310,7 @@ function isFresh(item: RealNewsItem, maxHours: number): boolean {
 const NAV_FRAGMENT =
   /(minuto a minuto|sigue en directo|siga las novedades|otras noticias|news finance sports|a post shared by|copiar url|preferir.{0,20}en google|agreg[aá].{0,20}medios)/i;
 
-const MAX_CANDIDATES = 24;
+const MAX_CANDIDATES = 60;
 
 const runStats = {
   candidates: 0,
