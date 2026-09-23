@@ -20,7 +20,7 @@ import { resetSourceHealth, sourceHealthSnapshot } from "@/lib/source-health";
 // Ninguna prueba usa IA ni la API deportiva: todo funciona con fixtures.
 
 const FACTS =
-  "El América venció 2-1 al Cruz Azul el domingo en el Estadio Azteca. Henry Martín marcó al minuto 67 y Álvaro Fidalgo firmó el segundo tanto de la jornada 9 del Apertura 2026 ante 42000 aficionados. El técnico André Jardine destacó el orden defensivo del equipo durante la segunda parte del compromiso.";
+  "El América venció 2-1 al Cruz Azul el domingo en el Estadio Azteca. Henry Martín marcó al minuto 67 y Álvaro Fidalgo firmó el segundo tanto de la jornada 9 del Apertura 2026 ante 42000 aficionados. El técnico André Jardine destacó el orden defensivo del equipo durante la segunda parte del compromiso. Con este resultado los azulcremas llegaron a 21 puntos y se colocaron en el segundo lugar de la tabla general.";
 
 function page(body: string, extra = ""): string {
   return `<!doctype html><html><head><title>Nota</title>${extra}</head><body>
@@ -104,8 +104,8 @@ describe("formatos editoriales", () => {
 
   it("acepta contenido de servicio sólo cuando está completo", () => {
     const completo =
-      "América vs Chivas por la jornada 10 del Apertura 2026. El partido se juega el sábado 12 de octubre a las 21:05 en el Estadio Azteca y lo transmite TUDN para todo México.";
-    const incompleto = "Dónde ver el partido. Consulta la tabla en el botón de abajo.";
+      "Dónde ver América vs Chivas por la jornada 10 del Apertura 2026. El partido se juega el sábado 12 de octubre a las 21:05 en el Estadio Azteca y lo transmite TUDN para todo México. La cobertura previa inicia una hora antes con el análisis de los once titulares de ambos equipos y las bajas confirmadas por lesión.";
+    const incompleto = "Dónde ver el partido de este fin de semana. Consulta la tabla completa en el botón de abajo para conocer horarios, canales y el resto de la programación deportiva disponible durante toda la jornada.";
     expect(isServiceContent(completo)).toBe(true);
     expect(serviceContentComplete(completo)).toBe(true);
     expect(classifyMaterial([completo]).format).toBe("brief");
