@@ -32,6 +32,8 @@ import {
 import { repairExcerpt } from "@/lib/excerpt-repair";
 import { canSpendAiCall, cumulativeBudget, isReservedPriority, mexicoHour } from "@/lib/ai-call-budget";
 import { fetchAllOfficialSources, officialSourceStatus } from "@/lib/official-feeds.server";
+import { isNonArticleUrl, DISABLED_FEEDS } from "@/lib/feed-registry";
+import { recordUsable, resetSourceHealth, sourceHealthSnapshot, sourceHealthAlerts } from "@/lib/source-health";
 import {
   validateArticleShape,
   ARTICLE_MAX_PARAGRAPHS,
