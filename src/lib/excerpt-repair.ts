@@ -6,13 +6,19 @@
 // Nunca se corta por caracteres: sólo se conservan oraciones completas.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { isBrokenExcerpt, endsAbruptly } from "./content-quality";
+import {
+  isBrokenExcerpt,
+  endsAbruptly,
+  EXCERPT_IDEAL_RANGE,
+  EXCERPT_ALLOWED_RANGE,
+} from "./content-quality";
 
-export const EXCERPT_IDEAL_MIN = 120;
-export const EXCERPT_IDEAL_MAX = 220;
+// Configuración ÚNICA (definida en content-quality) reexportada aquí.
+export const EXCERPT_IDEAL_MIN = EXCERPT_IDEAL_RANGE.min;
+export const EXCERPT_IDEAL_MAX = EXCERPT_IDEAL_RANGE.max;
 /** Límites permitidos (fuera del ideal, pero publicables). */
-export const EXCERPT_MIN = 90;
-export const EXCERPT_MAX = 260;
+export const EXCERPT_MIN = EXCERPT_ALLOWED_RANGE.min;
+export const EXCERPT_MAX = EXCERPT_ALLOWED_RANGE.max;
 
 const TRUNCATION_RX = /(\.\.\.|…)\s*$/;
 
