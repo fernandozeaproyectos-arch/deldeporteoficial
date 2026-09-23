@@ -49,7 +49,7 @@ function valid(text: string): boolean {
 }
 
 /** Une oraciones completas mientras quepan dentro del límite. */
-function joinWhileFits(sentences: string[], max = EXCERPT_IDEAL_MAX): string {
+function joinWhileFits(sentences: string[], max: number = EXCERPT_IDEAL_MAX): string {
   let out = "";
   for (const s of sentences) {
     if (!isComplete(s)) break;
