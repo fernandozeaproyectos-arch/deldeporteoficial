@@ -456,7 +456,7 @@ export async function fetchAndSummarize(
     }
   }
   if (paragraphs.length === 0) {
-    return { paragraphs: [], wordCount: 0, method: null, chars: 0, facts: 0, reason: "sin cuerpo legible" };
+    return { paragraphs: [], wordCount: 0, method: null, format: null, chars: 0, facts: 0, reason: "sin cuerpo legible" };
   }
 
   // Sólo párrafos del mismo tema: fuera navegación y teasers de otras notas.
@@ -469,6 +469,7 @@ export async function fetchAndSummarize(
       paragraphs: [],
       wordCount: 0,
       method,
+      format: null,
       chars: classification.chars,
       facts: classification.facts,
       reason: classification.reason,
