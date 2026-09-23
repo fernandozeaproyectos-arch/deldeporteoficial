@@ -655,6 +655,8 @@ async function acceptCandidate(
     (candidate as any).imageIsFallback = true;
   }
   if (!isRelated(category, candidate)) return null;
+  // Etiquetas, tablas, calendarios, galerías y vídeos nunca son una noticia.
+  if (candidate.link && isNonArticleUrl(candidate.link)) return null;
 
   // Supresión temporal: descartado en las últimas 24 h, no vuelve a competir.
   if (candidate.link && suppressedCanonicals.has(normalizeCanonical(candidate.link))) {
@@ -787,20 +789,25 @@ async function collectCandidates(
     pool.push({ category, item: ok, score, ageHours });
   };
 
-  // CAPTACIÓN DIRECTA de las fuentes oficiales (RSS o página índice oficial),
-  // con caché de dos horas y sin IA. El buscador general sigue funcionando,
-  // pero ya no es el único mecanismo para obtener noticias oficiales.
+  // CAPTACIÓN DIRECTA (RSS o página índice oficial) de todo el registro de
+  // fuentes, con caché por prioridad y sin IA. Es el mecanismo principal: el
+  // buscador general queda sólo como respaldo. Una fuente caída no detiene el
+  // ciclo, se anota en la tabla de salud de fuentes y se continúa.
   try {
-    const officialDirect = await fetchAllOfficialSources();
-    for (const raw of officialDirect) {
-      if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-      await consider("futbol", raw as RealNewsItem, FRESH_HOURS_MAX);
+    const officialDirect = await fetchAllOfficialSources({ skipUrls: suppressedCanonicals });
+    // Primero las últimas 24 h; si falta material, se amplía hasta 36 h.
+    for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
+      for (const raw of officialDirect) {
+        if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        await consider((raw as any).category ?? "futbol", raw as RealNewsItem, maxHours);
+      }
+      if (pool.length >= max) break;
     }
   } catch (err) {
-    console.error("[generate-news] captación oficial directa falló", err);
+    console.error("[generate-news] captación directa falló", err);
   }
 
-  // Primera pasada con 24 h; si no hay material suficiente, se amplía a 48 h.
+  // Respaldo: buscador general y ESPN, sólo si las fuentes directas no llenaron.
   for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
     if (pool.length >= max) break;
     for (const category of EDITORIAL_ORDER) {
