@@ -21,6 +21,8 @@ export interface TemporalCheck {
   timezone: string;
   /** Motivos de bloqueo con las claves exigidas por la política editorial. */
   reasons: string[];
+  /** Señales que NO bloquean (por ejemplo un futuro legítimo). */
+  warnings: string[];
   /** true si el texto puede seguir hacia publicación. */
   ok: boolean;
 }
@@ -157,8 +159,13 @@ export async function checkTemporal(input: {
     }
   }
 
+  // El futuro después de un evento es ADVERTENCIA, no bloqueo: una cirugía
+  // próxima, un partido por disputarse, una convocatoria o una recuperación
+  // son futuros legítimos. Sólo bloquea la contradicción factual inequívoca:
+  // anunciar como "por jugarse" el mismo evento que ya terminó.
+  const warnings: string[] = [];
   if (state === "finalizado" && FUTURE_RX.test(full)) {
-    reasons.push("future_tense_after_event");
+    warnings.push("future_tense_after_event");
   }
 
   const unique = [...new Set(reasons)];
@@ -168,6 +175,7 @@ export async function checkTemporal(input: {
     eventAt: eventDate ? eventDate.toISOString() : null,
     timezone: TZ,
     reasons: unique,
+    warnings: [...new Set(warnings)],
     ok: unique.length === 0,
   };
 }

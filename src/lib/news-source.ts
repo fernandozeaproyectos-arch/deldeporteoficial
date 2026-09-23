@@ -429,6 +429,8 @@ export type CandidateOutcome =
   | "sent_to_ai"
   | "published"
   | "pending_post_ai"
+  | "rejected_post_ai"
+  | "parse_error"
   | "duplicate"
   | "skipped_daily_cap"
   | "skipped_reserved_call";
@@ -465,6 +467,8 @@ export class CandidateLedger {
       sent_to_ai: 0,
       published: 0,
       pending_post_ai: 0,
+      rejected_post_ai: 0,
+      parse_error: 0,
       duplicate: 0,
       skipped_daily_cap: 0,
       skipped_reserved_call: 0,

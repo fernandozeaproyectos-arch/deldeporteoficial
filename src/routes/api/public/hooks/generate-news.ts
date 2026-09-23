@@ -29,7 +29,7 @@ import {
   isOfficialPriorityUrl,
   reduceCopiedSentences,
 } from "@/lib/news-source";
-import { repairExcerpt } from "@/lib/excerpt-repair";
+import { normalizeGeneratedDraft, draftShapeReason } from "@/lib/draft-normalizer";
 import { canSpendAiCall, cumulativeBudget, isReservedPriority, mexicoHour } from "@/lib/ai-call-budget";
 import { fetchAllOfficialSources, officialSourceStatus } from "@/lib/official-feeds.server";
 import { isNonArticleUrl, DISABLED_FEEDS } from "@/lib/feed-registry";
@@ -1025,9 +1025,39 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     return created;
   }
 
+  // Elementos enviados que la IA NO devolvió (respuesta incompleta o notas
+  // descartadas por formato): también reciben estado individual.
+  const returnedIds = new Set(rewritten.map((r) => r.id));
+  for (const item of batch) {
+    if (returnedIds.has(item.id)) continue;
+    const missingTitle = ctxById.get(item.id)?.item.title ?? item.title;
+    ledger.update(missingTitle, "parse_error", [
+      "la IA no devolvió esta nota en la respuesta del lote",
+    ]);
+    runStats.reasons.push(`sin respuesta de la IA: ${missingTitle.slice(0, 60)}`);
+  }
+
   for (const draft of rewritten) {
-    const ctx = ctxById.get(draft.id);
-    if (!ctx) continue;
+    // REGISTRO INDIVIDUAL OBLIGATORIO: ningún elemento del lote puede quedar
+    // sin estado final. El bloque finally garantiza el registro incluso si la
+    // validación lanza una excepción o el contexto no existe.
+    let settled = false;
+    const ctx0 = ctxById.get(draft.id);
+    // La bitácora se actualiza con el TITULAR ORIGINAL del candidato: la IA
+    // reescribe el titular y antes se creaba una entrada nueva sin cerrar la
+    // anterior.
+    const entryTitle = ctx0?.item.title ?? draft.title ?? `sin título (${draft.id})`;
+    const settle = (outcome: "published" | "pending_post_ai" | "rejected_post_ai" | "duplicate" | "parse_error", why: string[] = []) => {
+      settled = true;
+      ledger.update(entryTitle, outcome, why);
+    };
+    try {
+    const ctx = ctx0;
+    if (!ctx) {
+      settle("parse_error", [`la IA devolvió un identificador desconocido (${draft.id})`]);
+      runStats.reasons.push(`respuesta sin candidato asociado (${draft.id}): ${draft.title.slice(0, 60)}`);
+      continue;
+    }
     const source = ctx.item;
 
     const reasons: string[] = [];
@@ -1039,18 +1069,22 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     if (dedupText.removed > 0) runStats.repaired += 1;
     draft.content = dedupText.content;
 
-    // Validación individual del elemento: un objeto defectuoso no descarta el
-    // resto del lote.
+    // NORMALIZACIÓN PREVIA: limpieza, reparación de entradilla con oraciones
+    // completas del cuerpo y clasificación completa/breve. Todo lo que se
+    // valida después es el borrador YA normalizado, nunca la respuesta cruda.
+    const normalized = normalizeGeneratedDraft(draft);
+    if (normalized.repaired) runStats.repaired += 1;
+    if (!normalized.ok) reasons.push(normalized.reason ?? "entradilla irreparable");
+    draft.title = normalized.title;
+    draft.content = normalized.content;
+    draft.excerpt = normalized.excerpt;
+    const excerpt = normalized.excerpt;
+
+    // Validación individual del elemento ya normalizado: un objeto defectuoso
+    // no descarta el resto del lote.
     reasons.push(
       ...validateAiDraft(draft, { declaredCategory: ctx.category, sourceText: ctx.sourceText }),
     );
-    // Entradilla: nunca se corta por caracteres. Si excede el máximo se
-    // conserva hasta el último punto; si está incompleta se reconstruye con
-    // oraciones completas del cuerpo. Sin segunda llamada de IA.
-    const fixed = repairExcerpt(draft.excerpt, draft.content);
-    if (!fixed.ok) reasons.push(fixed.reason ?? "entradilla irreparable");
-    if (fixed.method !== "original") runStats.repaired += 1;
-    const excerpt = fixed.excerpt;
     const quality = reviewArticleQuality({
       title: draft.title,
       excerpt,
@@ -1087,8 +1121,10 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     });
     reasons.push(...review.reasons);
 
-    const paragraphCount = review.clean.content.split(/\n\n+/).filter(Boolean).length;
-    if (paragraphCount < 4) reasons.push("El cuerpo tiene menos de cuatro párrafos.");
+    // Tres párrafos informativos = nota breve (no bloquea si tiene hechos,
+    // fuente y contexto). Sólo bloquea por debajo de tres párrafos.
+    const shapeReason = draftShapeReason(normalizeGeneratedDraft(review.clean));
+    if (shapeReason) reasons.push(shapeReason);
     const shape = validateArticleShape(review.clean.content);
     if (!shape.ok) reasons.push(`Forma del artículo: ${shape.reason}`);
     if (hasForbiddenPublicationText(review.clean.title)) {
@@ -1117,6 +1153,10 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
       body: review.clean.content,
     });
     if (!post.ok) reasons.push(...post.reasons);
+    // Las advertencias temporales (futuro legítimo) no bloquean.
+    if (post.warnings.length > 0) {
+      runStats.reasons.push(`aviso temporal (${post.warnings.join(", ")}): ${draft.title.slice(0, 60)}`);
+    }
 
     // Autoevaluación estructurada devuelta en la misma llamada de IA.
     const failed = failedFlags(draft.assessment);
@@ -1176,17 +1216,26 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
 
     if (error) {
       console.error("insert failed", error);
+      settle("rejected_post_ai", [`no se pudo guardar la nota: ${error.message ?? "error de base de datos"}`]);
+      runStats.reasons.push(`error al guardar: ${draft.title.slice(0, 60)}`);
       continue;
     }
     if (canPublish) {
       runStats.published += 1;
-      ledger.update(draft.title, "published");
+      settle("published");
       if (!runStats.topPriority && ctx.score.subject) runStats.topPriority = ctx.score.subject;
       created.push(slug);
     } else {
       runStats.review += 1;
-      ledger.update(draft.title, "pending_post_ai", reasons);
+      settle("pending_post_ai", reasons);
       runStats.reasons.push(`pendiente de revisión (${slug}): ${reasons.join(" ")}`);
+    }
+    } catch (err) {
+      settle("rejected_post_ai", [`error inesperado al validar: ${String((err as Error)?.message ?? err).slice(0, 120)}`]);
+    } finally {
+      if (!settled) {
+        ledger.update(entryTitle, "rejected_post_ai", ["el resultado terminó sin estado explícito"]);
+      }
     }
   }
 
@@ -1332,9 +1381,12 @@ async function runClasicoCycle(logId?: string) {
     const row = ctx.row;
 
     const reasons: string[] = [];
-    const fixed = repairExcerpt(draft.excerpt, draft.content);
-    if (!fixed.ok) reasons.push(fixed.reason ?? "entradilla irreparable");
-    const excerpt = fixed.excerpt;
+    const normalized = normalizeGeneratedDraft(draft);
+    if (!normalized.ok) reasons.push(normalized.reason ?? "entradilla irreparable");
+    draft.title = normalized.title;
+    draft.content = normalized.content;
+    draft.excerpt = normalized.excerpt;
+    const excerpt = normalized.excerpt;
     const quality = reviewArticleQuality({ title: draft.title, excerpt, content: draft.content });
     if (!quality.ok) reasons.push(issuesToText(quality.issues));
     const clean = quality.clean;
@@ -1350,8 +1402,8 @@ async function runClasicoCycle(logId?: string) {
     });
     reasons.push(...review.reasons);
 
-    const paragraphCount = review.clean.content.split(/\n\n+/).filter(Boolean).length;
-    if (paragraphCount < 4) reasons.push("El cuerpo tiene menos de cuatro párrafos.");
+    const shapeReason = draftShapeReason(normalizeGeneratedDraft(review.clean));
+    if (shapeReason) reasons.push(shapeReason);
     const shape = validateArticleShape(review.clean.content);
     if (!shape.ok) reasons.push(`Forma del artículo: ${shape.reason}`);
     const failed = failedFlags(draft.assessment);

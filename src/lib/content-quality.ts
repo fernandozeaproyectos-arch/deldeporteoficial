@@ -817,6 +817,39 @@ const SPORT_WEAK: Record<string, RegExp> = {
  * Deporte predominante del texto. `null` si no hay uno claro o si empatan
  * dos deportes distintos (mezcla sin tema dominante).
  */
+/** Rango IDEAL de la entradilla (sólo orientativo, nunca bloquea). */
+export const EXCERPT_IDEAL_RANGE = { min: 120, max: 220 } as const;
+/** Rango PERMITIDO de la entradilla: única regla que puede bloquear. */
+export const EXCERPT_ALLOWED_RANGE = { min: 90, max: 260 } as const;
+
+/** Puntuación por deporte del texto (coincidencias fuertes y débiles). */
+export function sportScores(text: string): Array<{ sport: string; score: number; strong: number }> {
+  const t = normalizeForValidation(text);
+  const count = (re: RegExp) => (t.match(new RegExp(re.source, "gi")) ?? []).length;
+  return Object.keys(SPORT_STRONG)
+    .map((slug) => {
+      const strong = count(SPORT_STRONG[slug]!);
+      const weak = SPORT_WEAK[slug] ? count(SPORT_WEAK[slug]!) : 0;
+      return { sport: slug, strong, score: strong * 3 + (strong > 0 ? weak : 0) };
+    })
+    .filter((s) => s.score > 0)
+    .sort((a, b) => b.score - a.score);
+}
+
+/**
+ * ¿El texto trata realmente DOS deportes distintos sin uno predominante?
+ * Un nombre de club, ciudad o competición ambigua ("Barcelona") no basta:
+ * hacen falta al menos dos menciones fuertes de cada deporte y puntuaciones
+ * equiparables. La ausencia de señales nunca se considera mezcla.
+ */
+export function hasMixedSports(text: string): boolean {
+  const scores = sportScores(text);
+  if (scores.length < 2) return false;
+  const [first, second] = scores as [typeof scores[0], typeof scores[0]];
+  if (first.strong < 2 || second.strong < 2) return false;
+  return second.score / first.score >= 0.5;
+}
+
 export function detectSportCategory(text: string): string | null {
   const t = normalizeForValidation(text);
   const count = (re: RegExp) => (t.match(new RegExp(re.source, "gi")) ?? []).length;
@@ -1022,17 +1055,17 @@ export function reviewPublication(input: {
     reasons.push(reason);
   }
   if (input.category) {
-    const sport = detectSportCategory(`${input.title} ${excerpt} ${content.slice(0, 1200)}`);
-    const titleSport = detectSportCategory(input.title);
-    const excerptSport = detectSportCategory(excerpt);
-    if (sport && sport !== input.category) {
-      reasons.push(`El contenido corresponde a ${sport} y no a la categoría ${input.category}.`);
-    }
-    if (!sport && input.category !== "historias") {
+    // La duda del clasificador es ADVERTENCIA, no bloqueo. Sólo se bloquea
+    // cuando el texto trata realmente dos deportes distintos sin predominio,
+    // o cuando hay un deporte dominante claro distinto de la categoría guardada.
+    const body = `${input.title} ${excerpt} ${content.slice(0, 1600)}`;
+    if (hasMixedSports(body)) {
       reasons.push("Mezcla varios deportes sin un tema predominante claro.");
-    }
-    if (titleSport && excerptSport && titleSport !== excerptSport) {
-      reasons.push("El titular y la entradilla corresponden a deportes distintos.");
+    } else {
+      const dominant = detectSportCategory(body);
+      if (dominant && dominant !== input.category) {
+        reasons.push(`El contenido es de ${dominant} y la categoría guardada es ${input.category}.`);
+      }
     }
   }
 
@@ -1050,8 +1083,15 @@ export function reviewPublication(input: {
     if (EXCLUDED_TOPIC.test(`${input.title} ${excerpt}`)) {
       reasons.push("Tema excluido (femenil o Liga de Expansión MX).");
     }
-    if (excerpt.length < 120 || excerpt.length > 220) {
-      reasons.push("La entradilla automática debe tener entre 120 y 220 caracteres.");
+    // REGLA ÚNICA de entradilla: ideal 120–220, PERMITIDO 90–260. No existe
+    // ningún otro validador que vuelva a exigir el rango ideal.
+    if (
+      excerpt.length < EXCERPT_ALLOWED_RANGE.min ||
+      excerpt.length > EXCERPT_ALLOWED_RANGE.max
+    ) {
+      reasons.push(
+        `La entradilla automática debe tener entre ${EXCERPT_ALLOWED_RANGE.min} y ${EXCERPT_ALLOWED_RANGE.max} caracteres.`,
+      );
     }
     if (looksEnglish(headline.title || input.title)) {
       reasons.push("El titular no está en español.");
