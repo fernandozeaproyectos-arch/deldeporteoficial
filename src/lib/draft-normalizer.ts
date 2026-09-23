@@ -8,7 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { repairExcerpt } from "./excerpt-repair";
-import { EXCERPT_ALLOWED_RANGE } from "./content-quality";
+import { excerptProblem } from "./content-quality";
 
 export interface RawDraft {
   title: string;

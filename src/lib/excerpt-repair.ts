@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // REPARACIÓN DETERMINISTA DE LA ENTRADILLA (sin IA, sin cortes a ciegas).
 //
-// Rango ideal 120–220. Rango PERMITIDO 90–260 cuando la entradilla es una
+// Regla única: excerptProblem() — PERMITIDO 90–260 cuando la entradilla es una
 // oración completa y comprensible: una extensión imperfecta nunca bloquea.
 // Nunca se corta por caracteres: sólo se conservan oraciones completas.
 // ─────────────────────────────────────────────────────────────────────────────
