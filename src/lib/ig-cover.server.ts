@@ -44,7 +44,7 @@ async function grab(url: string): Promise<{ ct: string; buf: ArrayBuffer } | nul
  * `mode` = "contain" (foto completa, sin recorte ni zoom) o "blur" (fondo).
  */
 async function fetchAsDataUrl(url: string, mode: "contain" | "blur", w: number, h: number): Promise<string> {
-  const base = `https://wsrv.nl/?url=${encodeURIComponent(url.replace(/^https?:\/\//, ""))}&output=jpg&q=88`;
+  const base = `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg&q=88`;
   const proxied =
     mode === "contain"
       ? `${base}&w=${w}&h=${h}&fit=inside&we`
@@ -292,7 +292,7 @@ const PUBLIC_ORIGIN = "https://deldeporte.com";
 
 /** Rasteriza un SVG público a JPEG mediante el CDN de imágenes. */
 function raster(svgUrl: string, w: number, h: number): string {
-  return `https://wsrv.nl/?url=${encodeURIComponent(svgUrl.replace(/^https?:\/\//, ""))}&w=${w}&h=${h}&fit=cover&output=jpg&q=92`;
+  return `https://wsrv.nl/?url=${encodeURIComponent(svgUrl)}&w=${w}&h=${h}&fit=cover&output=jpg&q=92`;
 }
 
 /** URL pública absoluta del SVG de la portada. */
