@@ -388,7 +388,7 @@ function ArticlePage() {
         {article.article_type !== "video" && (
           <figure className="my-8">
             <div className="aspect-[16/9] w-full overflow-hidden rounded-md shadow-elegant">
-              <SmartCover src={article.image_url} alt={imageCaption || article.title} fit={article.cover_fit} eager />
+              <SmartCover src={article.image_url} alt={imageCaption || article.title} fit={article.cover_fit} category={article.category} eager />
             </div>
             {(imageCaption || imageCredit) && (
               <figcaption className="mt-2 text-xs leading-relaxed text-muted-foreground">

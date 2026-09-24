@@ -42,7 +42,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
         className="group relative block overflow-hidden rounded-lg shadow-elegant min-h-[420px] md:min-h-[560px]"
       >
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
-          <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
+          <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} category={article.category} />
         </div>
         <div className="absolute inset-0 gradient-hero" />
         <div className="relative flex h-full min-h-[420px] md:min-h-[560px] flex-col justify-end p-6 md:p-10">
@@ -69,7 +69,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
       <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block">
         <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-secondary">
           <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
+            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} category={article.category} />
           </div>
           <div className="absolute left-3 top-3 flex gap-1.5">
             <span className="bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
@@ -99,7 +99,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
       >
         <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-card">
           <div className="absolute inset-0 transition-transform group-hover:scale-105">
-            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
+            <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} category={article.category} />
           </div>
         </div>
         <div className="min-w-0">
@@ -125,7 +125,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
     <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block">
       <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-secondary">
         <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-          <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} />
+          <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} category={article.category} />
         </div>
         <div className="absolute left-3 top-3 flex gap-1.5">
           <span className="bg-primary/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">

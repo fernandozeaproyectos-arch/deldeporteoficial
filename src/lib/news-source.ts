@@ -7,6 +7,7 @@
 // deterministas y decide si un candidato merece gastar una llamada de IA.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { excludedTopicReason, unsupportedCategoryReason } from "./editorial-context";
 import {
   detectSportCategory,
   endsAbruptly,
@@ -371,11 +372,13 @@ export async function evaluateCandidate(
   }
 
   // 3. Temas excluidos (BLOQUEO).
-  if (EXCLUDED_TOPIC.test(text)) reasons.push("tema excluido (femenil / Liga de Expansión)");
-  if (YOUTH_RX.test(text)) reasons.push("tema excluido (juveniles / fuerzas básicas)");
-  if (FRIENDLY_RX.test(text) && !/\b(liga mx|laliga|champions|premier|selecci[oó]n)\b/i.test(text)) {
-    reasons.push("tema excluido (amistoso sin relevancia)");
-  }
+  // Se evalúa ANTES de categoría y prioridad: un excluido nunca es prioritario.
+  const excluded = excludedTopicReason(text) ?? (EXCLUDED_TOPIC.test(text) ? "tema excluido (fútbol femenil)" : null)
+    ?? (YOUTH_RX.test(text) ? "tema excluido (juveniles)" : null);
+  if (excluded) reasons.push(excluded);
+  // Baloncesto internacional (Euroliga, ACB): ni fútbol ni NBA.
+  const unsupported = excluded ? null : unsupportedCategoryReason(text);
+  if (unsupported) reasons.push(unsupported);
 
   // 4. Categoría: corregible sin IA; sólo bloquea si el texto no es deportivo.
   const decision = normalizeCategory(text, input.declaredCategory ?? null);
@@ -448,6 +451,10 @@ export class CandidateLedger {
 
   record(title: string, outcome: CandidateOutcome, reasons: string[] = [], source?: string) {
     this.entries.push({ title: title.slice(0, 90), outcome, reasons, source });
+  }
+
+  find(title: string): CandidateTrace | undefined {
+    return this.entries.find((e) => e.title === title.slice(0, 90));
   }
 
   /** Reclasifica un candidato ya registrado (p. ej. de sent_to_ai a published). */

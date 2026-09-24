@@ -5,8 +5,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 // Normaliza cualquier foto de origen a JPEG ligero, con recorte inteligente,
 // para que las previsualizaciones siempre carguen.
 
-const FALLBACK =
-  "https://deldeporte.com/__l5e/assets-v1/279adba1-b317-40c5-b60c-3c7b1caeb12a/logo-google-news-wide.png";
+import { fallbackCoverUrl } from "@/lib/cover-fallback";
 
 const proxied = (url: string) =>
   `https://wsrv.nl/?url=${encodeURIComponent(url.replace(/^https?:\/\//, ""))}` +
@@ -34,14 +33,15 @@ export const Route = createFileRoute("/api/public/og/$slug")({
         const slug = String(params.slug).replace(/\.(jpe?g|png|webp)$/i, "");
         const { data } = await supabaseAdmin
           .from("articles")
-          .select("image_url")
+          .select("image_url, category")
           .eq("slug", slug)
           .maybeSingle();
 
         const src = (data?.image_url as string | null) || null;
+        // Si la foto falla se usa el respaldo NEUTRAL de la categoría, nunca el logotipo.
+        const fallback = fallbackCoverUrl((data as any)?.category ?? null);
         let buf = src ? await grab(proxied(src)) : null;
-        if (!buf && src) buf = await grab(proxied(FALLBACK));
-        if (!buf) buf = await grab(proxied(FALLBACK));
+        if (!buf) buf = await grab(proxied(fallback));
         if (!buf) return new Response("sin miniatura", { status: 404 });
 
         return new Response(buf, {

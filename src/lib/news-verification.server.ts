@@ -212,3 +212,41 @@ export function verificationTag(result: VerificationResult): string {
   return `pendiente de verificación (${result.reason ?? (result.unconfirmed ? "información no confirmada" : "sin contraste")})`;
 }
 
+
+// ── Cuándo basta UNA fuente ─────────────────────────────────────────────────
+const SCORE_CLAIM_RX = /\b\d{1,2}\s*[-–:]\s*\d{1,2}\b/;
+const TRANSFER_RX = /\b(fichaje|fichar|traspaso|refuerzo|firmar[aá]?|llegar[aá]? al|nuevo jugador)\b/i;
+const ACCUSATION_RX =
+  /\b(acusad[oa]|acusaci[oó]n de (abuso|agresi[oó]n|fraude|dopaje)|agresi[oó]n sexual|abuso sexual|violencia de g[eé]nero|dopaje|amaño|ama[ñn]o de partidos|lavado de dinero|detenid[oa]|arrestad[oa])\b/i;
+
+/**
+ * Regla ÚNICA de verificación adicional. Una fuente original, identificable
+ * y confiable basta para declaraciones, entrevistas, anuncios oficiales,
+ * lesiones, contratos o información propia atribuida. Sólo se exige más
+ * contraste cuando se afirma un resultado sin fuente oficial, hay versiones
+ * contradictorias, una acusación grave, un rumor de fichaje o la fuente no es
+ * confiable. Devuelve el motivo de bloqueo o null.
+ */
+export function extraVerificationReason(input: {
+  text: string;
+  official: boolean;
+  trusted: boolean;
+  verification: Pick<VerificationResult, "status" | "sources" | "unconfirmed" | "resultStage">;
+}): string | null {
+  const { text, official, trusted, verification: v } = input;
+  const independent = v.sources.length;
+  if (v.status === "conflict") return "sources_conflict";
+  if (!official && !trusted) return "result_not_verified: fuente no confiable o no identificable";
+  if (v.resultStage === "medio tiempo" || (v.resultStage === "preliminar" && SCORE_CLAIM_RX.test(text))) {
+    return "result_not_verified: marcador todavía en juego";
+  }
+  const claimsResult = SCORE_CLAIM_RX.test(text) || v.resultStage === "final";
+  if (claimsResult && !official && independent < 2) {
+    return "result_not_verified: resultado sin fuente oficial ni dos medios independientes";
+  }
+  if (v.unconfirmed && TRANSFER_RX.test(text)) return "result_not_verified: rumor de fichaje sin confirmar";
+  if (ACCUSATION_RX.test(text) && !official && independent < 2) {
+    return "result_not_verified: acusación grave con una sola fuente";
+  }
+  return null;
+}

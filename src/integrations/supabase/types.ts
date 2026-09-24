@@ -95,9 +95,13 @@ export type Database = {
           gallery_images: Json | null
           id: string
           image_caption: string | null
+          image_checked_at: string | null
           image_credit: string | null
           image_license: string | null
+          image_original_url: string | null
+          image_rejection_reason: string | null
           image_source_url: string | null
+          image_status: string | null
           image_url: string | null
           is_archive_recovery: boolean
           is_live: boolean
@@ -141,9 +145,13 @@ export type Database = {
           gallery_images?: Json | null
           id?: string
           image_caption?: string | null
+          image_checked_at?: string | null
           image_credit?: string | null
           image_license?: string | null
+          image_original_url?: string | null
+          image_rejection_reason?: string | null
           image_source_url?: string | null
+          image_status?: string | null
           image_url?: string | null
           is_archive_recovery?: boolean
           is_live?: boolean
@@ -187,9 +195,13 @@ export type Database = {
           gallery_images?: Json | null
           id?: string
           image_caption?: string | null
+          image_checked_at?: string | null
           image_credit?: string | null
           image_license?: string | null
+          image_original_url?: string | null
+          image_rejection_reason?: string | null
           image_source_url?: string | null
+          image_status?: string | null
           image_url?: string | null
           is_archive_recovery?: boolean
           is_live?: boolean
@@ -619,6 +631,7 @@ export type Database = {
           ai_calls: number
           candidates: number
           detail: string | null
+          drafts: Json
           duplicates: number
           error: string | null
           failure_kind: string | null
@@ -637,6 +650,7 @@ export type Database = {
           ai_calls?: number
           candidates?: number
           detail?: string | null
+          drafts?: Json
           duplicates?: number
           error?: string | null
           failure_kind?: string | null
@@ -655,6 +669,7 @@ export type Database = {
           ai_calls?: number
           candidates?: number
           detail?: string | null
+          drafts?: Json
           duplicates?: number
           error?: string | null
           failure_kind?: string | null

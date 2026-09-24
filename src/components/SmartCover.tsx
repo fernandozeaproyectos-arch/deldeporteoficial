@@ -1,5 +1,5 @@
 import { useState } from "react";
-import fallbackLogo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
+import { fallbackAlt, fallbackCoverPath, isFallbackCover } from "@/lib/cover-fallback";
 
 interface Props {
   src?: string | null;
@@ -8,31 +8,32 @@ interface Props {
   className?: string;
   imgClassName?: string;
   eager?: boolean;
+  /** Categoría de la nota: decide el respaldo neutral si la imagen falla. */
+  category?: string | null;
 }
 
 /**
- * Renders an image inside its container respecting `cover_fit`:
- * - "blur-frame": fill background with blurred copy + show full image centered (contain).
- *   Ideal for portrait sources (e.g. Instagram 9:16) placed in 16:9 containers.
- * - default ("cover"): standard object-cover.
+ * Portada 16:9 con object-fit: cover. Si la imagen no existe o falla, se
+ * muestra el respaldo institucional NEUTRAL de la categoría; nunca el logotipo.
  */
-export function SmartCover({ src, alt, fit: _fit, className = "", imgClassName = "", eager = false }: Props) {
+export function SmartCover({ src, alt, fit: _fit, className = "", imgClassName = "", eager = false, category }: Props) {
   const [failed, setFailed] = useState(false);
   const fallback = !src || failed;
-  // Always render as a true horizontal cover: fills the 16:9 container,
-  // smart-centered crop (object-position: 50% 35% favors faces/upper body
-  // which is where IG portrait subjects typically sit).
+  const finalSrc = fallback ? fallbackCoverPath(category) : src;
+  const finalAlt = fallback || isFallbackCover(src) ? fallbackAlt(category) : alt;
   return (
     <img
-      src={fallback ? fallbackLogo.url : src}
-      alt={alt}
+      src={finalSrc}
+      alt={finalAlt}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : "auto"}
       decoding={eager ? "sync" : "async"}
       width={1200}
       height={675}
-      onError={() => setFailed(true)}
-      className={`h-full w-full ${fallback ? "bg-card object-contain p-6" : "object-cover"} ${imgClassName} ${className}`}
+      onError={() => {
+        if (!failed) setFailed(true);
+      }}
+      className={`h-full w-full bg-muted object-cover ${imgClassName} ${className}`}
       style={{ objectPosition: fallback ? "center" : "50% 35%" }}
     />
   );
