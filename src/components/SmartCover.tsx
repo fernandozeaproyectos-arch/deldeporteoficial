@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fallbackAlt, fallbackCoverPath, isFallbackCover } from "@/lib/cover-fallback";
 
 interface Props {
@@ -18,11 +18,19 @@ interface Props {
  */
 export function SmartCover({ src, alt, fit: _fit, className = "", imgClassName = "", eager = false, category }: Props) {
   const [failed, setFailed] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
   const fallback = !src || failed;
-  const finalSrc = fallback ? fallbackCoverPath(category) : src;
+  // Los respaldos propios se sirven desde el mismo dominio (ruta relativa).
+  const finalSrc = fallback ? fallbackCoverPath(category) : isFallbackCover(src) ? src!.replace(/^https?:\/\/[^/]+/, "") : src;
+  // Una imagen que falló antes de la hidratación no dispara onError: se revisa al montar.
+  useEffect(() => {
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth === 0 && !fallback) setFailed(true);
+  }, [src, fallback]);
   const finalAlt = fallback || isFallbackCover(src) ? fallbackAlt(category) : alt;
   return (
     <img
+      ref={ref}
       src={finalSrc}
       alt={finalAlt}
       loading={eager ? "eager" : "lazy"}
