@@ -292,7 +292,7 @@ const PUBLIC_ORIGIN = "https://deldeporte.com";
 
 /** Rasteriza un SVG público a JPEG mediante el CDN de imágenes. */
 function raster(svgUrl: string, w: number, h: number): string {
-  return `https://wsrv.nl/?url=${encodeURIComponent(svgUrl.replace(/^https?:\/\//, ""))}&w=${w}&h=${h}&fit=cover&output=jpg&q=92`;
+  return `https://wsrv.nl/?url=${encodeURIComponent(svgUrl)}&w=${w}&h=${h}&fit=cover&output=jpg&q=92`;
 }
 
 /** URL pública absoluta del SVG de la portada. */
