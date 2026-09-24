@@ -77,6 +77,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
             >
               <SmartCover
                 src={a.image_url}
+                category={a.category}
                 alt={a.title}
                 eager={i === 0}
                 className="absolute inset-0 transition-transform duration-[1.2s] group-hover:scale-105"

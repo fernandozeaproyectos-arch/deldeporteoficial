@@ -102,7 +102,7 @@ describe("presupuesto horario de llamadas de IA", () => {
   test("Champions sólo es prioritaria con jornada activa", () => {
     const now = Date.now();
     expect(
-      isReservedPriority("Previa de la Champions League", {
+      isReservedPriority("Previa del Liverpool en la Champions League", {
         championsFixtures: [new Date(now + 6 * 3600_000).toISOString()],
         now,
       }),

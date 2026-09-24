@@ -1,3 +1,4 @@
+import { isPriorityContext } from "./editorial-context";
 // ─────────────────────────────────────────────────────────────────────────────
 // PRESUPUESTO DIARIO DE LLAMADAS DE IA REPARTIDO POR FRANJAS HORARIAS
 // (hora de Ciudad de México). Máximo 8 al día, una por ejecución del cron.
@@ -88,6 +89,8 @@ export function isReservedPriority(
   text: string,
   opts: { championsFixtures?: string[]; now?: number } = {},
 ): boolean {
+  // Contexto obligatorio: femenil, filiales, juveniles o baloncesto nunca.
+  if (!isPriorityContext(text, opts)) return false;
   const t = norm(text);
   if (RESERVED_CLUBS.test(t) || RESERVED_PLAYERS.test(t)) return true;
   if (CHAMPIONS.test(t)) {

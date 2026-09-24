@@ -390,7 +390,7 @@ function SectionTitle({ title, slug, subtitle }: { title: string; slug?: string;
 }
 
 function ArticleCardImage({ article }: { article: (typeof Route.types.loaderData)["articles"][number] }) {
-  return <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} className="h-full w-full" />;
+  return <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} category={article.category} className="h-full w-full" />;
 }
 
 function SectionBlock({
