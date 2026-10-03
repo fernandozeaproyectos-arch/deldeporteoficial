@@ -1142,9 +1142,6 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
       runStats.reasons.push(`aviso temporal (${post.warnings.join(", ")}): ${draft.title.slice(0, 60)}`);
     }
 
-    // Autoevaluación estructurada devuelta en la misma llamada de IA.
-    const failed = failedFlags(draft.assessment);
-    if (failed.length > 0) reasons.push(`autoevaluación negativa: ${failed.join(", ")}`);
 
     // Originalidad real: sin frases genéricas de relleno.
     if (CLICHE_RX.test(`${review.clean.title} ${review.clean.excerpt} ${review.clean.content}`)) {
@@ -1288,7 +1285,7 @@ async function runClasicoCycle(logId?: string) {
       .map((t) => normalizedTitleKey(t)),
   );
 
-  const batch: BatchCandidate[] = [];
+  const batch: BatchItem[] = [];
   const ctxById = new Map<string, any>();
 
   for (const r of (rows ?? []) as any[]) {
@@ -1352,18 +1349,24 @@ async function runClasicoCycle(logId?: string) {
   }
   runStats.sentToAi = batch.length;
 
-  if (!(await reserveAiCall(logId))) {
-    runStats.sentToAi = 0;
-    runStats.failureKind = "tope de llamadas de IA";
-    runStats.reasons.push(`tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`);
-    return created;
+  // Redacción local sin IA, sólo con el material almacenado de cada nota.
+  const rewritten: { id: string; title: string; excerpt: string; content: string }[] = [];
+  for (const item of batch) {
+    const written = writeSourceArticleWithoutAi({
+      title: item.title,
+      description: item.description,
+      extractedParagraphs: item.paragraphs,
+      sourceName: item.sourceName,
+    });
+    if (!written) {
+      runStats.reasons.push(`material insuficiente para redactar: ${item.title.slice(0, 60)}`);
+      continue;
+    }
+    rewritten.push({ id: item.id, ...written });
   }
-  runStats.aiCalls = 1;
-
-  const rewritten = await rewriteBatch(batch);
   if (rewritten.length === 0) {
-    runStats.failureKind = "falló la IA";
-    runStats.reasons.push("la redacción del Clásico no devolvió texto utilizable");
+    runStats.failureKind = "sin material aprovechable";
+    runStats.reasons.push("la redacción del Clásico no produjo texto utilizable");
     return created;
   }
 
@@ -1399,8 +1402,6 @@ async function runClasicoCycle(logId?: string) {
     if (shapeReason) reasons.push(shapeReason);
     const shape = validateArticleShape(review.clean.content);
     if (!shape.ok) reasons.push(`Forma del artículo: ${shape.reason}`);
-    const failed = failedFlags(draft.assessment);
-    if (failed.length > 0) reasons.push(`autoevaluación negativa: ${failed.join(", ")}`);
     if (CLICHE_RX.test(`${review.clean.title} ${review.clean.excerpt} ${review.clean.content}`)) {
       reasons.push("frases genéricas de relleno");
     }
