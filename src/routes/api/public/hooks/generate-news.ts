@@ -7,7 +7,19 @@ import {
   type RealNewsItem,
 } from "@/lib/news-images.server";
 import { fetchAndSummarize } from "@/lib/article-extractor.server";
-import { rewriteBatch, failedFlags, type BatchCandidate } from "@/lib/ai-news-writer.server";
+// REDACCIÓN SIN IA: las notas se construyen localmente con los hechos reales
+// extraídos de cada fuente (mismo enfoque que Sinergia). Ya no se llama a la IA.
+interface BatchItem {
+  id: string;
+  title: string;
+  description: string;
+  sourceName: string;
+  paragraphs: string[];
+  kind: string;
+  eventState?: string;
+  eventAt?: string | null;
+  format?: string | null;
+}
 import { checkTemporal } from "@/lib/news-temporal.server";
 import {
   editorialScore,
@@ -30,19 +42,19 @@ import {
   reduceCopiedSentences,
 } from "@/lib/news-source";
 import { normalizeGeneratedDraft, draftShapeReason } from "@/lib/draft-normalizer";
-import { canSpendAiCall, cumulativeBudget, isReservedPriority, mexicoHour } from "@/lib/ai-call-budget";
+import { cumulativeBudget, mexicoHour } from "@/lib/ai-call-budget";
 import { fetchAllOfficialSources, officialSourceStatus } from "@/lib/official-feeds.server";
 import { isNonArticleUrl, DISABLED_FEEDS } from "@/lib/feed-registry";
 import { recordUsable, resetSourceHealth, sourceHealthSnapshot, sourceHealthAlerts } from "@/lib/source-health";
 import {
   validateArticleShape,
+  writeSourceArticleWithoutAi,
   ARTICLE_MAX_PARAGRAPHS,
 } from "@/lib/non-ai-news-writer.server";
 import { verifyFacts, verificationTag, extraVerificationReason } from "@/lib/news-verification.server";
-import { isPriorityContext, selectBatchForCall, unsupportedCategoryReason, excludedTopicReason } from "@/lib/editorial-context";
+import { isPriorityContext, unsupportedCategoryReason, excludedTopicReason } from "@/lib/editorial-context";
 import { resolveCover } from "@/lib/cover-image.server";
 import { fallbackCoverUrl } from "@/lib/cover-fallback";
-import { AI_CALLS_GENERAL } from "@/lib/ai-call-budget";
 import {
   cleanEditorialField,
   decodeHtmlEntities,
