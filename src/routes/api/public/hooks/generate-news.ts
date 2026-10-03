@@ -880,24 +880,9 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   const collected = (await collectCandidates(room * 4, championsFixtures, clasicoAt)).filter(
     (p) => p.score.score >= MIN_AI_SCORE,
   );
-  // Llamadas 7 y 8: el lote se forma SÓLO con prioritarios válidos; nunca se
-  // completa con notas normales. Sin prioritarios, la llamada se conserva.
-  const usedBefore = await aiCallsUsedToday();
-  const isPri = (p: ScoredCandidate) =>
-    p.score.priority &&
-    isReservedPriority(`${p.item.title} ${p.item.description ?? ""}`, { championsFixtures });
-  const picked = selectBatchForCall(collected, {
-    usedToday: usedBefore,
-    generalCalls: AI_CALLS_GENERAL,
-    max: collected.length,
-    isPriority: isPri,
-  });
-  if (usedBefore >= AI_CALLS_GENERAL && picked.length === 0 && collected.length > 0) {
-    for (const p of collected) ledger.update(p.item.title, "skipped_reserved_call", ["llamadas 7 y 8 sólo para prioritarios"]);
-    runStats.failureKind = "llamadas reservadas a temas prioritarios";
-    runStats.reasons.push("las llamadas 7 y 8 están reservadas a candidatos prioritarios");
-    return created;
-  }
+  // Sin IA ya no hay presupuesto de llamadas: el lote lo forman los mejores
+  // candidatos que pasaron todos los filtros, hasta el cupo del ciclo.
+  const picked = collected;
   if (picked.length === 0) {
     runStats.failureKind = "sin candidatos";
     runStats.reasons.push(`ningún candidato supera la puntuación mínima (${MIN_AI_SCORE})`);
@@ -906,7 +891,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
 
   // Material real del medio: se extrae ANTES de la llamada de IA; sin cuerpo
   // aprovechable el candidato se descarta sin gastar créditos.
-  const batch: BatchCandidate[] = [];
+  const batch: BatchItem[] = [];
   const ctxById = new Map<
     string,
     {
@@ -989,70 +974,31 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   }
   runStats.sentToAi = batch.length;
 
-  // Reserva de llamadas: las dos últimas del día (7 y 8) quedan sólo para
-  // temas prioritarios (América, Chivas, Real Madrid, Barcelona, Champions en
-  // jornada o los jugadores prioritarios ya configurados).
-  const usedToday = await aiCallsUsedToday();
-  // Prioridad ESTRICTA para las llamadas 7 y 8: América, Chivas, Real Madrid,
-  // Barcelona, Champions en jornada activa o los jugadores prioritarios.
-  // TODOS los candidatos del lote deben ser prioritarios para usar 7 u 8.
-  const batchHasPriority = [...ctxById.values()].every(
-    (c) =>
-      c.score.priority &&
-      isReservedPriority(`${c.item.title} ${c.item.description ?? ""}`, { championsFixtures }),
-  );
-  const hourMx = mexicoHour();
-  const gate = canSpendAiCall(usedToday, batchHasPriority, { hourMx });
-  if (!gate.allowed) {
-    runStats.sentToAi = 0;
-    const outcome = gate.reason === "skipped_reserved_call" ? "skipped_reserved_call" : "skipped_daily_cap";
-    for (const b of batch) ledger.update(b.title, outcome);
-    runStats.failureKind =
-      gate.reason === "skipped_reserved_call"
-        ? "llamadas reservadas a temas prioritarios"
-        : gate.reason === "skipped_hour_budget"
-          ? "presupuesto de la franja horaria"
-          : "tope de llamadas de IA";
-    runStats.reasons.push(
-      gate.reason === "skipped_reserved_call"
-        ? "las llamadas 7 y 8 están reservadas a candidatos prioritarios"
-        : gate.reason === "skipped_hour_budget"
-          ? `presupuesto horario agotado (${usedToday}/${gate.budget} hasta las ${hourMx}:59 en Ciudad de México)`
-          : `tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`,
-    );
-    return created;
-  }
-
-  // Reserva atómica del presupuesto diario ANTES de contactar a la IA.
-  if (!(await reserveAiCall(logId))) {
-    runStats.sentToAi = 0;
-    runStats.failureKind = "tope de llamadas de IA";
-    runStats.reasons.push(`tope diario de llamadas de IA alcanzado (${MAX_AI_CALLS_PER_DAY})`);
-    return created;
-  }
-  runStats.aiCalls = 1;
-  // Sólo tras la reserva atómica se marcan como enviados.
-  for (const c of ctxById.values()) ledger.update(c.item.title, "sent_to_ai");
-
-  // ÚNICA llamada de IA del ciclo (hasta tres candidatos, un objeto por nota).
-  // Sin reintentos: una respuesta fallida termina el ciclo.
-  const rewritten = await rewriteBatch(batch);
-  if (rewritten.length === 0) {
-    runStats.failureKind = "falló la IA";
-    runStats.reasons.push("la redacción en lote no devolvió texto utilizable");
-    return created;
-  }
-
-  // Elementos enviados que la IA NO devolvió (respuesta incompleta o notas
-  // descartadas por formato): también reciben estado individual.
-  const returnedIds = new Set(rewritten.map((r) => r.id));
+  // REDACCIÓN SIN IA: cada nota se construye localmente, sólo con los hechos
+  // reales extraídos de la fuente. Sin material suficiente, se descarta con
+  // su motivo; nunca se rellena con texto genérico.
+  const rewritten: { id: string; title: string; excerpt: string; content: string }[] = [];
   for (const item of batch) {
-    if (returnedIds.has(item.id)) continue;
-    const missingTitle = ctxById.get(item.id)?.item.title ?? item.title;
-    ledger.update(missingTitle, "parse_error", [
-      "la IA no devolvió esta nota en la respuesta del lote",
-    ]);
-    runStats.reasons.push(`sin respuesta de la IA: ${missingTitle.slice(0, 60)}`);
+    const written = writeSourceArticleWithoutAi({
+      title: item.title,
+      description: item.description,
+      extractedParagraphs: item.paragraphs,
+      sourceName: item.sourceName,
+    });
+    if (!written) {
+      const missTitle = ctxById.get(item.id)?.item.title ?? item.title;
+      ledger.update(missTitle, "rejected_post_ai", [
+        "material insuficiente para redactar una nota sin relleno",
+      ]);
+      runStats.reasons.push(`material insuficiente para redactar: ${item.title.slice(0, 60)}`);
+      continue;
+    }
+    rewritten.push({ id: item.id, ...written });
+  }
+  if (rewritten.length === 0) {
+    runStats.failureKind = "sin material aprovechable";
+    runStats.reasons.push("ningún candidato tenía hechos suficientes para redactar sin relleno");
+    return created;
   }
 
   for (const draft of rewritten) {
