@@ -63,7 +63,7 @@ export const Route = createFileRoute("/categoria/$slug")({
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="max-w-md text-center">
         <h1 className="font-display text-3xl">No pudimos cargar esta categoría</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{(error as Error).message}</p>
         <button onClick={reset} className="mt-4 rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
           Reintentar
         </button>
