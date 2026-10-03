@@ -363,20 +363,6 @@ async function saveDraft(logId: string | undefined, rec: Record<string, unknown>
   }
 }
 
-/** Llamadas de IA ya consumidas hoy (día editorial de Ciudad de México). */
-async function aiCallsUsedToday(): Promise<number> {
-  const mxNow = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Mexico_City" }));
-  const offsetMs = Date.now() - mxNow.getTime();
-  const mxMidnight = new Date(mxNow);
-  mxMidnight.setHours(0, 0, 0, 0);
-  const dayStart = new Date(mxMidnight.getTime() + offsetMs).toISOString();
-  const { data } = await supabaseAdmin
-    .from("news_run_log")
-    .select("ai_calls")
-    .gte("started_at", dayStart)
-    .limit(200);
-  return (data ?? []).reduce((sum: number, r: any) => sum + (r.ai_calls ?? 0), 0);
-}
 
 /**
  * Motivo de descarte GRAVE, o null si el candidato puede generarse.
@@ -528,30 +514,13 @@ const MAX_PER_CYCLE = 3;
 const MAX_AUTO_PER_DAY = 24;
 export const DAILY_TARGET_MIN = 12;
 export const DAILY_TARGET_MAX = 18;
-/** Tope real de llamadas de IA por día (zona horaria de Ciudad de México). */
+/** Campo histórico de la bitácora: el flujo ya no consume llamadas de IA. */
 const MAX_AI_CALLS_PER_DAY = 8;
 /**
  * La puntuación editorial ORDENA los candidatos; no excluye noticias válidas.
  * Sólo se descarta la puntuación negativa (señal de contenido irrelevante).
  */
 const MIN_AI_SCORE = 0;
-
-/**
- * Reserva ATÓMICA de una llamada de IA contra la bitácora existente
- * (news_run_log). Devuelve false cuando ya se agotaron las ocho del día.
- */
-async function reserveAiCall(logId?: string): Promise<boolean> {
-  if (!logId) return false;
-  const { data, error } = await (supabaseAdmin as any).rpc("reserve_news_ai_call", {
-    p_log_id: logId,
-    p_limit: MAX_AI_CALLS_PER_DAY,
-  });
-  if (error) {
-    console.error("[generate-news] no se pudo reservar la llamada de IA", error);
-    return false;
-  }
-  return data === true;
-}
 
 /** Fecha del Clásico Nacional (América–Chivas) en el calendario LOCAL. */
 async function clasicoFixtureDate(): Promise<string | null> {
