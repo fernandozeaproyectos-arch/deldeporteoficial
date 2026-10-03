@@ -117,58 +117,52 @@ interface RewrittenArticle {
   content: string;
 }
 
-async function rewriteFromCaption(category: string, caption: string): Promise<RewrittenArticle | null> {
-  const apiKey = process.env.LOVABLE_API_KEY;
-  if (!apiKey) {
-    console.error("[sync-instagram] LOVABLE_API_KEY missing");
-    return null;
+// SIN IA: convierte el caption en nota usando únicamente el texto ya
+// publicado por DelDeporte en Instagram. No inventa datos ni rellena.
+function rewriteFromCaption(_category: string, caption: string): RewrittenArticle | null {
+  // Limpieza determinista: quita hashtags, menciones, enlaces y emojis.
+  const clean = caption
+    .replace(/#[\p{L}\p{N}_]+/gu, "")
+    .replace(/@[\w.]+/g, "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (clean.length < 60) return null;
+
+  const sents = clean
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 15);
+  if (sents.length === 0) return null;
+
+  // Titular: primera oración, recortada a 110 caracteres en un corte limpio.
+  let title = sents[0]!.replace(/[.!]+$/, "");
+  if (title.length > 110) {
+    const cut = title.slice(0, 110);
+    title = cut.slice(0, Math.max(cut.lastIndexOf(" "), 60)).trim();
   }
-  const today = new Date().toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
-  const systemPrompt = `Eres redactor de DelDeporte.com. A partir de la descripción de un post de Instagram de @deldeporte.oficial, redactas una noticia deportiva en español, manteniendo TODOS los datos verificables (nombres, marcadores, fechas, lugares, declaraciones). Tono periodístico, claro y profesional. NUNCA inventes datos. NUNCA menciones que viene de Instagram. Hoy es ${today}.`;
-  const userPrompt = `Convierte este caption de Instagram en una noticia deportiva real:
+  if (title.length < 20) return null;
 
-CATEGORÍA: ${category}
-CAPTION ORIGINAL: ${caption}
-
-Reglas:
-- Mantén exactamente los hechos del caption.
-- Si faltan detalles, escribe en términos generales sin inventar cifras.
-- No incluyas hashtags, emojis ni menciones (@usuario).
-- No menciones Instagram ni @deldeporte.oficial.
-
-Devuelve EXCLUSIVAMENTE JSON válido (sin markdown):
-{
-  "title": "Titular en español, máximo 110 caracteres",
-  "excerpt": "Bajada de 1-2 frases, máximo 220 caracteres",
-  "content": "Cuerpo entre 220 y 450 palabras, 3-5 párrafos separados por \\n\\n"
-}`;
-  try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        response_format: { type: "json_object" },
-      }),
-    });
-    if (!res.ok) {
-      console.error("[sync-instagram] AI gateway error", res.status, await res.text());
-      return null;
-    }
-    const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-    const raw = json.choices?.[0]?.message?.content;
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as RewrittenArticle;
-    if (!parsed.title || !parsed.content) return null;
-    return parsed;
-  } catch (e) {
-    console.error("[sync-instagram] rewrite failed", e);
-    return null;
+  // Entradilla: las siguientes oraciones hasta 220 caracteres.
+  const rest = sents.slice(1);
+  let excerpt = "";
+  for (const s of rest) {
+    if ((excerpt + " " + s).trim().length > 220) break;
+    excerpt = (excerpt + " " + s).trim();
   }
+  if (!excerpt) excerpt = title;
+
+  // Cuerpo: el texto restante en párrafos de 2-3 oraciones, sin añadir nada.
+  const bodySents = rest.length > 0 ? rest : sents;
+  const paragraphs: string[] = [];
+  for (let i = 0; i < bodySents.length; i += 3) {
+    paragraphs.push(bodySents.slice(i, i + 3).join(" "));
+  }
+  const content = paragraphs.join("\n\n");
+  if (content.length < 120) return null;
+
+  return { title, excerpt, content };
 }
 
 async function runSync(limit: number) {
