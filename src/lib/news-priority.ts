@@ -160,7 +160,7 @@ export function editorialScore(input: EditorialScoreInput): EditorialScore {
 
   for (const p of PLAYERS) {
     if (p.rx.test(text)) {
-      score += 25;
+      score += 20;
       if (!subject) subject = p.subject;
       priority = true;
       break; // una sola bonificación por jugador principal
@@ -169,7 +169,7 @@ export function editorialScore(input: EditorialScoreInput): EditorialScore {
 
   if (CHAMPIONS_RX.test(text)) {
     // Champions League: prioridad MUY ALTA, con o sin jornada activa.
-    score += 40 + championsBonus(input.championsFixtures ?? []);
+    score += 50 + championsBonus(input.championsFixtures ?? []);
     priority = true;
     if (!subject) subject = "Champions League";
     if (CHAMPIONS_CLUBS_RX.test(text)) score += 10;
