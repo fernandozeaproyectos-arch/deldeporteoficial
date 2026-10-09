@@ -168,13 +168,11 @@ export function editorialScore(input: EditorialScoreInput): EditorialScore {
   }
 
   if (CHAMPIONS_RX.test(text)) {
-    const bonus = championsBonus(input.championsFixtures ?? []);
-    score += bonus;
-    if (bonus >= 35) {
-      priority = true;
-      if (!subject) subject = "Champions League";
-      if (CHAMPIONS_CLUBS_RX.test(text)) score += 10;
-    }
+    // Champions League: prioridad MUY ALTA, con o sin jornada activa.
+    score += 40 + championsBonus(input.championsFixtures ?? []);
+    priority = true;
+    if (!subject) subject = "Champions League";
+    if (CHAMPIONS_CLUBS_RX.test(text)) score += 10;
   }
 
   for (const comp of COMPETITIONS) {
