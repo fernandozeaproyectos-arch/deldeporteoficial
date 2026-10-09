@@ -101,6 +101,8 @@ export function isPriorityContext(text: string, opts: PriorityContextOpts = {}):
   const t = norm(text);
   if (opts.category && MENU_PRIORITY_CATEGORIES.has(opts.category)) return true;
   if (CHAMPIONS_RX.test(t)) return true; // Champions League: muy alta prioridad
+  if (/\b(premier league|epl|formula 1|formula1|f1|gran premio|nba|tenis|atp|wta|nfl|super bowl|motogp|moto gp|historias del deporte)\b/.test(t))
+    return true; // secciones del menú
   const sport = sportContext(text);
   if (sport === "nba" || sport === "baloncesto-internacional") return false;
   if (PLAYER_RX.test(t)) return true;
