@@ -182,6 +182,17 @@ export function editorialScore(input: EditorialScoreInput): EditorialScore {
     }
   }
 
+  // Secciones del menú: Premier League, F1, NBA, Tenis, NFL, MotoGP,
+  // Historias del deporte y Champions League (muy alta) son prioritarias.
+  for (const comp of MENU_COMPETITIONS) {
+    if (comp.rx.test(text)) {
+      score += comp.score;
+      priority = true;
+      if (!subject) subject = "sección prioritaria";
+      break;
+    }
+  }
+
   if (input.ageHours !== undefined) score += freshnessScore(input.ageHours ?? null);
   if (input.link) score += sourceScore(input.link);
 
