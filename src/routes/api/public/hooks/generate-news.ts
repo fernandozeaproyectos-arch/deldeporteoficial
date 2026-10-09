@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { rewriteBatch } from "@/lib/ai-news-writer.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   fetchRealNewsItems,
@@ -978,7 +979,20 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   // reales extraídos de la fuente. Sin material suficiente, se descarta con
   // su motivo; nunca se rellena con texto genérico.
   const rewritten: { id: string; title: string; excerpt: string; content: string }[] = [];
+  // Redacción profesional con IA en lotes de hasta 3 notas por llamada.
+  const aiById = new Map<string, { title: string; excerpt: string; content: string }>();
+  for (let i = 0; i < batch.length; i += 3) {
+    const chunk = batch.slice(i, i + 3);
+    for (const r of await rewriteBatch(chunk as any)) {
+      if (r.assessment.publishable !== false) aiById.set(r.id, { title: r.title, excerpt: r.excerpt, content: r.content });
+    }
+  }
   for (const item of batch) {
+    const ai = aiById.get(item.id);
+    if (ai) {
+      rewritten.push({ id: item.id, ...ai });
+      continue;
+    }
     const written = writeSourceArticleWithoutAi({
       title: item.title,
       description: item.description,
@@ -1351,7 +1365,20 @@ async function runClasicoCycle(logId?: string) {
 
   // Redacción local sin IA, sólo con el material almacenado de cada nota.
   const rewritten: { id: string; title: string; excerpt: string; content: string }[] = [];
+  // Redacción profesional con IA en lotes de hasta 3 notas por llamada.
+  const aiById = new Map<string, { title: string; excerpt: string; content: string }>();
+  for (let i = 0; i < batch.length; i += 3) {
+    const chunk = batch.slice(i, i + 3);
+    for (const r of await rewriteBatch(chunk as any)) {
+      if (r.assessment.publishable !== false) aiById.set(r.id, { title: r.title, excerpt: r.excerpt, content: r.content });
+    }
+  }
   for (const item of batch) {
+    const ai = aiById.get(item.id);
+    if (ai) {
+      rewritten.push({ id: item.id, ...ai });
+      continue;
+    }
     const written = writeSourceArticleWithoutAi({
       title: item.title,
       description: item.description,
