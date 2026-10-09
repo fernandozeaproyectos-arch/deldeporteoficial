@@ -77,7 +77,7 @@ describe("flujo: exclusiones y prioridad con contexto", () => {
       { t: "Castilla empata con Sant Andreu", p: false },
       { t: "Real Madrid gana en la Euroliga de baloncesto", p: false },
       { t: "Mbappé marca en LaLiga", p: true },
-      { t: "Nota normal de tenis", p: false },
+      { t: "Nota normal de natación municipal", p: false },
     ].map((x) => ({ ...x, p: isPriorityContext(x.t) }));
     const batch = selectBatchForCall(pool, { usedToday: 6, generalCalls: 6, max: 3, isPriority: (c) => c.p });
     expect(batch.map((b) => b.t)).toEqual(["Mbappé marca en LaLiga"]);
