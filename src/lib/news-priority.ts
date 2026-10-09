@@ -67,14 +67,14 @@ const COMPETITIONS: Array<{ rx: RegExp; score: number }> = [
  * portada. Bonificación fuerte y flag de prioridad en editorialScore.
  */
 const MENU_COMPETITIONS: Array<{ rx: RegExp; score: number }> = [
-  { rx: /\b(premier league|epl)\b/, score: 30 },
-  { rx: /\b(champions league|champions|uefa champions|liga de campeones)\b/, score: 40 },
-  { rx: /\b(formula 1|formula1|f1|gran premio)\b/, score: 30 },
-  { rx: /\b(nba|lakers|warriors|celtics|knicks|bulls|heat|nuggets|mavericks|thunder|bucks|76ers|suns|clippers|rockets)\b/, score: 30 },
-  { rx: /\b(tenis|atp|wta|grand slam|wimbledon|roland garros|us open|australian open)\b/, score: 30 },
-  { rx: /\b(nfl|super bowl|futbol americano)\b/, score: 30 },
-  { rx: /\b(motogp|moto gp|motociclismo)\b/, score: 30 },
-  { rx: /\b(historias del deporte)\b/, score: 30 },
+  { rx: /\b(premier league|epl)\b/, score: 20 },
+  { rx: /\b(champions league|champions|uefa champions|liga de campeones)\b/, score: 50 },
+  { rx: /\b(formula 1|formula1|f1|gran premio)\b/, score: 20 },
+  { rx: /\b(nba|lakers|warriors|celtics|knicks|bulls|heat|nuggets|mavericks|thunder|bucks|76ers|suns|clippers|rockets)\b/, score: 20 },
+  { rx: /\b(tenis|atp|wta|grand slam|wimbledon|roland garros|us open|australian open)\b/, score: 20 },
+  { rx: /\b(nfl|super bowl|futbol americano)\b/, score: 20 },
+  { rx: /\b(motogp|moto gp|motociclismo)\b/, score: 20 },
+  { rx: /\b(historias del deporte)\b/, score: 20 },
 ];
 
 const AGENCIES = /(reuters|apnews|ap\.org|afp|efe)\./i;
