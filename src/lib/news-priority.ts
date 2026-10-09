@@ -25,10 +25,10 @@ function norm(text: string): string {
 
 /** Clubes y competiciones con su bonificación. */
 const CLUBS: Array<{ subject: string; rx: RegExp; score: number }> = [
-  { subject: "Club América", rx: /\b(club america|america|americanistas?|aguilas del america|las aguilas)\b/, score: 40 },
-  { subject: "Chivas", rx: /\b(chivas|guadalajara|rebano sagrado|rebano)\b/, score: 40 },
-  { subject: "Real Madrid", rx: /\b(real madrid|madridistas?|merengues?|casa blanca)\b/, score: 35 },
-  { subject: "FC Barcelona", rx: /\b(barcelona|barca|blaugranas?|culés|cules)\b/, score: 35 },
+  { subject: "Club América", rx: /\b(club america|america|americanistas?|aguilas del america|las aguilas)\b/, score: 50 },
+  { subject: "Chivas", rx: /\b(chivas|guadalajara|rebano sagrado|rebano)\b/, score: 50 },
+  { subject: "Real Madrid", rx: /\b(real madrid|madridistas?|merengues?|casa blanca)\b/, score: 50 },
+  { subject: "FC Barcelona", rx: /\b(barcelona|barca|blaugranas?|culés|cules)\b/, score: 50 },
   { subject: "Liga MX", rx: /\b(liga mx|futbol mexicano|apertura|clausura)\b/, score: 25 },
   { subject: "LaLiga", rx: /\b(laliga|la liga espanola|liga espanola)\b/, score: 20 },
 ];
@@ -150,8 +150,8 @@ export function editorialScore(input: EditorialScoreInput): EditorialScore {
 
   for (const c of CLUBS) {
     if (c.rx.test(text)) {
-      score += c.score;
-      if (!subject && c.score >= 35) {
+    score += c.score;
+      if (!subject && c.score >= 50) {
         subject = c.subject;
         priority = true;
       }
