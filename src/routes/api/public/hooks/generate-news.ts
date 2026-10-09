@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { rewriteBatch } from "@/lib/ai-news-writer.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   fetchRealNewsItems,
