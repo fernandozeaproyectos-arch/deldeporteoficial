@@ -71,33 +71,44 @@ const CHAMPIONS_RX = /\b(champions league|champions|liga de campeones)\b/;
 const CHAMPIONS_CLUBS_RX =
   /\b(real madrid|barcelona|barca|manchester city|bayern|psg|paris saint germain|liverpool|arsenal|inter|atletico de madrid|juventus|chelsea|dortmund|napoli|benfica|porto|milan)\b/;
 
+/** Categorías del menú del sitio: todo candidato de estas secciones es prioritario. */
+export const MENU_PRIORITY_CATEGORIES = new Set([
+  "futbol",
+  "formula-1",
+  "nba",
+  "tenis",
+  "nfl",
+  "motogp",
+  "historias",
+]);
+
 export interface PriorityContextOpts {
   championsFixtures?: string[];
   now?: number;
+  /** Categoría declarada del candidato (slug del menú). */
+  category?: string;
 }
 
 /**
- * Prioridad CON CONTEXTO: primer equipo varonil de fútbol de América, Chivas,
- * Real Madrid o Barcelona; jugadores configurados; o clubes de Champions con
- * jornada activa (±36 h). Excluidos, filiales, femenil, juveniles y otros
- * deportes nunca son prioritarios.
+ * Prioridad CON CONTEXTO: cualquier candidato de una categoría del menú
+ * (Fútbol, F1, NBA, Tenis, NFL, MotoGP, Historias); primer equipo varonil de
+ * fútbol de América, Chivas, Real Madrid o Barcelona; jugadores configurados;
+ * Premier League; o Champions League (prioridad MUY ALTA, siempre).
+ * Excluidos, filiales, femenil y juveniles nunca son prioritarios.
  */
 export function isPriorityContext(text: string, opts: PriorityContextOpts = {}): boolean {
   if (excludedTopicReason(text)) return false;
+  const t = norm(text);
+  if (opts.category && MENU_PRIORITY_CATEGORIES.has(opts.category)) return true;
+  if (CHAMPIONS_RX.test(t)) return true; // Champions League: muy alta prioridad
+  if (/\b(premier league|epl|formula 1|formula1|f1|gran premio|nba|tenis|atp|wta|nfl|super bowl|motogp|moto gp|historias del deporte)\b/.test(t))
+    return true; // secciones del menú
   const sport = sportContext(text);
   if (sport === "nba" || sport === "baloncesto-internacional") return false;
-  const t = norm(text);
   if (PLAYER_RX.test(t)) return true;
   if (CLUB_RX.test(t) && sport === "futbol") return true;
   if (CLUB_RX.test(t) && sport === "otro" && !/\b(nfl|f1|formula 1|motogp|tenis|beisbol|voleibol|balonmano|hockey)\b/.test(t))
     return true;
-  if (CHAMPIONS_RX.test(t) && CHAMPIONS_CLUBS_RX.test(t)) {
-    const now = opts.now ?? Date.now();
-    return (opts.championsFixtures ?? [])
-      .map((f) => Date.parse(f))
-      .filter((n) => Number.isFinite(n))
-      .some((ts) => Math.abs(now - ts) <= 36 * 3_600_000);
-  }
   return false;
 }
 

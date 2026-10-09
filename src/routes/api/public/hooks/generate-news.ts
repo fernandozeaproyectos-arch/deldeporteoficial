@@ -779,8 +779,10 @@ async function collectCandidates(
       if (!score.subject) score.subject = "fuente oficial";
     }
     // Prioridad CON CONTEXTO: un nombre no basta (filiales, femenil,
-    // juveniles, baloncesto u otros deportes nunca son prioritarios).
-    score.priority = score.priority && isPriorityContext(text, { championsFixtures });
+    // juveniles u otros deportes nunca son prioritarios). Las categorías del
+    // menú (Fútbol, F1, NBA, Tenis, NFL, MotoGP, Historias) y la Champions
+    // League son prioritarias.
+    score.priority = isPriorityContext(text, { championsFixtures, category });
     if (score.priority) runStats.priority += 1;
     pool.push({ category, item: ok, score, ageHours });
   };

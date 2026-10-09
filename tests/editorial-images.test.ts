@@ -6,6 +6,7 @@ import {
   sportContext,
   unsupportedCategoryReason,
 } from "@/lib/editorial-context";
+import { editorialScore } from "@/lib/news-priority";
 import { extraVerificationReason } from "@/lib/news-verification.server";
 import { excerptProblem } from "@/lib/content-quality";
 import { normalizeGeneratedDraft } from "@/lib/draft-normalizer";
@@ -56,13 +57,27 @@ describe("flujo: exclusiones y prioridad con contexto", () => {
     expect(isPriorityContext("Mbappé marca doblete en el Bernabéu")).toBe(true);
     expect(isPriorityContext("Martín Palermo participará en el Olé Summit")).toBe(false);
   });
+  test("categorías del menú son prioritarias; exclusión gana siempre", () => {
+    for (const category of ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias"]) {
+      expect(isPriorityContext("Nota general de la jornada", { category })).toBe(true);
+    }
+    expect(isPriorityContext("Barça Femenil golea al Paris FC", { category: "futbol" })).toBe(false);
+  });
+  test("Champions League: prioridad muy alta siempre; Premier League prioritaria", () => {
+    expect(isPriorityContext("La Champions League define los cruces de octavos")).toBe(true);
+    expect(isPriorityContext("Jornada de Premier League: Arsenal no perdiona")).toBe(true);
+    const champions = editorialScore({ title: "Sorteo de Champions League: así quedaron los grupos" });
+    expect(champions.priority).toBe(true);
+    expect(champions.score).toBeGreaterThanOrEqual(40);
+    expect(editorialScore({ title: "La jornada de Premier League dejó sorpresas" }).priority).toBe(true);
+  });
   test("lotes 7 y 8 sólo con prioritarios; nunca se completan", () => {
     const pool = [
       { t: "Barça Femenil golea al Paris FC", p: false },
       { t: "Castilla empata con Sant Andreu", p: false },
       { t: "Real Madrid gana en la Euroliga de baloncesto", p: false },
       { t: "Mbappé marca en LaLiga", p: true },
-      { t: "Nota normal de tenis", p: false },
+      { t: "Nota normal de natación municipal", p: false },
     ].map((x) => ({ ...x, p: isPriorityContext(x.t) }));
     const batch = selectBatchForCall(pool, { usedToday: 6, generalCalls: 6, max: 3, isPriority: (c) => c.p });
     expect(batch.map((b) => b.t)).toEqual(["Mbappé marca en LaLiga"]);
