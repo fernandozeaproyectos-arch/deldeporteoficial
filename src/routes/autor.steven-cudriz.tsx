@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import isotipo from "@/assets/deldeporte-isotipo-oficial.jpeg.asset.json";
 
 const URL = "https://deldeporte.com/autor/steven-cudriz";
-const AVATAR = new URL(isotipo.url, "https://deldeporte.com").href;
+const AVATAR = new globalThis.URL(isotipo.url, "https://deldeporte.com").href;
 
 export const Route = createFileRoute("/autor/steven-cudriz")({
   head: () => ({
