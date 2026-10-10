@@ -513,6 +513,9 @@ const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp",
 const MAX_PER_CYCLE = 3;
 /** Meta operativa 12–18 notas; máximo posible 24 (8 llamadas × 3 notas). */
 const MAX_AUTO_PER_DAY = 24;
+/** Cupo extra diario SOLO para temas estelares, aunque se alcance el tope general. */
+export const STAR_EXTRA_PER_DAY = 6;
+const STAR_SUBJECTS = new Set(["Club América", "Chivas", "Real Madrid", "FC Barcelona", "Champions League"]);
 export const DAILY_TARGET_MIN = 12;
 export const DAILY_TARGET_MAX = 18;
 /** Campo histórico de la bitácora: el flujo ya no consume llamadas de IA. */
@@ -866,10 +869,16 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   resetSourceHealth();
 
   const already = await autoPublishedToday();
-  const room = Math.min(limit, MAX_PER_CYCLE, Math.max(0, MAX_AUTO_PER_DAY - already));
+  const generalRoom = Math.max(0, MAX_AUTO_PER_DAY - already);
+  const starOnly = generalRoom === 0;
+  const room = Math.min(
+    limit,
+    MAX_PER_CYCLE,
+    starOnly ? Math.max(0, MAX_AUTO_PER_DAY + STAR_EXTRA_PER_DAY - already) : generalRoom,
+  );
   if (room === 0) {
     runStats.failureKind = "tope diario";
-    runStats.reasons.push(`tope diario alcanzado (${MAX_AUTO_PER_DAY} notas automáticas)`);
+    runStats.reasons.push(`tope diario alcanzado (${MAX_AUTO_PER_DAY} + ${STAR_EXTRA_PER_DAY} estelares)`);
     return created;
   }
 
@@ -881,8 +890,9 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   // aprovechable y se descartan sin coste de IA. La lista llega ordenada por
   // puntuación editorial determinista (clubes, jugadores, Champions, frescura).
   const collected = (await collectCandidates(room * 4, championsFixtures, clasicoAt)).filter(
-    (p) => p.score.score >= MIN_AI_SCORE,
+    (p) => p.score.score >= MIN_AI_SCORE && (!starOnly || STAR_SUBJECTS.has(p.score.subject ?? "")),
   );
+  if (starOnly) runStats.reasons.push("tope general alcanzado: sólo cupo estelar");
   // Sin IA ya no hay presupuesto de llamadas: el lote lo forman los mejores
   // candidatos que pasaron todos los filtros, hasta el cupo del ciclo.
   const picked = collected;
