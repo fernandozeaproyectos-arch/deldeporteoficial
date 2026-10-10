@@ -7,7 +7,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { Buffer } from "node:buffer";
-import { LOGO_WHITE_B64 } from "./ig-logo";
+import { ISOTIPO_JPEG_B64 } from "./ig-logo";
 import { polishHeadline, trimDanglingTail } from "./content-quality";
 
 export const COVER_W = 1080;
@@ -191,7 +191,7 @@ function chip(x: number, y: number, label: string): string {
 }
 
 const logoTag = (x: number, y: number, w: number, h: number) =>
-  `<image href="data:image/png;base64,${LOGO_WHITE_B64}" xlink:href="data:image/png;base64,${LOGO_WHITE_B64}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMaxYMax meet"/>`;
+  `<image href="data:image/jpeg;base64,${ISOTIPO_JPEG_B64}" xlink:href="data:image/jpeg;base64,${ISOTIPO_JPEG_B64}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMaxYMax meet"/>`;
 
 /**
  * Feed 4:5: foto completa arriba (sin recorte, con fondo desenfocado),
@@ -218,7 +218,7 @@ function coverSvg(photo: string, blur: string, title: string, category: string):
   ${chip(pad, photoH + 50, category)}
   ${tspans(fit.lines, pad, photoH + 190, fit.lineHeight, fit.size, maxW)}
   <text x="${pad}" y="${COVER_H - 66}" font-family="${FONT}" font-size="28" font-weight="bold" letter-spacing="4" fill="${GOLD}">DELDEPORTE.COM</text>
-  ${logoTag(COVER_W - 280 - pad, COVER_H - 112, 280, 84)}
+  ${logoTag(COVER_W - 96 - pad, COVER_H - 112, 96, 84)}
 </svg>`;
 }
 
@@ -264,7 +264,7 @@ function storySvg(photo: string, blur: string, title: string, category: string):
   <rect x="170" y="${cardBottom + 70}" width="740" height="96" rx="48" fill="${GOLD}"/>
   <text x="540" y="${cardBottom + 130}" text-anchor="middle" font-family="${FONT}" font-size="30" font-weight="bold" fill="${INK}">VER LA PUBLICACIÓN EN EL PERFIL</text>
   <text x="540" y="${cardBottom + 230}" text-anchor="middle" font-family="${FONT}" font-size="32" font-weight="bold" fill="#ffffff">@deldeporte.oficial</text>
-  ${logoTag(STORY_W - 320, STORY_H - 150, 260, 78)}
+  ${logoTag(STORY_W - 150, STORY_H - 150, 90, 78)}
 </svg>`;
 }
 

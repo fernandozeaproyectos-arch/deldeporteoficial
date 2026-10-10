@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import isotipo from "@/assets/deldeporte-isotipo-oficial.jpeg.asset.json";
 
 const URL = "https://deldeporte.com/autor/steven-cudriz";
-const AVATAR = "https://deldeporte.com/__l5e/assets-v1/279adba1-b317-40c5-b60c-3c7b1caeb12a/logo-google-news-square.png";
+const AVATAR = new URL(isotipo.url, "https://deldeporte.com").href;
 
 export const Route = createFileRoute("/autor/steven-cudriz")({
   head: () => ({
@@ -72,9 +73,9 @@ function AuthorPage() {
 
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center">
           <img
-            src={AVATAR}
+            src={isotipo.url}
             alt="Steven Cudriz"
-            className="h-28 w-28 rounded-full border border-border object-contain bg-white p-2"
+            className="h-28 w-28 rounded-full border border-border object-contain bg-background p-2"
           />
           <div>
             <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">Redacción</div>
