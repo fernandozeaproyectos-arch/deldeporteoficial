@@ -11,7 +11,6 @@ import { useEffect, type ReactNode } from "react";
 import { GlobalLiveChat } from "@/components/GlobalLiveChat";
 import { Toaster } from "@/components/ui/sonner";
 import logoHorizontal from "@/assets/deldeporte-logo-horizontal.png.asset.json";
-import isotipo from "@/assets/deldeporte-isotipo-oficial.jpeg.asset.json";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -110,8 +109,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
-      { rel: "apple-touch-icon", href: isotipo.url },
+      { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon-isotipo-20261010.png" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon-isotipo-20261010.png" },
       { rel: "alternate", type: "application/rss+xml", title: "DelDeporte.com RSS", href: "/rss.xml" },
       { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
       { rel: "alternate", type: "application/xml", title: "DelDeporte.com Google News", href: "/news-sitemap.xml" },
