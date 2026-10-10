@@ -1,4 +1,5 @@
 import { defineTool } from "@lovable.dev/mcp-js";
+import isotipo from "@/assets/deldeporte-isotipo-oficial.jpeg.asset.json";
 
 const GUIDELINES = {
   marca: "DelDeporte.com",
@@ -45,7 +46,8 @@ const GUIDELINES = {
       "El titular va en zonas de respiro: franja superior o inferior, o una esquina libre. Jamás sobre el rostro ni sobre la acción principal.",
     titular: "Tipografía deportiva/bold, máximo 8-10 palabras, ocupando como máximo el 20% del área de la imagen.",
     logo: "El logo de DelDeporte.com aparece SIEMPRE, en la esquina inferior derecha, tamaño discreto (aprox. 8-10% del ancho), sin dominar el diseño.",
-    logo_url: "https://deldeporte.com/logo-google-news-wide.png",
+    logo_url: new URL(isotipo.url, "https://deldeporte.com").href,
+    logo_reducido: "Usar el isotipo oficial adjunto sin redibujar, deformar, recolorear ni sustituir; conservar proporciones y fondo claro original para contraste. Conservar el logotipo completo donde se lea bien.",
     formato_feed: "1080x1080 (1:1)",
     formato_historia: "1080x1920 (9:16), misma imagen, logo igualmente en esquina inferior derecha sobre zona libre.",
     paleta: "Blanco, negro/navy y acento verde de la marca. Overlays sólo como franja plana, nunca degradados sobre el rostro.",

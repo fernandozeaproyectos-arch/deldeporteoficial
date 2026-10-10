@@ -13,6 +13,7 @@ import { VideoEmbed } from "@/components/VideoEmbed";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { LiveTimeline } from "@/components/LiveTimeline";
 import { AdSlot } from "@/components/AdSlot";
+import isotipo from "@/assets/deldeporte-isotipo-oficial.jpeg.asset.json";
 
 const SITE_TIME_ZONE = "America/Mexico_City";
 
@@ -230,9 +231,9 @@ export const Route = createFileRoute("/noticia/$slug")({
               url: "https://deldeporte.com",
               logo: {
                 "@type": "ImageObject",
-                url: "https://deldeporte.com/__l5e/assets-v1/279adba1-b317-40c5-b60c-3c7b1caeb12a/logo-google-news-square.png",
-                width: 1024,
-                height: 1024,
+                url: new URL(isotipo.url, "https://deldeporte.com").href,
+                width: 1341,
+                height: 1173,
               },
               foundingDate: "2024",
               email: "contacto@deldeporte.com",
