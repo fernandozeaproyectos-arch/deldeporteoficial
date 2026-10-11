@@ -511,8 +511,14 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
 /** Prioridad editorial de las secciones. */
 const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp", "historias"];
 const MAX_PER_CYCLE = 3;
-/** Meta operativa 12–18 notas; máximo posible 24 (8 llamadas × 3 notas). */
-const MAX_AUTO_PER_DAY = 24;
+/** Tope general diario: 24 entre semana, 36 en fin de semana (sáb/dom, hora de México). */
+const WEEKDAY_MAX = 24;
+const WEEKEND_MAX = 36;
+const dailyMax = (): number => {
+  // Hora de México (UTC-6) para decidir si es fin de semana.
+  const day = new Date(Date.now() - 6 * 3_600_000).getUTCDay();
+  return day === 0 || day === 6 ? WEEKEND_MAX : WEEKDAY_MAX;
+};
 /** Cupo extra diario SOLO para temas estelares, aunque se alcance el tope general. */
 export const STAR_EXTRA_PER_DAY = 6;
 const STAR_SUBJECTS = new Set(["Club América", "Chivas", "Real Madrid", "FC Barcelona", "Champions League"]);
