@@ -81,7 +81,7 @@ export function GlobalLiveChat() {
   }, [mounted, open]);
 
   // Evita que el widget flotante se encime con el chat de la página /chat.
-  if (!mounted || !hasActiveConversation || pathname === "/chat" || pathname.startsWith("/chat/")) return null;
+  if (!mounted || pathname === "/chat" || pathname.startsWith("/chat/")) return null;
 
   return (
     <>
