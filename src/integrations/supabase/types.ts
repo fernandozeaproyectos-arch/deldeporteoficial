@@ -530,6 +530,33 @@ export type Database = {
         }
         Relationships: []
       }
+      football_standings: {
+        Row: {
+          league_id: number
+          league_logo: string | null
+          league_name: string
+          rows: Json
+          season: number
+          updated_at: string
+        }
+        Insert: {
+          league_id: number
+          league_logo?: string | null
+          league_name: string
+          rows?: Json
+          season: number
+          updated_at?: string
+        }
+        Update: {
+          league_id?: number
+          league_logo?: string | null
+          league_name?: string
+          rows?: Json
+          season?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ig_posts: {
         Row: {
           article_id: string

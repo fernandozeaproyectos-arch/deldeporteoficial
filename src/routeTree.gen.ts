@@ -28,6 +28,7 @@ import { Route as PoliticaDePrivacidadRouteImport } from './routes/politica-de-p
 import { Route as PoliticaDeVerificacionRouteImport } from './routes/politica-de-verificacion'
 import { Route as PoliticaEditorialRouteImport } from './routes/politica-editorial'
 import { Route as PoliticaIaRouteImport } from './routes/politica-ia'
+import { Route as PosicionesRouteImport } from './routes/posiciones'
 import { Route as QuienesSomosRouteImport } from './routes/quienes-somos'
 import { Route as ResultadosRouteImport } from './routes/resultados'
 import { Route as RevistaRouteImport } from './routes/revista'
@@ -166,6 +167,11 @@ const PoliticaEditorialRoute = PoliticaEditorialRouteImport.update({
 const PoliticaIaRoute = PoliticaIaRouteImport.update({
   id: '/politica-ia',
   path: '/politica-ia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PosicionesRoute = PosicionesRouteImport.update({
+  id: '/posiciones',
+  path: '/posiciones',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuienesSomosRoute = QuienesSomosRouteImport.update({
@@ -432,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/politica-de-verificacion': typeof PoliticaDeVerificacionRoute
   '/politica-editorial': typeof PoliticaEditorialRoute
   '/politica-ia': typeof PoliticaIaRoute
+  '/posiciones': typeof PosicionesRoute
   '/quienes-somos': typeof QuienesSomosRoute
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
@@ -497,6 +504,7 @@ export interface FileRoutesByTo {
   '/politica-de-verificacion': typeof PoliticaDeVerificacionRoute
   '/politica-editorial': typeof PoliticaEditorialRoute
   '/politica-ia': typeof PoliticaIaRoute
+  '/posiciones': typeof PosicionesRoute
   '/quienes-somos': typeof QuienesSomosRoute
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
@@ -563,6 +571,7 @@ export interface FileRoutesById {
   '/politica-de-verificacion': typeof PoliticaDeVerificacionRoute
   '/politica-editorial': typeof PoliticaEditorialRoute
   '/politica-ia': typeof PoliticaIaRoute
+  '/posiciones': typeof PosicionesRoute
   '/quienes-somos': typeof QuienesSomosRoute
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
@@ -630,6 +639,7 @@ export interface FileRouteTypes {
     | '/politica-de-verificacion'
     | '/politica-editorial'
     | '/politica-ia'
+    | '/posiciones'
     | '/quienes-somos'
     | '/resultados'
     | '/revista'
@@ -695,6 +705,7 @@ export interface FileRouteTypes {
     | '/politica-de-verificacion'
     | '/politica-editorial'
     | '/politica-ia'
+    | '/posiciones'
     | '/quienes-somos'
     | '/resultados'
     | '/revista'
@@ -760,6 +771,7 @@ export interface FileRouteTypes {
     | '/politica-de-verificacion'
     | '/politica-editorial'
     | '/politica-ia'
+    | '/posiciones'
     | '/quienes-somos'
     | '/resultados'
     | '/revista'
@@ -827,6 +839,7 @@ export interface RootRouteChildren {
   PoliticaDeVerificacionRoute: typeof PoliticaDeVerificacionRoute
   PoliticaEditorialRoute: typeof PoliticaEditorialRoute
   PoliticaIaRoute: typeof PoliticaIaRoute
+  PosicionesRoute: typeof PosicionesRoute
   QuienesSomosRoute: typeof QuienesSomosRoute
   ResultadosRoute: typeof ResultadosRoute
   RevistaRoute: typeof RevistaRoute
@@ -999,6 +1012,13 @@ declare module '@tanstack/react-router' {
       path: '/politica-ia'
       fullPath: '/politica-ia'
       preLoaderRoute: typeof PoliticaIaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/posiciones': {
+      id: '/posiciones'
+      path: '/posiciones'
+      fullPath: '/posiciones'
+      preLoaderRoute: typeof PosicionesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quienes-somos': {
@@ -1374,6 +1394,7 @@ const rootRouteChildren: RootRouteChildren = {
   PoliticaDeVerificacionRoute: PoliticaDeVerificacionRoute,
   PoliticaEditorialRoute: PoliticaEditorialRoute,
   PoliticaIaRoute: PoliticaIaRoute,
+  PosicionesRoute: PosicionesRoute,
   QuienesSomosRoute: QuienesSomosRoute,
   ResultadosRoute: ResultadosRoute,
   RevistaRoute: RevistaRoute,
