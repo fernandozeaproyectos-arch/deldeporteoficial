@@ -258,7 +258,7 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
           }
         }
 
-        // 1b) Tablas de posiciones: cada 6 horas, una consulta por liga.
+        // 1b) Tablas de posiciones: al terminar partidos (jornada activa) o cada 12 h.
         actions.push(...(await syncStandings(key)));
 
         // 2) Actualización de marcadores: solo si Supabase dice que hace falta.
@@ -323,7 +323,7 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
 });
 
 
-const STANDINGS_LEAGUES = [262, 140, 39, 2]; // Liga MX, LaLiga, Premier League, Champions League
+const STANDINGS_LEAGUES = [262, 140, 39, 2, 3, 135, 78, 61, 253, 128, 71];
 
 // Tablas de posiciones: fuente pública de ESPN (sin clave ni cuota), así el
 // plan gratuito de API-Football no limita las posiciones.
@@ -332,13 +332,46 @@ const ESPN_SLUG: Record<number, string> = {
   140: "esp.1",
   39: "eng.1",
   2: "uefa.champions",
+  3: "uefa.europa",
+  135: "ita.1",
+  78: "ger.1",
+  61: "fra.1",
+  253: "usa.1",
+  128: "arg.1",
+  71: "bra.1",
 };
 const ESPN_NAME: Record<number, string> = {
   262: "Liga MX",
   140: "LaLiga",
   39: "Premier League",
   2: "Champions League",
+  3: "Europa League",
+  135: "Serie A",
+  78: "Bundesliga",
+  61: "Ligue 1",
+  253: "MLS",
+  128: "Liga Profesional Argentina",
+  71: "Brasileirão",
 };
+
+// Jornada activa: partido en juego o terminado hace menos de 3 h (ESPN, gratis).
+async function leagueActive(slug: string): Promise<boolean> {
+  try {
+    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard`);
+    if (!res.ok) return false;
+    const j: any = await res.json();
+    const now = Date.now();
+    return (j?.events ?? []).some((e: any) => {
+      const st = e?.status?.type?.state;
+      if (st === "in") return true;
+      if (st !== "post") return false;
+      const start = Date.parse(e?.date ?? "");
+      return Number.isFinite(start) && now - start < 5 * 3600_000;
+    });
+  } catch {
+    return false;
+  }
+}
 
 function espnStat(entry: any, name: string): number {
   const s = (entry?.stats ?? []).find((x: any) => x.name === name);
@@ -356,8 +389,12 @@ async function syncStandings(_key: string): Promise<string[]> {
   const season = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
   const out: string[] = [];
   for (const id of STANDINGS_LEAGUES) {
-    if (Date.now() - (fresh.get(id) ?? 0) < 6 * 3600_000) continue;
     const slug = ESPN_SLUG[id];
+    const age = Date.now() - (fresh.get(id) ?? 0);
+    // Sin jornada: cada 12 h. Con partidos en juego o recién terminados: cada 10 min,
+    // así la tabla cambia en cuanto el resultado final altera las posiciones.
+    if (age < 10 * 60_000) continue;
+    if (age < 12 * 3600_000 && !(await leagueActive(slug))) continue;
     let json: any = null;
     try {
       const res = await fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`);

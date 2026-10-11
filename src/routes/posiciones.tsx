@@ -10,8 +10,8 @@ type Row = {
 };
 type Standing = { league_id: number; league_name: string; league_logo: string | null; season: number; rows: Row[]; updated_at: string };
 
-const ORDER = [262, 140, 39, 2];
-const NAMES: Record<number, string> = { 262: "Liga MX", 140: "LaLiga", 39: "Premier League", 2: "Champions League" };
+const ORDER = [262, 140, 39, 2, 3, 135, 78, 61, 253, 128, 71];
+const NAMES: Record<number, string> = { 262: "Liga MX", 140: "LaLiga", 39: "Premier League", 2: "Champions League", 3: "Europa League", 135: "Serie A", 78: "Bundesliga", 61: "Ligue 1", 253: "MLS", 128: "Liga Profesional Argentina", 71: "Brasileirão" };
 
 const standingsQuery = queryOptions({
   queryKey: ["standings"],
