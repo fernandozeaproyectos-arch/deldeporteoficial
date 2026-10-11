@@ -8,6 +8,13 @@
       "when": 1791676513094,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791676958532,
+      "tag": "0001_restore_public_read_chat_personas_topics",
+      "breakpoints": true
     }
   ]
 }
