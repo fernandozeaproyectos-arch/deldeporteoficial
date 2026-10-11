@@ -1652,7 +1652,7 @@ async function finishedFixtureMatches(text: string): Promise<boolean> {
     }
     const t = ` ${normTeam(text)} `;
     const alias: Record<string, string[]> = { guadalajara: ["chivas", "guadalajara"], america: ["america", "aguilas"], barcelona: ["barcelona", "barca"], "real madrid": ["real madrid", "madrid"] };
-    const hit = (n: string) => (alias[n] ?? [n]).some((x) => x.length > 3 && t.includes(` ${x} `));
+    const hit = (n: string) => (Object.entries(alias).find(([k]) => n.includes(k))?.[1] ?? [n]).some((x) => x.length > 3 && t.includes(` ${x} `));
     return finishedCache.rows.some((r) => hit(r.h) || hit(r.a));
   } catch {
     return false;
