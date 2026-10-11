@@ -40,7 +40,6 @@ export function GlobalLiveChat() {
     enabled: mounted,
   });
   const notified = useRef<Set<string>>(new Set());
-  const hasActiveConversation = (topicData?.live?.length ?? 0) > 0;
   useEffect(() => {
     if (!mounted || open) return;
     const live = topicData?.live ?? [];
@@ -81,7 +80,7 @@ export function GlobalLiveChat() {
   }, [mounted, open]);
 
   // Evita que el widget flotante se encime con el chat de la página /chat.
-  if (!mounted || !hasActiveConversation || pathname === "/chat" || pathname.startsWith("/chat/")) return null;
+  if (!mounted || pathname === "/chat" || pathname.startsWith("/chat/")) return null;
 
   return (
     <>
