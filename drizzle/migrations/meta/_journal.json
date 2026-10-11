@@ -15,6 +15,13 @@
       "when": 1791676958532,
       "tag": "0001_restore_public_read_chat_personas_topics",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791740960540,
+      "tag": "0002_football_standings",
+      "breakpoints": true
     }
   ]
 }
