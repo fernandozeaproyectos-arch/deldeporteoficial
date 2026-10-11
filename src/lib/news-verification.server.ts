@@ -240,11 +240,12 @@ export function extraVerificationReason(input: {
   const independent = v.sources.length;
   if (v.status === "conflict") return "sources_conflict";
   if (!official && !trusted) return "result_not_verified: fuente no confiable o no identificable";
-  if (!input.fixtureConfirmed && (v.resultStage === "medio tiempo" || (v.resultStage === "preliminar" && SCORE_CLAIM_RX.test(text)))) {
+  if (!input.fixtureConfirmed && v.resultStage === "medio tiempo") {
     return "result_not_verified: marcador todavía en juego";
   }
+  // Un medio confiable basta para resultados y postpartido (regla editorial).
   const claimsResult = SCORE_CLAIM_RX.test(text) || v.resultStage === "final";
-  if (claimsResult && !official && independent < 2) {
+  if (claimsResult && !official && !trusted && independent < 2) {
     return "result_not_verified: resultado sin fuente oficial ni dos medios independientes";
   }
   if (v.unconfirmed && TRANSFER_RX.test(text)) return "result_not_verified: rumor de fichaje sin confirmar";
