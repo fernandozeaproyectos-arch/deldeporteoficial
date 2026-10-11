@@ -244,6 +244,7 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
             const json = await apiGet(`/fixtures?date=${operationalDay(off)}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`, key);
             if (json?.__error) {
               await record({ result: `agenda_error:${json.__error}`, remaining: remainingHeader });
+              actions.push(`calendar_error:${json.__error}`);
               failed = true;
               break;
             }
@@ -334,7 +335,7 @@ async function syncStandings(key: string): Promise<string[]> {
     if (Date.now() - (fresh.get(id) ?? 0) < 6 * 3600_000) continue;
     if (!(await reserve("calendar"))) break;
     const json = await apiGet(`/standings?league=${id}&season=${season}`, key);
-    if (json?.__error) { out.push(`standings_error:${id}`); break; }
+    if (json?.__error) { out.push(`standings_error:${id}:${json.__error}`); break; }
     const league = json.response?.[0]?.league;
     if (!league) continue;
     const rows = (league.standings ?? []).flat().map((r: any) => ({
