@@ -339,6 +339,7 @@ const ESPN_SLUG: Record<number, string> = {
   253: "usa.1",
   128: "arg.1",
   71: "bra.1",
+  242: "col.1",
 };
 const ESPN_NAME: Record<number, string> = {
   262: "Liga MX",
@@ -352,6 +353,7 @@ const ESPN_NAME: Record<number, string> = {
   253: "MLS",
   128: "Liga Profesional Argentina",
   71: "Brasileirão",
+  242: "Primera A (Colombia)",
 };
 
 // Jornada activa: partido en juego o terminado hace menos de 3 h (ESPN, gratis).
