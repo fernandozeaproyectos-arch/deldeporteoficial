@@ -3,6 +3,9 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FootballFixtures, LiveBoard, fixturesQuery, useBoard } from "@/components/FootballFixtures";
 import { isLive } from "@/lib/football";
+import { useState } from "react";
+import { LeagueSelector } from "@/components/LeagueSelector";
+import { filterByLeague } from "@/lib/football-leagues";
 
 export const Route = createFileRoute("/resultados")({
   // Precarga en el servidor: el HTML inicial ya trae los resultados.
@@ -20,6 +23,8 @@ export const Route = createFileRoute("/resultados")({
         { property: "og:title", content: "Resultados — DelDeporte.com" },
         { property: "og:description", content: "Marcadores actualizados al instante." },
         { property: "og:url", content: url },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
       ],
       links: [{ rel: "canonical", href: url }],
     };
@@ -38,19 +43,21 @@ export const Route = createFileRoute("/resultados")({
 });
 
 function ResultsPage() {
+  const [leagueId, setLeagueId] = useState<number | null>(null);
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <div className="mx-auto max-w-7xl px-4 py-8">
         <h1 className="font-display text-4xl md:text-5xl border-b-2 border-primary pb-3">Resultados</h1>
         <p className="mt-3 text-muted-foreground">Partidos finalizados, con fecha y hora en tu zona horaria.</p>
+        <LeagueSelector selected={leagueId} onSelect={setLeagueId} />
 
-        <LiveNowSection />
+        <LiveNowSection leagueId={leagueId} />
 
         <section className="mt-8">
           <h2 className="font-display text-2xl border-b border-border pb-2">Resultados recientes</h2>
           <div className="mt-3 rounded-xl border border-border bg-card p-3">
-            <FootballFixtures mode="results" />
+            <FootballFixtures mode="results" leagueId={leagueId} />
           </div>
         </section>
       </div>
@@ -60,8 +67,10 @@ function ResultsPage() {
 }
 
 /** Bloque "En vivo ahora": se oculta por completo si no hay partidos activos. */
-function LiveNowSection() {
-  const { fixtures, unconfirmed } = useBoard();
+function LiveNowSection({ leagueId }: { leagueId: number | null }) {
+  const board = useBoard();
+  const fixtures = filterByLeague(board.fixtures, leagueId);
+  const unconfirmed = filterByLeague(board.unconfirmed, leagueId);
   const live = fixtures.filter(isLive);
   if (live.length === 0 && unconfirmed.length === 0) return null;
   return (
@@ -70,7 +79,7 @@ function LiveNowSection() {
         <section className="mt-6">
           <h2 className="font-display text-2xl border-b border-border pb-2">En vivo ahora</h2>
           <div className="mt-3 rounded-xl border border-border bg-card p-3">
-            <LiveBoard onlyLive note="Marcador en directo · resultado parcial" />
+            <LiveBoard onlyLive leagueId={leagueId} note="Marcador en directo · resultado parcial" />
           </div>
         </section>
       )}
