@@ -3,6 +3,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FootballFixtures, fixturesQuery } from "@/components/FootballFixtures";
 import { Calendar } from "lucide-react";
+import { useState } from "react";
+import { LeagueSelector } from "@/components/LeagueSelector";
 
 export const Route = createFileRoute("/calendario")({
   loader: ({ context }) =>
@@ -19,6 +21,8 @@ export const Route = createFileRoute("/calendario")({
         { property: "og:title", content: "Calendario — DelDeporte.com" },
         { property: "og:description", content: "Agenda completa del deporte internacional." },
         { property: "og:url", content: url },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
       ],
       links: [{ rel: "canonical", href: url }],
     };
@@ -37,6 +41,7 @@ export const Route = createFileRoute("/calendario")({
 });
 
 function CalendarPage() {
+  const [leagueId, setLeagueId] = useState<number | null>(null);
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -46,8 +51,9 @@ function CalendarPage() {
           <h1 className="font-display text-4xl md:text-5xl">Calendario</h1>
         </div>
         <p className="mt-3 text-muted-foreground">Próximos partidos, en tu hora local.</p>
+        <LeagueSelector selected={leagueId} onSelect={setLeagueId} />
         <div className="mt-6 rounded-xl border border-border bg-card p-3">
-          <FootballFixtures mode="calendar" />
+          <FootballFixtures mode="calendar" leagueId={leagueId} />
         </div>
       </div>
       <SiteFooter />
