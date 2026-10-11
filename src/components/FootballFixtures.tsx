@@ -40,10 +40,10 @@ async function loadFixtures(mode: Mode): Promise<Fixture[]> {
       .limit(40);
   } else if (mode === "calendar") {
     q = q
-      .in("status_short", ["NS", "TBD"])
-      .gte("kickoff_at", new Date(now.getTime() - 15 * 60_000).toISOString())
+      .gte("kickoff_at", new Date(new Date(now).setHours(0, 0, 0, 0)).toISOString())
+      .lt("kickoff_at", new Date(new Date(now).setHours(0, 0, 0, 0) + 3 * 86_400_000).toISOString())
       .order("kickoff_at", { ascending: true })
-      .limit(60);
+      .limit(300);
   } else {
     q = q
       .gte("kickoff_at", new Date(now.getTime() - 6 * 3600_000).toISOString())

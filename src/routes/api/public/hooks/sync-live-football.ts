@@ -325,7 +325,6 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
 const STANDINGS_LEAGUES = [262, 140, 39, 2]; // Liga MX, LaLiga, Premier League, Champions League
 
 async function syncStandings(key: string): Promise<string[]> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: existing } = await supabaseAdmin.from("football_standings").select("league_id, updated_at");
   const fresh = new Map((existing ?? []).map((r) => [r.league_id, Date.parse(r.updated_at)]));
   const now = new Date();
