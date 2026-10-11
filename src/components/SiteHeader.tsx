@@ -247,7 +247,6 @@ export function SiteHeader() {
           </Link>
           <Link to="/resultados" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Resultados</Link>
           <Link to="/calendario" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Calendario</Link>
-          <Link to="/posiciones" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Posiciones</Link>
           {availability?.galeria && <Link to="/galerias" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Galerías</Link>}
           {availability?.video && <Link to="/videos" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Videos</Link>}
           {availability?.podcast && <Link to="/podcasts" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Podcasts</Link>}

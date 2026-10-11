@@ -239,7 +239,7 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
         if (!calendarDone || force) {
           let total = 0;
           let failed = false;
-          for (const off of [0, 1, 2]) {
+          for (const off of [0, 1]) {
             if (!(await reserve("calendar"))) { failed = true; break; }
             const json = await apiGet(`/fixtures?date=${operationalDay(off)}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`, key);
             if (json?.__error) {
