@@ -522,7 +522,7 @@ export function LiveChat({
         </div>
         <div className="flex items-center justify-between gap-2 px-3 pb-2 text-[11px] text-background/80">
           <span className="tabular-nums">
-            👥 {online.toLocaleString("es-ES")} {online === 1 ? "conectado" : "conectados"}
+            👥 {(online + ambientOnline(topicData?.live ?? [])).toLocaleString("es-ES")} conectados
           </span>
           {topFan && (
             <span className="inline-flex items-center gap-1 text-accent">
