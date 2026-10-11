@@ -232,12 +232,15 @@ export function extraVerificationReason(input: {
   official: boolean;
   trusted: boolean;
   verification: Pick<VerificationResult, "status" | "sources" | "unconfirmed" | "resultStage">;
+  /** true si el marcador final está confirmado en nuestros marcadores oficiales (API-Football, FT). */
+  fixtureConfirmed?: boolean;
 }): string | null {
-  const { text, official, trusted, verification: v } = input;
+  const { text, trusted, verification: v } = input;
+  const official = input.official || !!input.fixtureConfirmed;
   const independent = v.sources.length;
   if (v.status === "conflict") return "sources_conflict";
   if (!official && !trusted) return "result_not_verified: fuente no confiable o no identificable";
-  if (v.resultStage === "medio tiempo" || (v.resultStage === "preliminar" && SCORE_CLAIM_RX.test(text))) {
+  if (!input.fixtureConfirmed && (v.resultStage === "medio tiempo" || (v.resultStage === "preliminar" && SCORE_CLAIM_RX.test(text)))) {
     return "result_not_verified: marcador todavía en juego";
   }
   const claimsResult = SCORE_CLAIM_RX.test(text) || v.resultStage === "final";

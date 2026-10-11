@@ -1149,6 +1149,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
       official: isOfficialSource(source.link) || isOfficialPriorityUrl(source.link),
       trusted: TRUSTED_MEDIA.test(source.link) || !!(source as any).feedId,
       verification,
+      fixtureConfirmed: await finishedFixtureMatches(`${clean.title} ${clean.excerpt}`),
     });
     if (extra) reasons.push(extra);
     // Se usan hasta dos fuentes. Una sola fuente NO bloquea: se permite cuando
@@ -1629,3 +1630,31 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
     },
   },
 });
+
+
+// Partidos terminados (FT) en las últimas 48 h según nuestros marcadores
+// oficiales: confirman resultados y notas postpartido sin exigir dos medios.
+let finishedCache: { at: number; rows: { h: string; a: string }[] } | null = null;
+function normTeam(t: string) {
+  return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\b(club|cf|fc|cd|de|del)\b/g, " ").replace(/\s+/g, " ").trim();
+}
+async function finishedFixtureMatches(text: string): Promise<boolean> {
+  try {
+    if (!finishedCache || Date.now() - finishedCache.at > 300_000) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const since = new Date(Date.now() - 48 * 3600_000).toISOString();
+      const { data } = await supabaseAdmin
+        .from("football_fixtures")
+        .select("home_team_name, away_team_name")
+        .in("status_short", ["FT", "AET", "PEN"])
+        .gte("kickoff_at", since);
+      finishedCache = { at: Date.now(), rows: (data ?? []).map((r) => ({ h: normTeam(r.home_team_name), a: normTeam(r.away_team_name) })) };
+    }
+    const t = ` ${normTeam(text)} `;
+    const alias: Record<string, string[]> = { guadalajara: ["chivas", "guadalajara"], america: ["america", "aguilas"], barcelona: ["barcelona", "barca"], "real madrid": ["real madrid", "madrid"] };
+    const hit = (n: string) => (alias[n] ?? [n]).some((x) => x.length > 3 && t.includes(` ${x} `));
+    return finishedCache.rows.some((r) => hit(r.h) || hit(r.a));
+  } catch {
+    return false;
+  }
+}
