@@ -325,36 +325,74 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
 
 const STANDINGS_LEAGUES = [262, 140, 39, 2]; // Liga MX, LaLiga, Premier League, Champions League
 
-async function syncStandings(key: string): Promise<string[]> {
-  const { data: existing } = await supabaseAdmin.from("football_standings").select("league_id, updated_at");
+// Tablas de posiciones: fuente pública de ESPN (sin clave ni cuota), así el
+// plan gratuito de API-Football no limita las posiciones.
+const ESPN_SLUG: Record<number, string> = {
+  262: "mex.1",
+  140: "esp.1",
+  39: "eng.1",
+  2: "uefa.champions",
+};
+const ESPN_NAME: Record<number, string> = {
+  262: "Liga MX",
+  140: "LaLiga",
+  39: "Premier League",
+  2: "Champions League",
+};
+
+function espnStat(entry: any, name: string): number {
+  const s = (entry?.stats ?? []).find((x: any) => x.name === name);
+  const v = Number(s?.value ?? s?.displayValue ?? 0);
+  return Number.isFinite(v) ? v : 0;
+}
+
+async function syncStandings(_key: string): Promise<string[]> {
+  const { data: existing } = await supabaseAdmin
+    .from("football_standings")
+    .select("league_id, updated_at, league_logo");
   const fresh = new Map((existing ?? []).map((r) => [r.league_id, Date.parse(r.updated_at)]));
+  const logos = new Map((existing ?? []).map((r) => [r.league_id, r.league_logo]));
   const now = new Date();
   const season = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
   const out: string[] = [];
   for (const id of STANDINGS_LEAGUES) {
     if (Date.now() - (fresh.get(id) ?? 0) < 6 * 3600_000) continue;
-    if (!(await reserve("calendar"))) break;
-    const json = await apiGet(`/standings?league=${id}&season=${season}`, key);
-    if (json?.__error) { out.push(`standings_error:${id}:${json.__error}`); break; }
-    const league = json.response?.[0]?.league;
-    if (!league) continue;
-    const rows = (league.standings ?? []).flat().map((r: any) => ({
-      group: r.group ?? null,
-      rank: r.rank,
-      team: r.team?.name,
-      logo: r.team?.logo,
-      played: r.all?.played ?? 0,
-      win: r.all?.win ?? 0,
-      draw: r.all?.draw ?? 0,
-      lose: r.all?.lose ?? 0,
-      gf: r.all?.goals?.for ?? 0,
-      ga: r.all?.goals?.against ?? 0,
-      gd: r.goalsDiff ?? 0,
-      points: r.points ?? 0,
-    }));
+    const slug = ESPN_SLUG[id];
+    let json: any = null;
+    try {
+      const res = await fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`);
+      if (res.ok) json = await res.json();
+    } catch {
+      json = null;
+    }
+    const children = json?.children ?? [];
+    if (children.length === 0) { out.push(`standings_error:${id}:sin_datos`); continue; }
+    // Una fila por grupo (Champions: fase de liga; ligas: grupo único).
+    const rows = children.flatMap((child: any) => {
+      const group = children.length > 1 ? String(child?.abbreviation ?? child?.name ?? "") : null;
+      return (child?.standings?.entries ?? []).map((e: any) => ({
+        group,
+        rank: espnStat(e, "rank"),
+        team: String(e?.team?.displayName ?? e?.team?.name ?? ""),
+        logo: e?.team?.logos?.[0]?.href ?? null,
+        played: espnStat(e, "gamesPlayed"),
+        win: espnStat(e, "wins"),
+        draw: espnStat(e, "ties"),
+        lose: espnStat(e, "losses"),
+        gf: espnStat(e, "pointsFor"),
+        ga: espnStat(e, "pointsAgainst"),
+        gd: espnStat(e, "pointDifferential"),
+        points: espnStat(e, "points"),
+      }));
+    }).filter((r: any) => r.team && r.rank > 0);
+    if (rows.length === 0) { out.push(`standings_error:${id}:vacio`); continue; }
     await supabaseAdmin.from("football_standings").upsert({
-      league_id: id, league_name: league.name, league_logo: league.logo ?? null,
-      season, rows, updated_at: new Date().toISOString(),
+      league_id: id,
+      league_name: ESPN_NAME[id] ?? String(json?.name ?? ""),
+      league_logo: logos.get(id) ?? null,
+      season,
+      rows,
+      updated_at: new Date().toISOString(),
     });
     out.push(`standings:${id}:${rows.length}`);
   }
