@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -12,6 +13,10 @@ type Standing = { league_id: number; league_name: string; league_logo: string | 
 
 const ORDER = [262, 140, 39, 2, 3, 135, 78, 61, 253, 128, 71];
 const NAMES: Record<number, string> = { 262: "Liga MX", 140: "LaLiga", 39: "Premier League", 2: "Champions League", 3: "Europa League", 135: "Serie A", 78: "Bundesliga", 61: "Ligue 1", 253: "MLS", 128: "Liga Profesional Argentina", 71: "Brasileirão" };
+
+const PRIORITY = [262, 140, 39, 2];
+const ESPN_LOGO: Record<number, number> = { 262: 22, 140: 15, 39: 23, 2: 2, 3: 2310, 135: 12, 78: 10, 61: 9, 253: 19, 128: 1, 71: 85 };
+const leagueLogo = (id: number) => `https://a.espncdn.com/i/leaguelogos/soccer/500/${ESPN_LOGO[id]}.png`;
 
 const standingsQuery = queryOptions({
   queryKey: ["standings"],
@@ -51,12 +56,28 @@ function fmt(iso: string) {
 }
 
 function StandingsPage() {
-  const { data } = useSuspenseQuery(standingsQuery);
+  const { data: all } = useSuspenseQuery(standingsQuery);
+  const [sel, setSel] = useState<number | null>(null);
+  const data = all.filter((s) => (sel === null ? PRIORITY.includes(s.league_id) : s.league_id === sel));
+  const box = (active: boolean) =>
+    `flex flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center text-xs font-semibold transition-colors ${active ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/60"}`;
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <div className="mx-auto max-w-7xl px-4 py-8">
         <h1 className="font-display text-4xl md:text-5xl border-b-2 border-primary pb-3">Tablas de posiciones</h1>
+        <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          <button type="button" onClick={() => setSel(null)} className={box(sel === null)} aria-pressed={sel === null}>
+            <span className="flex h-10 items-center font-display text-lg text-primary">TOP 4</span>
+            Principales
+          </button>
+          {ORDER.map((id) => (
+            <button key={id} type="button" onClick={() => setSel(id)} className={box(sel === id)} aria-pressed={sel === id}>
+              <img src={leagueLogo(id)} alt={`Logo ${NAMES[id]}`} className="h-10 w-10 object-contain" loading="lazy" />
+              {NAMES[id]}
+            </button>
+          ))}
+        </div>
         {data.length === 0 && <p className="mt-6 text-muted-foreground">Las tablas se están cargando. Vuelve en unos minutos.</p>}
         {data.map((s) => {
           const groups = [...new Set(s.rows.map((r) => r.group ?? ""))];
@@ -64,7 +85,7 @@ function StandingsPage() {
             <section key={s.league_id} className="mt-10">
               <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-2">
                 <h2 className="flex items-center gap-2 font-display text-2xl">
-                  {s.league_logo && <img src={s.league_logo} alt="" className="h-7 w-7 object-contain" loading="lazy" />}
+                  <img src={leagueLogo(s.league_id)} alt="" className="h-7 w-7 object-contain" loading="lazy" />
                   {NAMES[s.league_id] ?? s.league_name}
                 </h2>
                 <p className="text-xs text-muted-foreground">Última actualización: {fmt(s.updated_at)} (hora del centro de México)</p>
