@@ -875,16 +875,17 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   resetSourceHealth();
 
   const already = await autoPublishedToday();
-  const generalRoom = Math.max(0, MAX_AUTO_PER_DAY - already);
+  const maxToday = dailyMax();
+  const generalRoom = Math.max(0, maxToday - already);
   const starOnly = generalRoom === 0;
   const room = Math.min(
     limit,
     MAX_PER_CYCLE,
-    starOnly ? Math.max(0, MAX_AUTO_PER_DAY + STAR_EXTRA_PER_DAY - already) : generalRoom,
+    starOnly ? Math.max(0, maxToday + STAR_EXTRA_PER_DAY - already) : generalRoom,
   );
   if (room === 0) {
     runStats.failureKind = "tope diario";
-    runStats.reasons.push(`tope diario alcanzado (${MAX_AUTO_PER_DAY} + ${STAR_EXTRA_PER_DAY} estelares)`);
+    runStats.reasons.push(`tope diario alcanzado (${maxToday} + ${STAR_EXTRA_PER_DAY} estelares)`);
     return created;
   }
 
