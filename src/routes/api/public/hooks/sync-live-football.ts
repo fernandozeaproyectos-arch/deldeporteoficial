@@ -323,7 +323,7 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
 });
 
 
-const STANDINGS_LEAGUES = [262, 140, 39, 2, 3, 135, 78, 61, 253, 128, 71];
+const STANDINGS_LEAGUES = [262, 140, 39, 2, 3, 135, 78, 61, 253, 128, 71, 242];
 
 // Tablas de posiciones: fuente pública de ESPN (sin clave ni cuota), así el
 // plan gratuito de API-Football no limita las posiciones.

@@ -11,11 +11,10 @@ type Row = {
 };
 type Standing = { league_id: number; league_name: string; league_logo: string | null; season: number; rows: Row[]; updated_at: string };
 
-const ORDER = [262, 140, 39, 2, 3, 135, 78, 61, 253, 128, 71];
-const NAMES: Record<number, string> = { 262: "Liga MX", 140: "LaLiga", 39: "Premier League", 2: "Champions League", 3: "Europa League", 135: "Serie A", 78: "Bundesliga", 61: "Ligue 1", 253: "MLS", 128: "Liga Profesional Argentina", 71: "Brasileirão" };
+const ORDER = [262, 140, 39, 2, 3, 135, 78, 61, 253, 128, 71, 242];
+const NAMES: Record<number, string> = { 262: "Liga MX", 140: "LaLiga", 39: "Premier League", 2: "Champions League", 3: "Europa League", 135: "Serie A", 78: "Bundesliga", 61: "Ligue 1", 253: "MLS", 128: "Liga Profesional Argentina", 71: "Brasileirão", 242: "Primera A (Colombia)" };
 
-const PRIORITY = [262, 140, 39, 2];
-const ESPN_LOGO: Record<number, number> = { 262: 22, 140: 15, 39: 23, 2: 2, 3: 2310, 135: 12, 78: 10, 61: 9, 253: 19, 128: 1, 71: 85 };
+const ESPN_LOGO: Record<number, number> = { 262: 22, 140: 15, 39: 23, 2: 2, 3: 2310, 135: 12, 78: 10, 61: 9, 253: 19, 128: 1, 71: 85, 242: 1543 };
 const leagueLogo = (id: number) => `https://a.espncdn.com/i/leaguelogos/soccer/500/${ESPN_LOGO[id]}.png`;
 
 const standingsQuery = queryOptions({
