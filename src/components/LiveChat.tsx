@@ -522,7 +522,7 @@ export function LiveChat({
         </div>
         <div className="flex items-center justify-between gap-2 px-3 pb-2 text-[11px] text-background/80">
           <span className="tabular-nums">
-            👥 {online.toLocaleString("es-ES")} {online === 1 ? "conectado" : "conectados"}
+            👥 {(online + ambientOnline(topicData?.live ?? [])).toLocaleString("es-ES")} conectados
           </span>
           {topFan && (
             <span className="inline-flex items-center gap-1 text-accent">
@@ -770,3 +770,13 @@ function Modal({ children, onClose }: { children: ReactNode; onClose: () => void
 
 // also export useful helpers
 export { useSupabaseSession };
+
+/** Participantes de ambientación: 20–80 en calma, más con partidos en vivo de equipos estelares. */
+function ambientOnline(live: { title: string; leagueName?: string }[]) {
+  const bucket = Math.floor(Date.now() / 300_000);
+  const wave = (Math.sin(bucket * 0.7) + Math.sin(bucket * 0.23)) / 2;
+  let n = 50 + wave * 30;
+  if (live.length) n += 40;
+  if (live.some((e) => /am[eé]rica|chivas|guadalajara|real madrid|barcelona|champions/i.test(`${e.title} ${e.leagueName ?? ""}`))) n += 90;
+  return Math.round(n);
+}
