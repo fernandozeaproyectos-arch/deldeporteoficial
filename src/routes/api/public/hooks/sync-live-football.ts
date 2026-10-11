@@ -231,23 +231,34 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
           return Response.json({ ok: true, skipped: "daily_cap_reached", requests: usage.requests });
         }
 
-        // 1) Agenda: una sola consulta al día.
+        // 1) Agenda: hoy y los dos días siguientes (hora de México), una vez por día local.
         const calendarDone =
           usage.last_calendar_sync &&
-          usage.last_calendar_sync.slice(0, 10) === utcDay();
-        if (!calendarDone) {
-          if (await reserve("calendar")) {
-            const json = await apiGet(`/fixtures?date=${operationalDay()}&timezone=UTC`, key);
+          new Intl.DateTimeFormat("en-CA", { timeZone: OPERATIONAL_TZ }).format(new Date(usage.last_calendar_sync)) ===
+            operationalDay();
+        if (!calendarDone || force) {
+          let total = 0;
+          let failed = false;
+          for (const off of [0, 1, 2]) {
+            if (!(await reserve("calendar"))) { failed = true; break; }
+            const json = await apiGet(`/fixtures?date=${operationalDay(off)}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`, key);
             if (json?.__error) {
               await record({ result: `agenda_error:${json.__error}`, remaining: remainingHeader });
-            } else {
-              const rows = (json.response ?? []).filter(allowed).map(mapFixture);
-              await upsertFixtures(rows);
-              await record({ result: `agenda_ok:${rows.length}`, remaining: remainingHeader, calendar: true });
-              actions.push(`calendar:${rows.length}`);
+              failed = true;
+              break;
             }
+            const rows = (json.response ?? []).filter(allowed).map(mapFixture);
+            await upsertFixtures(rows);
+            total += rows.length;
+          }
+          if (!failed) {
+            await record({ result: `agenda_ok:${total}`, remaining: remainingHeader, calendar: true });
+            actions.push(`calendar:${total}`);
           }
         }
+
+        // 1b) Tablas de posiciones: cada 6 horas, una consulta por liga.
+        actions.push(...(await syncStandings(key)));
 
         // 2) Actualización de marcadores: solo si Supabase dice que hace falta.
         const { relevant, top } = await relevance();
@@ -309,3 +320,43 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
     },
   },
 });
+
+
+const STANDINGS_LEAGUES = [262, 140, 39, 2]; // Liga MX, LaLiga, Premier League, Champions League
+
+async function syncStandings(key: string): Promise<string[]> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: existing } = await supabaseAdmin.from("football_standings").select("league_id, updated_at");
+  const fresh = new Map((existing ?? []).map((r) => [r.league_id, Date.parse(r.updated_at)]));
+  const now = new Date();
+  const season = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+  const out: string[] = [];
+  for (const id of STANDINGS_LEAGUES) {
+    if (Date.now() - (fresh.get(id) ?? 0) < 6 * 3600_000) continue;
+    if (!(await reserve("calendar"))) break;
+    const json = await apiGet(`/standings?league=${id}&season=${season}`, key);
+    if (json?.__error) { out.push(`standings_error:${id}`); break; }
+    const league = json.response?.[0]?.league;
+    if (!league) continue;
+    const rows = (league.standings ?? []).flat().map((r: any) => ({
+      group: r.group ?? null,
+      rank: r.rank,
+      team: r.team?.name,
+      logo: r.team?.logo,
+      played: r.all?.played ?? 0,
+      win: r.all?.win ?? 0,
+      draw: r.all?.draw ?? 0,
+      lose: r.all?.lose ?? 0,
+      gf: r.all?.goals?.for ?? 0,
+      ga: r.all?.goals?.against ?? 0,
+      gd: r.goalsDiff ?? 0,
+      points: r.points ?? 0,
+    }));
+    await supabaseAdmin.from("football_standings").upsert({
+      league_id: id, league_name: league.name, league_logo: league.logo ?? null,
+      season, rows, updated_at: new Date().toISOString(),
+    });
+    out.push(`standings:${id}:${rows.length}`);
+  }
+  return out;
+}
