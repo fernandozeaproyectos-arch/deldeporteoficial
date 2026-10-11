@@ -40,7 +40,6 @@ export function GlobalLiveChat() {
     enabled: mounted,
   });
   const notified = useRef<Set<string>>(new Set());
-  const hasActiveConversation = (topicData?.live?.length ?? 0) > 0;
   useEffect(() => {
     if (!mounted || open) return;
     const live = topicData?.live ?? [];
