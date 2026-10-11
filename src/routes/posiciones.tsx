@@ -56,8 +56,8 @@ function fmt(iso: string) {
 
 function StandingsPage() {
   const { data: all } = useSuspenseQuery(standingsQuery);
-  const [sel, setSel] = useState<number | null>(null);
-  const data = all.filter((s) => (sel === null ? PRIORITY.includes(s.league_id) : s.league_id === sel));
+  const [sel, setSel] = useState<number | null>(262);
+  const data = all.filter((s) => (sel === null ? s.league_id === ORDER[0] : s.league_id === sel));
   const box = (active: boolean) =>
     `flex flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center text-xs font-semibold transition-colors ${active ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/60"}`;
   return (
@@ -66,10 +66,6 @@ function StandingsPage() {
       <div className="mx-auto max-w-7xl px-4 py-8">
         <h1 className="font-display text-4xl md:text-5xl border-b-2 border-primary pb-3">Tablas de posiciones</h1>
         <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-          <button type="button" onClick={() => setSel(null)} className={box(sel === null)} aria-pressed={sel === null}>
-            <span className="flex h-10 items-center font-display text-lg text-primary">TOP 4</span>
-            Principales
-          </button>
           {ORDER.map((id) => (
             <button key={id} type="button" onClick={() => setSel(id)} className={box(sel === id)} aria-pressed={sel === id}>
               <img src={leagueLogo(id)} alt={`Logo ${NAMES[id]}`} className="h-10 w-10 object-contain" loading="lazy" />
