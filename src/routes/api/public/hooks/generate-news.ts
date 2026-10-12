@@ -1002,6 +1002,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   const aiById = new Map<string, { title: string; excerpt: string; content: string }>();
   for (let i = 0; i < batch.length; i += 3) {
     const chunk = batch.slice(i, i + 3);
+    runStats.aiCalls += 1;
     for (const r of await rewriteBatch(chunk as any)) {
       if (r.assessment.publishable !== false) aiById.set(r.id, { title: r.title, excerpt: r.excerpt, content: r.content });
     }
@@ -1389,6 +1390,7 @@ async function runClasicoCycle(logId?: string) {
   const aiById = new Map<string, { title: string; excerpt: string; content: string }>();
   for (let i = 0; i < batch.length; i += 3) {
     const chunk = batch.slice(i, i + 3);
+    runStats.aiCalls += 1;
     for (const r of await rewriteBatch(chunk as any)) {
       if (r.assessment.publishable !== false) aiById.set(r.id, { title: r.title, excerpt: r.excerpt, content: r.content });
     }

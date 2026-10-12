@@ -404,7 +404,11 @@ export async function evaluateCandidate(
     warnings.push("comienza con ciudad o firma: se limpia");
   }
   const material = `${description} ${String(input.bodyText ?? "")}`.trim();
-  if (material.length < 120) reasons.push("contenido insuficiente para redactar una nota original");
+  // El cuerpo completo se extrae y valida después; aquí sólo se bloquea si el
+  // resumen del feed está prácticamente vacío y no hay cuerpo entregado.
+  const minMaterial = input.bodyText ? 120 : 30;
+  if (material.length < minMaterial) reasons.push("contenido insuficiente para redactar una nota original");
+  else if (material.length < 120) warnings.push("resumen corto: se usa el cuerpo de la fuente");
 
   // 6. Duplicados reales (BLOQUEO).
   const titleKey = normalizedTitleKey(title);
