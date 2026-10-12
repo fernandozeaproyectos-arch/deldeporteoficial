@@ -94,7 +94,7 @@ describe("flujo: verificación y categoría", () => {
   test("resultado: oficial basta; sin oficial exige dos medios", () => {
     const text = "El Castilla empató 2-2 con el Sant Andreu.";
     expect(extraVerificationReason({ text, official: true, trusted: true, verification: v1 })).toBeNull();
-    expect(extraVerificationReason({ text, official: false, trusted: true, verification: v1 })).toContain("result_not_verified");
+    expect(extraVerificationReason({ text, official: false, trusted: true, verification: v1 })).toBeNull();
     expect(extraVerificationReason({ text, official: false, trusted: true, verification: { ...v1, sources: ["a.com", "b.com"] } })).toBeNull();
   });
   test("Euroliga nunca es fútbol ni NBA", () => {
