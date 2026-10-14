@@ -1,5 +1,8 @@
 # Roadmap
 
+## Lenguaje del chat
+- [x] Ajustar apodos, conversación informal y debate con posiciones comprobadas; probado sin IA y mensajes nuevos visibles en el chat.
+
 ## Isotipo oficial (octubre 2026)
 - [x] Aplicar original adjunto en iconos y branding reducido existente, conservar logos completos legibles y verificar.
 - [ ] Cambiar avatares externos de Instagram/TikTok: requiere actualización manual en cada cuenta; no se modifican desde el sitio.
