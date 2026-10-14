@@ -50,7 +50,7 @@ export const NEWS_DEBATES = [
 
 export function mentionedPlayer(text: string): string | null {
   if (/\byamal\b/i.test(text)) return "Yamal";
-  if (/\bmbapp[eé]\b|\bmbape\b/i.test(text)) return "Mbape";
+  if (/\bmbapp[eé](?=\s|[.!?,:;]|$)|\bmbape\b/i.test(text)) return "Mbape";
   if (/\bvin[ií]cius\b|\bvini\b/i.test(text)) return "Vini";
   if (/\bhaaland\b/i.test(text)) return "Haaland";
   if (/\bmessi\b/i.test(text)) return "Messi";
