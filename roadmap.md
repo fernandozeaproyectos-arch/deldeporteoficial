@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Lenguaje del chat
-- [ ] Ajustar apodos, conversación informal y debate con posiciones comprobadas; verificar sin IA.
+- [x] Ajustar apodos, conversación informal y debate con posiciones comprobadas; probado sin IA y mensajes nuevos visibles en el chat.
 
 ## Isotipo oficial (octubre 2026)
 - [x] Aplicar original adjunto en iconos y branding reducido existente, conservar logos completos legibles y verificar.
