@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { LIVE_STATUSES } from "@/lib/football";
 import { colorFor } from "@/lib/chat-helpers";
+import { casualTeam, informal, MATCH_DEBATES, NEWS_DEBATES, mentionedPlayer, pickChat, standingFacts } from "@/lib/chat-ambient-language";
 
 /**
  * chat-ambient: participantes de ambientación del chat (sin IA).
@@ -18,55 +18,18 @@ const ALIASES = [
 ];
 const STAR_RX = /am[eé]rica|chivas|guadalajara|real madrid|barcelona|bar[cç]a|champions/i;
 
-const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)]!;
-const typo = (s: string) =>
-  Math.random() < 0.18
-    ? s.replace("que", "q").replace("por qué", "xq").replace("también", "tmb").replace("á", "a")
-    : s;
-const emoji = (s: string) => (Math.random() < 0.3 ? `${s} ${pick(["😂", "🔥", "⚽", "🙄", "👏", "😤", "🤔"])}` : s);
-
-const MATCH_OPEN = [
-  "vamos {T} hoy se gana si o si",
-  "{T} está jugando horrible, no se puede creer",
-  "qué partidazo {H} vs {A}",
-  "el árbitro ya se está robando el partido ",
-  "con ese {S} no alcanza, hay que meter cambios ya",
-  "{A} se ve mejor parado, se los digo",
-  "falta mucho, todavía se puede voltear",
-];
-const MATCH_REPLY = [
-  "no manches, {T} ha sido mejor todo el partido",
-  "jajaja estás viendo otro partido",
-  "neta? para mí el árbitro está bien",
-  "nada que ver, el problema es el técnico",
-  "eso dijiste la semana pasada y perdieron",
-  "tienes razón pero falta contundencia",
-  "ni de chiste, {T} no da para más",
-];
-const NEWS_OPEN = [
-  "vieron esto? {N}",
-  "{N}... no me lo esperaba",
-  "esto de {N} va a dar mucho de que hablar",
-  "ya era hora: {N}",
-];
-const NEWS_REPLY = [
-  "pura especulación, hay que esperar",
-  "a mí sí me parece buena noticia",
-  "nah, eso no cambia nada",
-  "lo veremos en la cancha, no en los periódicos",
-  "totalmente de acuerdo",
-  "jaja otra vez lo mismo cada semana",
-];
+const pick = pickChat;
 
 function fill(t: string, v: Record<string, string>) {
-  return emoji(typo(t.replace(/\{(\w)\}/g, (_, k) => v[k] ?? ""))).trim().slice(0, 300);
+  return informal(t.replace(/\{(\w)\}/g, (_, k) => v[k] ?? ""));
 }
 
 export const Route = createFileRoute("/api/public/hooks/chat-ambient")({
   server: {
     handlers: {
       GET: async () => {
-        const [{ data: fx }, { data: arts }] = await Promise.all([
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const [{ data: fx }, { data: arts }, { data: tables }] = await Promise.all([
           supabaseAdmin
             .from("football_fixtures")
             .select("home_team_name, away_team_name, home_score, away_score, league_name")
@@ -78,7 +41,9 @@ export const Route = createFileRoute("/api/public/hooks/chat-ambient")({
             .eq("status", "published")
             .order("published_at", { ascending: false })
             .limit(8),
+          supabaseAdmin.from("football_standings").select("rows, updated_at").in("league_id", [262, 140, 39, 2]),
         ]);
+        const facts = standingFacts(tables ?? []);
         const live = (fx ?? []) as any[];
         const star = live.filter((f) => STAR_RX.test(`${f.home_team_name} ${f.away_team_name} ${f.league_name}`));
         const pool = star.length ? star : live;
@@ -87,8 +52,8 @@ export const Route = createFileRoute("/api/public/hooks/chat-ambient")({
         const rows: any[] = [];
         const used = new Set<string>();
         const author = () => {
-          let a = pick(ALIASES);
-          while (used.has(a) && used.size < ALIASES.length) a = pick(ALIASES);
+          let a = pick(ALIASES) ?? "DaniGol";
+          while (used.has(a) && used.size < ALIASES.length) a = pick(ALIASES) ?? "DaniGol";
           used.add(a);
           return { author_name: a, author_color: colorFor(a) };
         };
@@ -97,16 +62,39 @@ export const Route = createFileRoute("/api/public/hooks/chat-ambient")({
           let open: string, reply: string, team: string | null = null;
           if (useMatch) {
             const f = pick(pool);
+            if (!f) continue;
             team = Math.random() < 0.5 ? f.home_team_name : f.away_team_name;
-            const v = { T: team!, H: f.home_team_name, A: f.away_team_name, S: `${f.home_score ?? 0}-${f.away_score ?? 0}` };
-            open = fill(pick(MATCH_OPEN), v);
-            reply = fill(pick(MATCH_REPLY), v);
+            const v = { T: casualTeam(team ?? ""), H: casualTeam(f.home_team_name), A: casualTeam(f.away_team_name), S: `${f.home_score ?? 0}-${f.away_score ?? 0}` };
+            const pair = pick(MATCH_DEBATES);
+            if (!pair) continue;
+            open = fill(pair[0], v);
+            reply = fill(pair[1], v);
           } else {
-            const a = (arts ?? [])[Math.floor(Math.random() * Math.min(5, arts?.length ?? 0))] as any;
-            if (!a) continue;
-            const v = { N: String(a.title).slice(0, 120) };
-            open = fill(pick(NEWS_OPEN), v);
-            reply = fill(pick(NEWS_REPLY), v);
+            const a = pick((arts ?? []).slice(0, 5));
+            const title = a?.title ?? "";
+            const relevantFacts = facts.filter((fact) => {
+              const short = casualTeam(fact.team, () => 0);
+              return `${title} ${live.map((f) => `${f.home_team_name} ${f.away_team_name}`).join(" ")}`.toLowerCase().includes(short.toLowerCase());
+            });
+            const fact = pick(relevantFacts.length ? relevantFacts : facts);
+            const player = mentionedPlayer(title);
+            if (player && Math.random() < 0.2) {
+              open = informal(`${player}!!!!!`);
+              reply = informal("jajaja ya salió el fan, yo tengo otro favorito");
+            } else if (fact && Math.random() < 0.35) {
+              const name = casualTeam(fact.team);
+              open = informal(fact.rank === 1
+                ? `${name} va primero en la tabla!! ${fact.points} puntos, yo los banco`
+                : `${name} va en el puesto ${fact.rank} con ${fact.points} puntos... yo les tengo fe`);
+              reply = informal("sí pero una cosa es la tabla y otra lo que cada quien espera del equipo");
+            } else {
+              if (!a) continue;
+              const pair = pick(NEWS_DEBATES);
+              if (!pair) continue;
+              const v = { N: title.replace(/FC Barcelona/gi, "Barca").replace(/Atl[eé]tico(?: de)? Madrid/gi, "Atleti").replace(/Los Angeles FC/gi, "LA").slice(0, 150) };
+              open = fill(pair[0], v);
+              reply = fill(pair[1], v);
+            }
           }
           rows.push({ open, reply, team });
         }
@@ -119,7 +107,7 @@ export const Route = createFileRoute("/api/public/hooks/chat-ambient")({
             .select("id")
             .single();
           inserted++;
-          if (first && Math.random() < 0.8) {
+          if (first && Math.random() < 0.9) {
             await supabaseAdmin
               .from("chat_messages")
               .insert({ author_type: "bot", ...author(), content: r.reply, reply_to: (first as any).id } as never);

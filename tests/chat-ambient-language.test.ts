@@ -15,13 +15,13 @@ describe("chat context", () => {
   test("positions reflect supplied ranks, not assumed leadership", () => {
     const now = Date.parse("2026-10-14T03:00:00Z");
     expect(standingFacts([{ updated_at: "2026-10-14T02:00:00Z", rows: [
-      { team_name: "Club América", rank: 4, points: 22 },
-      { team_name: "FC Barcelona", rank: 1, points: 25 },
+      { team: "Club América", rank: 4, points: 22 },
+      { team: "FC Barcelona", rank: 1, points: 25 },
     ] }], now)).toEqual([{ team: "Club América", rank: 4, points: 22 }, { team: "FC Barcelona", rank: 1, points: 25 }]);
   });
   test("never uses stale or malformed standings", () => {
     const now = Date.parse("2026-10-14T03:00:00Z");
-    expect(standingFacts([{ updated_at: "2026-10-12T02:00:00Z", rows: [{ team_name: "América", rank: 1, points: 20 }] }], now)).toEqual([]);
-    expect(standingFacts([{ updated_at: "invalid", rows: [] }, { updated_at: "2026-10-14T02:00:00Z", rows: [{ team_name: "América", rank: 0, points: 20 }] }], now)).toEqual([]);
+    expect(standingFacts([{ updated_at: "2026-10-12T02:00:00Z", rows: [{ team: "América", rank: 1, points: 20 }] }], now)).toEqual([]);
+    expect(standingFacts([{ updated_at: "invalid", rows: [] }, { updated_at: "2026-10-14T02:00:00Z", rows: [{ team: "América", rank: 0, points: 20 }] }], now)).toEqual([]);
   });
 });

@@ -71,8 +71,8 @@ export function standingFacts(tables: ChatStanding[], now = Date.now()): Standin
     return table.rows.flatMap((raw: unknown) => {
       if (!raw || typeof raw !== "object") return [];
       const row = raw as Record<string, unknown>;
-      if (typeof row.team_name !== "string" || typeof row.rank !== "number" || !Number.isInteger(row.rank) || row.rank < 1 || typeof row.points !== "number" || !Number.isFinite(row.points)) return [];
-      return [{ team: row.team_name, rank: row.rank, points: row.points }];
+      if (typeof row.team !== "string" || typeof row.rank !== "number" || !Number.isInteger(row.rank) || row.rank < 1 || typeof row.points !== "number" || !Number.isFinite(row.points)) return [];
+      return [{ team: row.team, rank: row.rank, points: row.points }];
     });
   });
 }
