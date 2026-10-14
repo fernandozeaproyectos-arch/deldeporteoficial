@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Lenguaje del chat
+- [ ] Añadir cánticos, alias variados y reacciones comprobadas a goles, resultados y calendario, priorizando equipos y ligas solicitados.
 - [x] Ajustar apodos, conversación informal y debate con posiciones comprobadas; probado sin IA y mensajes nuevos visibles en el chat.
 
 ## Isotipo oficial (octubre 2026)
