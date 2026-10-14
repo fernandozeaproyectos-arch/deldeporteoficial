@@ -53,7 +53,7 @@ export const Route = createFileRoute("/api/public/hooks/chat-ambient")({
         if (last && now - Date.parse(last.created_at) < 90_000) return Response.json({ ok: true, skipped: "recent_run", inserted: 0 });
         const star = live.filter((f) => STAR_RX.test(`${f.home_team_name} ${f.away_team_name} ${f.league_name}`));
         const pool = star.length ? star : live;
-        const threads = star.length ? 3 : live.length ? 2 : Math.random() < 0.5 ? 1 : 0;
+        const threads = star.length ? 3 : live.length ? 2 : 1;
 
         const rows: { open: string; reply: string; team: string | null }[] = [];
         for (const f of [...live, ...finished]) {

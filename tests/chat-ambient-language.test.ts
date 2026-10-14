@@ -30,7 +30,7 @@ describe("chat context", () => {
   test("cheers only a confirmed increase, not initial scores, corrections or penalties", () => {
     const f = { fixture_id: 1, home_score: 1, away_score: 0, home_team_name: "Real Madrid", away_team_name: "Barcelona", status_short: "2H" };
     expect(scoreReaction(f)).toBeNull();
-    expect(scoreReaction(f, { fixture_id: 1, home_score: 0, away_score: 0 })).toContain("Gooool!! Gol de Madrid! 1-0. Hala Madrid!!");
+    expect(scoreReaction(f, { fixture_id: 1, home_score: 0, away_score: 0 })).toContain("Gooool!! Gol del Madrid! 1-0. Hala Madrid!!");
     expect(scoreReaction(f, f)).toBeNull();
     expect(scoreReaction(f, { ...f, home_score: 2 })).toBeNull();
     expect(scoreReaction({ ...f, status_short: "PEN" }, { ...f, home_score: 0 })).toBeNull();

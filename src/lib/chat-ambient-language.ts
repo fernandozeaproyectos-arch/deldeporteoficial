@@ -95,7 +95,8 @@ export function scoreReaction(current: ScoreSnapshot & { home_team_name: string;
   if (dh < 0 || da < 0 || dh + da === 0) return null;
   if (dh + da > 1) return `se movió el marcador! ${casualTeam(current.home_team_name)} ${h}-${a} ${casualTeam(current.away_team_name)}`;
   const team = dh === 1 ? current.home_team_name : current.away_team_name;
-  return `Gooool!! Gol de ${casualTeam(team)}! ${h}-${a}. ${teamChant(team)}`;
+  const name = casualTeam(team, () => 0);
+  return `Gooool!! Gol ${name === "Madrid" ? "del Madrid" : `de ${name}`}! ${h}-${a}. ${teamChant(team)}`;
 }
 
 export interface ChatStanding {
