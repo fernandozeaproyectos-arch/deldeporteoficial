@@ -8,7 +8,9 @@
 - [x] Verificar conexión administrada y cron: lectura correcta; 31 notas publicadas en 24 h; cron activo cada 30 minutos.
 - [x] Aplicar migración de bloqueo de ciclos RSS, quitar llamadas de IA en ambos flujos, configurar objetivo general de 80 más seis cupos estelares y cron protegido cada 30 minutos, 24 h; 39 pruebas aprobadas y publicación solicitada.
 - [x] Probar ciclo local real autorizado: 47 candidatos, cero llamadas de IA, cero publicaciones y siete notas retenidas por calidad/originalidad; no se relajaron esos controles.
-- [ ] Confirmar publicaciones nuevas sin IA en producción: pendiente de despliegue y material que supere los controles; el objetivo de 80 no está demostrado.
+- [x] Aplicar migraciones pendientes en orden: 0003 ya aplicada; 0004 aplicada con historial consistente, funciones verificadas y cron activo cada 30 minutos; permiso de servicio de reservas completado.
+- [x] Ejecutar y verificar ciclo real del 7 de noviembre, 16:19:56–16:20:54 UTC: 17 candidatos, 0 publicaciones, 4 pendientes, 0 llamadas de IA, respuesta HTTP 200 sin error.
+- [ ] Confirmar publicaciones nuevas sin IA en producción: el ciclo real retuvo cuatro notas por oraciones copiadas y, en dos casos, citas/protagonista incompletos; requiere material que supere los controles. No hay títulos ni enlaces nuevos publicados; el objetivo de 80 no está demostrado.
 
 ## Lenguaje del chat
 - [x] Añadir cánticos, alias variados y reacciones comprobadas a goles, resultados y calendario, priorizando equipos y ligas solicitados; seis pruebas aprobadas y mensajes nuevos verificados en pantalla (pendiente publicar).
