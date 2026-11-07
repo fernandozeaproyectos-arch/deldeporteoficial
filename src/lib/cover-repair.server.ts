@@ -61,9 +61,11 @@ export async function repairPublishedCovers(
     const { data, error } = await update.select("id").maybeSingle();
     if (error) throw new Error("No se pudo guardar la corrección de la portada.");
     if (!data) continue;
+    await client.from("app_secrets").delete().eq("key",`cover-repair:${claim.id}`);
     registry.remember({
       ...claim,
       ...patch,
+      needsRepair:false,
       fingerprint: stored ? cover.fingerprint : claim.fingerprint,
     });
     repaired++;

@@ -777,7 +777,7 @@ async function collectCandidates(
   // discovery window before fresh sources even get a chance to be processed.
   const [pendingResult, directResult] = await Promise.all([
     supabaseAdmin.from("articles")
-      .select("title, source_url, source_published_at, category")
+      .select("title, source_url, source_published_at, category, image_original_url, image_source_url")
       .eq("status", "review").eq("author", "Redacción DelDeporte")
       .gte("source_published_at", new Date(Date.now() - 24 * 3600_000).toISOString())
       .order("updated_at", { ascending: true, nullsFirst: true }).limit(MAX_CANDIDATES),
@@ -791,7 +791,7 @@ async function collectCandidates(
     let host: string;
     try { host = new URL(row.source_url).hostname; } catch { continue; }
     reviews.push({ category: row.category, item: {
-      title: row.title, description: "", image: "", link: row.source_url, source: host,
+      title: row.title, description: "", image: row.image_original_url ?? row.image_source_url ?? "", link: row.source_url, source: host,
       publishedAt: row.source_published_at, feedDescription: "",
     } });
   }

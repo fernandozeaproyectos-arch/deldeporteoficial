@@ -1,3 +1,4 @@
+import { CoverBoundary } from "@/components/CoverBoundary";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
@@ -208,7 +209,7 @@ function Home() {
                     </h3>
                     <div className="flex-1 overflow-y-auto">
                       {leadStory && (
-                        <Link
+                        <CoverBoundary><Link
                           to="/noticia/$slug"
                           params={{ slug: leadStory.slug }}
                           className="block border-b border-border p-3 hover:bg-secondary/60 transition"
@@ -225,11 +226,11 @@ function Home() {
                           <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
                             {formatHomeDate(leadStory.published_at)}
                           </div>
-                        </Link>
+                        </Link></CoverBoundary>
                       )}
                       <ol className="divide-y divide-border">
                         {secondaryStories.map((a) => (
-                          <li key={a.id}>
+                          <CoverBoundary key={a.id}><li key={a.id}>
                             <Link
                               to="/noticia/$slug"
                               params={{ slug: a.slug }}
@@ -248,7 +249,7 @@ function Home() {
                                  </div>
                               </div>
                             </Link>
-                          </li>
+                          </li></CoverBoundary>
                         ))}
                       </ol>
                     </div>
@@ -390,7 +391,7 @@ function SectionTitle({ title, slug, subtitle }: { title: string; slug?: string;
 }
 
 function ArticleCardImage({ article }: { article: (typeof Route.types.loaderData)["articles"][number] }) {
-  return <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} category={article.category} className="h-full w-full" />;
+  return <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} className="h-full w-full" />;
 }
 
 function SectionBlock({

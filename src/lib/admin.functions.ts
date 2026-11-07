@@ -1,3 +1,4 @@
+import { verifiedCoverMetadata } from "@/lib/cover-delivery";
 import { rssRunDiagnostics } from "./rss-run-diagnostics";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -141,6 +142,7 @@ export const saveArticle = createServerFn({ method: "POST" })
       preserveHeadline: true,
     });
     const extraReasons: string[] = [];
+    let coverProblem: string | null | undefined;
     if (data.image_url && !String(data.image_credit ?? "").trim()) {
       extraReasons.push("Falta el crédito de la imagen.");
     }
@@ -150,8 +152,8 @@ export const saveArticle = createServerFn({ method: "POST" })
     if (["published", "scheduled"].includes(data.status)) {
       const { loadCoverRegistry } = await import("@/lib/cover-registry.server");
       const { exclusiveCoverProblem } = await import("@/lib/cover-image.server");
-      const problem = await exclusiveCoverProblem(data.image_url, await loadCoverRegistry(supabaseAdmin), data.id);
-      if (problem) extraReasons.push(`Portada exclusiva: ${problem}`);
+      coverProblem = await exclusiveCoverProblem(data.image_url, await loadCoverRegistry(supabaseAdmin), data.id);
+      if (coverProblem) extraReasons.push(`Portada exclusiva: ${coverProblem}`);
     }
     review.reasons.push(...extraReasons);
     const blocked = !review.ok || extraReasons.length > 0;
@@ -179,9 +181,10 @@ export const saveArticle = createServerFn({ method: "POST" })
     if (data.id) {
       const { data: prev } = await supabaseAdmin
         .from("articles")
-        .select("title, excerpt, content, content_modified_at")
+        .select("title, excerpt, content, content_modified_at, image_url")
         .eq("id", data.id)
         .maybeSingle();
+      Object.assign(payload, verifiedCoverMetadata(data.image_url,prev?.image_url,coverProblem,now));
       const changed =
         !prev ||
         prev.title !== payload.title ||
@@ -190,6 +193,7 @@ export const saveArticle = createServerFn({ method: "POST" })
       if (changed) payload.content_modified_at = now;
       else if ((prev as any)?.content_modified_at) delete payload.content_modified_at;
     } else {
+      Object.assign(payload, verifiedCoverMetadata(data.image_url,null,coverProblem,now));
       payload.content_modified_at = now;
     }
     if (isEditor) payload.editor_id = context.userId;

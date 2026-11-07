@@ -1,3 +1,4 @@
+import { hasReadyCover } from "./cover-delivery";
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CategorySlug } from "./categories";
@@ -19,6 +20,7 @@ export interface ArticleRow {
   content: string;
   category: CategorySlug;
   image_url: string | null;
+  image_status?: string | null;
   author: string;
   featured: boolean;
   published_at: string;
@@ -59,6 +61,8 @@ export const getPublicContentAvailability = createServerFn({ method: "GET" }).ha
       .from("articles")
       .select("id", { count: "exact", head: true })
       .eq("status", "published")
+      .not("image_url", "is", null)
+      .not("image_url", "like", "%/respaldo/%")
       .eq("article_type", type as never);
     return [type, (count ?? 0) > 0] as const;
   }));
@@ -72,6 +76,8 @@ export const listArticles = createServerFn({ method: "GET" })
       .from("articles")
       .select("*")
       .eq("status", "published")
+      .not("image_url", "is", null)
+      .not("image_url", "like", "%/respaldo/%")
       .order("published_at", { ascending: false })
       .limit(data.limit ?? 30);
     if (data.category) q = q.eq("category", data.category as never);
@@ -83,7 +89,7 @@ export const listArticles = createServerFn({ method: "GET" })
       console.error("listArticles error", error);
       return { articles: [] as ArticleRow[] };
     }
-    return { articles: (rows ?? []).map(sanitizeRow) };
+    return { articles: (rows ?? []).filter(hasReadyCover).map(sanitizeRow) };
   });
 
 export const getArticleBySlug = createServerFn({ method: "GET" })
@@ -94,6 +100,8 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
       .select("*")
       .eq("slug", data.slug)
       .eq("status", "published")
+      .not("image_url", "is", null)
+      .not("image_url", "like", "%/respaldo/%")
       .maybeSingle();
     if (error) {
       console.error("getArticleBySlug error", error);
@@ -104,7 +112,7 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
 
 /** Sólo los campos que usan las tarjetas: la portada no descarga cuerpos. */
 const CARD_FIELDS =
-  "id, slug, title, excerpt, category, image_url, author, published_at, article_type, cover_fit, featured, is_archive_recovery, archive_event_date";
+  "id, slug, title, excerpt, category, image_url, image_status, updated_at, author, published_at, article_type, cover_fit, featured, is_archive_recovery, archive_event_date";
 
 export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () => {
   // `now` se envía al cliente para que la selección por antigüedad sea idéntica
@@ -114,6 +122,8 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
     .from("articles")
     .select(CARD_FIELDS)
     .eq("status", "published")
+      .not("image_url", "is", null)
+      .not("image_url", "like", "%/respaldo/%")
     .gte("published_at", new Date(Date.now() - 14 * 86_400_000).toISOString())
     .order("published_at", { ascending: false })
     .limit(200);
@@ -121,7 +131,7 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
     console.error("getHomeFeed error", error);
     return { articles: [] as ArticleRow[], now };
   }
-  return { articles: (rows ?? []).map(sanitizeRow), now };
+  return { articles: (rows ?? []).filter(hasReadyCover).map(sanitizeRow), now };
 });
 
 /** Listado de categoría: sólo los campos de las tarjetas (sin cuerpo). */
@@ -132,6 +142,8 @@ export const listArticleCards = createServerFn({ method: "GET" })
       .from("articles")
       .select(CARD_FIELDS)
       .eq("status", "published")
+      .not("image_url", "is", null)
+      .not("image_url", "like", "%/respaldo/%")
       .order("published_at", { ascending: false })
       .limit(Math.min(data.limit ?? 30, 60));
     if (data.category) q = q.eq("category", data.category as never);
@@ -140,7 +152,7 @@ export const listArticleCards = createServerFn({ method: "GET" })
       console.error("listArticleCards error", error);
       return { articles: [] as ArticleRow[] };
     }
-    return { articles: (rows ?? []).map(sanitizeRow) };
+    return { articles: (rows ?? []).filter(hasReadyCover).map(sanitizeRow) };
   });
 
 export const searchArticles = createServerFn({ method: "GET" })
@@ -154,6 +166,8 @@ export const searchArticles = createServerFn({ method: "GET" })
       .from("articles")
       .select("*")
       .eq("status", "published")
+      .not("image_url", "is", null)
+      .not("image_url", "like", "%/respaldo/%")
       .or(`title.ilike.${pattern},excerpt.ilike.${pattern}`)
       .order("published_at", { ascending: false })
       .limit(limit);
@@ -161,7 +175,7 @@ export const searchArticles = createServerFn({ method: "GET" })
       console.error("searchArticles error", error);
       return { articles: [] as ArticleRow[] };
     }
-    return { articles: (rows ?? []).map(sanitizeRow) };
+    return { articles: (rows ?? []).filter(hasReadyCover).map(sanitizeRow) };
   });
 
 export const listByType = createServerFn({ method: "GET" })
@@ -172,13 +186,15 @@ export const listByType = createServerFn({ method: "GET" })
       .select("*")
       .eq("article_type", data.type as never)
       .eq("status", "published")
+      .not("image_url", "is", null)
+      .not("image_url", "like", "%/respaldo/%")
       .order("published_at", { ascending: false })
       .limit(Math.min(Math.max(data.limit ?? 30, 1), 60));
     if (error) {
       console.error("listByType error", error);
       return { articles: [] as ArticleRow[] };
     }
-    return { articles: (rows ?? []).map(sanitizeRow) };
+    return { articles: (rows ?? []).filter(hasReadyCover).map(sanitizeRow) };
   });
 
 export const listLive = createServerFn({ method: "GET" }).handler(async () => {
@@ -187,11 +203,13 @@ export const listLive = createServerFn({ method: "GET" }).handler(async () => {
     .select("*")
     .or("is_live.eq.true,article_type.eq.live")
     .eq("status", "published")
+      .not("image_url", "is", null)
+      .not("image_url", "like", "%/respaldo/%")
     .order("published_at", { ascending: false })
     .limit(30);
   if (error) {
     console.error("listLive error", error);
     return { articles: [] as ArticleRow[] };
   }
-  return { articles: (rows ?? []).map(sanitizeRow) };
+  return { articles: (rows ?? []).filter(hasReadyCover).map(sanitizeRow) };
 });

@@ -1,3 +1,5 @@
+import { CoverBoundary } from "@/components/CoverBoundary";
+import { hasReadyCover } from "@/lib/cover-delivery";
 import { articleMedia } from "@/lib/article-video";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
@@ -388,10 +390,10 @@ function ArticlePage() {
           {article.reading_time ? <><span>·</span><span>{article.reading_time} min de lectura</span></> : null}
         </div>
 
-        {article.article_type !== "video" && (
-          <figure className="my-8">
+        {article.article_type !== "video" && hasReadyCover(article) && (
+          <CoverBoundary><figure className="my-8">
             <div className="aspect-[16/9] w-full overflow-hidden rounded-md shadow-elegant">
-              <SmartCover src={article.image_url} alt={imageCaption || article.title} fit={article.cover_fit} category={article.category} eager />
+              <SmartCover src={article.image_url} articleId={article.id} alt={imageCaption || article.title} fit={article.cover_fit} category={article.category} eager />
             </div>
             {(imageCaption || imageCredit) && (
               <figcaption className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -404,7 +406,7 @@ function ArticlePage() {
                 )}
               </figcaption>
             )}
-          </figure>
+          </figure></CoverBoundary>
         )}
 
         {article.article_type === "podcast" && article.podcast_audio_url && (

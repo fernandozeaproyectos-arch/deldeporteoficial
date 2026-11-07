@@ -1,3 +1,4 @@
+import { hasReadyCover } from "@/lib/cover-delivery";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -26,7 +27,8 @@ function formatDate(iso: string) {
 export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleRow[]; intervalMs?: number }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const slides = articles.slice(0, 6);
+  const [unavailable,setUnavailable]=useState<string[]>([]);
+  const slides = articles.filter(article=>hasReadyCover(article)&&!unavailable.includes(`${article.id}:${article.image_url}`)).slice(0,6);
   const count = slides.length;
   const touchStartX = useRef<number | null>(null);
   const touchDeltaX = useRef(0);
@@ -37,6 +39,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
     return () => clearInterval(t);
   }, [paused, count, intervalMs]);
 
+  useEffect(()=>{if(count&&index>=count)setIndex(0);},[count,index]);
   if (count === 0) return null;
   const go = (i: number) => setIndex(((i % count) + count) % count);
 
@@ -77,6 +80,8 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
             >
               <SmartCover
                 src={a.image_url}
+                articleId={a.id}
+                onUnavailable={()=>setUnavailable(previous=>previous.includes(`${a.id}:${a.image_url}`)?previous:[...previous,`${a.id}:${a.image_url}`])}
                 category={a.category}
                 alt={a.title}
                 eager={i === 0}

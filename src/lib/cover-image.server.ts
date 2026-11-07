@@ -1,3 +1,4 @@
+import { verifiablePhoto } from "./cover-photo.server";
 // A story needs its own verified photo. Missing/duplicate photos remain in review.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
@@ -92,7 +93,7 @@ export async function resolveCover(input: {
         rejections.push(`${candidate.origin}: HTTP ${response.status}.`);
         continue;
       }
-      const bytes = new Uint8Array(await response.arrayBuffer());
+      const bytes = await verifiablePhoto(candidate.url,new Uint8Array(await response.arrayBuffer()),response.headers.get("content-type"),doFetch,signal);
       const verdict = validateImageBytes(bytes, response.headers.get("content-type"));
       if (!verdict.ok) {
         rejections.push(verdict.reason);
@@ -131,11 +132,14 @@ export async function resolveCover(input: {
       );
     }
   }
-  return missing(
+  const result = missing(
     [...new Set(rejections)].join(" ") ||
       "La fuente no aporta una fotografía distinta y verificable.",
     duplicate,
   );
+  result.image_original_url = candidates[0]?.url ?? null;
+  result.image_source_url = result.image_original_url;
+  return result;
 }
 
 /** Manual CMS publication obeys the same pixel-level exclusivity rule. */
@@ -152,7 +156,7 @@ export async function exclusiveCoverProblem(
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return "No se pudo comprobar la portada seleccionada.";
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    const bytes = await verifiablePhoto(url,new Uint8Array(await response.arrayBuffer()),response.headers.get("content-type"));
     const verdict = validateImageBytes(bytes, response.headers.get("content-type"));
     if (!verdict.ok) return verdict.reason;
     return registry.reason(url, await coverFingerprint(bytes), articleId);

@@ -1,3 +1,4 @@
+import { verifiablePhoto } from "./cover-photo.server";
 import type { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isFallbackCover } from "./cover-fallback";
 import { coverAssetKey } from "./cover-uniqueness";
@@ -23,6 +24,7 @@ export interface CoverClaim {
   updated_at?: string | null;
   review_reason?: string | null;
   fingerprint?: CoverFingerprint;
+  needsRepair?: boolean;
 }
 export class CoverRegistry {
   constructor(public claims: CoverClaim[]) {}
@@ -80,7 +82,7 @@ export class CoverRegistry {
             visuallyRepeated(claim.fingerprint, previous.fingerprint))
         );
       });
-      if (claim.status === "published" && (missing || duplicate || !claim.fingerprint))
+      if (claim.status === "published" && (missing || duplicate || !claim.fingerprint || claim.needsRepair))
         targets.push(claim);
       if (!missing) seen.push(claim);
     }
@@ -107,6 +109,18 @@ export async function loadCoverRegistry(client: Client): Promise<CoverRegistry> 
     after = data.at(-1)!.id;
     if (data.length < 500) break;
   }
+  let lastRepairKey: string | null = null;
+  const repairIds = new Set<string>();
+  while (true) {
+    let query = client.from("app_secrets").select("key").like("key","cover-repair:%").order("key").limit(500);
+    if (lastRepairKey) query=query.gt("key",lastRepairKey);
+    const {data,error}=await query;
+    if (error || !data?.length) break;
+    for(const row of data) repairIds.add(row.key.slice("cover-repair:".length));
+    lastRepairKey=data.at(-1)!.key;
+    if(data.length<500) break;
+  }
+  for(const claim of claims) claim.needsRepair=repairIds.has(claim.id);
   const signal = AbortSignal.timeout(15_000);
   let cursor = 0;
   await Promise.all(
@@ -140,7 +154,7 @@ export async function loadCoverRegistry(client: Client): Promise<CoverRegistry> 
             signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]),
           });
           if (!response.ok) continue;
-          claim.fingerprint = await coverFingerprint(new Uint8Array(await response.arrayBuffer()));
+          claim.fingerprint = await coverFingerprint(await verifiablePhoto(claim.image_url,new Uint8Array(await response.arrayBuffer()),response.headers.get("content-type"),fetch,signal));
           await client
             .from("app_secrets")
             .upsert({ key, value: JSON.stringify(claim.fingerprint) }, { onConflict: "key" });

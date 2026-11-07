@@ -188,12 +188,15 @@ test("una portada publicada sin foto exclusiva vuelve a revisión sin tocar text
     maybeSingle: async () => ({ data: { id: item.id }, error: null }),
   };
   const client = {
-    from: () => ({
-      update: (data: Record<string, unknown>) => {
-        patch = data;
-        return query;
-      },
-    }),
+    from: (table: string) =>
+      table === "app_secrets"
+        ? { delete: () => ({ eq: async () => ({ error: null }) }) }
+        : {
+            update: (data: Record<string, unknown>) => {
+              patch = data;
+              return query;
+            },
+          },
   };
   expect(await repairPublishedCovers(client as never, registry, async () => {})).toBe(1);
   expect(patch.status).toBe("review");
