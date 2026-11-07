@@ -3,7 +3,8 @@
 ## Despliegue RSS sin cupos (7 de noviembre)
 - [x] Aplicar pendientes hasta 0007 en orden; historial consistente, funciones privadas verificadas y trigger de cupos retirado.
 - [x] Solicitar despliegue y ejecutar petición privada del cron; sitio HTTP 200 y 31 pruebas aprobadas.
-- [ ] Confirmar cron cada 30 minutos y títulos/enlaces realmente publicados el 7 de noviembre.
+- [x] Confirmar cron activo cada 30 minutos, sin cupos; 0007 aplicada y metadatos de funciones regenerados.
+- [ ] Confirmar finalización del ciclo y publicaciones: petición 12527 agotó 180000 ms; registro f55a476a sigue running, sin publicaciones confirmadas del 7 de noviembre. Bloqueado por la ejecución que no terminó dentro del tiempo disponible.
 
 ## Noticias exclusivamente en español
 - [x] Bloquear titulares, entradillas y cuerpos en inglés y sustituir fuentes inglesas por alternativas españolas verificadas, sin IA; despliegue solicitado.
