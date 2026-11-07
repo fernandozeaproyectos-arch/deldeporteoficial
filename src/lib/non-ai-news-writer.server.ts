@@ -20,6 +20,7 @@ import {
   filterOnTopic,
   detectTopicDrift,
   polishHeadline,
+  publicationLanguageReason,
 } from "./content-quality";
 import { composeFromFacts, hasBannedPhrases } from "./news-facts.server";
 
@@ -245,6 +246,7 @@ export function validateArticleShape(content: string, topicText = ""): { ok: boo
 export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenArticle | null {
   const title = polishHeadline(cleanText(input.title), 150);
   if (!title) return null;
+  if (publicationLanguageReason(title, input.description ?? "", (input.extractedParagraphs ?? []).join("\n\n"))) return null;
 
   // ── RUTA PRINCIPAL: redacción propia a partir de HECHOS ────────────────
   // La fuente sólo aporta datos verificables; el texto se construye aquí.

@@ -1,6 +1,7 @@
 # Project rules
 
 - Keep RSS publishing in the existing news hook and deterministic writer, using a service-only database lease and private scheduled-call credential; this preserves editorial checks and prevents concurrent or anonymous publishing.
+- Validate publication language through the shared content-quality helper at intake, deterministic writing and final publication; accented names must not bypass language checks.
 
 - Keep reduced-branding rasterization in the existing Instagram logo embedding module and reference the original CDN asset elsewhere; this preserves the uploaded artwork without adding runtime downloads or dependencies.
 - Share league names and logos through football-leagues and use LeagueSelector for fixture filters; this keeps calendar and results consistent with standings without changing their default queries.

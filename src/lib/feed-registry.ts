@@ -19,6 +19,8 @@ export interface FeedSource {
   url?: string;
   /** Categoría editorial por defecto del material de esta fuente. */
   category: string;
+  /** Explicitly English sources are excluded from Spanish-only intake. */
+  language?: "es" | "en";
   /** Fuentes prioritarias: se refrescan cada 60 min; el resto cada 120 min. */
   priority?: boolean;
   /** Enlaces de artículo válidos dentro de una página índice. */
@@ -162,6 +164,7 @@ export const FEED_SOURCES: FeedSource[] = [
   },
   {
     id: "bbc-football",
+    language: "en",
     name: "BBC Sport",
     host: "bbc.co.uk",
     kind: "rss",
@@ -170,6 +173,7 @@ export const FEED_SOURCES: FeedSource[] = [
   },
   {
     id: "skysports",
+    language: "en",
     name: "Sky Sports",
     host: "skysports.com",
     kind: "rss",
@@ -218,7 +222,7 @@ export const FEED_SOURCES: FeedSource[] = [
     host: "premierleague.com",
     kind: "disabled",
     category: "futbol",
-    disabledReason: "sin RSS público (404); se cubre con BBC Sport y Sky Sports",
+    disabledReason: "sin RSS público (404); se cubre con medios en español del registro",
   },
   {
     id: "sport-es",
@@ -277,11 +281,13 @@ export const FEED_SOURCES: FeedSource[] = [
     name: "Motorsport F1",
     host: "motorsport.com",
     kind: "rss",
-    url: "https://www.motorsport.com/rss/f1/news/",
+    url: "https://es.motorsport.com/rss/f1/news/",
+    language: "es",
     category: "formula-1",
   },
   {
     id: "formula1",
+    language: "en",
     name: "Formula1.com",
     host: "formula1.com",
     kind: "rss",
@@ -301,7 +307,8 @@ export const FEED_SOURCES: FeedSource[] = [
     name: "Motorsport MotoGP",
     host: "motorsport.com",
     kind: "rss",
-    url: "https://www.motorsport.com/rss/motogp/news/",
+    url: "https://es.motorsport.com/rss/motogp/news/",
+    language: "es",
     category: "motogp",
   },
   {
@@ -315,6 +322,7 @@ export const FEED_SOURCES: FeedSource[] = [
   },
   {
     id: "espn-nba",
+    language: "en",
     name: "ESPN NBA",
     host: "espn.com",
     kind: "rss",
@@ -332,6 +340,7 @@ export const FEED_SOURCES: FeedSource[] = [
   },
   {
     id: "espn-nfl",
+    language: "en",
     name: "ESPN NFL",
     host: "espn.com",
     kind: "rss",
@@ -341,6 +350,7 @@ export const FEED_SOURCES: FeedSource[] = [
   },
   {
     id: "espn-tenis",
+    language: "en",
     name: "ESPN Tenis",
     host: "espn.com",
     kind: "rss",
@@ -366,6 +376,7 @@ export const FEED_SOURCES: FeedSource[] = [
   },
   {
     id: "espn-f1",
+    language: "en",
     name: "ESPN F1",
     host: "espn.com",
     kind: "rss",
@@ -405,10 +416,29 @@ export const FEED_SOURCES: FeedSource[] = [
     category: "tenis",
     disabledReason: "sin RSS público (404)",
   },
+  {
+    id: "elpais-deportes",
+    name: "El País Deportes",
+    host: "elpais.com",
+    kind: "rss",
+    url: "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/deportes/portada",
+    category: "futbol",
+    language: "es",
+  },
+  {
+    id: "marca-motor",
+    name: "Marca Motor",
+    host: "marca.com",
+    kind: "rss",
+    url: "https://www.marca.com/rss/motor.xml",
+    category: "formula-1",
+    language: "es",
+  },
 ];
 
-export const ACTIVE_FEEDS = FEED_SOURCES.filter((f) => f.kind !== "disabled");
-export const DISABLED_FEEDS = FEED_SOURCES.filter((f) => f.kind === "disabled");
+export const ACTIVE_FEEDS = FEED_SOURCES.filter((f) => f.kind !== "disabled" && f.language !== "en");
+export const DISABLED_FEEDS = FEED_SOURCES.filter((f) => f.kind === "disabled" || f.language === "en")
+  .map(f => f.language === "en" ? { ...f, disabledReason: "fuente en inglés; publicación exclusivamente en español" } : f);
 
 /** Refresco máximo: 60 min para fuentes prioritarias, 120 min para el resto. */
 export function refreshMs(feed: FeedSource): number {

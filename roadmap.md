@@ -1,5 +1,9 @@
 # Roadmap
 
+## Noticias exclusivamente en español
+- [x] Bloquear titulares, entradillas y cuerpos en inglés y sustituir fuentes inglesas por alternativas españolas verificadas, sin IA; despliegue solicitado.
+- [x] Probar filtros (80 pruebas aprobadas) y un ciclo real: 49 candidatos, cero llamadas de IA, cero publicaciones y cinco notas retenidas por calidad/originalidad.
+
 ## Motor RSS sin IA
 - [x] Verificar conexión administrada y cron: lectura correcta; 31 notas publicadas en 24 h; cron activo cada 30 minutos.
 - [x] Aplicar migración de bloqueo de ciclos RSS, quitar llamadas de IA en ambos flujos, configurar objetivo general de 80 más seis cupos estelares y cron protegido cada 30 minutos, 24 h; 39 pruebas aprobadas y publicación solicitada.

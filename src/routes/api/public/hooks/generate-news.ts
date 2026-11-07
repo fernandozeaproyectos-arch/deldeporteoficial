@@ -70,6 +70,7 @@ import {
   normalizedTitleKey,
   isValidSourceUrl,
   looksEnglish,
+  publicationLanguageReason,
   detectSportCategory,
 } from "@/lib/content-quality";
 
@@ -378,7 +379,8 @@ function preflight(item: RealNewsItem): string | null {
   if (EXCLUDED_TOPIC.test(text)) return "tema excluido (femenil / Liga de Expansión)";
   if (hasForbiddenPublicationText(text)) return "texto prohibido en la fuente";
   if (NAV_FRAGMENT.test(text)) return "fragmento de navegación o minuto a minuto";
-  if (looksEnglish(item.title)) return "titular en inglés";
+  const languageReason = publicationLanguageReason(item.title, item.description ?? "", "");
+  if (languageReason) return languageReason;
   return null;
 }
 
@@ -945,6 +947,13 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     });
     const paragraphs = summary?.paragraphs ?? [];
     const format = summary?.format ?? null;
+    const languageReason = publicationLanguageReason(title, description, paragraphs.join("\n\n"));
+    if (languageReason) {
+      runStats.rejected += 1;
+      ledger.record(title, "rejected_pre_ai", [languageReason], p.item.link);
+      runStats.reasons.push(`${languageReason}: ${title.slice(0, 60)}`);
+      continue;
+    }
     if (!format || paragraphs.length === 0) {
       runStats.rejected += 1;
       const why = summary?.reason ?? "sin cuerpo legible";
