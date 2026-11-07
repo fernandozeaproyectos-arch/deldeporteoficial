@@ -1,3 +1,4 @@
+import { releaseTodaysRssReviews } from "@/lib/rss-review-release.server";
 import { rssCycleWindow, needsRssSearchFallback } from "@/lib/rss-cycle-budget";
 import { withRssCycleLease } from "@/lib/rss-cycle-lease.server";
 import { bothFixtureTeamsMentioned } from "@/lib/rss-fixture-context";
@@ -880,6 +881,24 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
   draftRecords = [];
   resetSourceHealth();
 
+  // The owner explicitly requested publication despite editorial warnings.
+  // Release the saved queue first, without extraction or external requests.
+  await releaseTodaysRssReviews(supabaseAdmin, assertLease, async (slugs) => {
+    created.push(...slugs);
+    runStats.published += slugs.length;
+    if (logId) {
+      const { error } = await supabaseAdmin.from("news_run_log").update({
+        published: runStats.published, outcome: "publicando",
+        detail: "Liberación por instrucción editorial; se conservaron las advertencias originales.",
+      } as never).eq("id", logId);
+      if (error) throw error;
+    }
+  });
+  if (created.length) {
+    runStats.reasons.push("Pendientes de hoy publicadas por instrucción editorial, conservando las advertencias.");
+    return created;
+  }
+
   suppressedCanonicals = await loadSuppressedCanonicals();
   const championsFixtures = await championsFixtureDates();
   const clasicoAt = await clasicoFixtureDate();
@@ -1206,7 +1225,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
     const imageUrl = cover.image_url;
     const imageCredit = cover.image_credit;
 
-    const canPublish = AUTO_PUBLISH && reasons.length === 0;
+    const canPublish = AUTO_PUBLISH; // Editorial override explicitly requested by the owner.
     const baseSlug = slugify(review.clean.title || clean.title);
     const slug = source.reviewSlug ?? `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
     const nowIso = new Date().toISOString();
@@ -1225,9 +1244,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       image_url: imageUrl,
       author: "Redacción DelDeporte",
       status: (canPublish ? "published" : "review") as never,
-      review_reason: canPublish
-        ? null
-        : (reasons.length ? reasons.join(" ") : "modo seguro: revisión editorial previa").slice(0, 600),
+      review_reason: reasons.length ? reasons.join(" ").slice(0, 600) : null,
       source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}${
         singleSource ? " · atribución: fuente única" : ""
       }`.slice(0, 200),

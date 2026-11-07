@@ -490,8 +490,11 @@ export const publishRssNow = createServerFn({ method: "POST" })
     if ((!response.ok || result.error || result.ok === false) && !result.created?.length) throw new Error(result.error || "El publicador no pudo ejecutar el ciclo.");
     const slugs = result.created ?? [];
     if (!slugs.length) return { articles: [] as {slug:string;title:string}[], outcome: result.skipped || result.outcome || "No hay noticias nuevas que cumplan los controles en este turno.", warning:null as string|null };
-    const { data: articles, error: readError } = await supabaseAdmin.from("articles")
-      .select("slug, title").eq("status", "published").in("slug", slugs);
-    if (readError) throw new Error("El ciclo terminó, pero no se pudieron verificar los enlaces publicados. Actualiza el panel.");
-    return { articles: articles ?? [], outcome: result.outcome || "publicado", warning:result.error ?? null };
+    // Keep verification URLs small even when releasing the entire saved queue.
+    const batches: string[][] = [];
+    for (let i = 0; i < slugs.length; i += 25) batches.push(slugs.slice(i, i + 25));
+    const reads = await Promise.all(batches.map(batch => supabaseAdmin.from("articles")
+      .select("slug, title").eq("status", "published").in("slug", batch)));
+    if (reads.some(read => read.error)) throw new Error("El ciclo terminó, pero no se pudieron verificar los enlaces publicados. Actualiza el panel.");
+    return { articles: reads.flatMap(read => read.data ?? []), outcome: result.outcome || "publicado", warning: result.error ?? null };
   });

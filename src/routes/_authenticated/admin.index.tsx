@@ -209,7 +209,7 @@ function NewsAutomation() {
 
       {data.pendingReviews.length > 0 && <section className="border-t px-4 py-3">
         <h3 className="font-semibold">Noticias pendientes: motivos concretos</h3>
-        <p className="mt-1 text-xs text-muted-foreground">El motor puede reevaluarlas sin crear duplicados. Se publicarán sólo si superan los controles.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Las pendientes RSS de hoy se publican por instrucción editorial y conservan sus advertencias.</p>
         <ul className="mt-3 space-y-3 text-sm">
           {data.pendingReviews.map((article) => <li key={article.id}>
             <Link to="/admin/articulos/$id/editar" params={{id:article.id}} className="font-medium text-primary underline">{article.title}</Link>

@@ -67,3 +67,10 @@ El panel y el editor muestran los motivos almacenados en cada noticia. Los regis
 La captación deja pasar primero los candidatos RSS directos: no espera a completar búsquedas de respaldo cuando ya hay material elegible. Las páginas de cada índice se consultan en paralelo, con cancelación compartida para la captación. Los buscadores también reciben esa cancelación y la resolución de agregadores tiene una espera máxima.
 
 Cada ejecución deja de iniciar notas nuevas con margen para terminar de validar, guardar y cerrar su registro antes de la expiración HTTP. La nota en curso conserva todos sus párrafos; el margen no recorta contenidos ni impone un cupo de noticias. Las portadas tienen un tiempo de descarga compartido y usan el respaldo existente cuando se agota. Cada publicación actualiza inmediatamente el contador del registro. Estos cambios requieren desplegar el código actualizado de `work`; no añaden otra migración.
+
+
+## Publicación directa por instrucción editorial
+
+Por petición expresa del propietario, el ciclo privado comienza liberando las revisiones de Redacción DelDeporte creadas durante el día de Bogotá. Cambia únicamente estado y fechas de publicación/actualización; conserva texto, fuente y motivos de revisión. Procesa toda la cola en tandas, bajo la misma reserva privada. Registra y devuelve sólo los artículos realmente guardados como publicados. Si liberó pendientes, devuelve inmediatamente sus enlaces antes de volver a consultar fuentes en otro ciclo.
+
+Las advertencias editoriales de nuevos borradores dejan de impedir su publicación. Permanecen registradas en `review_reason`; no representan una verificación de que el contenido esté libre de errores. Se mantienen la autenticación, la reserva exclusiva, la extracción sin IA y la detección de duplicados. No hay una migración nueva para esta modalidad.
