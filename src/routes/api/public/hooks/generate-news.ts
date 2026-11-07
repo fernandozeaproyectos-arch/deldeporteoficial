@@ -919,7 +919,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   for (const p of picked) {
     const title = cleanTitleSource(p.item.title);
     const description = scrubSourceMentions(decodeEntities(p.item.description || ""));
-    if (batch.length >= room) break;
+    if (batch.length >= room * 4) break;
 
     // CONTROL TEMPORAL ANTES DE LA IA: previas caducadas, resultados viejos y
     // arranques de temporada ya iniciados se descartan sin gastar créditos.
@@ -1015,6 +1015,7 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
   }
 
   for (const draft of rewritten) {
+    if (runStats.published >= room) break;
     // REGISTRO INDIVIDUAL OBLIGATORIO: ningún elemento del lote puede quedar
     // sin estado final. El bloque finally garantiza el registro incluso si la
     // validación lanza una excepción o el contexto no existe.

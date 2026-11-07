@@ -114,8 +114,19 @@ function restructure(sentence: string): string {
   // narrativa respecto del original sin tocar el dato.
   const lead = s.match(/^((?:tras|luego de|despu[eé]s de|pese a|a pesar de)\b[^,]{5,90}),\s+(.+)$/i);
   if (lead) {
-    const tail = lead[2]!.replace(/\.$/, "");
-    s = `${tail.charAt(0).toUpperCase()}${tail.slice(1)} ${lead[1]!.charAt(0).toLowerCase()}${lead[1]!.slice(1)}.`;
+    const tail = (lead[2] ?? "").replace(/\.$/, "");
+    const initial = lead[1] ?? "";
+    s = `${tail.charAt(0).toUpperCase()}${tail.slice(1)} ${initial.charAt(0).toLowerCase()}${initial.slice(1)}.`;
+  }
+
+  // Reorder only explicit adjuncts; never replace verbs, negate statements,
+  // change subjects or manufacture a causal relationship. Unsupported prose
+  // is left untouched and remains subject to the original anti-copy checks.
+  const adjunct = s.match(/^(.{15,}?)\s+((?:en|durante|ante|con|por)\s+[^,.!?]{12,100})\.$/i);
+  if (adjunct && !/["“”]/.test(s)) {
+    const clause = adjunct[1] ?? "";
+    const circumstance = adjunct[2] ?? "";
+    s = `${circumstance.charAt(0).toUpperCase()}${circumstance.slice(1)}, ${clause.charAt(0).toLowerCase()}${clause.slice(1)}.`;
   }
 
   s = s
@@ -150,7 +161,7 @@ export function extractFacts(paragraphs: string[], title: string, description: s
 
   for (const para of pool) {
     for (const raw of splitSentences(para)) {
-      if (raw.length < 45 || raw.length > 340) continue;
+      if (raw.length < 45 || raw.length > 700) continue;
       if (QUESTION_RE.test(raw)) continue;
       if (OPINION_RE.test(raw)) continue; // opinión de la fuente: fuera
       if (!isFactual(raw)) continue; // sin dato verificable: fuera
