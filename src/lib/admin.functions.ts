@@ -6,7 +6,7 @@ import { cleanEditorialField, reviewPublication } from "@/lib/content-quality";
 const ROLES = ["admin", "editor", "redactor", "fotografo"] as const;
 type AppRole = (typeof ROLES)[number];
 
-async function assertStaff(ctx: { supabase: any; userId: string }) {
+async function assertStaff(ctx: { supabase: any; userId: string }): Promise<AppRole[]> {
   const { data } = await ctx.supabase
     .from("user_roles")
     .select("role")
@@ -467,4 +467,30 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       hoursSincePublish: hoursSince,
       nextRunAt: next.toISOString(),
     };
+  });
+
+/** Ejecutar el mismo publicador privado desde el panel, con roles verificados. */
+export const publishRssNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const roles = await assertStaff(context);
+    if (!roles.some((role) => role === "admin" || role === "editor")) throw new Error("Sólo administradores y editores pueden ejecutar el motor RSS.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: credential, error } = await supabaseAdmin.from("app_secrets")
+      .select("value").eq("key", "rss_cron_token").maybeSingle();
+    if (error || !credential?.value) throw new Error("Falta la credencial privada del cron RSS en Lovable Cloud.");
+    const { dispatchScheduledRss } = await import("@/routes/api/public/hooks/generate-news");
+    const response = await dispatchScheduledRss(new Request("https://internal.invalid/api/public/hooks/generate-news", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${credential.value}` },
+      body: JSON.stringify({ limit: 2 }),
+    }));
+    const result = await response.json() as {ok?: boolean; error?: string | null; outcome?: string; skipped?: string; created?: string[]};
+    if (!response.ok || result.error || result.ok === false) throw new Error(result.error || "El publicador no pudo ejecutar el ciclo.");
+    const slugs = result.created ?? [];
+    if (!slugs.length) return { articles: [] as {slug:string;title:string}[], outcome: result.skipped || result.outcome || "No hay noticias nuevas que cumplan los controles en este turno." };
+    const { data: articles, error: readError } = await supabaseAdmin.from("articles")
+      .select("slug, title").eq("status", "published").in("slug", slugs);
+    if (readError) throw new Error("El ciclo terminó, pero no se pudieron verificar los enlaces publicados. Actualiza el panel.");
+    return { articles: articles ?? [], outcome: result.outcome || "publicado" };
   });

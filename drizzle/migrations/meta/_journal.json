@@ -29,6 +29,13 @@
       "when": 1794013763521,
       "tag": "0003_rss_engine_cycle_lease",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794066531786,
+      "tag": "0004_rss_editorial_publication",
+      "breakpoints": true
     }
   ]
 }

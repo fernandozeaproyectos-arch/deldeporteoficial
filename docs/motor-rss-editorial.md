@@ -50,7 +50,7 @@ Los espacios se redistribuyen según los candidatos válidos y la agenda; nunca 
 
 ## Activación en producción
 
-Aplicar `supabase/migrations/20261107000100_rss_editorial_engine.sql` y desplegar el código mediante la plataforma de esta instalación.
+Aplicar `drizzle/migrations/0004_rss_editorial_publication.sql` y desplegar el código mediante la plataforma de esta instalación.
 
 La migración agrega los géneros/secciones necesarios, una reserva de turno persistente y límites atómicos de dos noticias por media hora y 80 por día. Conserva el destino y las cabeceras del cron más reciente activo de `generate-news`, fija `*/30 * * * *` y desactiva duplicados. Si no existe cron, falla explícitamente para configurar su destino.
 
@@ -59,3 +59,9 @@ El acceso del servidor a la base de Lovable Cloud y la conectividad con las fuen
 ## Validación
 
 Pruebas del redactor, preservación de hechos tardíos en artículos largos, ausencia de recortes a diez párrafos, reconocimiento de datos, citas, originalidad, prioridades, horarios y agenda. Comprobación de tipos y compilación. La migración se comprobó localmente en PostgreSQL embebido con reservas, límites, permisos y actualización de cron.
+
+## Ejecutar ahora
+
+La migración está registrada en el diario de Drizzle que usa Lovable. Tras crear las funciones y actualizar el cron, encola un ciclo inmediato reutilizando la petición privada existente cuando contiene Authorization Bearer. No muestra ni exporta credenciales. Si faltan esas cabeceras, registra un aviso y conserva la programación para corregirla en la plataforma.
+
+El panel editorial incluye **Publicar noticias RSS ahora**. Sólo administradores y editores pueden ejecutarlo. Usa en el servidor la credencial privada existente y el mismo publicador, conservando autenticación, reserva del ciclo, cupos y verificaciones. Muestra los títulos y enlaces realmente guardados como publicados, o el motivo por el que no hubo publicaciones.

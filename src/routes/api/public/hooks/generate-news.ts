@@ -1404,6 +1404,23 @@ async function executeClaimedAndLog(limit: number, mode: "normal" | "clasico") {
   return { created, outcome, error: errorText };
 }
 
+export async function dispatchScheduledRss(request: Request): Promise<Response> {
+  if (!(await authorizedRssRequest(request))) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+  ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
+  let limit = MAX_PER_CYCLE;
+  try {
+    const body = (await request.json()) as { limit?: number };
+    if (typeof body.limit === "number" && body.limit > 0 && body.limit <= MAX_PER_CYCLE) limit = body.limit;
+  } catch {
+    /* empty body ok */
+  }
+  if (!withinSchedule()) {
+    return Response.json({ ok: true, skipped: "fuera de la ventana horaria", created: [] });
+  }
+  const res = await executeAndLog(limit);
+  return Response.json({ ok: !res.error, ...res, stats: { ...runStats } });
+}
+
 export const Route = createFileRoute("/api/public/hooks/generate-news")({
   server: {
     handlers: {
@@ -1428,22 +1445,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         const res = await executeAndLog(limit);
         return Response.json({ ok: !res.error, ...res, stats: { ...runStats } });
       },
-      POST: async ({ request }) => {
-        if (!(await authorizedRssRequest(request))) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-        ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
-        let limit = MAX_PER_CYCLE;
-        try {
-          const body = (await request.json()) as { limit?: number };
-          if (typeof body.limit === "number" && body.limit > 0 && body.limit <= MAX_PER_CYCLE) limit = body.limit;
-        } catch {
-          /* empty body ok */
-        }
-        if (!withinSchedule()) {
-          return Response.json({ ok: true, skipped: "fuera de la ventana horaria", created: [] });
-        }
-        const res = await executeAndLog(limit);
-        return Response.json({ ok: !res.error, ...res, stats: { ...runStats } });
-      },
+      POST: async ({ request }) => dispatchScheduledRss(request),
     },
   },
 });

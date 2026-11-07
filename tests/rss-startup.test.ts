@@ -1,0 +1,44 @@
+import { expect, test, spyOn } from "bun:test";
+import { readMigrationFiles } from "drizzle-orm/migrator";
+import { authorizedRssRequest } from "../src/lib/rss-cycle-auth.server";
+
+test("el migrador de Lovable descubre las funciones de publicación y el arranque inmediato", () => {
+  const migrations = readMigrationFiles({ migrationsFolder: "./drizzle/migrations" });
+  const latest = migrations[migrations.length - 1]!;
+  const sql = latest.sql.join("\n");
+  expect(sql).toContain("claim_rss_editorial_slot");
+  expect(sql).toContain("guard_rss_editorial_publication");
+  expect(sql).toContain("EXECUTE kickoff");
+  expect(sql).toContain("IF kickoff ILIKE '%bearer%'");
+  expect(sql).toContain("TO service_role");
+});
+
+test("el publicador no admite llamadas sin la credencial privada ni sólo con apikey", async () => {
+  const spy = spyOn(globalThis, "fetch").mockImplementation(async () => {
+    throw new Error("No debe acceder a la base sin credencial privada");
+  });
+  try {
+    expect(
+      await authorizedRssRequest(new Request("https://example.org/publish", { method: "POST" })),
+    ).toBe(false);
+    expect(
+      await authorizedRssRequest(
+        new Request("https://example.org/publish", {
+          method: "POST",
+          headers: { apikey: "public-key" },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      await authorizedRssRequest(
+        new Request("https://example.org/publish", {
+          method: "POST",
+          headers: { authorization: "Basic public-key" },
+        }),
+      ),
+    ).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+  } finally {
+    spy.mockRestore();
+  }
+});

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listAdminArticles, getSportsApiUsage, getNewsAutomationStatus } from "@/lib/admin.functions";
+import { listAdminArticles, getSportsApiUsage, getNewsAutomationStatus, publishRssNow } from "@/lib/admin.functions";
 import { FileText, Clock, CheckCircle2, Archive, Pencil } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -115,6 +115,17 @@ function SportsApiUsage() {
 /** Estado del ciclo automático de noticias. */
 function NewsAutomation() {
   const fetchStatus = useServerFn(getNewsAutomationStatus);
+  const runNow = useServerFn(publishRssNow);
+  const queryClient = useQueryClient();
+  const publication = useMutation({
+    mutationFn: () => runNow({}),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: ["news-automation"]}),
+        queryClient.invalidateQueries({queryKey: ["admin-articles"]}),
+      ]);
+    },
+  });
   const { data } = useQuery({
     queryKey: ["news-automation"],
     queryFn: () => fetchStatus({}),
@@ -124,7 +135,20 @@ function NewsAutomation() {
   const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
   return (
     <section className="rounded-lg border bg-background">
-      <header className="border-b px-4 py-3 text-sm font-semibold">Publicación automática de noticias</header>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 text-sm font-semibold">
+        <span>Publicación automática de noticias</span>
+        <button type="button" onClick={() => publication.mutate()} disabled={publication.isPending}
+          className="rounded-md bg-primary px-3 py-2 text-primary-foreground disabled:opacity-50">
+          {publication.isPending ? "Buscando y publicando…" : "Publicar noticias RSS ahora"}
+        </button>
+      </header>
+      {publication.isError && <p role="alert" className="border-b px-4 py-3 text-sm text-red-700">{publication.error.message}</p>}
+      {publication.data && <div role="status" className="border-b px-4 py-3 text-sm">
+        <p>{publication.data.articles.length ? `${publication.data.articles.length} noticias publicadas y verificadas.` : publication.data.outcome}</p>
+        {publication.data.articles.map((article) => <p key={article.slug}>
+          <Link to="/noticia/$slug" params={{slug: article.slug}} className="text-primary underline">{article.title}</Link>
+        </p>)}
+      </div>}
       {data.alertLevel === "roja" && (
         <p className="border-b bg-red-50 px-4 py-2 text-xs font-semibold text-red-800">
           Alerta roja: sin publicaciones después de las 10:00 o más de 6 horas sin una noticia nueva

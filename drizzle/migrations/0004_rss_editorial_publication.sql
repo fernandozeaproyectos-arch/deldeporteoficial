@@ -55,19 +55,30 @@ DROP TRIGGER IF EXISTS guard_rss_editorial_publication ON public.articles;
 CREATE TRIGGER guard_rss_editorial_publication BEFORE INSERT OR UPDATE ON public.articles
   FOR EACH ROW EXECUTE FUNCTION public.guard_rss_editorial_publication();
 
+-- Exponer las funciones nuevas a PostgREST tras confirmar la migración.
+NOTIFY pgrst, 'reload schema';
+
 -- Conservar URL, cabeceras y credenciales del cron existente. No inventar destinos.
 -- Si no hay cron, fallar explícitamente: un administrador debe configurar el destino.
 DO $$
-DECLARE job record; retained boolean := false;
+DECLARE job record; retained boolean := false; kickoff text;
 BEGIN
-  FOR job IN SELECT jobid, command FROM cron.job WHERE command LIKE '%/api/public/hooks/generate-news%' ORDER BY active DESC, jobid DESC LOOP
+  FOR job IN SELECT jobid, command FROM cron.job WHERE command LIKE '%/api/public/hooks/generate-news%' AND command NOT LIKE '%purge%' ORDER BY active DESC, jobid DESC LOOP
     IF NOT retained THEN
       PERFORM cron.alter_job(job.jobid, schedule := '*/30 * * * *', command := regexp_replace(job.command, '"limit"[[:space:]]*:[[:space:]]*[0-9]+', '"limit":2', 'g'), active := true);
+      kickoff := regexp_replace(job.command, '"limit"[[:space:]]*:[[:space:]]*[0-9]+', '"limit":2', 'g');
       retained := true;
     ELSE
       PERFORM cron.alter_job(job.jobid, active := false);
     END IF;
   END LOOP;
   IF NOT retained THEN RAISE EXCEPTION 'Configurar primero el cron generate-news con el destino de esta instalación'; END IF;
+  -- Queue one immediate cycle using the already configured private request.
+  -- pg_net performs the HTTP request after this migration commits.
+  IF kickoff ILIKE '%bearer%' THEN
+    EXECUTE kickoff;
+  ELSE
+    RAISE WARNING 'Cron RSS sin Authorization Bearer; no se ejecutó el arranque inmediato';
+  END IF;
 END;
 $$;
