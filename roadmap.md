@@ -1,5 +1,9 @@
 # Roadmap
 
+## Publicación verificada y migración 0009 (7 de noviembre)
+- [ ] Aplicar 0009 mediante conexión administrada y verificar la función actualizada.
+- [ ] Desplegar work y confirmar una noticia de hoy corregida, verificada y publicada con enlace real.
+
 ## Despliegue RSS sin cupos (7 de noviembre)
 - [x] Aplicar pendientes hasta 0007 en orden; historial consistente, funciones privadas verificadas y trigger de cupos retirado.
 - [x] Solicitar despliegue y ejecutar petición privada del cron; sitio HTTP 200 y 31 pruebas aprobadas.
