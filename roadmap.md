@@ -1,5 +1,10 @@
 # Roadmap
 
+## Despliegue RSS sin cupos (7 de noviembre)
+- [ ] Aplicar pendientes de work hasta 0007 y verificar funciones y eliminación de cupos.
+- [ ] Desplegar actualización y ejecutar un ciclo inmediato sin IA.
+- [ ] Confirmar cron cada 30 minutos y títulos/enlaces realmente publicados el 7 de noviembre.
+
 ## Noticias exclusivamente en español
 - [x] Bloquear titulares, entradillas y cuerpos en inglés y sustituir fuentes inglesas por alternativas españolas verificadas, sin IA; despliegue solicitado.
 - [x] Probar filtros (80 pruebas aprobadas) y un ciclo real: 49 candidatos, cero llamadas de IA, cero publicaciones y cinco notas retenidas por calidad/originalidad.

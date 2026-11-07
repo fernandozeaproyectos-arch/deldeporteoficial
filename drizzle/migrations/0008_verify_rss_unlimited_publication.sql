@@ -1,0 +1,1 @@
+COMMENT ON FUNCTION public.claim_rss_editorial_slot() IS 'Compatibility helper: RSS publication has no daily or per-cycle quotas after 0007_rss_unlimited_publication.';
