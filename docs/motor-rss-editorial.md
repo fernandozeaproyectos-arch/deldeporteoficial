@@ -38,7 +38,7 @@ Las noticias se extraen, redactan y validan una a una, de modo que una nota vál
 
 ## Activación en producción
 
-Aplicar `drizzle/migrations/0004_rss_editorial_publication.sql` y desplegar el código mediante la plataforma de esta instalación.
+Aplicar las migraciones pendientes del diario de Drizzle hasta `drizzle/migrations/0007_rss_unlimited_publication.sql` y desplegar el código de la rama `work` mediante Lovable. No repetir manualmente migraciones ya aplicadas.
 
 Las migraciones iniciales agregan los géneros y secciones. La migración vigente `0007_rss_unlimited_publication.sql` elimina los cupos y su trigger, y conserva una reserva privada de ejecución con propietario, renovación y liberación segura. Conserva el destino y las cabeceras del cron más reciente activo de `generate-news`, fija `*/30 * * * *` y desactiva duplicados. Si no existe cron, falla explícitamente para configurar su destino.
 
@@ -52,7 +52,7 @@ Pruebas del redactor, preservación de hechos tardíos en artículos largos, aus
 
 La migración está registrada en el diario de Drizzle que usa Lovable. Tras crear las funciones y actualizar el cron, encola un ciclo inmediato reutilizando la petición privada existente cuando contiene Authorization Bearer. No muestra ni exporta credenciales. Si faltan esas cabeceras, registra un aviso y conserva la programación para corregirla en la plataforma.
 
-El panel editorial incluye **Publicar noticias RSS ahora**. Sólo administradores y editores pueden ejecutarlo. Usa en el servidor la credencial privada existente y el mismo publicador, conservando autenticación, reserva del ciclo, cupos y verificaciones. Muestra los títulos y enlaces realmente guardados como publicados, o el motivo por el que no hubo publicaciones.
+El panel editorial incluye **Publicar noticias RSS ahora**. Sólo administradores y editores pueden ejecutarlo. Usa en el servidor la credencial privada existente y el mismo publicador, conservando autenticación, reserva del ciclo y verificaciones, sin cupos de publicación. Muestra los títulos y enlaces realmente guardados como publicados, o el motivo por el que no hubo publicaciones.
 
 ## Recuperación y diagnóstico
 
