@@ -1,5 +1,9 @@
 # Roadmap
 
+## Motor RSS sin IA
+- [x] Verificar conexión administrada y cron: lectura correcta; 31 notas publicadas en 24 h; cron activo cada 30 minutos.
+- [ ] Identificar/aplicar la migración requerida, cambiar a publicación sin IA con objetivo de 80 noticias diarias, publicar y verificar un ciclo real. Bloqueado por autorización de presupuesto revisado de 10–12 créditos; no se cambió el motor ni se ejecutó un ciclo adicional con IA.
+
 ## Lenguaje del chat
 - [x] Añadir cánticos, alias variados y reacciones comprobadas a goles, resultados y calendario, priorizando equipos y ligas solicitados; seis pruebas aprobadas y mensajes nuevos verificados en pantalla (pendiente publicar).
 - [x] Ajustar apodos, conversación informal y debate con posiciones comprobadas; probado sin IA y mensajes nuevos visibles en el chat.
