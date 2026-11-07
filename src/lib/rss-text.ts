@@ -1,3 +1,4 @@
+import { splitArticleSentences } from "./article-sentences";
 /** Para RSS se eliminan sólo duplicados reales; cifras distintas no son redundancia. */
 export function uniqueFactualParagraphs(paragraphs: string[]): string[] {
   const seen = new Set<string>();
@@ -9,11 +10,10 @@ export function uniqueFactualParagraphs(paragraphs: string[]): string[] {
   });
 }
 export function uniqueFactualSentences(text: string): string {
-  return uniqueFactualParagraphs(text.split(/(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¡¿“"«])/)).join(" ");
+  return uniqueFactualParagraphs(splitArticleSentences(text)).join(" ");
 }
 export function hasExactRepeatedSentences(text: string): boolean {
-  const sentences = text
-    .split(/(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¡¿“"«])/)
+  const sentences = splitArticleSentences(text)
     .filter((s) => s.trim().length > 20);
   return uniqueFactualParagraphs(sentences).length !== sentences.length;
 }

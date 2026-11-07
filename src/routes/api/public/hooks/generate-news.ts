@@ -1,9 +1,10 @@
-import { releaseTodaysRssReviews } from "@/lib/rss-review-release.server";
+import { appendArticleVideos, type ArticleVideo } from "@/lib/article-video";
+import { articleDetailProblems } from "@/lib/article-details";
 import { rssCycleWindow, needsRssSearchFallback } from "@/lib/rss-cycle-budget";
 import { withRssCycleLease } from "@/lib/rss-cycle-lease.server";
 import { bothFixtureTeamsMentioned } from "@/lib/rss-fixture-context";
 import { rssReviewDisposition } from "@/lib/rss-review-state";
-import { rssStructureReason } from "@/lib/rss-publication";
+import { rssStructureReason, rssBlockingReasons } from "@/lib/rss-publication";
 import { newsImpact, impactVerificationReason } from "@/lib/news-impact";
 import { coverageAgenda, agendaMatch, type CoverageTask } from "@/lib/editorial-agenda";
 import { createFileRoute } from "@tanstack/react-router";
@@ -779,43 +780,35 @@ async function collectCandidates(
     pool.push({ category, item: ok, score, ageHours });
   };
 
-  // Recover own pending articles even when they have left the source RSS.
-  // Always download the original again; never use our old draft as source material.
-  const { data: pending, error: pendingError } = await supabaseAdmin.from("articles")
-    .select("title, source_url, source_published_at, category")
-    .eq("status", "review").eq("author", "Redacción DelDeporte")
-    .gte("source_published_at", new Date(Date.now() - 24 * 3600_000).toISOString())
-    .order("updated_at", { ascending: true, nullsFirst: true }).limit(MAX_CANDIDATES);
-  if (pendingError) throw pendingError;
-  for (const row of pending ?? []) {
-    if (!window.discoveryOpen()) break;
+  // Fetch both queues together. Pending reviews must not consume the whole
+  // discovery window before fresh sources even get a chance to be processed.
+  const [pendingResult, directResult] = await Promise.all([
+    supabaseAdmin.from("articles")
+      .select("title, source_url, source_published_at, category")
+      .eq("status", "review").eq("author", "Redacción DelDeporte")
+      .gte("source_published_at", new Date(Date.now() - 24 * 3600_000).toISOString())
+      .order("updated_at", { ascending: true, nullsFirst: true }).limit(MAX_CANDIDATES),
+    fetchAllOfficialSources({ skipUrls: suppressedCanonicals, signal: discoverySignal })
+      .catch(err => { console.error("[generate-news] captación directa falló", err); return []; }),
+  ]);
+  if (pendingResult.error) throw pendingResult.error;
+  const reviews: Array<{ category: string; item: RealNewsItem }> = [];
+  for (const row of pendingResult.data ?? []) {
     if (!row.source_url || !row.source_published_at) continue;
     let host: string;
     try { host = new URL(row.source_url).hostname; } catch { continue; }
-    await consider(row.category, {
+    reviews.push({ category: row.category, item: {
       title: row.title, description: "", image: "", link: row.source_url, source: host,
       publishedAt: row.source_published_at, feedDescription: "",
-    }, FRESH_HOURS_MAX);
+    } });
   }
-  if (pool.length) return pool.sort((a, b) => b.score.score - a.score.score);
-
-  // CAPTACIÓN DIRECTA (RSS o página índice oficial) de todo el registro de
-  // fuentes, con caché por prioridad y sin IA. Es el mecanismo principal: el
-  // buscador general queda sólo como respaldo. Una fuente caída no detiene el
-  // ciclo, se anota en la tabla de salud de fuentes y se continúa.
-  try {
-    const officialDirect = await fetchAllOfficialSources({ skipUrls: suppressedCanonicals, signal: discoverySignal });
-    officialDirect.sort((a, b) => Number(!!newsImpact(`${b.title} ${b.description}`)) - Number(!!newsImpact(`${a.title} ${a.description}`)) || rankEditorialTopic(`${a.title} ${a.description}`).rank - rankEditorialTopic(`${b.title} ${b.description}`).rank);
-    // Sólo las últimas 24 h, sin ampliar antigüedad por falta de material.
-    for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
-      for (const raw of officialDirect) {
-        if (!window.discoveryOpen() || pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-        await consider(editorialCategory(`${raw.title} ${raw.description}`, raw.category ?? "futbol"), raw as RealNewsItem, maxHours);
-      }
-      if (pool.length >= max) break;
-    }
-  } catch (err) {
-    console.error("[generate-news] captación directa falló", err);
+  const direct = directResult.sort((a, b) => Number(!!newsImpact(`${b.title} ${b.description}`)) - Number(!!newsImpact(`${a.title} ${a.description}`)) || rankEditorialTopic(`${a.title} ${a.description}`).rank - rankEditorialTopic(`${b.title} ${b.description}`).rank);
+  for (let i = 0; i < Math.max(direct.length, reviews.length); i++) {
+    if (!window.discoveryOpen() || pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+    const fresh = direct[i];
+    if (fresh) await consider(editorialCategory(`${fresh.title} ${fresh.description}`, fresh.category ?? "futbol"), fresh as RealNewsItem, FRESH_HOURS_MAX);
+    const review = reviews[i];
+    if (review) await consider(review.category, review.item, FRESH_HOURS_MAX);
   }
 
   // Publicar con fuentes directas primero; no esperar al buscador para llenar un lote.
@@ -881,24 +874,6 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
   draftRecords = [];
   resetSourceHealth();
 
-  // The owner explicitly requested publication despite editorial warnings.
-  // Release the saved queue first, without extraction or external requests.
-  await releaseTodaysRssReviews(supabaseAdmin, assertLease, async (slugs) => {
-    created.push(...slugs);
-    runStats.published += slugs.length;
-    if (logId) {
-      const { error } = await supabaseAdmin.from("news_run_log").update({
-        published: runStats.published, outcome: "publicando",
-        detail: "Liberación por instrucción editorial; se conservaron las advertencias originales.",
-      } as never).eq("id", logId);
-      if (error) throw error;
-    }
-  });
-  if (created.length) {
-    runStats.reasons.push("Pendientes de hoy publicadas por instrucción editorial, conservando las advertencias.");
-    return created;
-  }
-
   suppressedCanonicals = await loadSuppressedCanonicals();
   const championsFixtures = await championsFixtureDates();
   const clasicoAt = await clasicoFixtureDate();
@@ -953,6 +928,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       category: string;
       item: RealNewsItem;
       sourceText: string;
+      videos: ArticleVideo[];
       score: EditorialScore;
       ageHours: number | null;
       kind: string;
@@ -1015,6 +991,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
         category: p.category,
         item: p.item,
         sourceText: paragraphs.join("\n\n"),
+        videos: summary?.videos ?? [],
         score: p.score,
         ageHours: p.ageHours,
         kind: pre.kind,
@@ -1225,7 +1202,8 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
     const imageUrl = cover.image_url;
     const imageCredit = cover.image_credit;
 
-    const canPublish = AUTO_PUBLISH; // Editorial override explicitly requested by the owner.
+    reasons.push(...articleDetailProblems(source.title, review.clean.content, ctx.sourceText));
+    const canPublish = AUTO_PUBLISH && rssBlockingReasons(reasons).length === 0;
     const baseSlug = slugify(review.clean.title || clean.title);
     const slug = source.reviewSlug ?? `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;
     const nowIso = new Date().toISOString();
@@ -1238,7 +1216,9 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       slug,
       title: review.clean.title || cleanEditorialField(clean.title),
       excerpt: cleanEditorialField(review.clean.excerpt),
-      content: review.clean.content,
+      content: appendArticleVideos(review.clean.content, ctx.videos),
+      video_url: ctx.videos[0]?.url ?? null,
+      video_provider: ctx.videos[0]?.provider ?? null,
       category: finalCategory as never,
       article_type: articleType as never,
       image_url: imageUrl,

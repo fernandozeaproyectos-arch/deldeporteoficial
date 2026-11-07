@@ -1,3 +1,4 @@
+import { articleMedia } from "@/lib/article-video";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
@@ -150,7 +151,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         })),
       });
     }
-    if (t === "video" && a.video_url) {
+    if (a.video_url) {
       extraSchemas.push({
         "@context": "https://schema.org",
         "@type": "VideoObject",
@@ -326,7 +327,8 @@ function ArticlePage() {
     new Date(contentModified).getTime() - new Date(article.published_at).getTime() > 5 * 60_000
       ? formatArticleDate(contentModified)
       : null;
-  const claves = extractClaves(article.content);
+  const media = articleMedia(article.content, article.video_url);
+  const claves = extractClaves(media.content);
   const sourceLabel = formatSourceLabel(article.source, article.source_url);
   const imageCaption = String((article as any).image_caption ?? "").trim();
   const imageCredit = String((article as any).image_credit ?? "").trim();
@@ -405,9 +407,6 @@ function ArticlePage() {
           </figure>
         )}
 
-        {article.article_type === "video" && article.video_url && (
-          <VideoEmbed url={article.video_url} title={article.title} />
-        )}
         {article.article_type === "podcast" && article.podcast_audio_url && (
           <PodcastPlayer url={article.podcast_audio_url} duration={article.podcast_duration} title={article.title} />
         )}
@@ -429,14 +428,14 @@ function ArticlePage() {
           </aside>
         )}
 
-        {isHtmlContent(article.content) ? (
+        {isHtmlContent(media.content) ? (
           <div
             className="max-w-none text-lg leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:my-5 [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-5 [&_img]:w-full [&_img]:rounded [&_li]:mb-2 [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-5 [&_strong]:font-bold [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6"
-            dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content) }}
+            dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(media.content) }}
           />
         ) : (
           <div className="prose max-w-none">
-            {article.content.split(/\n\n+/).map((p, i) => (
+            {media.content.split(/\n\n+/).map((p, i) => (
               <p key={i} className="mb-5 text-lg leading-relaxed text-foreground/90">
                 {p}
               </p>
@@ -444,6 +443,8 @@ function ArticlePage() {
           </div>
         )}
 
+
+        {media.urls.map((url) => <VideoEmbed key={url} url={url} title={article.title} />)}
 
         {sourceLabel && (
           <p className="mt-8 rounded border border-border bg-card p-3 text-xs text-muted-foreground">

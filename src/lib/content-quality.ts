@@ -1,3 +1,4 @@
+import { isArticleDetail } from "./article-details";
 import { uniqueFactualParagraphs, uniqueFactualSentences, hasExactRepeatedSentences } from "./rss-text";
 import { rssOriginalityReasons } from "./rss-publication";
 // ─────────────────────────────────────────────────────────────────────────────
@@ -133,6 +134,8 @@ export function filterOnTopic(
     }
     // Fuera teasers de OTRA noticia.
     if (TEASER_RE.test(p) && overlap(contentTokens(p), topic) < 0.34) continue;
+    // Service facts can omit the teams: retain channel, schedule and venue values.
+    if (isArticleDetail(p)) { kept.push(p); continue; }
     // Fuera párrafos que no comparten nada con el tema ni con lo ya aceptado.
     const toks = contentTokens(p);
     if (
@@ -612,7 +615,7 @@ export interface HeadlineReview {
  * publicar; si `ok` es false, la nota debe quedar en borrador/revisión con los
  * `reasons` visibles para que un editor corrija el titular manualmente.
  */
-export function reviewHeadline(raw: string, opts: { minLength?: number } = {}): HeadlineReview {
+export function reviewHeadline(raw: string, opts: { minLength?: number; preserveComplete?: boolean } = {}): HeadlineReview {
   let text = cleanEditorialField(String(raw ?? ""));
   text = text
     .replace(/\b(?:compartir|comentar|enviar\s+por\s+correo|env[íi]ar|imprimir|guardar)\b\s*[:|·—–-]?\s*/gi, " ")
@@ -622,11 +625,11 @@ export function reviewHeadline(raw: string, opts: { minLength?: number } = {}): 
     .replace(/\s{2,}/g, " ")
     .trim();
   text = collapseRepeatedHeadline(text);
-  text = polishHeadline(text, 110);
+  if (!opts.preserveComplete) text = polishHeadline(text, 110);
 
   const reasons: string[] = [];
   if (!text || text.length < (opts.minLength ?? 45)) reasons.push(`Título demasiado corto (debe tener entre ${opts.minLength ?? 45} y 110 caracteres).`);
-  if (text.length > 110) reasons.push("Título demasiado largo (máximo 110 caracteres).");
+  if (!opts.preserveComplete && text.length > 110) reasons.push("Título demasiado largo (máximo 110 caracteres).");
   if (/\bd[oó]nde\s+ver\b[\s\S]*\bd[oó]nde\s+ver\b/i.test(text)) {
     reasons.push('Título repetido: "dónde ver" aparece dos veces.');
   }
@@ -1018,7 +1021,7 @@ export function reviewPublication(input: {
   editorialMode?: "rss";
 }): PublicationReview {
 
-  const headline = reviewHeadline(input.title, input.editorialMode === "rss" ? { minLength: 20 } : {});
+  const headline = reviewHeadline(input.title, input.editorialMode === "rss" ? { minLength: 20, preserveComplete: true } : {});
   const excerpt = dedupeSentences(cleanEditorialField(input.excerpt));
 
   let paragraphs = cleanEditorialField(input.content)

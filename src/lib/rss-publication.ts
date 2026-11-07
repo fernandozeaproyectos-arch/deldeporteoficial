@@ -53,3 +53,15 @@ export function rssDayStart(now = new Date()): string {
   local.setUTCHours(0, 0, 0, 0);
   return new Date(local.getTime() + 6 * 3_600_000).toISOString();
 }
+
+/** Keep the owner's publication override for style warnings, while repairing
+ * missing facts, broken sentences, false quotes and other actual errors first. */
+export function rssBlockingReasons(reasons: string[]): string[] {
+  const styleWarnings = new Set([
+    "El texto reproduce una oración larga del medio de origen.",
+    "copia una frase de más de 12 palabras de la fuente",
+    "La cita textual excede 25 palabras.",
+    "El texto depende excesivamente de citas literales.",
+  ]);
+  return reasons.filter(reason => !styleWarnings.has(reason));
+}

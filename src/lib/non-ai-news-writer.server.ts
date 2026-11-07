@@ -1,3 +1,4 @@
+import { splitArticleSentences } from "./article-sentences";
 import { uniqueFactualParagraphs, hasExactRepeatedSentences } from "./rss-text";
 // =====================================================================
 // MOTOR DE REDACCIÓN SIN IA — enfoque "material real"
@@ -88,13 +89,7 @@ function normalize(text: string): string {
     .trim();
 }
 
-function splitSentences(text: string): string[] {
-  return text
-    .replace(/\s+/g, " ")
-    .split(/(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¡¿"“])/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
+const splitSentences = splitArticleSentences;
 
 function trimTo(text: string, max: number): string {
   const clean = cleanText(text);
@@ -218,7 +213,7 @@ export function validateArticleShape(content: string, topicText = "", mode?: "rs
     return { ok: false, reason: `cuerpo corto (${chars} chars)` };
   }
   for (const [i, p] of paragraphs.entries()) {
-    if (p.length > (mode === "rss" ? 2500 : PARAGRAPH_MAX_CHARS + 80)) {
+    if (mode !== "rss" && p.length > PARAGRAPH_MAX_CHARS + 80) {
       return { ok: false, reason: `párrafo ${i + 1} largo (${p.length} chars)` };
     }
   }
@@ -246,7 +241,7 @@ export function validateArticleShape(content: string, topicText = "", mode?: "rs
 // ---------------------------------------------------------------------
 
 export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenArticle | null {
-  const title = polishHeadline(cleanText(input.title), 150);
+  const title = polishHeadline(cleanText(input.title), input.layout === "complete" ? Number.MAX_SAFE_INTEGER : 150);
   if (!title) return null;
   if (publicationLanguageReason(title, input.description ?? "", (input.extractedParagraphs ?? []).join("\n\n"))) return null;
 
@@ -268,7 +263,7 @@ export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenA
     const check = validateArticleShape(content, `${composed.headline} ${input.description ?? ""}`, input.layout ? "rss" : undefined);
     if (check.ok) {
       return {
-        title: polishHeadline(composed.headline, 150),
+        title: polishHeadline(composed.headline, input.layout === "complete" ? Number.MAX_SAFE_INTEGER : 150),
         excerpt: trimTo(composed.excerpt, 220),
         content,
       };

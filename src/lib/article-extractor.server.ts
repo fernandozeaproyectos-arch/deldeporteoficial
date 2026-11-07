@@ -1,7 +1,10 @@
+import { extractArticleVideos, type ArticleVideo } from "./article-video";
+import { splitArticleSentences } from "./article-sentences";
+import { isArticleDetail, hasBroadcastInformation, promisesViewingInformation } from "./article-details";
 // ─────────────────────────────────────────────────────────────────────────────
 // EXTRACCIÓN DEL CUERPO DE UNA NOTICIA. Sin IA y sin API deportiva.
 //
-// Orden de intentos (el primero que entrega material utilizable gana):
+// Capas de extracción; se conserva el cuerpo útil y sus datos de servicio:
 //   1. articleBody dentro de JSON-LD (NewsArticle / Article / ReportageNewsArticle)
 //   2. Contenido de <article>
 //   3. Párrafos dentro de <main>
@@ -10,7 +13,7 @@
 //   6. Descripción completa del feed, cuando trae información suficiente
 //
 // Antes de puntuar se eliminan menús, avisos de cookies, publicidad, enlaces
-// relacionados, botones de compartir, biografías de autor, marcadores, tablas,
+// relacionados, botones de compartir, biografías de autor y widgets, conservando las tablas informativas,
 // widgets, textos de suscripción y pies de página.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -31,7 +34,6 @@ const STOP = new Set([
 const TARGET_MIN = 220;
 const TARGET_MAX = 520;
 const HARD_MIN = 40;
-const HARD_MAX = 900;
 
 /** Umbrales de los dos formatos editoriales. */
 export const FULL_MIN_CHARS = 800;
@@ -51,7 +53,7 @@ export interface ExtractionResult {
 
 /** Bloques estructurales que nunca contienen el cuerpo de la noticia. */
 const CHROME_BLOCKS =
-  /<(script|style|noscript|nav|header|footer|aside|form|iframe|svg|table|figure|figcaption|button|select)\b[\s\S]*?<\/\1>/gi;
+  /<(script|style|noscript|nav|header|footer|aside|form|iframe|svg|figure|figcaption|button|select)\b[\s\S]*?<\/\1>/gi;
 
 /** Contenedores de ruido reconocibles por su clase o id. */
 const NOISE_CONTAINER =
@@ -78,25 +80,22 @@ const NOISE_RE =
 const BIO_RE = /^(periodista|redactor|editor|corresponsal|colaborador)\b[\s\S]{0,160}$/i;
 
 function isNoise(text: string): boolean {
-  if (NOISE_RE.test(text)) return true;
+  if (NOISE_RE.test(text) && !isArticleDetail(text)) return true;
   if (BIO_RE.test(text) && text.length < 220) return true;
   if (/cookies?|pol[ií]tica de privacidad|t[ée]rminos de servicio/i.test(text) && text.length < 240) return true;
   // Listas de etiquetas o rutas de navegación.
   if (/^[A-Z][a-zA-ZáéíóúñÑ ]+( · | \| | > )/.test(text) && text.length < 160) return true;
   // Marcadores sueltos o filas de tabla ("Equipo 2 1 Equipo").
-  if (/^[\d\s.:|-]{0,20}$/.test(text)) return true;
-  if ((text.match(/\d/g)?.length ?? 0) > text.length / 3) return true;
+  if (/^[\d\s.:|-]{0,20}$/.test(text) && !isArticleDetail(text)) return true;
+  if ((text.match(/\d/g)?.length ?? 0) > text.length / 3 && !isArticleDetail(text)) return true;
   return false;
 }
 
-const SOURCE_MENTION_RE =
-  /\b(en|seg[uú]n|de acuerdo (?:a|con)|para|como reporta|informa|public[oó]|reporta|escribi[oó]|cit[oó])\s+(espn|reuters|ap|afp|bbc|sky\s*sports|marca|as\b|mundo\s*deportivo|sport\b|the\s+athletic|the\s+guardian|nyt|new\s+york\s+times|ole\b|tyc\s*sports|fox\s*sports|tudn|el\s+pa[ií]s|el\s+universal|record\b|mediotiempo|goal\.com|fifa\.com|uefa\.com)\b[,.\s]*/gi;
-const SOURCE_PARENTHETICAL_RE = /\((?:fuente|v[ií]a|cr[eé]dito|foto)\s*:?[^)]+\)/gi;
+const SOURCE_PARENTHETICAL_RE = /\((?:cr[eé]dito|foto)\s*:?[^)]+\)/gi;
 
 function scrubSource(text: string): string {
   return text
     .replace(SOURCE_PARENTHETICAL_RE, " ")
-    .replace(SOURCE_MENTION_RE, " ")
     .replace(/\s+([.,;:])/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
@@ -107,22 +106,48 @@ function clean(text: string): string {
 }
 
 function acceptable(text: string): boolean {
-  return text.length >= HARD_MIN && text.length <= HARD_MAX && !isNoise(text);
+  return (text.length >= HARD_MIN || isArticleDetail(text)) && !isNoise(text);
 }
 
-/** Extrae los <p> de un fragmento HTML ya acotado. */
+/** Keep body paragraphs, lists and labelled tables in their original order. */
 function paragraphsFrom(scope: string): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const m of scope.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
-    const text = clean(stripTags(m[1] ?? ""));
+  let headers: string[] = [];
+  let tablePosition = -1;
+  const lowerScope = scope.toLowerCase();
+  for (const m of scope.matchAll(/<(p|li|tr|dt|dd|h[2-4])\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const kind = m[1]!.toLowerCase();
+    const inner = m[2] ?? "";
+    let text: string;
+    if (kind === "tr") {
+      const currentTable = lowerScope.lastIndexOf("<table", m.index);
+      if (currentTable !== tablePosition) { headers = []; tablePosition = currentTable; }
+      const cells = [...inner.matchAll(/<(th|td)\b[^>]*>([\s\S]*?)<\/\1>/gi)]
+        .map(cell => clean(stripTags(cell[2] ?? "")));
+      if (/<th\b/i.test(inner) && !/<td\b/i.test(inner)) { headers = cells; continue; }
+      text = cells.map((cell, i) => headers[i] ? `${headers[i]}: ${cell}` : cell).join(". ");
+      if (!headers.length && cells.length === 2) text = `${cells[0]}: ${cells[1]}`;
+    } else text = clean(stripTags(inner));
+    if (kind.startsWith("h") && !/^(?:horario|hora|fecha|sede|canales?|transmisi[oó]n|alineaci[oó]n|lugar|estadio|resultado|bajas)[?:]?$/i.test(text)) {
+      if (text.length >= HARD_MIN && !isNoise(text) && !/^[¿?]/.test(text)) out.push(text);
+      continue;
+    }
+    if (kind.startsWith("h") || kind === "dt") {
+      // Labels on their own are not facts; attach them to the next value.
+      if (text && !isNoise(text)) out.push(`${text.replace(/[?:]+$/, "")}:`);
+      continue;
+    }
+    const previous = out.at(-1);
+    if (previous?.endsWith(":")) { out.pop(); text = `${previous} ${text}`; }
     if (!acceptable(text)) continue;
     const key = text.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push(text);
+    // Lists and table cells often omit punctuation, but not their actual values.
+    out.push(isArticleDetail(text) && !/[.!?]$/.test(text) ? `${text}.` : text);
   }
-  return out;
+  return out.filter(text => !text.endsWith(":"));
 }
 
 /** Fusiona párrafos cortos consecutivos hasta alcanzar 3–5 renglones. */
@@ -141,7 +166,7 @@ function mergeShort(raw: string[]): string[] {
       buf = "";
     }
   }
-  if (buf && buf.length >= HARD_MIN) merged.push(buf);
+  if (buf && (buf.length >= HARD_MIN || isArticleDetail(buf))) merged.push(buf);
   const seen = new Set<string>();
   return merged.filter((p) => {
     const k = p.toLowerCase();
@@ -208,7 +233,6 @@ function fromDomainSelectors(html: string, url: string): string[] {
   for (const m of html.matchAll(/<(div|section)\b[^>]*class=["']([^"']+)["'][^>]*>([\s\S]{200,40000}?)<\/\1>/gi)) {
     if (!rule.classes.test(m[2] ?? "")) continue;
     out.push(...paragraphsFrom(stripChrome(m[3] ?? "")));
-    if (out.length >= 8) break;
   }
   return out;
 }
@@ -238,11 +262,7 @@ function fromReadability(html: string): string[] {
 }
 
 function splitIntoChunks(text: string): string[] {
-  const sentences = text
-    .replace(/\s+/g, " ")
-    .split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¡¿"“])/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const sentences = splitArticleSentences(text);
   const out: string[] = [];
   let buf = "";
   for (const s of sentences) {
@@ -252,13 +272,13 @@ function splitIntoChunks(text: string): string[] {
       buf = "";
     }
   }
-  if (buf.length >= HARD_MIN) out.push(buf);
+  if (buf.length >= HARD_MIN || isArticleDetail(buf)) out.push(buf);
   return out;
 }
 
 /**
- * Extracción por capas. Devuelve el primer método que entregue material
- * suficiente; si ninguno llega al mínimo, devuelve el mejor resultado parcial.
+ * Extracción por capas. Devuelve el cuerpo con más material
+ * útil, incluyendo las fichas visibles que la metadata haya omitido.
  */
 export function extractArticleContent(html: string, url = ""): ExtractionResult {
   const attempts: { method: ExtractionMethod; run: () => string[] }[] = [
@@ -270,15 +290,23 @@ export function extractArticleContent(html: string, url = ""): ExtractionResult 
   ];
   let best: ExtractionResult = { paragraphs: [], method: null, chars: 0 };
   for (const attempt of attempts) {
+    if (attempt.method === "readability" && best.chars >= FULL_MIN_CHARS) break;
     let paragraphs: string[] = [];
     try {
-      paragraphs = mergeShort(attempt.run().filter((p) => p.length > 60));
+      paragraphs = mergeShort(attempt.run().filter((p) => p.length > 20 || isArticleDetail(p)));
     } catch {
       continue;
     }
     const chars = paragraphs.reduce((n, p) => n + p.length, 0);
     if (chars > best.chars) best = { paragraphs, method: attempt.method, chars };
-    if (chars >= FULL_MIN_CHARS && paragraphs.length >= FULL_MIN_PARAGRAPHS) break;
+    // Continue through scoped sources: metadata can contain only the introduction.
+    if (best.method === "json-ld" && ["article", "main", "domain"].includes(attempt.method)) {
+      const additions = paragraphs.filter(p => isArticleDetail(p) && !best.paragraphs.some(existing => existing.includes(p)));
+      if (additions.length) {
+        best.paragraphs.push(...additions);
+        best.chars = best.paragraphs.reduce((n, p) => n + p.length, 0);
+      }
+    }
   }
   return best;
 }
@@ -323,18 +351,15 @@ export function isServiceContent(text: string): boolean {
 
 /** Un contenido de servicio sólo sirve si trae los datos completos. */
 export function serviceContentComplete(text: string): boolean {
-  const hasTeams = /\b(vs\.?|contra|frente a|recibe a|visita a)\b/i.test(text);
+  const hasTeams = /\b(vs\.?|contra|frente a|recibe a|visita a|gran premio|carrera|qualy|clasificaci[oó]n|entrenamientos|ATP|WTA|NBA|NFL|MotoGP|F[oó]rmula 1)\b/i.test(text);
   const hasCompetition =
-    /(liga|laliga|premier|champions|copa|torneo|jornada|serie a|bundesliga|ligue 1|mundial|apertura|clausura|gran premio|temporada)/i.test(
+    /(liga|laliga|premier|champions|copa|torneo|jornada|f[oó]rmula 1|\bf1\b|motogp|\bnba\b|\bnfl\b|\batp\b|\bwta\b|serie a|bundesliga|ligue 1|mundial|apertura|clausura|gran premio|temporada)/i.test(
       text,
     );
   const hasWhen = /\b\d{1,2}:\d{2}\b|\b\d{1,2} de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i.test(
     text,
   );
-  const hasChannel =
-    /(tudn|espn|fox|azteca|canal|televisa|hbo|max\b|disney|amazon|apple tv|netflix|vix|sky|dazn|caliente tv|transmitir[aá])/i.test(
-      text,
-    );
+  const hasChannel = hasBroadcastInformation(text);
   return hasTeams && hasCompetition && hasWhen && hasChannel;
 }
 
@@ -367,6 +392,7 @@ function tokenize(text: string): string[] {
 }
 
 export interface SummaryResult {
+  videos?: ArticleVideo[];
   paragraphs: string[];
   wordCount: number;
   method: ExtractionMethod | null;
@@ -425,6 +451,7 @@ export async function fetchAndSummarize(
   } = {},
 ): Promise<SummaryResult | null> {
   const doFetch = opts.fetchImpl ?? fetch;
+  let videos: ArticleVideo[] = [];
   let extraction: ExtractionResult = { paragraphs: [], method: null, chars: 0 };
   try {
     const res = await doFetch(url, {
@@ -437,8 +464,9 @@ export async function fetchAndSummarize(
       signal: AbortSignal.timeout(9000),
     });
     if (res.ok) {
-      const html = (await res.text()).slice(0, 900_000);
+      const html = await res.text();
       extraction = extractArticleContent(html, url);
+      videos = extractArticleVideos(html, url);
     }
   } catch {
     /* la página no respondió: queda el respaldo del feed */
@@ -449,6 +477,9 @@ export async function fetchAndSummarize(
 
   // 6. Respaldo: descripción completa del feed cuando trae información real.
   if (paragraphs.reduce((n, p) => n + p.length, 0) < BRIEF_MIN_CHARS) {
+    if (opts.complete && /(?:\.\.\.|…)\s*(?:<[^>]+>\s*)*$/.test(opts.feedDescription ?? "")) {
+      return { paragraphs: [], wordCount: 0, method, format: null, chars: 0, facts: 0, reason: "El RSS sólo ofrece un resumen recortado y no se pudo recuperar el artículo completo." };
+    }
     const feedText = clean(stripTags(opts.feedDescription ?? ""));
     if (feedText.length >= BRIEF_MIN_CHARS) {
       paragraphs = mergeShort(splitIntoChunks(feedText));
@@ -464,6 +495,9 @@ export async function fetchAndSummarize(
   const usable = onTopic.length > 0 ? onTopic : paragraphs;
 
   const classification = classifyMaterial(usable);
+  if (promisesViewingInformation(opts.title ?? "") && !serviceContentComplete(usable.join(" "))) {
+    return { paragraphs: [], wordCount: 0, method, format: null, chars: classification.chars, facts: classification.facts, reason: "contenido de servicio incompleto: falta recuperar hora o transmisión" };
+  }
   if (!classification.format) {
     return {
       paragraphs: [],
@@ -482,6 +516,7 @@ export async function fetchAndSummarize(
   const wordCount = out.join(" ").split(/\s+/).filter(Boolean).length;
   return {
     paragraphs: out,
+    videos,
     wordCount,
     method,
     format: classification.format,

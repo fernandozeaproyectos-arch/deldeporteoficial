@@ -1,3 +1,5 @@
+import { splitArticleSentences } from "./article-sentences";
+import { isArticleDetail, expandArticleDetail } from "./article-details";
 import { redactFactualSentence } from "./factual-redaction";
 import { varyEditorialLanguage } from "./editorial-glossary";
 // =====================================================================
@@ -62,12 +64,13 @@ const NUMBER_WORD_RE =
 const SPORT_TERM_RE =
   /\b(gol|goles|minuto|marcador|lesi[oó]n|lesionad[oa]|contrato|temporada|jornada|final|semifinal|torneo|liga|campeonato|t[íi]tulo|puntos|partido|carrera|circuito|equipo|club|pilotos?|entrenador|t[eé]cnico|fichaje|traspaso|ranking|set|cuartos)\b/i;
 
-const PAST_ACTION_RE = /\b[a-záéíóúñ]{3,}(?:[óú]|aron|ieron|ió)\b/;
+const PAST_ACTION_RE = /(?<!\p{L})[\p{L}]{3,}(?:[óú]|aron|ieron|ió)(?!\p{L})/u;
 
 const PROPER_NOUN_RE = /\s[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,}/;
 
 function isFactual(sentence: string): boolean {
   return (
+    isArticleDetail(sentence) ||
     /\d/.test(sentence) ||
     PAST_ACTION_RE.test(sentence) ||
     SPORT_TERM_RE.test(sentence) ||
@@ -100,24 +103,7 @@ function norm(s: string): string {
     .trim();
 }
 
-function splitSentences(text: string): string[] {
-  // Split outside quotations only: a full stop inside a statement must not
-  // separate its opening quote from its attribution or closing quote.
-  const chunks = text.replace(/\s+/g, " ").split(/(["“«][^"”»]*["”»])/g);
-  const sentences: string[] = [];
-  let current = "";
-  for (let i = 0; i < chunks.length; i++) {
-    if (i % 2) { current += chunks[i]; continue; }
-    const parts = chunks[i]!.split(/(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¡¿"“])/);
-    current += parts[0] ?? "";
-    for (const part of parts.slice(1)) {
-      if (current.trim()) sentences.push(current.trim());
-      current = part;
-    }
-  }
-  if (current.trim()) sentences.push(current.trim());
-  return sentences;
-}
+const splitSentences = splitArticleSentences;
 
 /** Reescribe una oración con sintaxis propia sin alterar el hecho. */
 function restructure(sentence: string): string {
@@ -166,13 +152,13 @@ export function extractFacts(paragraphs: string[], title: string, description: s
 
   for (const para of pool) {
     for (const raw of splitSentences(para)) {
-      if (raw.length < (complete ? 20 : 45) || (!complete && raw.length > 700)) continue;
+      if (raw.length < (complete && isArticleDetail(raw) ? 3 : complete ? 20 : 45) || (!complete && raw.length > 700)) continue;
       if (QUESTION_RE.test(raw)) continue;
-      if (OPINION_RE.test(raw)) continue; // opinión de la fuente: fuera
+      if (OPINION_RE.test(raw) && !/["“«]/.test(raw)) continue; // opinión de la fuente: fuera
       if (!isFactual(raw)) continue; // sin dato verificable: fuera
 
-      const sentence = varyEditorialLanguage(restructure(raw), title);
-      if (!sentence || sentence.length < (complete ? 20 : 45)) continue;
+      const sentence = varyEditorialLanguage(restructure(expandArticleDetail(raw)), title);
+      if (!sentence || sentence.length < (complete && isArticleDetail(sentence) ? 3 : complete ? 20 : 45)) continue;
       if (hasBannedPhrases(sentence)) continue;
 
       const key = complete ? norm(sentence) : norm(sentence).slice(0, 90);
@@ -266,14 +252,15 @@ export function composeFromFacts(input: ComposeInput): ComposedArticle | null {
   }
   if (paragraphs.length < 3) return null;
 
-  const headline = buildHeadline(input.title, entrada[0] ?? paragraphs[0]!);
+  const headline = buildHeadline(input.title, entrada[0] ?? paragraphs[0]!, input.complete);
   const excerpt = buildExcerpt(paragraphs[0]!);
 
   return { headline, excerpt, paragraphs };
 }
 
 /** Titular propio: nunca la copia literal del titular de la fuente. */
-export function buildHeadline(sourceTitle: string, leadSentence: string): string {
+export function buildHeadline(sourceTitle: string, leadSentence: string, complete = false): string {
+  if (complete && sourceTitle.trim().length >= 25) return polishHeadline(sourceTitle, Number.MAX_SAFE_INTEGER);
   const clean = polishHeadline(sourceTitle || "", 150);
   const fromLead = polishHeadline(leadSentence.replace(/\.$/, ""), 150);
 
@@ -294,5 +281,5 @@ function buildExcerpt(firstParagraph: string): string {
     if ((out + " " + s).trim().length > 220) break;
     out = `${out} ${s}`.trim();
   }
-  return (out || firstParagraph.slice(0, 200)).trim();
+  return (out || sentences[0] || firstParagraph).trim();
 }
