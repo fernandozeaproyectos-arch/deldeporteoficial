@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { rewriteBatch } from "@/lib/ai-news-writer.server";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
+import { RSS_DAILY_TARGET, RSS_MAX_PER_CYCLE, RSS_STAR_EXTRA, rssDayStart } from "@/lib/rss-publication";
+import type { supabaseAdmin as AdminClient } from "@/integrations/supabase/client.server";
+let supabaseAdmin: typeof AdminClient;
 import {
   fetchRealNewsItems,
   sanitizeArticleImageUrl,
@@ -510,22 +512,15 @@ async function fetchEspnNews(category: string): Promise<RealNewsItem[]> {
 
 /** Prioridad editorial de las secciones. */
 const EDITORIAL_ORDER = ["futbol", "formula-1", "nba", "nfl", "tenis", "motogp", "historias"];
-const MAX_PER_CYCLE = 3;
-/** Tope general diario: 24 entre semana, 36 en fin de semana (sáb/dom, hora de México). */
-const WEEKDAY_MAX = 24;
-const WEEKEND_MAX = 36;
-const dailyMax = (): number => {
-  // Hora de México (UTC-6) para decidir si es fin de semana.
-  const day = new Date(Date.now() - 6 * 3_600_000).getUTCDay();
-  return day === 0 || day === 6 ? WEEKEND_MAX : WEEKDAY_MAX;
-};
+const MAX_PER_CYCLE = RSS_MAX_PER_CYCLE;
+const dailyMax = (): number => RSS_DAILY_TARGET;
 /** Cupo extra diario SOLO para temas estelares, aunque se alcance el tope general. */
-export const STAR_EXTRA_PER_DAY = 6;
+export const STAR_EXTRA_PER_DAY = RSS_STAR_EXTRA;
 const STAR_SUBJECTS = new Set(["Club América", "Chivas", "Real Madrid", "FC Barcelona", "Champions League"]);
-export const DAILY_TARGET_MIN = 12;
-export const DAILY_TARGET_MAX = 18;
+export const DAILY_TARGET_MIN = RSS_DAILY_TARGET;
+export const DAILY_TARGET_MAX = RSS_DAILY_TARGET;
 /** Campo histórico de la bitácora: el flujo ya no consume llamadas de IA. */
-const MAX_AI_CALLS_PER_DAY = 8;
+const MAX_AI_CALLS_PER_DAY = 0;
 /**
  * La puntuación editorial ORDENA los candidatos; no excluye noticias válidas.
  * Sólo se descarta la puntuación negativa (señal de contenido irrelevante).
@@ -588,14 +583,12 @@ function isOfficialSource(link: string): boolean {
 }
 
 async function autoPublishedToday(): Promise<number> {
-  const start = new Date();
-  start.setUTCHours(0, 0, 0, 0);
   const { count } = await supabaseAdmin
     .from("articles")
     .select("id", { count: "exact", head: true })
     .eq("status", "published" as never)
     .not("source_url", "is", null)
-    .gte("published_at", start.toISOString());
+    .gte("published_at", rssDayStart());
   return count ?? 0;
 }
 
@@ -992,27 +985,13 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     runStats.reasons.push("sin candidatos nuevos con material aprovechable");
     return created;
   }
-  runStats.sentToAi = batch.length;
+  runStats.sentToAi = 0;
 
   // REDACCIÓN SIN IA: cada nota se construye localmente, sólo con los hechos
   // reales extraídos de la fuente. Sin material suficiente, se descarta con
   // su motivo; nunca se rellena con texto genérico.
   const rewritten: { id: string; title: string; excerpt: string; content: string }[] = [];
-  // Redacción profesional con IA en lotes de hasta 3 notas por llamada.
-  const aiById = new Map<string, { title: string; excerpt: string; content: string }>();
-  for (let i = 0; i < batch.length; i += 3) {
-    const chunk = batch.slice(i, i + 3);
-    runStats.aiCalls += 1;
-    for (const r of await rewriteBatch(chunk as any)) {
-      if (r.assessment.publishable !== false) aiById.set(r.id, { title: r.title, excerpt: r.excerpt, content: r.content });
-    }
-  }
   for (const item of batch) {
-    const ai = aiById.get(item.id);
-    if (ai) {
-      rewritten.push({ id: item.id, ...ai });
-      continue;
-    }
     const written = writeSourceArticleWithoutAi({
       title: item.title,
       description: item.description,
@@ -1382,25 +1361,11 @@ async function runClasicoCycle(logId?: string) {
     runStats.reasons.push("sin candidatos válidos del Clásico en las últimas 72 horas");
     return created;
   }
-  runStats.sentToAi = batch.length;
+  runStats.sentToAi = 0;
 
   // Redacción local sin IA, sólo con el material almacenado de cada nota.
   const rewritten: { id: string; title: string; excerpt: string; content: string }[] = [];
-  // Redacción profesional con IA en lotes de hasta 3 notas por llamada.
-  const aiById = new Map<string, { title: string; excerpt: string; content: string }>();
-  for (let i = 0; i < batch.length; i += 3) {
-    const chunk = batch.slice(i, i + 3);
-    runStats.aiCalls += 1;
-    for (const r of await rewriteBatch(chunk as any)) {
-      if (r.assessment.publishable !== false) aiById.set(r.id, { title: r.title, excerpt: r.excerpt, content: r.content });
-    }
-  }
   for (const item of batch) {
-    const ai = aiById.get(item.id);
-    if (ai) {
-      rewritten.push({ id: item.id, ...ai });
-      continue;
-    }
     const written = writeSourceArticleWithoutAi({
       title: item.title,
       description: item.description,
@@ -1525,16 +1490,15 @@ async function purgeBadImages() {
  * Ventana horaria (hora de Ciudad de México). El cron corre cada 30 min;
  * de 6:00 a 23:59 se ejecuta siempre y en la madrugada sólo cada dos horas.
  */
-function withinSchedule(now = new Date()): boolean {
-  const mx = new Date(now.toLocaleString("en-US", { timeZone: "America/Mexico_City" }));
-  const h = mx.getHours();
-  const m = mx.getMinutes();
-  if (h >= 6) return true;
-  return h % 2 === 0 && m < 30;
+function withinSchedule(): boolean {
+  return true; // All 48 half-hour cycles, including overnight sports activity.
 }
 
 /** Ejecuta el ciclo dejando siempre un registro en news_run_log. */
 async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal") {
+  const lease = await supabaseAdmin.rpc("acquire_rss_cycle");
+  if (lease.error) return { created: [], outcome: "error", error: "No se pudo reservar el ciclo RSS" };
+  if (!lease.data) return { created: [], outcome: "ciclo ya en curso", error: null };
   const startedAt = new Date().toISOString();
   const { data: logRow } = await supabaseAdmin
     .from("news_run_log")
@@ -1597,6 +1561,7 @@ async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal
       .eq("id", logId);
   }
 
+  await supabaseAdmin.from("app_secrets").update({ expires_at: new Date().toISOString() }).eq("key", "rss_cycle_lease");
   return { created, outcome, error: errorText };
 }
 
@@ -1604,6 +1569,8 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+        ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
         const url = new URL(request.url);
         if (url.searchParams.get("purge") === "1") {
           const result = await purgeBadImages();
@@ -1623,6 +1590,8 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         return Response.json({ ok: !res.error, ...res, stats: { ...runStats } });
       },
       POST: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+        ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
         let limit = MAX_PER_CYCLE;
         try {
           const body = (await request.json()) as { limit?: number };
