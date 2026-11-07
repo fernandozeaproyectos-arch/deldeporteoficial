@@ -749,6 +749,21 @@ export type Database = {
         }
         Relationships: []
       }
+      rss_editorial_slots: {
+        Row: {
+          claimed_at: string
+          slot_at: string
+        }
+        Insert: {
+          claimed_at?: string
+          slot_at: string
+        }
+        Update: {
+          claimed_at?: string
+          slot_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -814,6 +829,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      claim_rss_editorial_slot: { Args: never; Returns: boolean }
       decode_html_entities: { Args: { txt: string }; Returns: string }
       publish_scheduled_articles: { Args: never; Returns: undefined }
       reserve_news_ai_call: {
@@ -838,7 +854,6 @@ export type Database = {
     Enums: {
       app_role: "admin" | "editor" | "redactor" | "fotografo"
       article_category:
-        | "otros-deportes"
         | "mundial-2026"
         | "futbol"
         | "formula-1"
@@ -847,6 +862,7 @@ export type Database = {
         | "tenis"
         | "nfl"
         | "motogp"
+        | "otros-deportes"
       article_status:
         | "draft"
         | "review"
@@ -854,7 +870,6 @@ export type Database = {
         | "published"
         | "archived"
       article_type:
-        | "analisis"
         | "breaking"
         | "live"
         | "cronica"
@@ -867,6 +882,7 @@ export type Database = {
         | "podcast"
         | "columna"
         | "noticia"
+        | "analisis"
       chat_author_type: "user" | "ai" | "bot"
     }
     CompositeTypes: {
@@ -997,7 +1013,6 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "editor", "redactor", "fotografo"],
       article_category: [
-        "otros-deportes",
         "mundial-2026",
         "futbol",
         "formula-1",
@@ -1006,10 +1021,10 @@ export const Constants = {
         "tenis",
         "nfl",
         "motogp",
+        "otros-deportes",
       ],
       article_status: ["draft", "review", "scheduled", "published", "archived"],
       article_type: [
-        "analisis",
         "breaking",
         "live",
         "cronica",
@@ -1022,6 +1037,7 @@ export const Constants = {
         "podcast",
         "columna",
         "noticia",
+        "analisis",
       ],
       chat_author_type: ["user", "ai", "bot"],
     },
