@@ -706,7 +706,7 @@ export const EXCLUDED_TOPIC = /(femenil|femenina|women'?s|liga de expansi[oó]n)
 
 /** Palabras funcionales que delatan un titular en inglés. */
 const ENGLISH_MARKERS =
-  /\b(the|and|with|from|after|before|this|that|their|his|her|why|how|what|when|who|will|would|could|should|about|against|over|into|been|have|has|was|were|they|says|said|win|wins|loss|game|season|team|coach|player|news)\b/gi;
+  /\b(the|and|with|from|after|before|this|that|their|his|her|why|how|what|when|who|will|would|could|should|about|against|over|into|been|have|has|was|were|they|says|said|win|wins|loss|game|season|team|coach|player|news|driver|went|reveals|feels|ahead|again)\b/gi;
 const SPANISH_MARKERS =
   /\b(el|la|los|las|un|una|de|del|y|con|para|por|que|se|su|sus|en|al|no|más|como|sobre|tras|entre|desde|hasta|ante|pero|ya|fue|será|está|están|así)\b/gi;
 
