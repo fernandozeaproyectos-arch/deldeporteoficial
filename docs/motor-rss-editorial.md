@@ -1,7 +1,7 @@
 # Motor editorial RSS: redacción completa sin modelos
 
 La lista original se conserva en `prioridades-editoriales-original.txt`.
-Las instrucciones posteriores fijan un objetivo de **80 noticias al día**, ciclos **cada 30 minutos**, eliminación de la IA y **redacción completa de extensión variable**.
+La instrucción vigente exige **publicación continua sin cuota diaria ni cupo por media hora**, ciclos cada 30 minutos, eliminación de la IA y redacción completa de extensión variable.
 
 ## Redacción
 
@@ -30,29 +30,17 @@ Sólo se consideran noticias con fecha original de las últimas 24 horas. Se com
 
 Cada turno dispone de candidatos de reserva, hasta cuatro por plaza. Si un borrador falla, se prueba el siguiente. Una vez cubierto el turno, los restantes quedan disponibles para otro ciclo. La bitácora registra el motivo de cada decisión.
 
-## Objetivo diario
+## Publicación continua sin cuotas
 
-48 turnos por día, con patrón base de 1, 2, 2 noticias repetido 16 veces: 80 en total. Los cupos perdidos se pueden recuperar hasta dos por turno, sin superar 80 en el día editorial de Ciudad de México. No se garantiza la cuota si faltan fuentes utilizables y hechos verificables.
+El cron funciona cada 30 minutos, todos los días. Cada ejecución publica los candidatos válidos que procesa, sin detenerse al llegar a dos, 80 ni a otra cifra de publicaciones. Las fuentes se consultan por tandas para controlar el trabajo de red; esta organización técnica no establece un cupo diario o por turno.
 
-| Cobertura                    | Objetivo orientativo |
-| ---------------------------- | -------------------: |
-| Champions League             |                   16 |
-| América                      |                    8 |
-| Chivas                       |                    8 |
-| Real Madrid                  |                    8 |
-| Barcelona                    |                    8 |
-| Selección Mexicana y Liga MX |                    8 |
-| Figuras, fichajes y premios  |                    8 |
-| Otras ligas y competiciones  |                    6 |
-| Otros deportes               |                   10 |
-
-Los espacios se redistribuyen según los candidatos válidos y la agenda; nunca se rellenan con noticias artificiales.
+Las noticias se extraen, redactan y validan una a una, de modo que una nota válida puede publicarse antes de terminar de preparar las siguientes. Se mantienen los 32 niveles editoriales, la prioridad extraordinaria y la detección de duplicados. Los pesos temáticos sólo ordenan candidatos; no reservan ni limitan espacios.
 
 ## Activación en producción
 
 Aplicar `drizzle/migrations/0004_rss_editorial_publication.sql` y desplegar el código mediante la plataforma de esta instalación.
 
-La migración agrega los géneros/secciones necesarios, una reserva de turno persistente y límites atómicos de dos noticias por media hora y 80 por día. Conserva el destino y las cabeceras del cron más reciente activo de `generate-news`, fija `*/30 * * * *` y desactiva duplicados. Si no existe cron, falla explícitamente para configurar su destino.
+Las migraciones iniciales agregan los géneros y secciones. La migración vigente `0007_rss_unlimited_publication.sql` elimina los cupos y su trigger, y conserva una reserva privada de ejecución con propietario, renovación y liberación segura. Conserva el destino y las cabeceras del cron más reciente activo de `generate-news`, fija `*/30 * * * *` y desactiva duplicados. Si no existe cron, falla explícitamente para configurar su destino.
 
 El acceso del servidor a la base de Lovable Cloud y la conectividad con las fuentes deben funcionar en producción. Las credenciales administradas por Lovable no se presuponen disponibles en Codex. No se han aplicado estas migraciones ni confirmado publicaciones en producción desde este entorno.
 
@@ -65,3 +53,11 @@ Pruebas del redactor, preservación de hechos tardíos en artículos largos, aus
 La migración está registrada en el diario de Drizzle que usa Lovable. Tras crear las funciones y actualizar el cron, encola un ciclo inmediato reutilizando la petición privada existente cuando contiene Authorization Bearer. No muestra ni exporta credenciales. Si faltan esas cabeceras, registra un aviso y conserva la programación para corregirla en la plataforma.
 
 El panel editorial incluye **Publicar noticias RSS ahora**. Sólo administradores y editores pueden ejecutarlo. Usa en el servidor la credencial privada existente y el mismo publicador, conservando autenticación, reserva del ciclo, cupos y verificaciones. Muestra los títulos y enlaces realmente guardados como publicados, o el motivo por el que no hubo publicaciones.
+
+## Recuperación y diagnóstico
+
+Aplicar la migración pendiente `0007_rss_unlimited_publication.sql` siguiendo el diario de Drizzle. Desactiva los antiguos límites en base de datos y solicita un ciclo con la petición privada existente. La publicación sigue protegida por autenticación y por un lease exclusivo; no se permiten dos procesos simultáneos, y un proceso antiguo no puede liberar la reserva de otro.
+
+Los candidatos cuya URL corresponde a una revisión de Redacción DelDeporte se vuelven a extraer y validar. Se actualiza la misma fila y el mismo slug; una noticia publicada, archivada o perteneciente a otro autor no se sobrescribe. Se comprueban estado, autor y versión para conservar cambios editoriales concurrentes. No se publican pendientes sólo por estar en revisión.
+
+El panel y el editor muestran los motivos almacenados en cada noticia. Los registros grandes conservan JSON válido y priorizan las causas editoriales. “Descartes registrados hoy” cuenta descartes de candidatos por ciclo, no noticias únicas ni necesariamente errores graves.

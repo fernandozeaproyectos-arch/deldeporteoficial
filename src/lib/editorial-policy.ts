@@ -1,8 +1,6 @@
 /** Política editorial aprobada. El orden numérico es deliberado y estable. */
-export const DAILY_TARGET_MIN = 80;
-export const DAILY_TARGET_MAX = 80;
+export const RSS_PUBLICATION_MODE = "continuous" as const;
 export const PUBLICATION_INTERVAL_MINUTES = 30;
-export const MAX_PER_PUBLICATION = 2;
 export const EDITORIAL_TIME_ZONE = "America/Mexico_City";
 export interface EditorialPriority {
   rank: number;
@@ -183,37 +181,19 @@ export function editorialCategory(text: string, fallback = "futbol"): string {
     fallback
   );
 }
-/** Distribución orientativa de 80; los cupos sin material se redistribuyen. */
-export const DAILY_DISTRIBUTION = [
-  { id: "champions", target: 16, ranks: [1] },
-  { id: "america", target: 8, ranks: [2] },
-  { id: "chivas", target: 8, ranks: [3] },
-  { id: "madrid", target: 8, ranks: [4] },
-  { id: "barcelona", target: 8, ranks: [5] },
-  { id: "mexico", target: 8, ranks: [7, 11] },
-  { id: "figuras", target: 8, ranks: [8, 9, 10, 15, 16] },
-  { id: "otras-ligas", target: 6, ranks: [6, 12, 13, 14, 21, 22, 23, 24, 29, 30] },
-  { id: "otros-deportes", target: 10, ranks: [17, 18, 19, 20, 25, 26, 27, 28, 31, 32, 33] },
+/** Pesos relativos para ordenar candidatos; no son cuotas ni límites. */
+export const EDITORIAL_DISTRIBUTION = [
+  { id: "champions", weight: 16, ranks: [1] },
+  { id: "america", weight: 8, ranks: [2] },
+  { id: "chivas", weight: 8, ranks: [3] },
+  { id: "madrid", weight: 8, ranks: [4] },
+  { id: "barcelona", weight: 8, ranks: [5] },
+  { id: "mexico", weight: 8, ranks: [7, 11] },
+  { id: "figuras", weight: 8, ranks: [8, 9, 10, 15, 16] },
+  { id: "otras-ligas", weight: 6, ranks: [6, 12, 13, 14, 21, 22, 23, 24, 29, 30] },
+  { id: "otros-deportes", weight: 10, ranks: [17, 18, 19, 20, 25, 26, 27, 28, 31, 32, 33] },
 ];
 export function distributionBucket(text: string): string {
   const rank = rankEditorialTopic(text).rank;
-  return DAILY_DISTRIBUTION.find((b) => b.ranks.includes(rank))?.id ?? "otros-deportes";
-}
-/** 48 turnos: patrón 1, 2, 2 (80 notas), con recuperación de cupos hasta dos por turno. */
-export function publicationRoom(
-  publishedToday: number,
-  publishedThisSlot = 0,
-  now = Date.now(),
-): number {
-  const mx = new Date(now - 6 * 3_600_000);
-  const slot = mx.getUTCHours() * 2 + Math.floor(mx.getUTCMinutes() / 30);
-  const planned = Math.floor(((slot + 1) * 5) / 3);
-  return Math.max(
-    0,
-    Math.min(
-      MAX_PER_PUBLICATION - publishedThisSlot,
-      planned - publishedToday,
-      DAILY_TARGET_MAX - publishedToday,
-    ),
-  );
+  return EDITORIAL_DISTRIBUTION.find((b) => b.ranks.includes(rank))?.id ?? "otros-deportes";
 }

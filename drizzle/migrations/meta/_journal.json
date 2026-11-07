@@ -50,6 +50,13 @@
       "when": 1794068412332,
       "tag": "0006_rss_editorial_slots_service_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794069779997,
+      "tag": "0007_rss_unlimited_publication",
+      "breakpoints": true
     }
   ]
 }

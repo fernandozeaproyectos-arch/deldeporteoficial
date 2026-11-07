@@ -222,6 +222,10 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="space-y-4">
+        {initial?.status === "review" && initial?.review_reason && <section role="status" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <h2 className="font-semibold">Motivo de revisión del motor RSS</h2>
+          <p className="mt-1 whitespace-pre-wrap break-words">{initial.review_reason}</p>
+        </section>}
         <div>
           <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Titular</label>
           <input

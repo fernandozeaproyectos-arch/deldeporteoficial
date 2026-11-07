@@ -145,6 +145,7 @@ function NewsAutomation() {
       {publication.isError && <p role="alert" className="border-b px-4 py-3 text-sm text-red-700">{publication.error.message}</p>}
       {publication.data && <div role="status" className="border-b px-4 py-3 text-sm">
         <p>{publication.data.articles.length ? `${publication.data.articles.length} noticias publicadas y verificadas.` : publication.data.outcome}</p>
+        {publication.data.warning && <p className="mt-1 text-amber-800">El ciclo publicó estas noticias y luego se interrumpió: {publication.data.warning}</p>}
         {publication.data.articles.map((article) => <p key={article.slug}>
           <Link to="/noticia/$slug" params={{slug: article.slug}} className="text-primary underline">{article.title}</Link>
         </p>)}
@@ -174,7 +175,7 @@ function NewsAutomation() {
           <dd className="font-semibold tabular-nums">
             {data.publishedToday}
             <span className="ml-1 text-xs font-normal text-muted-foreground">
-              (meta {data.dailyTargetMin}–{data.dailyTargetMax})
+              (sin límite)
             </span>
           </dd>
         </div>
@@ -182,10 +183,10 @@ function NewsAutomation() {
         <div><dt className="text-xs text-muted-foreground">Candidatos válidos</dt><dd className="font-semibold tabular-nums">{data.candidates}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Candidatos prioritarios</dt><dd className="font-semibold tabular-nums">{data.priorityCandidates}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Motor editorial</dt><dd className="font-semibold">RSS · sin IA</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Programación</dt><dd className="font-semibold">Cada 30 minutos · objetivo 80 noticias/día</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Pendientes</dt><dd className="font-semibold tabular-nums">{data.pending}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Programación</dt><dd className="font-semibold">Cada 30 minutos · sin límite de publicaciones</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Pendientes de revisión (24 h)</dt><dd className="font-semibold tabular-nums">{data.pending}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Duplicadas</dt><dd className="font-semibold tabular-nums">{data.duplicates}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Bloqueadas hoy (causas graves)</dt><dd className="font-semibold tabular-nums">{data.blockedToday}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Descartes registrados hoy</dt><dd className="font-semibold tabular-nums">{data.blockedToday}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Reparadas automáticamente</dt><dd className="font-semibold tabular-nums">{data.repairedToday}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Notas por ciclo</dt><dd className="font-semibold tabular-nums">{data.notesPerCall}</dd></div>
         <div className="sm:col-span-2">
@@ -198,13 +199,25 @@ function NewsAutomation() {
         </div>
         <div className="sm:col-span-2">
           <dt className="text-xs text-muted-foreground">Motivos principales de rechazo</dt>
-          <dd className="truncate">{data.topReasons.length ? data.topReasons.join(" · ") : "—"}</dd>
+          <dd className="whitespace-normal break-words">{data.topReasons.length ? data.topReasons.join(" · ") : "No hay motivos de rechazo registrados."}</dd>
         </div>
         <div className="sm:col-span-4">
           <dt className="text-xs text-muted-foreground">Error más reciente</dt>
           <dd className="truncate">{data.lastError ?? "Sin errores"}</dd>
         </div>
       </dl>
+
+      {data.pendingReviews.length > 0 && <section className="border-t px-4 py-3">
+        <h3 className="font-semibold">Noticias pendientes: motivos concretos</h3>
+        <p className="mt-1 text-xs text-muted-foreground">El motor puede reevaluarlas sin crear duplicados. Se publicarán sólo si superan los controles.</p>
+        <ul className="mt-3 space-y-3 text-sm">
+          {data.pendingReviews.map((article) => <li key={article.id}>
+            <Link to="/admin/articulos/$id/editar" params={{id:article.id}} className="font-medium text-primary underline">{article.title}</Link>
+            <p className="mt-1 whitespace-normal break-words text-muted-foreground">{article.review_reason || "Pendiente de revisión editorial."}</p>
+          </li>)}
+        </ul>
+      </section>}
+      {data.detailIncomplete && <p className="border-t px-4 py-2 text-xs text-muted-foreground">El registro anterior estaba incompleto; se muestran los motivos guardados en cada borrador.</p>}
 
       {data.sourceAlerts?.length ? (
         <div className="border-t px-4 py-3 text-sm text-destructive">

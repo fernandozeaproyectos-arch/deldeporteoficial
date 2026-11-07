@@ -1,3 +1,4 @@
+import { nearestEditorialFixture } from "./rss-fixture-context";
 // ─────────────────────────────────────────────────────────────────────────────
 // Validación TEMPORAL de candidatos y textos redactados.
 // Determina tipo de contenido (previa / resultado / temporada / última hora),
@@ -85,7 +86,7 @@ function tokens(text: string): string[] {
  * Busca el partido en el calendario local (sin API externa). Devuelve el
  * encuentro más cercano cuyos dos equipos aparezcan en el titular.
  */
-async function fixtureFromCalendar(text: string): Promise<{ at: string; status: string } | null> {
+async function fixtureFromCalendar(text: string, kind: ContentKind): Promise<{ at: string; status: string } | null> {
   const words = new Set(tokens(text));
   if (words.size === 0) return null;
   const from = new Date(Date.now() - 6 * 86_400_000).toISOString();
@@ -96,16 +97,8 @@ async function fixtureFromCalendar(text: string): Promise<{ at: string; status: 
     .gte("kickoff_at", from)
     .lte("kickoff_at", to)
     .limit(400);
-  for (const f of data ?? []) {
-    const home = tokens(String(f.home_team_name ?? ""));
-    const away = tokens(String(f.away_team_name ?? ""));
-    const hitHome = home.some((w) => words.has(w));
-    const hitAway = away.some((w) => words.has(w));
-    if (hitHome && hitAway) {
-      return { at: String(f.kickoff_at), status: String(f.status_short ?? "") };
-    }
-  }
-  return null;
+  const fixture = nearestEditorialFixture(text, data ?? [], kind);
+  return fixture ? {at:fixture.kickoff_at,status:fixture.status_short} : null;
 }
 
 function stateFor(eventAt: Date | null, statusShort?: string): EventState {
@@ -135,7 +128,7 @@ export async function checkTemporal(input: {
   const kind = detectContentKind(head);
   const reasons: string[] = [];
 
-  const fixture = await fixtureFromCalendar(head);
+  const fixture = await fixtureFromCalendar(head, kind);
   const explicit = explicitDate(head) ?? explicitDate(input.body ?? "");
   const eventDate = fixture ? new Date(fixture.at) : explicit;
   const state = stateFor(eventDate, fixture?.status);

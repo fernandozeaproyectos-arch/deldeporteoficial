@@ -5,7 +5,9 @@ import { authorizedRssRequest } from "../src/lib/rss-cycle-auth.server";
 test("el migrador de Lovable descubre las funciones de publicación y el arranque inmediato", () => {
   const migrations = readMigrationFiles({ migrationsFolder: "./drizzle/migrations" });
   const latest = migrations[migrations.length - 1]!;
-  const sql = latest.sql.join("\n");
+  const sql = migrations.flatMap((migration) => migration.sql).join("\n");
+  expect(latest.sql.join("\n")).toContain("DROP TRIGGER IF EXISTS guard_rss_editorial_publication");
+  expect(latest.sql.join("\n")).toContain("acquire_owned_rss_cycle");
   expect(sql).toContain("claim_rss_editorial_slot");
   expect(sql).toContain("guard_rss_editorial_publication");
   expect(sql).toContain("EXECUTE kickoff");

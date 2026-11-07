@@ -1,3 +1,4 @@
+import { rssRunDiagnostics } from "./rss-run-diagnostics";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -334,13 +335,14 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
     await assertStaff(context as any);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: runs } = await supabaseAdmin
+    const { data: runs, error: runsError } = await supabaseAdmin
       .from("news_run_log")
       .select(
-        "started_at, finished_at, candidates, rejected, sent_to_ai, published, pending, duplicates, error, outcome, detail, priority_candidates, ai_calls, top_priority, failure_kind",
+        "started_at, finished_at, candidates, rejected, sent_to_ai, published, pending, duplicates, error, outcome, detail, drafts, priority_candidates, ai_calls, top_priority, failure_kind",
       )
       .order("started_at", { ascending: false })
       .limit(40);
+    if (runsError) throw new Error("No se pudo consultar el registro del motor RSS.");
     const list = (runs ?? []) as any[];
     const last = list[0] ?? null;
     const lastError = list.find((r) => r.error)?.error ?? null;
@@ -373,17 +375,15 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       ? (Date.now() - Date.parse(lastPublishedAt)) / 3_600_000
       : null;
 
-    // Motivos principales de rechazo del último ciclo.
-    const rejectReasons = String(last?.detail ?? "")
-      .split(" | ")
-      .map((s) => s.split(":")[0]?.trim() ?? "")
-      .filter(Boolean);
-    const reasonCount = new Map<string, number>();
-    for (const r of rejectReasons) reasonCount.set(r, (reasonCount.get(r) ?? 0) + 1);
-    const topReasons = [...reasonCount.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([reason, n]) => `${reason} (${n})`);
+    const diagnostics = rssRunDiagnostics(last?.detail, last?.drafts);
+    const {data: pendingReviews, count: pendingCount, error: pendingError} = await supabaseAdmin.from("articles")
+      .select("id, slug, title, review_reason", {count:"exact"}).eq("status","review")
+      .eq("author","Redacción DelDeporte").not("source_url","is",null)
+      .gte("created_at",new Date(Date.now()-24*3600_000).toISOString())
+      .order("created_at",{ascending:false}).limit(12);
+    if (pendingError) throw new Error("No se pudieron consultar las noticias pendientes de revisión.");
+    const topReasons = diagnostics.topReasons.length ? diagnostics.topReasons
+      : [...new Set((pendingReviews ?? []).map((r) => r.review_reason).filter((r): r is string => !!r))].slice(0,5);
 
     // Cron cada 30 min: la próxima corrida cae en :00 o :30.
     const next = new Date();
@@ -435,8 +435,7 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       sources,
       sourceAlerts,
       disabledSources,
-      dailyTargetMin: 80,
-      dailyTargetMax: 80,
+      publicationMode: "continuous" as const,
       repairedToday,
       blockedToday,
       notesPerCall: Math.round(notesPerCall * 10) / 10,
@@ -444,7 +443,9 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       lastOutcome: last?.outcome ?? null,
       candidates: last?.candidates ?? 0,
       published: last?.published ?? 0,
-      pending: last?.pending ?? 0,
+      pending: pendingCount ?? 0,
+      pendingReviews: pendingReviews ?? [],
+      detailIncomplete: diagnostics.invalidDetail,
       duplicates: last?.duplicates ?? 0,
       priorityCandidates: last?.priority_candidates ?? 0,
       topPriority: last?.top_priority ?? null,
@@ -483,14 +484,14 @@ export const publishRssNow = createServerFn({ method: "POST" })
     const response = await dispatchScheduledRss(new Request("https://internal.invalid/api/public/hooks/generate-news", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${credential.value}` },
-      body: JSON.stringify({ limit: 2 }),
+      body: "{}",
     }));
     const result = await response.json() as {ok?: boolean; error?: string | null; outcome?: string; skipped?: string; created?: string[]};
-    if (!response.ok || result.error || result.ok === false) throw new Error(result.error || "El publicador no pudo ejecutar el ciclo.");
+    if ((!response.ok || result.error || result.ok === false) && !result.created?.length) throw new Error(result.error || "El publicador no pudo ejecutar el ciclo.");
     const slugs = result.created ?? [];
-    if (!slugs.length) return { articles: [] as {slug:string;title:string}[], outcome: result.skipped || result.outcome || "No hay noticias nuevas que cumplan los controles en este turno." };
+    if (!slugs.length) return { articles: [] as {slug:string;title:string}[], outcome: result.skipped || result.outcome || "No hay noticias nuevas que cumplan los controles en este turno.", warning:null as string|null };
     const { data: articles, error: readError } = await supabaseAdmin.from("articles")
       .select("slug, title").eq("status", "published").in("slug", slugs);
     if (readError) throw new Error("El ciclo terminó, pero no se pudieron verificar los enlaces publicados. Actualiza el panel.");
-    return { articles: articles ?? [], outcome: result.outcome || "publicado" };
+    return { articles: articles ?? [], outcome: result.outcome || "publicado", warning:result.error ?? null };
   });

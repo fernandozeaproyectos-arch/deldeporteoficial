@@ -245,6 +245,9 @@ export async function findRealNewsImage(query: string): Promise<string | null> {
 }
 
 export interface RealNewsItem {
+  reviewId?: string;
+  reviewSlug?: string;
+  reviewUpdatedAt?: string | null;
   title: string;
   description: string;
   link: string;

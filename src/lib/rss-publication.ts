@@ -48,12 +48,6 @@ export function rssStructureReason(content: string): string | null {
   return null;
 }
 
-/** Compatibility for existing RSS callers; all use the shared 80/day policy. */
-export { DAILY_TARGET_MAX as RSS_DAILY_TARGET, MAX_PER_PUBLICATION as RSS_MAX_PER_CYCLE } from "./editorial-policy";
-export const RSS_STAR_EXTRA = 0;
-export function rssRoom(published: number, limit = 2): number {
-  return Math.max(0, Math.min(limit, 2, 80 - published));
-}
 export function rssDayStart(now = new Date()): string {
   const local = new Date(now.getTime() - 6 * 3_600_000);
   local.setUTCHours(0, 0, 0, 0);

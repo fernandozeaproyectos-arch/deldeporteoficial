@@ -1,3 +1,4 @@
+import { serializeRssRun } from "./rss-run-diagnostics";
 import { sharesLongPhrase } from "./source-originality";
 const PHRASE_WORDS = 13;
 // ─────────────────────────────────────────────────────────────────────────────
@@ -496,7 +497,7 @@ export class CandidateLedger {
 
   /** Resumen serializable para la columna `detail` de la bitácora. */
   summary(extra: Record<string, unknown> = {}): string {
-    return JSON.stringify({ counts: this.counts(), candidates: this.entries, ...extra }).slice(0, 20000);
+    return serializeRssRun(this.counts(), this.entries, extra);
   }
 }
 

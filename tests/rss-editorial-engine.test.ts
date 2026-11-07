@@ -1,8 +1,7 @@
 import { describe, expect, test, spyOn } from "bun:test";
 import {
-  DAILY_DISTRIBUTION,
+  EDITORIAL_DISTRIBUTION,
   EDITORIAL_PRIORITIES,
-  publicationRoom,
   rankEditorialTopic,
   editorialCategory,
 } from "../src/lib/editorial-policy";
@@ -33,11 +32,11 @@ const input = {
 };
 
 describe("agenda editorial", () => {
-  test("conserva los 32 niveles y la distribución suma 80", () => {
+  test("conserva los 32 niveles y los pesos editoriales", () => {
     expect(EDITORIAL_PRIORITIES.map((p) => p.rank)).toEqual(
       Array.from({ length: 32 }, (_, i) => i + 1),
     );
-    expect(DAILY_DISTRIBUTION.reduce((n, b) => n + b.target, 0)).toBe(80);
+    expect(EDITORIAL_DISTRIBUTION.every((bucket) => bucket.weight > 0)).toBe(true);
     const examples = [
       "Champions League",
       "Club América",
@@ -79,23 +78,6 @@ describe("agenda editorial", () => {
     expect(
       editorialScore({ title: "Champions League: cuartos de final", ageHours: 23 }).score,
     ).toBeGreaterThan(editorialScore({ title: "Club América anuncia fichaje", ageHours: 0 }).score);
-  });
-  test("48 turnos cada media hora producen 80 sin sobrepasar dos por ciclo", () => {
-    let total = 0;
-    const start = Date.parse("2026-11-06T06:00:00Z");
-    const counts: number[] = [];
-    for (let slot = 0; slot < 48; slot++) {
-      const room = publicationRoom(total, 0, start + slot * 1800_000);
-      expect(room).toBeGreaterThan(0);
-      expect(room).toBeLessThanOrEqual(2);
-      counts.push(room);
-      total += room;
-    }
-    expect(total).toBe(80);
-    expect(counts.slice(0, 6)).toEqual([1, 2, 2, 1, 2, 2]);
-    expect(publicationRoom(80, 0, now)).toBe(0);
-    expect(publicationRoom(0, 2, now)).toBe(0);
-    expect(publicationRoom(0, 0, now)).toBe(2);
   });
 });
 describe("redacción RSS factual y constructiva", () => {
@@ -160,11 +142,15 @@ describe("redacción RSS factual y constructiva", () => {
   });
 });
 test("el redactor RSS funciona sin peticiones a servicios externos", () => {
-  const spy = spyOn(globalThis, "fetch").mockImplementation(async () => { throw new Error("No hay servicios de redacción externos"); });
+  const spy = spyOn(globalThis, "fetch").mockImplementation(async () => {
+    throw new Error("No hay servicios de redacción externos");
+  });
   try {
     expect(writeRssArticle(input)).not.toBeNull();
     expect(spy).not.toHaveBeenCalled();
-  } finally { spy.mockRestore(); }
+  } finally {
+    spy.mockRestore();
+  }
 });
 test("Atom escoge alternate, decodifica URLs y mantiene fecha y contenido RSS", () => {
   const xml = `<feed><entry><title>América gana</title><link rel="self" href="https://example.org/feed/1"/><link rel="alternate" href="https://example.org/noticia?id=1&amp;x=2"/><published>2026-11-06T17:00:00Z</published><content><![CDATA[<p>${paragraphs[0]}</p>]]></content></entry></feed>`;
