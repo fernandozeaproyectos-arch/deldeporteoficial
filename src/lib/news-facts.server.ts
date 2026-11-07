@@ -122,11 +122,12 @@ function restructure(sentence: string): string {
   // Reorder only explicit adjuncts; never replace verbs, negate statements,
   // change subjects or manufacture a causal relationship. Unsupported prose
   // is left untouched and remains subject to the original anti-copy checks.
-  const adjunct = s.match(/^(.{15,}?)\s+((?:en|durante|ante|con|por)\s+[^,.!?]{12,100})\.$/i);
+  const adjunct = s.match(/^(.{15,}?)\s+((?:durante (?:el|la|los|las)|en (?:el partido|la jornada|el torneo|el circuito|la pista|la carrera)|ante (?:el|la))\s+[^,.!?]{5,70})\.$/i);
   if (adjunct && !/["“”]/.test(s)) {
     const clause = adjunct[1] ?? "";
     const circumstance = adjunct[2] ?? "";
-    s = `${circumstance.charAt(0).toUpperCase()}${circumstance.slice(1)}, ${clause.charAt(0).toLowerCase()}${clause.slice(1)}.`;
+    const opening = clause.replace(/^(El|La|Los|Las)\b/, (article) => article.toLowerCase());
+    s = `${circumstance.charAt(0).toUpperCase()}${circumstance.slice(1)}, ${opening}.`;
   }
 
   s = s
