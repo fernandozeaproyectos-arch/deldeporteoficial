@@ -712,11 +712,19 @@ const SPANISH_MARKERS =
 
 /** Heurística simple: ¿el titular está escrito en inglés? */
 export function looksEnglish(text: string): boolean {
-  const t = String(text ?? "");
-  if (/[áéíóúñ¿¡]/i.test(t)) return false;
+  const t = String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const en = (t.match(ENGLISH_MARKERS) ?? []).length;
   const es = (t.match(SPANISH_MARKERS) ?? []).length;
   return en >= 2 && en > es;
+}
+
+/** Check every field and paragraph, including English prose containing accented names. */
+export function publicationLanguageReason(title: string, excerpt: string, content: string): string | null {
+  if (looksEnglish(title)) return "El titular no está en español.";
+  if (looksEnglish(excerpt)) return "La entradilla no está en español.";
+  const paragraphs = content.split(/\n+/).filter(Boolean);
+  if (paragraphs.some(looksEnglish)) return "El cuerpo contiene texto en inglés.";
+  return null;
 }
 
 /** Título normalizado para detectar duplicados entre notas. */
@@ -1110,15 +1118,15 @@ export function reviewPublication(input: {
       const problem = excerptProblem(excerpt);
       if (problem) reasons.push(`La entradilla no es válida: ${problem}.`);
     }
-    if (looksEnglish(headline.title || input.title)) {
-      reasons.push("El titular no está en español.");
-    }
     if (
       normalizedTitleKey(headline.title || input.title) === normalizedTitleKey(excerpt)
     ) {
       reasons.push("El titular y la entradilla son idénticos.");
     }
   }
+
+  const languageReason = publicationLanguageReason(headline.title || input.title, excerpt, content);
+  if (languageReason) reasons.push(languageReason);
 
   return {
     ok: reasons.length === 0,
