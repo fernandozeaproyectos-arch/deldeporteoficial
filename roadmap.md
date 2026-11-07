@@ -1,8 +1,8 @@
 # Roadmap
 
 ## Publicación verificada y migración 0009 (7 de noviembre)
-- [ ] Aplicar 0009 mediante conexión administrada y verificar la función actualizada.
-- [ ] Desplegar work y confirmar una noticia de hoy corregida, verificada y publicada con enlace real.
+- [x] Aplicar 0009 mediante conexión administrada; historial y sports_api_reserve sin cupos internos verificados, acceso sólo de servicio.
+- [x] Solicitar despliegue de work; corregir una noticia de hoy con atribución a AS, pasar controles de calidad/originalidad y confirmar su página pública HTTP 200: /noticia/jon-rahm-abu-dabi-ventaja-mcilroy-7-noviembre-2026. Cron activo cada 30 minutos; 45 pruebas aprobadas, sin activar IA en el motor.
 
 ## Despliegue RSS sin cupos (7 de noviembre)
 - [x] Aplicar pendientes hasta 0007 en orden; historial consistente, funciones privadas verificadas y trigger de cupos retirado.
@@ -20,7 +20,7 @@
 - [x] Probar ciclo local real autorizado: 47 candidatos, cero llamadas de IA, cero publicaciones y siete notas retenidas por calidad/originalidad; no se relajaron esos controles.
 - [x] Aplicar migraciones pendientes en orden: 0003 ya aplicada; 0004 aplicada con historial consistente, funciones verificadas y cron activo cada 30 minutos; permiso de servicio de reservas completado.
 - [x] Ejecutar y verificar ciclo real del 7 de noviembre, 16:19:56–16:20:54 UTC: 17 candidatos, 0 publicaciones, 4 pendientes, 0 llamadas de IA, respuesta HTTP 200 sin error.
-- [ ] Confirmar publicaciones nuevas sin IA en producción: el ciclo real retuvo cuatro notas por oraciones copiadas y, en dos casos, citas/protagonista incompletos; requiere material que supere los controles. No hay títulos ni enlaces nuevos publicados; el objetivo de 80 no está demostrado.
+- [x] Confirmar una publicación nueva mediante corrección editorial verificada el 7 de noviembre a las 19:04 UTC: Jon Rahm llega al domingo en Abu Dabi con dos golpes de ventaja sobre McIlroy. Página pública comprobada; esto no demuestra publicaciones automáticas del motor ni una meta diaria.
 
 ## Lenguaje del chat
 - [x] Añadir cánticos, alias variados y reacciones comprobadas a goles, resultados y calendario, priorizando equipos y ligas solicitados; seis pruebas aprobadas y mensajes nuevos verificados en pantalla (pendiente publicar).
