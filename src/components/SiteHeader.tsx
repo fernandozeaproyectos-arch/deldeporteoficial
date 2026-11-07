@@ -144,7 +144,7 @@ export function SiteHeader() {
                     )}
                     <div className="min-w-0">
                       <div className="text-[10px] font-bold uppercase tracking-widest text-primary">{a.category}</div>
-                      <div className="text-sm font-semibold leading-snug line-clamp-2">{a.title}</div>
+                      <div className="text-sm font-semibold leading-snug break-words">{a.title}</div>
                     </div>
                   </Link>
                 ))}

@@ -12,7 +12,7 @@ La instrucción vigente exige **publicación continua sin cuota diaria ni cupo p
 - No alargar artificialmente material escaso: sin hechos suficientes no se genera una noticia completa. La extensión depende de la evidencia, no de una cuota de palabras.
 - Conservar atribución y enlace original. Sólo aceptar citas breves que existan en la fuente y estén atribuidas. El texto propio no puede consistir en frases largas copiadas. Compartir nombres, resultados o cifras no equivale por sí solo a copiar redacción.
 - Mantener tono profesional, respetuoso y constructivo. Informar también derrotas, lesiones, sanciones y errores sin alterar su sentido. No redactar opiniones automáticas.
-- Usar fotografías originales acreditadas o respaldos institucionales. No generar ni ampliar imágenes.
+- Usar fotografías originales acreditadas y exclusivas de cada noticia. Si no hay una fotografía distinta verificable, la nota queda en revisión; no se generan imágenes ni se reutilizan respaldos por categoría.
 
 Se eliminaron los clientes de proveedores de modelos, sus presupuestos de llamadas y el ampliador de imágenes. Los contadores históricos de la base de datos permanecen en cero para conservar compatibilidad de auditoría.
 
@@ -66,7 +66,7 @@ El panel y el editor muestran los motivos almacenados en cada noticia. Los regis
 
 La captación deja pasar primero los candidatos RSS directos: no espera a completar búsquedas de respaldo cuando ya hay material elegible. Las páginas de cada índice se consultan en paralelo, con cancelación compartida para la captación. Los buscadores también reciben esa cancelación y la resolución de agregadores tiene una espera máxima.
 
-Cada ejecución deja de iniciar notas nuevas con margen para terminar de validar, guardar y cerrar su registro antes de la expiración HTTP. La nota en curso conserva todos sus párrafos; el margen no recorta contenidos ni impone un cupo de noticias. Las portadas tienen un tiempo de descarga compartido y usan el respaldo existente cuando se agota. Cada publicación actualiza inmediatamente el contador del registro. Estos cambios requieren desplegar el código actualizado de `work`; no añaden otra migración.
+Cada ejecución deja de iniciar notas nuevas con margen para terminar de validar, guardar y cerrar su registro antes de la expiración HTTP. La nota en curso conserva todos sus párrafos; el margen no recorta contenidos ni impone un cupo de noticias. Las portadas tienen un tiempo de descarga compartido; si se agota sin encontrar una foto exclusiva, la noticia queda en revisión y el motor sigue con otras. Cada publicación actualiza inmediatamente el contador del registro. Estos cambios requieren desplegar el código actualizado de `work`; no añaden otra migración.
 
 
 ## Corrección antes de publicar
@@ -76,3 +76,14 @@ La instrucción vigente sustituye la liberación indiscriminada: las revisiones 
 La extracción conserva las listas, tablas y fichas de datos de la noticia. Los canales, plataformas, territorios, horarios y sedes no se eliminan por omitir el nombre del equipo. Se respetan las abreviaturas como «vs.» y las cifras decimales al separar oraciones; no se recorta el cuerpo por número de párrafos. Las notas que prometen información de transmisión deben conservar la hora y las opciones que realmente figuran en la fuente. La falta de datos se registra para revisión, sin completar con suposiciones. Se conserva la autorización previa del propietario para publicar con advertencias de coincidencias literales y extensión de citas; esas advertencias no se confunden con datos ausentes, frases cortadas o citas falsas, que sí requieren corrección.
 
 Los videos declarados en el artículo se conservan sin volver a descargar sus archivos. YouTube y Vimeo se muestran con su reproductor, los archivos de video con controles y otros proveedores con enlace al origen. Los videos adicionales se guardan como referencias en el contenido y usan los mismos campos de video existentes; no cambian el género de la noticia ni exigen una tabla nueva.
+
+
+## Portadas exclusivas y titulares completos
+
+RSS y publicación manual del CMS comparten la reserva privada durante la verificación y el guardado. Se comparan las URLs canónicas, la huella SHA-256 de los archivos y las huellas visuales calculadas desde los píxeles, incluidas variantes de tamaño, compresión, reflejo y recortes centrales moderados. No se acepta como fotografía nueva una URL diferente del mismo archivo. Si una candidata está usada, se prueban las demás fotografías declaradas en la misma noticia y su RSS; no se sustituyen por imágenes de otra noticia.
+
+Las huellas se conservan en el nombre del archivo propio y en una caché privada con prefijo `cover-fingerprint:` dentro del almacén existente. La auditoría recupera las fotos antiguas para compararlas; una comprobación visual pendiente no se interpreta como aprobación. No se necesita migración. El decodificador funciona en JavaScript sin módulos nativos y verifica JPEG/PNG; solicita esos formatos a los servidores que negocian el formato. Si sólo existe una versión que no se puede decodificar, se intenta otra candidata y la nota permanece en revisión si no hay ninguna verificable. La comparación visual es conservadora, pero no garantiza reconocer cualquier edición imaginable de una imagen.
+
+El ciclo revisa también las portadas genéricas, duplicadas o no verificables ya publicadas. Intenta corregirlas y, si no consigue una foto distinta, mueve esa noticia a revisión, conservando texto y fuente. No modifica su fecha de publicación ni su contenido al corregir sólo la portada. Las correcciones de metadatos comprueban la versión para no sobrescribir cambios concurrentes del editor. El navegador y Open Graph no recuperan el antiguo fondo genérico cuando falla una fotografía.
+
+Las tarjetas, cabecera, destacados y buscador muestran el titular completo, con altura adaptable. El CMS conserva el título completo y no lo limita a 110 o 220 caracteres; las entradillas y metadatos continúan siendo campos separados. Un título que ya se guardó recortado no puede reconstruirse sólo cambiando el CSS: requiere volver a obtenerlo desde la fuente.

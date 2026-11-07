@@ -44,8 +44,10 @@ function jsonLdImages(html: string): string[] {
     if (Array.isArray(node)) return node.forEach(visit);
     const type = [].concat(node["@type"] ?? []).join(" ");
     if (/(NewsArticle|Article|ReportageNewsArticle|BlogPosting)/.test(type)) {
-      const u = pick(node.image);
-      if (u) out.push(u);
+      for (const entry of Array.isArray(node.image) ? node.image : [node.image]) {
+        const u = pick(entry);
+        if (u) out.push(u);
+      }
     }
     if (node["@graph"]) visit(node["@graph"]);
   };
@@ -68,18 +70,19 @@ function meta(html: string, attr: "property" | "name", key: string): string | nu
 }
 
 /** Primera imagen DENTRO de la figura principal del <article> (nunca relacionadas/pies). */
-function mainFigureImage(html: string): string | null {
+function mainFigureImages(html: string): string[] {
   const article = /<article[\s\S]*?<\/article>/i.exec(html)?.[0];
-  if (!article) return null;
-  const figure = /<figure[\s\S]*?<\/figure>/i.exec(article)?.[0];
-  if (!figure) return null;
-  const img = /<img[^>]+(?:data-src|src)=["']([^"']+)["']/i.exec(figure);
-  return img?.[1] ?? null;
+  if (!article) return [];
+  const body = article.replace(/<(aside|nav|footer)\b[\s\S]*?<\/\1>/gi, "");
+  return [...body.matchAll(/<figure[\s\S]*?<\/figure>/gi)].flatMap(figure => {
+    if (/related|relacionad|advert|sponsor/i.test(figure[0])) return [];
+    return [...figure[0].matchAll(/<img[^>]+(?:data-src|src)=["']([^"']+)["']/gi)].map(image => image[1]!);
+  });
 }
 
 export interface ImageCandidate {
   url: string;
-  origin: "json-ld" | "og:image" | "twitter:image" | "figure";
+  origin: "json-ld" | "og:image" | "twitter:image" | "figure" | "feed";
 }
 
 /** Candidatas ordenadas por prioridad, ya normalizadas y sin logotipos. */
@@ -88,7 +91,7 @@ export function extractMainImageCandidates(html: string, pageUrl: string): Image
     ...jsonLdImages(html).map((u) => [u, "json-ld"] as [string, ImageCandidate["origin"]]),
     [meta(html, "property", "og:image:secure_url") ?? meta(html, "property", "og:image"), "og:image"],
     [meta(html, "name", "twitter:image") ?? meta(html, "name", "twitter:image:src"), "twitter:image"],
-    [mainFigureImage(html), "figure"],
+    ...mainFigureImages(html).map(url => [url, "figure"] as [string, ImageCandidate["origin"]]),
   ];
   const seen = new Set<string>();
   const out: ImageCandidate[] = [];

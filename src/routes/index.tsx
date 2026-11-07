@@ -197,7 +197,7 @@ function Home() {
             {sliderArticles.length > 0 && <section className="mx-auto max-w-[1400px] px-4 pt-6">
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className={related.length > 0 ? "lg:col-span-8" : "lg:col-span-12"}>
-                  <div className="h-[420px] md:h-[480px] lg:h-[540px]">
+                  <div className="min-h-[420px] md:min-h-[480px] lg:min-h-[540px]">
                     <HeroSlider articles={sliderArticles} />
                   </div>
                 </div>
@@ -219,7 +219,7 @@ function Home() {
                           <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
                             {CATEGORY_MAP[leadStory.category]?.short ?? leadStory.category}
                           </div>
-                          <h4 className="mt-1 font-display text-base leading-snug line-clamp-3 hover:text-primary">
+                          <h4 className="mt-1 font-display text-base leading-snug break-words hover:text-primary">
                             {leadStory.title}
                           </h4>
                           <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -240,7 +240,7 @@ function Home() {
                                 <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
                                   {CATEGORY_MAP[a.category]?.short ?? a.category}
                                 </div>
-                                <h4 className="mt-0.5 text-sm font-semibold leading-snug line-clamp-3 hover:text-primary">
+                                <h4 className="mt-0.5 text-sm font-semibold leading-snug break-words hover:text-primary">
                                   {a.title}
                                 </h4>
                                  <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">

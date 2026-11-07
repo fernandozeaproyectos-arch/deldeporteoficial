@@ -1019,9 +1019,10 @@ export function reviewPublication(input: {
   /** Género editorial elegido; "cronica" exige un evento ya celebrado. */
   articleType?: string | null;
   editorialMode?: "rss";
+  preserveHeadline?: boolean;
 }): PublicationReview {
 
-  const headline = reviewHeadline(input.title, input.editorialMode === "rss" ? { minLength: 20, preserveComplete: true } : {});
+  const headline = reviewHeadline(input.title, input.editorialMode === "rss" ? { minLength: 20, preserveComplete: true } : input.preserveHeadline ? { preserveComplete: true } : {});
   const excerpt = dedupeSentences(cleanEditorialField(input.excerpt));
 
   let paragraphs = cleanEditorialField(input.content)

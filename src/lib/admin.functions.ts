@@ -72,7 +72,7 @@ export const getAdminArticle = createServerFn({ method: "GET" })
 
 const ArticleInput = z.object({
   id: z.string().uuid().optional(),
-  title: z.string().min(3).max(220),
+  title: z.string().min(3),
   slug: z.string().min(3).max(220).regex(/^[a-z0-9-]+$/, "Slug inválido"),
   excerpt: z.string().min(10).max(500),
   content: z.string().min(20),
@@ -119,6 +119,7 @@ export const saveArticle = createServerFn({ method: "POST" })
     const roles = await assertStaff(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const now = new Date().toISOString();
+    const performSave = async (assertLease: () => Promise<void>) => {
     const isEditor = roles.includes("admin") || roles.includes("editor");
 
     // Ensure a profile row exists (articles.author_id -> profiles.id)
@@ -137,6 +138,7 @@ export const saveArticle = createServerFn({ method: "POST" })
       source: data.source ?? null,
       sourceUrl: data.source_url ?? null,
       articleType: data.article_type,
+      preserveHeadline: true,
     });
     const extraReasons: string[] = [];
     if (data.image_url && !String(data.image_credit ?? "").trim()) {
@@ -144,6 +146,12 @@ export const saveArticle = createServerFn({ method: "POST" })
     }
     if (data.image_url && !String(data.image_caption ?? "").trim()) {
       extraReasons.push("Falta el pie de foto o descripción de la imagen.");
+    }
+    if (["published", "scheduled"].includes(data.status)) {
+      const { loadCoverRegistry } = await import("@/lib/cover-registry.server");
+      const { exclusiveCoverProblem } = await import("@/lib/cover-image.server");
+      const problem = await exclusiveCoverProblem(data.image_url, await loadCoverRegistry(supabaseAdmin), data.id);
+      if (problem) extraReasons.push(`Portada exclusiva: ${problem}`);
     }
     review.reasons.push(...extraReasons);
     const blocked = !review.ok || extraReasons.length > 0;
@@ -186,6 +194,7 @@ export const saveArticle = createServerFn({ method: "POST" })
     }
     if (isEditor) payload.editor_id = context.userId;
 
+    await assertLease();
     if (data.id) {
       // Ownership check for redactors
       if (!isEditor) {
@@ -217,6 +226,14 @@ export const saveArticle = createServerFn({ method: "POST" })
         warning: blocked ? `La noticia quedó pendiente de revisión: ${review.reasons.join(" ")} Corrige el texto y vuelve a publicar.` : undefined,
       };
     }
+    };
+    if (["published", "scheduled"].includes(data.status)) {
+      const { withRssCycleLease } = await import("@/lib/rss-cycle-lease.server");
+      const result = await withRssCycleLease(supabaseAdmin, performSave);
+      if (!("ok" in result)) throw new Error(result.error || "Hay una publicación en curso; vuelve a guardar en unos segundos.");
+      return result;
+    }
+    return performSave(async () => {});
   });
 
 export const deleteArticle = createServerFn({ method: "POST" })

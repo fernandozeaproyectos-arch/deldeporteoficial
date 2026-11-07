@@ -137,7 +137,7 @@ describe("imágenes", () => {
     expect(validateImageBytes(new Uint8Array(), "image/jpeg").ok).toBe(false);
     expect(validateImageBytes(jpeg(1200, 675), "text/html").ok).toBe(false);
   });
-  test("respaldo neutral, créditos y pie; nunca futbol.jpg ni logotipo", () => {
+  test("los recursos históricos no se reutilizan como portada cuando falla una foto", () => {
     expect(fallbackCoverPath("futbol")).toBe("/respaldo/futbol-neutral.jpg");
     expect(fallbackCoverUrl("futbol")).not.toContain("/respaldo/futbol.jpg");
     expect(fallbackAlt("futbol")).toBe("Imagen institucional de Fútbol de DelDeporte");
@@ -145,7 +145,7 @@ describe("imágenes", () => {
     expect(FALLBACK_CAPTION).toBe("Imagen institucional de DelDeporte");
     const smart = readFileSync("src/components/SmartCover.tsx", "utf8");
     expect(/logo-horizontal|fallbackLogo/.test(smart)).toBe(false);
-    expect(smart.includes("fallbackCoverPath")).toBe(true);
+    expect(smart.includes("fallbackCoverPath")).toBe(false);
     const gen = readFileSync("src/routes/api/public/hooks/generate-news.ts", "utf8");
     expect(gen.includes("respaldo/futbol.jpg")).toBe(false);
   });

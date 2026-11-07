@@ -52,7 +52,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
             </span>
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="md" />}
           </div>
-          <h2 className="font-display text-3xl md:text-5xl text-primary-foreground text-balance max-w-3xl line-clamp-3">
+          <h2 className="font-display text-3xl md:text-5xl text-primary-foreground text-balance max-w-3xl break-words">
             {article.title}
           </h2>
           <p className="mt-3 max-w-2xl text-base md:text-lg text-white/85 line-clamp-2">{article.excerpt}</p>
@@ -78,7 +78,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
           </div>
         </div>
-        <h3 className="mt-3 font-display text-2xl text-balance group-hover:text-primary transition-colors line-clamp-3">
+        <h3 className="mt-3 font-display text-2xl text-balance group-hover:text-primary transition-colors break-words">
           {article.title}
         </h3>
         <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{article.excerpt}</p>
@@ -109,7 +109,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
             </span>
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="xs" />}
           </div>
-          <h4 className="mt-1 font-display text-base leading-tight group-hover:text-primary transition-colors line-clamp-3">
+          <h4 className="mt-1 font-display text-base leading-tight group-hover:text-primary transition-colors break-words">
             {article.title}
           </h4>
           <div className="mt-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -134,7 +134,7 @@ export function ArticleCard({ article, size = "md" }: Props) {
           {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
         </div>
       </div>
-      <h3 className="mt-3 font-display text-lg leading-tight group-hover:text-primary transition-colors line-clamp-3">
+      <h3 className="mt-3 font-display text-lg leading-tight group-hover:text-primary transition-colors break-words">
         {article.title}
       </h3>
       <div className="mt-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">

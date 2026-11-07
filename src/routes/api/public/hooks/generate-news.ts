@@ -1,3 +1,6 @@
+import { loadCoverRegistry } from "@/lib/cover-registry.server";
+import { repairPublishedCovers } from "@/lib/cover-repair.server";
+import type { ImageCandidate } from "@/lib/cover-image";
 import { appendArticleVideos, type ArticleVideo } from "@/lib/article-video";
 import { articleDetailProblems } from "@/lib/article-details";
 import { rssCycleWindow, needsRssSearchFallback } from "@/lib/rss-cycle-budget";
@@ -64,7 +67,6 @@ import {
 import { verifyFacts, verificationTag, extraVerificationReason } from "@/lib/news-verification.server";
 import { isPriorityContext, unsupportedCategoryReason, excludedTopicReason } from "@/lib/editorial-context";
 import { resolveCover } from "@/lib/cover-image.server";
-import { fallbackCoverUrl } from "@/lib/cover-fallback";
 import {
   cleanEditorialField,
   decodeHtmlEntities,
@@ -595,11 +597,6 @@ function isOfficialSource(link: string): boolean {
 let suppressedCanonicals = new Set<string>();
 let pendingCoverage: CoverageTask[] = [];
 
-/** Imagen institucional de respaldo: la imagen nunca bloquea una nota válida. */
-export function fallbackImageFor(category: string): string {
-  return fallbackCoverUrl(category);
-}
-
 /** Medios deportivos configurados como confiables (fecha estimada permitida). */
 const TRUSTED_MEDIA =
   /(marca|as|mundodeportivo|sport|estadiodeportivo|record|mediotiempo|espn|espndeportes|tudn|foxsports|elfutbolero|olympics|atptour|wtatennis|nba|nfl|formula1|motogp|uefa|fifa|ole|clarin|motorsport|bbc|skysports|milenio|eluniversal|excelsior|elfinanciero|reuters|apnews|efe|afp|realmadrid|fcbarcelona|clubamerica|chivasdecorazon|ligamx|laliga|premierleague)\./i;
@@ -647,13 +644,9 @@ async function acceptCandidate(
   // No convertir una fecha desconocida o antigua en actualidad estimada.
   const originalAt = Date.parse(item.publishedAt ?? "");
   if (!Number.isFinite(originalAt) || originalAt > Date.now() + 5 * 60_000 || Date.now() - originalAt > 24 * 3_600_000) return null;
-  // Sin imagen utilizable se continúa con el respaldo institucional.
+  // Missing feed photos are recovered from the original article, never invented.
   const safe = sanitizeArticleImageUrl(item.image);
-  const candidate = { ...item, image: safe ?? fallbackImageFor(category) };
-  if (!safe) {
-    runStats.repaired += 1;
-    (candidate as any).imageIsFallback = true;
-  }
+  const candidate = { ...item, image: safe ?? "" };
   if (!isRelated(category, candidate)) return null;
   // Etiquetas, tablas, calendarios, galerías y vídeos nunca son una noticia.
   if (candidate.link && isNonArticleUrl(candidate.link)) return null;
@@ -874,6 +867,8 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
   draftRecords = [];
   resetSourceHealth();
 
+  const coverRegistry = await loadCoverRegistry(supabaseAdmin);
+  runStats.repaired += await repairPublishedCovers(supabaseAdmin, coverRegistry, assertLease);
   suppressedCanonicals = await loadSuppressedCanonicals();
   const championsFixtures = await championsFixtureDates();
   const clasicoAt = await clasicoFixtureDate();
@@ -889,7 +884,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
   // Se recogen más candidatos de los necesarios: algunos no tendrán cuerpo
   // aprovechable y se descartan sin coste de IA. La lista llega ordenada por
   // puntuación editorial determinista (clubes, jugadores, Champions, frescura).
-  const collected = (await collectCandidates(MAX_CANDIDATES, championsFixtures, clasicoAt, window)).filter(
+  const collected = (await collectCandidates(MAX_CANDIDATES, championsFixtures, clasicoAt)).filter(
     (p) => p.score.score >= MIN_EDITORIAL_SCORE,
   );
   // Sin IA ya no hay presupuesto de llamadas: el lote lo forman los mejores
@@ -929,6 +924,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       item: RealNewsItem;
       sourceText: string;
       videos: ArticleVideo[];
+      coverCandidates: ImageCandidate[];
       score: EditorialScore;
       ageHours: number | null;
       kind: string;
@@ -992,6 +988,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
         item: p.item,
         sourceText: paragraphs.join("\n\n"),
         videos: summary?.videos ?? [],
+        coverCandidates: summary?.coverCandidates ?? [],
         score: p.score,
         ageHours: p.ageHours,
         kind: pre.kind,
@@ -1188,17 +1185,18 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
     const validSource = isValidSourceUrl(source.link) && !isSearchEngineHost(source.link);
     if (!validSource) reasons.push("Falta la URL original del medio.");
 
-    // Imagen: nunca bloquea. Con foto del medio se acredita al medio; sin ella
-    // se usa el respaldo institucional acreditado a DelDeporte.
-    // Imagen principal de la MISMA página original, validada y guardada en el
-    // almacenamiento propio; sin imagen válida, respaldo neutral.
+    // Publish only with a distinct photograph; never share a category fallback.
     const cover = await resolveCover({
       signal: AbortSignal.timeout(12_000),
+      registry: coverRegistry,
+      articleId: source.reviewId,
+      candidates: ctx.coverCandidates,
+      imageUrls: source.image ? [source.image] : [],
       pageUrl: source.link,
       category: finalCategory,
       credit: prettySourceName(source.source, source.link),
     });
-    const usesFallback = cover.image_status !== "stored";
+    if (cover.image_status !== "stored") reasons.push(`Portada exclusiva: ${cover.image_rejection_reason ?? "falta una fotografía distinta"}`);
     const imageUrl = cover.image_url;
     const imageCredit = cover.image_credit;
 
@@ -1235,9 +1233,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       image_status: cover.image_status,
       image_rejection_reason: cover.image_rejection_reason,
       image_checked_at: cover.image_checked_at,
-      image_caption: usesFallback
-        ? "Imagen institucional de DelDeporte"
-        : `${review.clean.title || clean.title}. Imagen difundida por ${imageCredit}.`.slice(0, 300),
+      image_caption: cover.image_caption,
       needs_source_review: !validSource,
       content_modified_at: nowIso,
       featured: false,
@@ -1265,6 +1261,13 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       runStats.reasons.push(`error al guardar: ${draft.title.slice(0, 60)}`);
       continue;
     }
+    if (!saved) continue;
+    coverRegistry.remember({
+      id: saved.id, image_url: cover.image_url, image_original_url: cover.image_original_url,
+      image_source_url: cover.image_source_url, source_url: source.link, category: finalCategory,
+      title: review.clean.title || clean.title, status: canPublish ? "published" : "review", created_at: nowIso,
+      fingerprint: cover.fingerprint,
+    });
     if (canPublish) {
       runStats.published += 1;
       settle("published");

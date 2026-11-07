@@ -354,7 +354,7 @@ function ArticlePage() {
             {cat?.name}
           </Link>
           <span className="mx-2">/</span>
-          <span className="text-foreground line-clamp-1 inline-block max-w-[60ch] align-bottom">{article.title}</span>
+          <span className="text-foreground inline-block max-w-[60ch] align-bottom break-words">{article.title}</span>
         </nav>
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">

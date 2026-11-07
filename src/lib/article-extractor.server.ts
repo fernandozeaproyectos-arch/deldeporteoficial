@@ -1,3 +1,4 @@
+import { extractMainImageCandidates, type ImageCandidate } from "./cover-image";
 import { extractArticleVideos, type ArticleVideo } from "./article-video";
 import { splitArticleSentences } from "./article-sentences";
 import { isArticleDetail, hasBroadcastInformation, promisesViewingInformation } from "./article-details";
@@ -393,6 +394,7 @@ function tokenize(text: string): string[] {
 
 export interface SummaryResult {
   videos?: ArticleVideo[];
+  coverCandidates?: ImageCandidate[];
   paragraphs: string[];
   wordCount: number;
   method: ExtractionMethod | null;
@@ -452,6 +454,7 @@ export async function fetchAndSummarize(
 ): Promise<SummaryResult | null> {
   const doFetch = opts.fetchImpl ?? fetch;
   let videos: ArticleVideo[] = [];
+  let coverCandidates: ImageCandidate[] = [];
   let extraction: ExtractionResult = { paragraphs: [], method: null, chars: 0 };
   try {
     const res = await doFetch(url, {
@@ -467,6 +470,7 @@ export async function fetchAndSummarize(
       const html = await res.text();
       extraction = extractArticleContent(html, url);
       videos = extractArticleVideos(html, url);
+      coverCandidates = extractMainImageCandidates(html, url);
     }
   } catch {
     /* la página no respondió: queda el respaldo del feed */
@@ -517,6 +521,7 @@ export async function fetchAndSummarize(
   return {
     paragraphs: out,
     videos,
+    coverCandidates,
     wordCount,
     method,
     format: classification.format,

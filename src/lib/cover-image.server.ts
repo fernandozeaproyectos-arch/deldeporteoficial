@@ -1,101 +1,162 @@
-// Descarga ÚNICA, validación y almacenamiento propio de la portada.
-// Nunca bloquea una nota: sin imagen válida se asigna el respaldo neutral.
+// A story needs its own verified photo. Missing/duplicate photos remain in review.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { extractMainImageCandidates, imageHash, validateImageBytes } from "./cover-image";
-import { FALLBACK_CAPTION, FALLBACK_CREDIT, fallbackCoverUrl, SITE_ORIGIN } from "./cover-fallback";
-
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
-
+import {
+  extractMainImageCandidates,
+  normalizeImageUrl,
+  validateImageBytes,
+  type ImageCandidate,
+} from "./cover-image";
+import { SITE_ORIGIN } from "./cover-fallback";
+import {
+  coverFingerprint,
+  fingerprintSuffix,
+  type CoverFingerprint,
+} from "./cover-fingerprint.server";
+import { loadCoverRegistry, type CoverRegistry } from "./cover-registry.server";
+const UA = "Mozilla/5.0 (compatible; DelDeporte/1.0)";
 export interface CoverResult {
-  image_url: string;
+  image_url: string | null;
   image_original_url: string | null;
   image_source_url: string | null;
   image_credit: string;
   image_caption: string;
-  image_status: "stored" | "fallback" | "suspicious_duplicate";
+  image_status: "stored" | "missing" | "suspicious_duplicate";
   image_rejection_reason: string | null;
   image_checked_at: string;
+  fingerprint?: CoverFingerprint;
 }
-
-function fallback(category: string, reason: string, status: CoverResult["image_status"] = "fallback"): CoverResult {
+function missing(reason: string, duplicate = false): CoverResult {
   return {
-    image_url: fallbackCoverUrl(category),
+    image_url: null,
     image_original_url: null,
     image_source_url: null,
-    image_credit: FALLBACK_CREDIT,
-    image_caption: FALLBACK_CAPTION,
-    image_status: status,
-    image_rejection_reason: reason.slice(0, 300),
+    image_credit: "",
+    image_caption: "",
+    image_status: duplicate ? "suspicious_duplicate" : "missing",
+    image_rejection_reason: reason,
     image_checked_at: new Date().toISOString(),
   };
 }
-
-/**
- * Extrae la imagen principal de la página ORIGINAL, la valida con una sola
- * solicitud, detecta fotos repetidas en hechos distintos y la guarda en el
- * almacenamiento propio. `html` permite reutilizar una página ya descargada.
- */
 export async function resolveCover(input: {
   pageUrl: string;
   category: string;
   credit: string;
   html?: string | null;
   signal?: AbortSignal;
+  articleId?: string;
+  registry?: CoverRegistry;
+  candidates?: ImageCandidate[];
+  imageUrls?: string[];
+  client?: typeof supabaseAdmin;
+  fetchImpl?: typeof fetch;
 }): Promise<CoverResult> {
+  const client = input.client ?? supabaseAdmin;
+  const doFetch = input.fetchImpl ?? fetch;
+  const signal = input.signal ?? AbortSignal.timeout(12_000);
+  const registry = input.registry ?? (await loadCoverRegistry(client));
   let html = input.html ?? null;
-  if (!html) {
+  const rejections: string[] = [];
+  if (!html && !input.candidates?.length) {
     try {
-      const res = await fetch(input.pageUrl, { headers: { "user-agent": UA, accept: "text/html" }, signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(9000)]) : AbortSignal.timeout(9000) });
-      if (!res.ok) return fallback(input.category, `página fuente respondió ${res.status}`);
-      html = (await res.text()).slice(0, 600_000);
-    } catch (e) {
-      return fallback(input.category, `página fuente inaccesible: ${String((e as Error)?.message ?? e)}`);
+      const response = await doFetch(input.pageUrl, {
+        headers: { "user-agent": UA, accept: "text/html" },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+      });
+      if (response.ok) html = await response.text();
+      else rejections.push(`La fuente respondió HTTP ${response.status}.`);
+    } catch {
+      rejections.push("No se pudo leer la página original.");
     }
   }
-  const candidates = extractMainImageCandidates(html, input.pageUrl);
-  if (candidates.length === 0) return fallback(input.category, "la página no declara imagen principal");
-
-  const rejections: string[] = [];
-  for (const c of candidates.slice(0, 3)) {
-    if (input.signal?.aborted) break;
+  const candidates = [
+    ...(input.candidates ?? []),
+    ...(html ? extractMainImageCandidates(html, input.pageUrl) : []),
+  ];
+  for (const url of input.imageUrls ?? []) {
+    const normalized = normalizeImageUrl(url, input.pageUrl);
+    if (normalized && !/\/respaldo\//.test(normalized))
+      candidates.push({ url: normalized, origin: "feed" });
+  }
+  const seen = new Set<string>();
+  let duplicate = false;
+  for (const candidate of candidates) {
+    if (signal.aborted) break;
+    if (seen.has(candidate.url)) continue;
+    seen.add(candidate.url);
     try {
-      const res = await fetch(c.url, { headers: { "user-agent": UA, accept: "image/*", referer: input.pageUrl }, signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000) });
-      if (!res.ok) { rejections.push(`${c.origin}: HTTP ${res.status}`); continue; }
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      const verdict = validateImageBytes(bytes, res.headers.get("content-type"));
-      if (!verdict.ok) { rejections.push(`${c.origin}: ${verdict.reason}`); continue; }
-
-      const hash = (await imageHash(bytes)).slice(0, 16);
-      // Foto repetida en una nota de OTRO hecho (otra fuente): sospechosa.
-      const { data: dup } = await supabaseAdmin
-        .from("articles")
-        .select("id, source_url")
-        .ilike("image_url", `%-${hash}.%`)
-        .limit(5);
-      if ((dup ?? []).some((d: any) => d.source_url && d.source_url !== input.pageUrl)) {
-        return fallback(input.category, `fotografía repetida en otra nota (${hash})`, "suspicious_duplicate");
+      const response = await doFetch(candidate.url, {
+        headers: { "user-agent": UA, accept: "image/jpeg,image/png;q=0.9", referer: input.pageUrl },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+      });
+      if (!response.ok) {
+        rejections.push(`${candidate.origin}: HTTP ${response.status}.`);
+        continue;
       }
-
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const verdict = validateImageBytes(bytes, response.headers.get("content-type"));
+      if (!verdict.ok) {
+        rejections.push(verdict.reason);
+        continue;
+      }
+      const fingerprint = await coverFingerprint(bytes);
+      const reason = registry.reason(candidate.url, fingerprint, input.articleId);
+      if (reason) {
+        duplicate = true;
+        rejections.push(reason);
+        continue;
+      }
       const ext = verdict.type === "png" ? "png" : verdict.type === "webp" ? "webp" : "jpg";
-      const path = `${crypto.randomUUID()}/${Date.now()}-${hash}.${ext}`;
-      const { error } = await supabaseAdmin.storage
+      const path = `${crypto.randomUUID()}/${Date.now()}-${fingerprintSuffix(fingerprint)}.${ext}`;
+      const { error } = await client.storage
         .from("article-images")
         .upload(path, bytes, { contentType: `image/${verdict.type}`, upsert: false });
-      if (error) return fallback(input.category, `no se pudo almacenar: ${error.message}`);
+      if (error) {
+        rejections.push("No se pudo almacenar la fotografía verificada.");
+        continue;
+      }
       return {
         image_url: `${SITE_ORIGIN}/api/public/article-image?path=${encodeURIComponent(path)}`,
-        image_original_url: c.url,
-        image_source_url: c.url,
+        image_original_url: candidate.url,
+        image_source_url: candidate.url,
         image_credit: input.credit,
         image_caption: `Imagen difundida por ${input.credit}.`,
         image_status: "stored",
-        image_rejection_reason: rejections.length ? rejections.join("; ").slice(0, 300) : null,
+        image_rejection_reason: null,
         image_checked_at: new Date().toISOString(),
+        fingerprint,
       };
-    } catch (e) {
-      rejections.push(`${c.origin}: ${String((e as Error)?.message ?? e)}`);
+    } catch (error) {
+      rejections.push(
+        error instanceof Error ? error.message : "No se pudo verificar la fotografía.",
+      );
     }
   }
-  return fallback(input.category, rejections.join("; ") || "sin imagen válida");
+  return missing(
+    [...new Set(rejections)].join(" ") ||
+      "La fuente no aporta una fotografía distinta y verificable.",
+    duplicate,
+  );
+}
+
+/** Manual CMS publication obeys the same pixel-level exclusivity rule. */
+export async function exclusiveCoverProblem(
+  url: string | null | undefined,
+  registry: CoverRegistry,
+  articleId?: string,
+): Promise<string | null> {
+  if (!url || /\/respaldo\//.test(url))
+    return "Falta una fotografía exclusiva; las portadas genéricas no se publican.";
+  try {
+    const response = await fetch(url, {
+      headers: { accept: "image/jpeg,image/png;q=0.9" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return "No se pudo comprobar la portada seleccionada.";
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const verdict = validateImageBytes(bytes, response.headers.get("content-type"));
+    if (!verdict.ok) return verdict.reason;
+    return registry.reason(url, await coverFingerprint(bytes), articleId);
+  } catch {
+    return "No se pudo decodificar y comparar la fotografía seleccionada.";
+  }
 }

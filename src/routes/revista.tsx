@@ -390,22 +390,25 @@ async function generateMagazinePdf(issue: MagazineIssue) {
   doc.text("EN ESTA EDICIÓN", M, 42);
   let y = 62;
   queue.slice(0, 9).forEach(({ article: a, kicker }, i) => {
-    if (y > H - 40) return;
+    if (y > H - 55) { doc.addPage(); chrome("Índice (continuación)"); y = 42; }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
     text(C.green);
     doc.text(String(i + 1).padStart(2, "0"), M, y);
     doc.setFontSize(12);
     text(C.white);
-    const t = (doc.splitTextToSize(a.title, W - M * 2 - 20) as string[]).slice(0, 2);
-    t.forEach((ln, j) => doc.text(ln, M + 16, y + j * 5.6));
+    const t = (doc.splitTextToSize(a.title, W - M * 2 - 20) as string[]);
+    for (const ln of t) {
+      if (y > H - 35) { doc.addPage(); chrome("Índice (continuación)"); y = 42; }
+      doc.text(ln, M + 16, y); y += 5.6;
+    }
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     text(C.muted);
-    doc.text(`${kicker} · ${fmtDate(a.published_at)}`, M + 16, y + t.length * 5.6 + 3);
+    doc.text(`${kicker} · ${fmtDate(a.published_at)}`, M + 16, y + 3);
     draw(C.line);
-    doc.line(M, y + t.length * 5.6 + 7, W - M, y + t.length * 5.6 + 7);
-    y += t.length * 5.6 + 16;
+    doc.line(M, y + 7, W - M, y + 7);
+    y += 16;
   });
 
   doc.setFont("helvetica", "normal");
@@ -540,13 +543,13 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
         <div className="flex h-full flex-col p-[7%]">
           <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">Índice</div>
           <h2 className="mt-2 font-display text-[clamp(1.3rem,2.6vw,2.2rem)] uppercase">En esta edición</h2>
-          <div className="mt-4 flex-1 space-y-3 overflow-hidden">
+          <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
             {feats.map((a, i) => (
               <div key={a.id} className="border-b border-white/10 pb-2">
                 <div className="flex gap-3">
                   <span className="font-display text-lg text-primary">{String(i + 1).padStart(2, "0")}</span>
                   <div className="min-w-0">
-                    <div className="line-clamp-2 text-[clamp(0.7rem,1vw,0.95rem)] font-semibold">{a.title}</div>
+                    <div className="break-words text-[clamp(0.7rem,1vw,0.95rem)] font-semibold">{a.title}</div>
                     <div className="mt-0.5 text-[0.6rem] uppercase tracking-widest text-white/45">
                       {CATEGORY_MAP[a.category]?.name ?? a.category} · {fmtDate(a.published_at)}
                     </div>
@@ -646,7 +649,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
               >
                 <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
                 <div className="text-[0.5rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">El dato</div>
-                <p className="mt-1 line-clamp-4 font-display text-[clamp(0.8rem,1.3vw,1.15rem)] leading-snug text-white">
+                <p className="mt-1 break-words font-display text-[clamp(0.8rem,1.3vw,1.15rem)] leading-snug text-white">
                   {a.excerpt || a.body[0] || a.title}
                 </p>
                 <div className="mt-1 line-clamp-1 text-[0.55rem] uppercase tracking-widest text-white/45">
