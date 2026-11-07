@@ -1,0 +1,1 @@
+GRANT ALL ON TABLE public.rss_editorial_slots TO service_role;

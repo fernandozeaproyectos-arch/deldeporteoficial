@@ -43,6 +43,13 @@
       "when": 1794068366945,
       "tag": "0005_rss_editorial_publication",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794068412332,
+      "tag": "0006_rss_editorial_slots_service_grant",
+      "breakpoints": true
     }
   ]
 }
