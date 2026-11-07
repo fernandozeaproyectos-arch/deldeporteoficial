@@ -819,10 +819,8 @@ export type Database = {
       }
     }
     Functions: {
-      acquire_rss_cycle: { Args: never; Returns: boolean }
       acquire_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
-      renew_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
-      release_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
+      acquire_rss_cycle: { Args: never; Returns: boolean }
       chat_leaderboard: {
         Args: { _days?: number; _limit?: number }
         Returns: {
@@ -835,6 +833,8 @@ export type Database = {
       claim_rss_editorial_slot: { Args: never; Returns: boolean }
       decode_html_entities: { Args: { txt: string }; Returns: string }
       publish_scheduled_articles: { Args: never; Returns: undefined }
+      release_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
+      renew_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       reserve_news_ai_call: {
         Args: { p_limit: number; p_log_id: string }
         Returns: boolean
