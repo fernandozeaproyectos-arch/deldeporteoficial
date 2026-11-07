@@ -804,6 +804,7 @@ export type Database = {
       }
     }
     Functions: {
+      acquire_rss_cycle: { Args: never; Returns: boolean }
       chat_leaderboard: {
         Args: { _days?: number; _limit?: number }
         Returns: {
