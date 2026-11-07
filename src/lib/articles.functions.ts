@@ -5,7 +5,7 @@ import { sanitizeArticleImageUrl } from "./news-images.server";
 import { cleanEditorialField } from "./content-quality";
 
 export type ArticleType =
-  | "noticia" | "breaking" | "live" | "cronica" | "entrevista" | "reportaje" | "opinion"
+  | "noticia" | "breaking" | "live" | "cronica" | "analisis" | "entrevista" | "reportaje" | "opinion"
   | "resultado" | "galeria" | "video" | "podcast" | "columna";
 
 export interface GalleryImage { url: string; caption?: string; credit?: string }

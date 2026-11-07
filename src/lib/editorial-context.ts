@@ -1,3 +1,4 @@
+import { rankEditorialTopic } from "./editorial-policy";
 // ─────────────────────────────────────────────────────────────────────────────
 // CONTEXTO DEPORTIVO DETERMINISTA (sin IA).
 // Una sola fuente de verdad para: temas excluidos, deporte real del texto,
@@ -28,7 +29,6 @@ const NATIONAL_RX = /\b(seleccion|selecciones|fecha fifa|tri|albiceleste)\b/;
 /** Motivo de exclusión temática, o null. Se evalúa ANTES que la prioridad. */
 export function excludedTopicReason(text: string): string | null {
   const t = norm(text);
-  if (WOMEN_RX.test(t)) return "tema excluido (fútbol femenil)";
   if (EXPANSION_RX.test(t)) return "tema excluido (Liga de Expansión MX)";
   if (YOUTH_RX.test(t)) return "tema excluido (juveniles)";
   if (RESERVE_RX.test(t)) return "tema excluido (filial o equipo B)";
@@ -98,29 +98,6 @@ export interface PriorityContextOpts {
  */
 export function isPriorityContext(text: string, opts: PriorityContextOpts = {}): boolean {
   if (excludedTopicReason(text)) return false;
-  const t = norm(text);
-  if (opts.category && MENU_PRIORITY_CATEGORIES.has(opts.category)) return true;
-  if (CHAMPIONS_RX.test(t)) return true; // Champions League: muy alta prioridad
-  if (/\b(premier league|epl|formula 1|formula1|f1|gran premio|nba|tenis|atp|wta|nfl|super bowl|motogp|moto gp|historias del deporte)\b/.test(t))
-    return true; // secciones del menú
-  const sport = sportContext(text);
-  if (sport === "nba" || sport === "baloncesto-internacional") return false;
-  if (PLAYER_RX.test(t)) return true;
-  if (CLUB_RX.test(t) && sport === "futbol") return true;
-  if (CLUB_RX.test(t) && sport === "otro" && !/\b(nfl|f1|formula 1|motogp|tenis|beisbol|voleibol|balonmano|hockey)\b/.test(t))
-    return true;
-  return false;
-}
-
-/**
- * Lote para una llamada. Llamadas 1–6: cualquier candidato válido. Llamadas
- * 7 y 8: SOLO prioritarios; nunca se completa con notas normales.
- */
-export function selectBatchForCall<T>(
-  candidates: T[],
-  opts: { usedToday: number; generalCalls: number; max: number; isPriority: (c: T) => boolean },
-): T[] {
-  const reserved = opts.usedToday >= opts.generalCalls;
-  const pool = reserved ? candidates.filter(opts.isPriority) : candidates;
-  return pool.slice(0, opts.max);
+  if (sportContext(text) === "baloncesto-internacional") return false;
+  return rankEditorialTopic(text).rank <= 22;
 }

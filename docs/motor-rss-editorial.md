@@ -1,0 +1,61 @@
+# Motor editorial RSS: redacción completa sin modelos
+
+La lista original se conserva en `prioridades-editoriales-original.txt`.
+Las instrucciones posteriores fijan un objetivo de **80 noticias al día**, ciclos **cada 30 minutos**, eliminación de la IA y **redacción completa de extensión variable**.
+
+## Redacción
+
+- Recopilar RSS/Atom y recuperar los artículos de origen cuando sea posible. Conservar los párrafos relevantes completos en lugar de seleccionar ocho o diez. Mantener límites técnicos de tamaño de respuesta para evitar documentos anómalos.
+- Identificar hechos, protagonistas, cifras, fechas, lugares, contexto y próximos pasos. Reconstruir relaciones explícitas mediante reglas propias. No inventar datos, declaraciones, resultados ni análisis tácticos.
+- Desarrollar el hecho principal y todos los detalles, antecedentes y consecuencias relevantes que respalde el material disponible. **No limitar las noticias a tres párrafos**, ni truncar el cuerpo para ajustarlo a una longitud fija. Tres párrafos informativos son un mínimo, no una plantilla cerrada.
+- Conservar estadísticas diferentes aunque compartan protagonistas y vocabulario. Sólo eliminar duplicados reales; dos cifras diferentes no son el mismo hecho. Excluir navegación, anuncios, opiniones no atribuidas y otras noticias ajenas al tema.
+- No alargar artificialmente material escaso: sin hechos suficientes no se genera una noticia completa. La extensión depende de la evidencia, no de una cuota de palabras.
+- Conservar atribución y enlace original. Sólo aceptar citas breves que existan en la fuente y estén atribuidas. El texto propio no puede consistir en frases largas copiadas. Compartir nombres, resultados o cifras no equivale por sí solo a copiar redacción.
+- Mantener tono profesional, respetuoso y constructivo. Informar también derrotas, lesiones, sanciones y errores sin alterar su sentido. No redactar opiniones automáticas.
+- Usar fotografías originales acreditadas o respaldos institucionales. No generar ni ampliar imágenes.
+
+Se eliminaron los clientes de proveedores de modelos, sus presupuestos de llamadas y el ampliador de imágenes. Los contadores históricos de la base de datos permanecen en cero para conservar compatibilidad de auditoría.
+
+## Actualidad y prioridades
+
+El ranking de 32 niveles está en `editorial-policy.ts`. Champions, América, Chivas, Real Madrid y Barcelona encabezan la cobertura habitual. El fútbol femenil ocupa el nivel 24.
+
+Los retiros de figuras, fichajes históricos, récords mundiales y anuncios trascendentes pueden recibir prioridad extraordinaria. La clasificación de impacto no acredita la noticia: exige fuente oficial o corroboración verificada. Los ejemplos de las pruebas son hipotéticos, no noticias confirmadas.
+
+Sólo se consideran noticias con fecha original de las últimas 24 horas. Se comprueban vigencia del evento, duplicados, deporte, integridad de la redacción y calidad. No se cambia una fecha desconocida por la fecha actual.
+
+## Agenda y continuidad
+
+`editorial-agenda.ts` cruza el calendario local de las próximas/últimas 24 horas con la cobertura publicada de los equipos prioritarios y Champions. Identifica huecos de previa, resultado, análisis, figuras, claves y consecuencias, sin fabricar seis versiones de un mismo hecho.
+
+Cada turno dispone de candidatos de reserva, hasta cuatro por plaza. Si un borrador falla, se prueba el siguiente. Una vez cubierto el turno, los restantes quedan disponibles para otro ciclo. La bitácora registra el motivo de cada decisión.
+
+## Objetivo diario
+
+48 turnos por día, con patrón base de 1, 2, 2 noticias repetido 16 veces: 80 en total. Los cupos perdidos se pueden recuperar hasta dos por turno, sin superar 80 en el día editorial de Ciudad de México. No se garantiza la cuota si faltan fuentes utilizables y hechos verificables.
+
+| Cobertura                    | Objetivo orientativo |
+| ---------------------------- | -------------------: |
+| Champions League             |                   16 |
+| América                      |                    8 |
+| Chivas                       |                    8 |
+| Real Madrid                  |                    8 |
+| Barcelona                    |                    8 |
+| Selección Mexicana y Liga MX |                    8 |
+| Figuras, fichajes y premios  |                    8 |
+| Otras ligas y competiciones  |                    6 |
+| Otros deportes               |                   10 |
+
+Los espacios se redistribuyen según los candidatos válidos y la agenda; nunca se rellenan con noticias artificiales.
+
+## Activación en producción
+
+Aplicar `supabase/migrations/20261107000100_rss_editorial_engine.sql` y desplegar el código mediante la plataforma de esta instalación.
+
+La migración agrega los géneros/secciones necesarios, una reserva de turno persistente y límites atómicos de dos noticias por media hora y 80 por día. Conserva el destino y las cabeceras del cron más reciente activo de `generate-news`, fija `*/30 * * * *` y desactiva duplicados. Si no existe cron, falla explícitamente para configurar su destino.
+
+El acceso del servidor a la base de Lovable Cloud y la conectividad con las fuentes deben funcionar en producción. Las credenciales administradas por Lovable no se presuponen disponibles en Codex. No se han aplicado estas migraciones ni confirmado publicaciones en producción desde este entorno.
+
+## Validación
+
+Pruebas del redactor, preservación de hechos tardíos en artículos largos, ausencia de recortes a diez párrafos, reconocimiento de datos, citas, originalidad, prioridades, horarios y agenda. Comprobación de tipos y compilación. La migración se comprobó localmente en PostgreSQL embebido con reservas, límites, permisos y actualización de cron.

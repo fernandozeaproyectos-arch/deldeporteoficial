@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import {
   excludedTopicReason,
   isPriorityContext,
-  selectBatchForCall,
   sportContext,
   unsupportedCategoryReason,
 } from "@/lib/editorial-context";
@@ -11,7 +10,6 @@ import { extraVerificationReason } from "@/lib/news-verification.server";
 import { excerptProblem } from "@/lib/content-quality";
 import { normalizeGeneratedDraft } from "@/lib/draft-normalizer";
 import { evaluateCandidate, normalizeCategory, CandidateLedger } from "@/lib/news-source";
-import { isReservedPriority } from "@/lib/ai-call-budget";
 import {
   extractMainImageCandidates,
   imageDimensions,
@@ -27,13 +25,13 @@ const LONG =
   "El conjunto azulgrana se impuso con autoridad y sumó tres puntos que lo mantienen en la pelea por el liderato. El técnico destacó el trabajo defensivo del equipo durante la segunda parte y confirmó que no hay bajas.";
 
 describe("flujo: exclusiones y prioridad con contexto", () => {
-  test("Barça Femenil–Paris FC queda excluido antes de IA", async () => {
-    expect(excludedTopicReason("Barça Femenil arrolla al Paris FC en la Champions femenina")).toContain("femenil");
+  test("Barça Femenil–Paris FC se admite con prioridad media-alta", async () => {
+    expect(excludedTopicReason("Barça Femenil arrolla al Paris FC en la Champions femenina")).toBeNull();
     const r = await evaluateCandidate(
       { title: "Barça Femenil golea al Paris FC en el estreno europeo de la temporada", description: LONG, link: "https://www.fcbarcelona.com/es/noticias/femenino-paris", publishedAt: new Date().toISOString(), declaredCategory: "futbol" },
       { fetchImpl: noRedirect },
     );
-    expect(r.eligible).toBe(false);
+    expect(r.eligible).toBe(true);
     expect(isPriorityContext("Barça Femenil golea al Paris FC")).toBe(false);
   });
   test("Castilla–Sant Andreu y Barça Atlètic no son prioritarios", () => {
@@ -47,7 +45,6 @@ describe("flujo: exclusiones y prioridad con contexto", () => {
     expect(isPriorityContext(t)).toBe(false);
     expect(sportContext(t)).toBe("baloncesto-internacional");
     expect(unsupportedCategoryReason(t)).toBe("unsupported_category");
-    expect(isReservedPriority(t)).toBe(false);
   });
   test("primer equipo y jugadores sí son prioritarios", () => {
     expect(isPriorityContext("El Real Madrid prepara el partido de LaLiga ante el Villarreal")).toBe(true);
@@ -57,9 +54,9 @@ describe("flujo: exclusiones y prioridad con contexto", () => {
     expect(isPriorityContext("Mbappé marca doblete en el Bernabéu")).toBe(true);
     expect(isPriorityContext("Martín Palermo participará en el Olé Summit")).toBe(false);
   });
-  test("categorías del menú son prioritarias; exclusión gana siempre", () => {
+  test("la categoría del menú no sustituye al ranking explícito", () => {
     for (const category of ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias"]) {
-      expect(isPriorityContext("Nota general de la jornada", { category })).toBe(true);
+      expect(isPriorityContext("Nota general de la jornada", { category })).toBe(false);
     }
     expect(isPriorityContext("Barça Femenil golea al Paris FC", { category: "futbol" })).toBe(false);
   });
@@ -71,19 +68,7 @@ describe("flujo: exclusiones y prioridad con contexto", () => {
     expect(champions.score).toBeGreaterThanOrEqual(40);
     expect(editorialScore({ title: "La jornada de Premier League dejó sorpresas" }).priority).toBe(true);
   });
-  test("lotes 7 y 8 sólo con prioritarios; nunca se completan", () => {
-    const pool = [
-      { t: "Barça Femenil golea al Paris FC", p: false },
-      { t: "Castilla empata con Sant Andreu", p: false },
-      { t: "Real Madrid gana en la Euroliga de baloncesto", p: false },
-      { t: "Mbappé marca en LaLiga", p: true },
-      { t: "Nota normal de natación municipal", p: false },
-    ].map((x) => ({ ...x, p: isPriorityContext(x.t) }));
-    const batch = selectBatchForCall(pool, { usedToday: 6, generalCalls: 6, max: 3, isPriority: (c) => c.p });
-    expect(batch.map((b) => b.t)).toEqual(["Mbappé marca en LaLiga"]);
-    expect(selectBatchForCall(pool.filter((x) => !x.p), { usedToday: 7, generalCalls: 6, max: 3, isPriority: (c) => c.p })).toEqual([]);
-    expect(selectBatchForCall(pool, { usedToday: 2, generalCalls: 6, max: 3, isPriority: (c) => c.p })).toHaveLength(3);
-  });
+
 });
 
 describe("flujo: verificación y categoría", () => {
@@ -119,9 +104,9 @@ describe("flujo: entradilla única y registro", () => {
   });
   test("todos los borradores terminan con estado", () => {
     const l = new CandidateLedger();
-    for (const t of ["A", "B", "C"]) l.record(t, "sent_to_ai");
-    l.update("A", "published"); l.update("B", "pending_post_ai", ["x"]); l.update("C", "parse_error", ["y"]);
-    expect(l.entries.every((e) => e.outcome !== "sent_to_ai")).toBe(true);
+    for (const t of ["A", "B", "C"]) l.record(t, "drafted");
+    l.update("A", "published"); l.update("B", "pending_review", ["x"]); l.update("C", "parse_error", ["y"]);
+    expect(l.entries.every((e) => e.outcome !== "drafted")).toBe(true);
   });
 });
 

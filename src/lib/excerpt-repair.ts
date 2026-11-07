@@ -105,6 +105,6 @@ export function repairExcerpt(rawExcerpt: string, body = ""): ExcerptRepair {
     ok: false,
     excerpt,
     method: "sin-reparar",
-    reason: "entradilla irreparable sin una nueva llamada de IA",
+    reason: "entradilla irreparable con el material disponible",
   };
 }

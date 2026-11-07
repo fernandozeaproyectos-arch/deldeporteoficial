@@ -1,3 +1,4 @@
+import { uniqueFactualParagraphs, hasExactRepeatedSentences } from "./rss-text";
 // =====================================================================
 // MOTOR DE REDACCIÓN SIN IA — enfoque "material real"
 //
@@ -26,6 +27,7 @@ import { composeFromFacts, hasBannedPhrases } from "./news-facts.server";
 type LiveEventType = "goal" | "red_card" | "penalty" | "var" | "kickoff" | "fulltime";
 
 interface SourceArticleInput {
+  layout?: "complete";
   title: string;
   description?: string;
   extractedParagraphs?: string[];
@@ -72,7 +74,7 @@ export function cleanText(text: string): string {
     .replace(CREDIT_RE, " ")
     .replace(/\s+/g, " ")
     .replace(/\s+([.,;:!?])/g, "$1")
-    .replace(/^[\s"“”'·•\-–—]+/, "")
+    .replace(/^[\s·•\-–—]+/, "")
     .trim();
 }
 
@@ -202,7 +204,7 @@ export function enforceArticleShape(paragraphs: string[], _seed = "seed"): strin
   return shaped.slice(0, ARTICLE_MAX_PARAGRAPHS);
 }
 
-export function validateArticleShape(content: string, topicText = ""): { ok: boolean; reason?: string } {
+export function validateArticleShape(content: string, topicText = "", mode?: "rss"): { ok: boolean; reason?: string } {
   const paragraphs = content
     .split(/\n\n+/)
     .map((p) => p.trim())
@@ -211,25 +213,25 @@ export function validateArticleShape(content: string, topicText = ""): { ok: boo
     return { ok: false, reason: `solo ${paragraphs.length} párrafos` };
   }
   const chars = totalChars(paragraphs);
-  if (chars < ARTICLE_MIN_CHARS) {
+  if (chars < (mode === "rss" ? 400 : ARTICLE_MIN_CHARS)) {
     return { ok: false, reason: `cuerpo corto (${chars} chars)` };
   }
   for (const [i, p] of paragraphs.entries()) {
-    if (p.length > PARAGRAPH_MAX_CHARS + 80) {
+    if (p.length > (mode === "rss" ? 2500 : PARAGRAPH_MAX_CHARS + 80)) {
       return { ok: false, reason: `párrafo ${i + 1} largo (${p.length} chars)` };
     }
   }
   // Anti-repetición: ningún párrafo puede repetirse dentro de la misma nota.
   const keys = new Set<string>();
   for (const p of paragraphs) {
-    const k = normalize(p).slice(0, 120);
+    const k = mode === "rss" ? normalize(p) : normalize(p).slice(0, 120);
     if (keys.has(k)) return { ok: false, reason: "párrafos repetidos" };
     keys.add(k);
   }
   const banned = hasBannedPhrases(content);
   if (banned) return { ok: false, reason: `frase de relleno prohibida (${banned})` };
   if (hasHtmlArtifacts(content)) return { ok: false, reason: "entidades HTML sin decodificar" };
-  if (hasRepeatedSentences(content)) return { ok: false, reason: "frases repetidas dentro de la nota" };
+  if ((mode === "rss" ? hasExactRepeatedSentences(content) : hasRepeatedSentences(content))) return { ok: false, reason: "frases repetidas dentro de la nota" };
   if (topicText) {
     const drift = detectTopicDrift(topicText, content);
     if (drift) return { ok: false, reason: drift };
@@ -249,15 +251,19 @@ export function writeSourceArticleWithoutAi(input: SourceArticleInput): WrittenA
   // ── RUTA PRINCIPAL: redacción propia a partir de HECHOS ────────────────
   // La fuente sólo aporta datos verificables; el texto se construye aquí.
   const composed = composeFromFacts({
+    complete: input.layout === "complete",
     title,
     description: cleanText(input.description ?? ""),
     paragraphs: (input.extractedParagraphs ?? []).map(cleanText).filter(Boolean),
     sourceName: input.sourceName,
   });
   if (composed) {
-    const body = dedupeSimilar(composed.paragraphs.map(endWithStop)).slice(0, ARTICLE_MAX_PARAGRAPHS);
+    const sourceBody = composed.paragraphs.map(endWithStop);
+    const body = input.layout === "complete"
+      ? uniqueFactualParagraphs(sourceBody)
+      : dedupeSimilar(sourceBody).slice(0, ARTICLE_MAX_PARAGRAPHS);
     const content = body.join("\n\n");
-    const check = validateArticleShape(content, `${composed.headline} ${input.description ?? ""}`);
+    const check = validateArticleShape(content, `${composed.headline} ${input.description ?? ""}`, input.layout ? "rss" : undefined);
     if (check.ok) {
       return {
         title: polishHeadline(composed.headline, 150),

@@ -117,11 +117,10 @@ function paragraphsFrom(scope: string): string[] {
   for (const m of scope.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
     const text = clean(stripTags(m[1] ?? ""));
     if (!acceptable(text)) continue;
-    const key = text.slice(0, 90).toLowerCase();
+    const key = text.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(text);
-    if (out.length >= 60) break;
   }
   return out;
 }
@@ -145,7 +144,7 @@ function mergeShort(raw: string[]): string[] {
   if (buf && buf.length >= HARD_MIN) merged.push(buf);
   const seen = new Set<string>();
   return merged.filter((p) => {
-    const k = p.slice(0, 90).toLowerCase();
+    const k = p.toLowerCase();
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -172,7 +171,6 @@ function fromJsonLd(html: string): string[] {
     for (const piece of chunks.length > 1 ? chunks : splitIntoChunks(text)) {
       if (!acceptable(piece)) continue;
       out.push(piece);
-      if (out.length >= 14) return out;
     }
   }
   return out;
@@ -419,6 +417,8 @@ export async function fetchAndSummarize(
     description?: string;
     minParagraphs?: number;
     maxParagraphs?: number;
+    /** Conservar todos los párrafos relevantes para redacción completa. */
+    complete?: boolean;
     /** Resumen íntegro del feed: respaldo cuando la página no es legible. */
     feedDescription?: string;
     fetchImpl?: typeof fetch;
@@ -478,7 +478,7 @@ export async function fetchAndSummarize(
 
   const max = opts.maxParagraphs ?? 6;
   const min = classification.format === "full" ? (opts.minParagraphs ?? 2) : 1;
-  const out = selectParagraphs(usable, { title: opts.title, description: opts.description, min, max });
+  const out = opts.complete ? usable : selectParagraphs(usable, { title: opts.title, description: opts.description, min, max });
   const wordCount = out.join(" ").split(/\s+/).filter(Boolean).length;
   return {
     paragraphs: out,

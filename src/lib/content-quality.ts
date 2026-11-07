@@ -1,3 +1,5 @@
+import { uniqueFactualParagraphs, uniqueFactualSentences, hasExactRepeatedSentences } from "./rss-text";
+import { rssOriginalityReasons } from "./rss-publication";
 // ─────────────────────────────────────────────────────────────────────────────
 // Calidad de contenido — capa única compartida por TODO el pipeline
 // (web: publish_article / update_article / generate-news, y captions de IG).
@@ -418,19 +420,15 @@ export function reviewArticleQuality(input: {
   title: string;
   excerpt: string;
   content: string;
+  editorialMode?: "rss";
 }): QualityReport {
   const title = sanitizeText(input.title);
   const excerpt = dedupeSentences(sanitizeText(input.excerpt));
-  const paragraphs = dedupeSimilar(
-    filterOnTopic(
-      title,
-      excerpt,
-      sanitizeText(input.content)
-        .split(/\n\n+/)
-        .map((p) => dedupeSentences(p.trim()))
-        .filter(Boolean),
-    ),
-  );
+  const cleanSentence = input.editorialMode === "rss" ? uniqueFactualSentences : dedupeSentences;
+  const cleanParagraphs = input.editorialMode === "rss" ? uniqueFactualParagraphs : dedupeSimilar;
+  const paragraphs = cleanParagraphs(filterOnTopic(title, excerpt,
+    sanitizeText(input.content).split(/\n\n+/).map((p) => cleanSentence(p.trim())).filter(Boolean),
+  ));
   const content = paragraphs.join("\n\n");
 
   const issues: QualityIssue[] = [];
@@ -440,8 +438,8 @@ export function reviewArticleQuality(input: {
   if (title.trim().length < 20) issues.push({ field: "title", problem: "titular demasiado corto" });
   if (excerpt.trim().length < 60) issues.push({ field: "excerpt", problem: "entradilla demasiado corta" });
   if (paragraphs.length < 3) issues.push({ field: "content", problem: `sólo ${paragraphs.length} párrafos` });
-  if (content.length < 700) issues.push({ field: "content", problem: `cuerpo corto (${content.length} caracteres)` });
-  if (hasRepeatedSentences(content)) issues.push({ field: "content", problem: "frases repetidas dentro de la nota" });
+  if (content.length < (input.editorialMode === "rss" ? 400 : 700)) issues.push({ field: "content", problem: `cuerpo corto (${content.length} caracteres)` });
+  if ((input.editorialMode === "rss" ? hasExactRepeatedSentences(content) : hasRepeatedSentences(content))) issues.push({ field: "content", problem: "frases repetidas dentro de la nota" });
   for (const [field, text] of [["title", title], ["excerpt", excerpt], ["content", content]] as const) {
     if (hasSocialEmbed(text)) issues.push({ field, problem: "embed crudo de redes (mención, hashtag o enlace)" });
     if (hasPhotoCredit(text)) issues.push({ field, problem: "crédito de foto/agencia dentro del texto" });
@@ -614,7 +612,7 @@ export interface HeadlineReview {
  * publicar; si `ok` es false, la nota debe quedar en borrador/revisión con los
  * `reasons` visibles para que un editor corrija el titular manualmente.
  */
-export function reviewHeadline(raw: string): HeadlineReview {
+export function reviewHeadline(raw: string, opts: { minLength?: number } = {}): HeadlineReview {
   let text = cleanEditorialField(String(raw ?? ""));
   text = text
     .replace(/\b(?:compartir|comentar|enviar\s+por\s+correo|env[íi]ar|imprimir|guardar)\b\s*[:|·—–-]?\s*/gi, " ")
@@ -627,7 +625,7 @@ export function reviewHeadline(raw: string): HeadlineReview {
   text = polishHeadline(text, 110);
 
   const reasons: string[] = [];
-  if (!text || text.length < 45) reasons.push("Título demasiado corto (debe tener entre 45 y 110 caracteres).");
+  if (!text || text.length < (opts.minLength ?? 45)) reasons.push(`Título demasiado corto (debe tener entre ${opts.minLength ?? 45} y 110 caracteres).`);
   if (text.length > 110) reasons.push("Título demasiado largo (máximo 110 caracteres).");
   if (/\bd[oó]nde\s+ver\b[\s\S]*\bd[oó]nde\s+ver\b/i.test(text)) {
     reasons.push('Título repetido: "dónde ver" aparece dos veces.');
@@ -702,7 +700,7 @@ function isTruncatedExcerpt(text: string): boolean {
 }
 
 /** Temáticas excluidas de la cobertura automática. */
-export const EXCLUDED_TOPIC = /(femenil|femenina|women'?s|liga de expansi[oó]n)/i;
+export const EXCLUDED_TOPIC = /liga de expansi[oó]n/i;
 
 /** Palabras funcionales que delatan un titular en inglés. */
 const ENGLISH_MARKERS =
@@ -823,7 +821,7 @@ export const EXCERPT_IDEAL_RANGE = { min: 120, max: 220 } as const;
 export const EXCERPT_ALLOWED_RANGE = { min: 90, max: 260 } as const;
 
 /**
- * VALIDADOR ÚNICO de la entradilla (lo usan repairExcerpt, validateAiDraft,
+ * VALIDADOR ÚNICO de la entradilla (lo usan repairExcerpt, validateNewsDraft,
  * normalizeGeneratedDraft y reviewPublication). Devuelve el motivo del
  * bloqueo o null. Reglas: 90–260 caracteres, oración completa terminada en
  * punto, sin puntos suspensivos ni conectores abiertos ni frase cortada, y
@@ -1009,27 +1007,29 @@ export function reviewPublication(input: {
   automatic?: boolean;
   /** Género editorial elegido; "cronica" exige un evento ya celebrado. */
   articleType?: string | null;
+  editorialMode?: "rss";
 }): PublicationReview {
 
-  const headline = reviewHeadline(input.title);
+  const headline = reviewHeadline(input.title, input.editorialMode === "rss" ? { minLength: 20 } : {});
   const excerpt = dedupeSentences(cleanEditorialField(input.excerpt));
 
   let paragraphs = cleanEditorialField(input.content)
     .replace(/<[^>]+>/g, " ")
     .split(/\n\n+/)
-    .map((p) => dedupeSentences(p.trim()))
+    .map((p) => input.editorialMode === "rss" ? uniqueFactualSentences(p.trim()) : dedupeSentences(p.trim()))
     .filter(Boolean);
 
   // 1) Duplicaciones evidentes (eliminación automática permitida): la
   //    introducción que repite la entradilla y párrafos repetidos entre sí.
   if (
+    input.editorialMode !== "rss" &&
     paragraphs.length > 1 &&
     excerpt &&
     overlap(contentTokens(paragraphs[0]!), contentTokens(excerpt)) > 0.75
   ) {
     paragraphs = paragraphs.slice(1);
   }
-  paragraphs = dedupeSimilar(paragraphs);
+  paragraphs = input.editorialMode === "rss" ? uniqueFactualParagraphs(paragraphs) : dedupeSimilar(paragraphs);
 
   // 2) Créditos fotográficos incrustados como párrafo propio: se eliminan del
   //    cuerpo; la fuente y el crédito oficial se conservan en sus campos.
@@ -1038,7 +1038,7 @@ export function reviewPublication(input: {
   const content = paragraphs.join("\n\n");
 
   const reasons: string[] = [...headline.reasons];
-  if (hasRepeatedSentences(content)) reasons.push("Introducción duplicada o párrafos repetidos dentro del contenido.");
+  if ((input.editorialMode === "rss" ? hasExactRepeatedSentences(content) : hasRepeatedSentences(content))) reasons.push("Introducción duplicada o párrafos repetidos dentro del contenido.");
   if (hasPhotoCredit(content)) reasons.push("Crédito fotográfico dentro del texto.");
   if (hasForbiddenPublicationText(content) || hasSocialEmbed(content) || hasSourceMeta(content)) {
     reasons.push("Texto residual de redes sociales, fechas o botones dentro del contenido.");
@@ -1073,7 +1073,9 @@ export function reviewPublication(input: {
   if (overlap(contentTokens(excerpt), contentTokens(headline.title || input.title)) >= 0.9) {
     reasons.push("La entradilla repite el titular sin aportar información.");
   }
-  for (const reason of sourceCopyReasons(`${excerpt}\n\n${content}`, input.sourceText)) {
+  for (const reason of (input.editorialMode === "rss"
+    ? rssOriginalityReasons(content, input.sourceText ?? "")
+    : sourceCopyReasons(`${excerpt}\n\n${content}`, input.sourceText))) {
     reasons.push(reason);
   }
   if (input.category) {
@@ -1103,7 +1105,7 @@ export function reviewPublication(input: {
 
   if (input.automatic) {
     if (EXCLUDED_TOPIC.test(`${input.title} ${excerpt}`)) {
-      reasons.push("Tema excluido (femenil o Liga de Expansión MX).");
+      reasons.push("Tema excluido (Liga de Expansión MX).");
     }
     // REGLA ÚNICA de entradilla: excerptProblem() (90–260, oración completa).
     {

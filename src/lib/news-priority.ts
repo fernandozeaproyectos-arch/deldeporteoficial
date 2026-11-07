@@ -1,8 +1,10 @@
+import { newsImpact } from "./news-impact";
+import { rankEditorialTopic } from "./editorial-policy";
 // ─────────────────────────────────────────────────────────────────────────────
 // Puntuación editorial DETERMINISTA (sin IA).
 // Se usa en dos lugares:
-//  1) en el ciclo automático, para decidir qué candidatos merecen la única
-//     llamada de IA del ciclo;
+//  1) en el ciclo automático, para ordenar los candidatos por
+//     prioridad de publicación del ciclo;
 //  2) en la portada, para ordenar hero, "Lo más importante" y secciones.
 // No hace llamadas externas ni consulta la API deportiva.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -22,60 +24,6 @@ function norm(text: string): string {
     .replace(/\s+/g, " ")
     .trim()} `;
 }
-
-/** Clubes y competiciones con su bonificación. */
-const CLUBS: Array<{ subject: string; rx: RegExp; score: number }> = [
-  { subject: "Club América", rx: /\b(club america|america|americanistas?|aguilas del america|las aguilas)\b/, score: 50 },
-  { subject: "Chivas", rx: /\b(chivas|guadalajara|rebano sagrado|rebano)\b/, score: 50 },
-  { subject: "Real Madrid", rx: /\b(real madrid|madridistas?|merengues?|casa blanca)\b/, score: 50 },
-  { subject: "FC Barcelona", rx: /\b(barcelona|barca|blaugranas?|culés|cules)\b/, score: 50 },
-  { subject: "Liga MX", rx: /\b(liga mx|futbol mexicano|apertura|clausura)\b/, score: 25 },
-  { subject: "LaLiga", rx: /\b(laliga|la liga espanola|liga espanola)\b/, score: 20 },
-];
-
-/** Jugadores prioritarios con variantes habituales. */
-const PLAYERS: Array<{ subject: string; rx: RegExp }> = [
-  { subject: "Kylian Mbappé", rx: /\b(mbappe|kylian mbappe|kylian)\b/ },
-  { subject: "Lionel Messi", rx: /\b(messi|lionel messi|leo messi|la pulga)\b/ },
-  { subject: "Cristiano Ronaldo", rx: /\b(cristiano ronaldo|cristiano|ronaldo|cr7)\b/ },
-  { subject: "Lamine Yamal", rx: /\b(lamine yamal|lamine|yamal)\b/ },
-  { subject: "Jude Bellingham", rx: /\b(jude bellingham|bellingham)\b/ },
-  { subject: "Erling Haaland", rx: /\b(erling haaland|haaland)\b/ },
-  { subject: "Vinícius Júnior", rx: /\b(vinicius junior|vinicius jr|vinicius|vini jr|vini)\b/ },
-  { subject: "Harry Kane", rx: /\b(harry kane|kane)\b/ },
-  { subject: "Ousmane Dembélé", rx: /\b(ousmane dembele|dembele)\b/ },
-  { subject: "Luis Díaz", rx: /\b(luis diaz|lucho diaz)\b/ },
-];
-
-const CHAMPIONS_RX = /\b(champions league|champions|uefa champions|liga de campeones)\b/;
-
-/** Clubes grandes con presencia habitual en Champions. */
-const CHAMPIONS_CLUBS_RX =
-  /\b(real madrid|barcelona|barca|manchester city|man city|bayern|bayern munich|psg|paris saint germain|liverpool|arsenal|inter|internazionale|atletico de madrid|atletico madrid|juventus|chelsea|borussia dortmund|dortmund|napoli|benfica|porto|ajax|milan)\b/;
-
-/** Orden general de competiciones (desempate). */
-const COMPETITIONS: Array<{ rx: RegExp; score: number }> = [
-  { rx: /\b(liga mx|apertura|clausura|futbol mexicano)\b/, score: 14 },
-  { rx: CHAMPIONS_RX, score: 12 },
-  { rx: /\b(laliga|liga espanola)\b/, score: 10 },
-  { rx: /\b(bundesliga|serie a|ligue 1|liga profesional argentina|liga argentina|liga betplay|liga colombiana|mls)\b/, score: 6 },
-  { rx: /\b(seleccion|selecciones|eliminatorias|copa america|eurocopa|mundial|nations league|copa oro)\b/, score: 5 },
-];
-
-/**
- * Secciones del menú con prioridad: Premier League y los demás deportes de
- * portada. Bonificación fuerte y flag de prioridad en editorialScore.
- */
-const MENU_COMPETITIONS: Array<{ rx: RegExp; score: number }> = [
-  { rx: /\b(premier league|epl)\b/, score: 20 },
-  { rx: /\b(champions league|champions|uefa champions|liga de campeones)\b/, score: 50 },
-  { rx: /\b(formula 1|formula1|f1|gran premio)\b/, score: 20 },
-  { rx: /\b(nba|lakers|warriors|celtics|knicks|bulls|heat|nuggets|mavericks|thunder|bucks|76ers|suns|clippers|rockets)\b/, score: 20 },
-  { rx: /\b(tenis|atp|wta|grand slam|wimbledon|roland garros|us open|australian open)\b/, score: 20 },
-  { rx: /\b(nfl|super bowl|futbol americano)\b/, score: 20 },
-  { rx: /\b(motogp|moto gp|motociclismo)\b/, score: 20 },
-  { rx: /\b(historias del deporte)\b/, score: 20 },
-];
 
 const AGENCIES = /(reuters|apnews|ap\.org|afp|efe)\./i;
 const MEXICAN_SOURCES =
@@ -143,60 +91,15 @@ export interface EditorialScore {
 }
 
 export function editorialScore(input: EditorialScoreInput): EditorialScore {
-  const text = norm(`${input.title} ${input.description ?? ""}`);
-  let score = 0;
-  let subject: string | null = null;
-  let priority = false;
-
-  for (const c of CLUBS) {
-    if (c.rx.test(text)) {
-    score += c.score;
-      if (!subject && c.score >= 50) {
-        subject = c.subject;
-        priority = true;
-      }
-    }
-  }
-
-  for (const p of PLAYERS) {
-    if (p.rx.test(text)) {
-      score += 20;
-      if (!subject) subject = p.subject;
-      priority = true;
-      break; // una sola bonificación por jugador principal
-    }
-  }
-
-  if (CHAMPIONS_RX.test(text)) {
-    // Champions League: prioridad MUY ALTA, con o sin jornada activa.
-    score += 50 + championsBonus(input.championsFixtures ?? []);
-    priority = true;
-    if (!subject) subject = "Champions League";
-    if (CHAMPIONS_CLUBS_RX.test(text)) score += 10;
-  }
-
-  for (const comp of COMPETITIONS) {
-    if (comp.rx.test(text)) {
-      score += comp.score;
-      break;
-    }
-  }
-
-  // Secciones del menú: Premier League, F1, NBA, Tenis, NFL, MotoGP,
-  // Historias del deporte y Champions League (muy alta) son prioritarias.
-  for (const comp of MENU_COMPETITIONS) {
-    if (comp.rx.test(text)) {
-      score += comp.score;
-      priority = true;
-      if (!subject) subject = "sección prioritaria";
-      break;
-    }
-  }
-
-  if (input.ageHours !== undefined) score += freshnessScore(input.ageHours ?? null);
-  if (input.link) score += sourceScore(input.link);
-
-  return { score, subject, priority };
+  const hit = rankEditorialTopic(`${input.title} ${input.description ?? ""}`);
+  // El ranking solicitado prima sobre frescura y fuente dentro de las últimas 24 h.
+  const base = hit.rank <= 32 ? (34 - hit.rank) * 1000 : 0;
+  const eventBonus = hit.rank === 1 ? championsBonus(input.championsFixtures ?? []) : 0;
+  return {
+    score: (newsImpact(`${input.title} ${input.description ?? ""}`) ? 100_000 : 0) + base + eventBonus + (input.ageHours !== undefined ? freshnessScore(input.ageHours ?? null) : 0) + (input.link ? sourceScore(input.link) : 0),
+    subject: hit.subject,
+    priority: hit.rank <= 22,
+  };
 }
 
 // ── Ventana especial América – Chivas (Clásico Nacional) ────────────────────

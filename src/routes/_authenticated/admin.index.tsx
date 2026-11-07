@@ -157,21 +157,13 @@ function NewsAutomation() {
         <div><dt className="text-xs text-muted-foreground">Próxima ejecución</dt><dd>{fmt(data.nextRunAt)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Candidatos válidos</dt><dd className="font-semibold tabular-nums">{data.candidates}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Candidatos prioritarios</dt><dd className="font-semibold tabular-nums">{data.priorityCandidates}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Enviados a IA</dt><dd className="font-semibold tabular-nums">{data.sentToAi}</dd></div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Llamadas de IA hoy</dt>
-          <dd className="font-semibold tabular-nums">
-            {data.aiCallsToday} / {data.aiCallsLimit}
-            <span className="ml-1 text-xs font-normal text-muted-foreground">
-              ({data.aiCallsAvailable} disponibles)
-            </span>
-          </dd>
-        </div>
+        <div><dt className="text-xs text-muted-foreground">Motor editorial</dt><dd className="font-semibold">RSS · sin IA</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Programación</dt><dd className="font-semibold">Cada 30 minutos · objetivo 80 noticias/día</dd></div>
         <div><dt className="text-xs text-muted-foreground">Pendientes</dt><dd className="font-semibold tabular-nums">{data.pending}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Duplicadas</dt><dd className="font-semibold tabular-nums">{data.duplicates}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Bloqueadas hoy (causas graves)</dt><dd className="font-semibold tabular-nums">{data.blockedToday}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Reparadas automáticamente</dt><dd className="font-semibold tabular-nums">{data.repairedToday}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Notas por llamada</dt><dd className="font-semibold tabular-nums">{data.notesPerCall}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Notas por ciclo</dt><dd className="font-semibold tabular-nums">{data.notesPerCall}</dd></div>
         <div className="sm:col-span-2">
           <dt className="text-xs text-muted-foreground">Última publicación</dt>
           <dd className="truncate">{data.lastArticle ? `${data.lastArticle.title} · ${fmt(data.lastArticle.publishedAt)}` : "—"}</dd>

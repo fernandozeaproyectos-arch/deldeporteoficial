@@ -11,7 +11,7 @@ import { Upload, Save } from "lucide-react";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { reviewPublication } from "@/lib/content-quality";
 
-const TYPES = ["noticia","breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
+const TYPES = ["noticia","breaking","live","cronica","analisis","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
 
 function slugify(s: string) {

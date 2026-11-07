@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { repairExcerpt } from "@/lib/excerpt-repair";
-import { canSpendAiCall, cumulativeBudget, isReservedPriority } from "@/lib/ai-call-budget";
 import { extractSourceDate, sourceDateFromFeed } from "@/lib/source-date";
 import {
   parseRssItems,
@@ -53,84 +52,6 @@ describe("entradillas: nunca se cortan a mitad", () => {
     const good =
       "El conjunto azulgrana sumó tres puntos en el Sánchez-Pizjuán y se mantiene en la pelea por el liderato de la competición española.";
     expect(repairExcerpt(good, BODY)).toMatchObject({ ok: true, excerpt: good, method: "original" });
-  });
-});
-
-describe("presupuesto horario de llamadas de IA", () => {
-  test("el acumulado es 2/4/6/8 según la hora de Ciudad de México", () => {
-    expect(cumulativeBudget(7)).toBe(2);
-    expect(cumulativeBudget(11)).toBe(4);
-    expect(cumulativeBudget(15)).toBe(6);
-    expect(cumulativeBudget(20)).toBe(8);
-    expect(cumulativeBudget(3)).toBe(2);
-  });
-
-  test("por la mañana no se consumen todas las llamadas", () => {
-    expect(canSpendAiCall(2, false, { hourMx: 8 })).toMatchObject({
-      allowed: false,
-      reason: "skipped_hour_budget",
-    });
-    expect(canSpendAiCall(1, false, { hourMx: 8 }).allowed).toBe(true);
-  });
-
-  test("las llamadas no usadas se conservan para franjas posteriores", () => {
-    expect(canSpendAiCall(0, false, { hourMx: 19 }).allowed).toBe(true);
-    expect(canSpendAiCall(5, false, { hourMx: 19 }).allowed).toBe(true);
-  });
-
-  test("la octava llamada rechaza una noticia normal de F1 o MotoGP", () => {
-    const f1 = isReservedPriority("Verstappen domina la práctica del Gran Premio de Fórmula 1");
-    const motogp = isReservedPriority("Bagnaia gana la carrera de MotoGP en Misano");
-    expect(f1).toBe(false);
-    expect(motogp).toBe(false);
-    expect(canSpendAiCall(7, f1, { hourMx: 20 })).toMatchObject({
-      allowed: false,
-      reason: "skipped_reserved_call",
-    });
-  });
-
-  test("la octava llamada acepta un candidato prioritario válido", () => {
-    expect(isReservedPriority("Chivas confirma su alineación para el Clásico Nacional")).toBe(true);
-    expect(isReservedPriority("Mbappé marca de nuevo con el Real Madrid")).toBe(true);
-    expect(canSpendAiCall(7, true, { hourMx: 20 }).allowed).toBe(true);
-    expect(canSpendAiCall(8, true, { hourMx: 20 })).toMatchObject({
-      allowed: false,
-      reason: "skipped_daily_cap",
-    });
-  });
-
-  test("Champions sólo es prioritaria con jornada activa", () => {
-    const now = Date.now();
-    expect(
-      isReservedPriority("Previa del Liverpool en la Champions League", {
-        championsFixtures: [new Date(now + 6 * 3600_000).toISOString()],
-        now,
-      }),
-    ).toBe(true);
-    expect(
-      isReservedPriority("Recuerdos de la Champions League", {
-        championsFixtures: [new Date(now - 20 * 86_400_000).toISOString()],
-        now,
-      }),
-    ).toBe(false);
-  });
-
-  test("dos ejecuciones simultáneas no reservan la misma llamada", async () => {
-    // Reserva atómica simulada: un único contador compartido.
-    let used = 5;
-    const reserve = async () => {
-      const gate = canSpendAiCall(used, true, { hourMx: 20 });
-      if (!gate.allowed) return false;
-      // La operación atómica real es la RPC reserve_news_ai_call.
-      const snapshot = used;
-      used = snapshot + 1;
-      return true;
-    };
-    const [a, b] = await Promise.all([reserve(), reserve()]);
-    expect([a, b]).toEqual([true, true]);
-    expect(used).toBe(7);
-    used = 8;
-    expect(await reserve()).toBe(false);
   });
 });
 
@@ -235,12 +156,12 @@ describe("duplicados suprimidos durante 72 horas", () => {
 
   test("todos los candidatos del lote quedan registrados individualmente", () => {
     const ledger = new CandidateLedger();
-    ledger.record("Nota A", "sent_to_ai", [], "https://marca.com/a");
-    ledger.record("Nota B", "rejected_pre_ai", ["missing_source_date"], "https://as.com/b");
+    ledger.record("Nota A", "drafted", [], "https://marca.com/a");
+    ledger.record("Nota B", "rejected_source", ["missing_source_date"], "https://as.com/b");
     ledger.record("Nota C", "duplicate", ["duplicado por URL canónica"], "https://as.com/c");
-    ledger.update("Nota A", "pending_post_ai", ["entradilla irreparable"]);
+    ledger.update("Nota A", "pending_review", ["entradilla irreparable"]);
     const detail = JSON.parse(ledger.summary());
     expect(detail.candidates).toHaveLength(3);
-    expect(detail.counts.pending_post_ai).toBe(1);
+    expect(detail.counts.pending_review).toBe(1);
   });
 });

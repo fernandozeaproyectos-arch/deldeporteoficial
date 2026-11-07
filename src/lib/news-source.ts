@@ -1,3 +1,5 @@
+import { sharesLongPhrase } from "./source-originality";
+const PHRASE_WORDS = 13;
 // ─────────────────────────────────────────────────────────────────────────────
 // RESOLUCIÓN DE LA FUENTE ORIGINAL + FILTRO DETERMINISTA PREVIO A LA IA.
 //
@@ -236,6 +238,7 @@ export async function resolveOriginalSourceUrl(
 
 /** Señales fuertes por categoría (equipos, torneos y protagonistas). */
 const STRONG_CATEGORY: Array<{ category: string; rx: RegExp }> = [
+  { category: "otros-deportes", rx: /\b(boxeo|canelo|ufc|artes marciales|mma|mlb|b[eé]isbol|atletismo|nataci[oó]n|ciclismo|golf|ol[ií]mpicos)\b/i },
   {
     category: "futbol",
     rx: /\b(sevilla|barcelona|barça|barca|real madrid|atl[eé]tico|laliga|la liga|club am[eé]rica|am[eé]rica|chivas|guadalajara|liga mx|hormiga gonz[aá]lez|mateo ch[aá]vez|efra[ií]n ju[aá]rez|champions|uefa|premier league|bundesliga|serie a|ligue 1|mundial|selecci[oó]n|futbol|f[uú]tbol)\b/i,
@@ -433,15 +436,16 @@ export async function evaluateCandidate(
 // ── Bitácora: destino de cada candidato ─────────────────────────────────────
 
 export type CandidateOutcome =
-  | "rejected_pre_ai"
-  | "sent_to_ai"
+  | "rejected_source"
+  | "drafted"
   | "published"
-  | "pending_post_ai"
-  | "rejected_post_ai"
+  | "pending_review"
+  | "rejected_draft"
   | "parse_error"
   | "duplicate"
   | "skipped_daily_cap"
-  | "skipped_reserved_call";
+  | "deferred_priority"
+  | "deferred_next_cycle";
 
 export interface CandidateTrace {
   title: string;
@@ -475,15 +479,16 @@ export class CandidateLedger {
 
   counts(): Record<CandidateOutcome, number> {
     const base: Record<CandidateOutcome, number> = {
-      rejected_pre_ai: 0,
-      sent_to_ai: 0,
+      rejected_source: 0,
+      drafted: 0,
       published: 0,
-      pending_post_ai: 0,
-      rejected_post_ai: 0,
+      pending_review: 0,
+      rejected_draft: 0,
       parse_error: 0,
       duplicate: 0,
       skipped_daily_cap: 0,
-      skipped_reserved_call: 0,
+      deferred_priority: 0,
+      deferred_next_cycle: 0,
     };
     for (const e of this.entries) base[e.outcome] += 1;
     return base;
@@ -495,53 +500,30 @@ export class CandidateLedger {
   }
 }
 
-// ── Reserva de llamadas de IA ───────────────────────────────────────────────
-
-export const AI_CALLS_PER_DAY = 8;
-/** Las dos últimas llamadas del día quedan reservadas a temas prioritarios. */
-export const AI_CALLS_GENERAL = 6;
-
-/**
- * ¿Se puede usar la siguiente llamada del día con este lote?
- * Llamadas 1–6: cualquier candidato válido. Llamadas 7–8: sólo prioritarios.
- */
-export function canUseAiCall(callsUsedToday: number, batchHasPriority: boolean): {
-  allowed: boolean;
-  reason?: CandidateOutcome;
-} {
-  if (callsUsedToday >= AI_CALLS_PER_DAY) return { allowed: false, reason: "skipped_daily_cap" };
-  if (callsUsedToday >= AI_CALLS_GENERAL && !batchHasPriority) {
-    return { allowed: false, reason: "skipped_reserved_call" };
-  }
-  return { allowed: true };
-}
-
-// ── Validación posterior a la IA (por elemento) ─────────────────────────────
-
-export interface AiDraftLike {
+export interface NewsDraftLike {
   title: string;
   excerpt: string;
   content: string;
 }
 
 /**
- * Comprueba un único resultado de IA; nunca descarta el lote completo.
+ * Comprueba un único borrador; nunca descarta el lote completo.
  * Sólo devuelve BLOQUEOS: la extensión imperfecta del titular o una entradilla
  * dentro del rango permitido no impiden publicar.
  */
-export function validateAiDraft(
-  draft: Partial<AiDraftLike> | null | undefined,
-  ctx: { declaredCategory?: string | null; sourceText?: string | null } = {},
+export function validateNewsDraft(
+  draft: Partial<NewsDraftLike> | null | undefined,
+  ctx: { declaredCategory?: string | null; sourceText?: string | null; editorialMode?: "rss" } = {},
 ): string[] {
   const reasons: string[] = [];
   if (!draft || typeof draft.title !== "string" || typeof draft.excerpt !== "string" || typeof draft.content !== "string") {
-    return ["respuesta de IA malformada"];
+    return ["borrador malformado"];
   }
   const title = draft.title.trim();
   const excerpt = draft.excerpt.trim();
   const content = draft.content.trim();
 
-  if (title.length < 40 || title.length > 120) reasons.push("titular fuera del rango permitido (40–120)");
+  if (ctx.editorialMode !== "rss" && (title.length < 40 || title.length > 120)) reasons.push("titular fuera del rango permitido (40–120)");
   if (looksEnglish(title) || isEnglishHeadline(title)) reasons.push("titular generado en inglés");
   if (endsAbruptly(title) || TRUNCATION_RX.test(title)) reasons.push("titular truncado");
   // Validador ÚNICO de la entradilla (misma función que la ruta de publicación).
@@ -599,47 +581,7 @@ export function sharesSixWords(a: string, b: string): boolean {
 // marcadores y cifras. Sólo bloquea una frase literal larga con suficientes
 // palabras comunes, no las coincidencias factuales normales.
 
-const PHRASE_WORDS = 13;
-
-interface Tok {
-  norm: string;
-  /** Palabra común: no es nombre propio, cifra ni denominación oficial. */
-  common: boolean;
-}
-
-function tokensOf(text: string): Tok[] {
-  return String(text ?? "")
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => ({
-      norm: w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
-      common: !/^\p{Lu}/u.test(w) && !/\d/.test(w),
-    }));
-}
-
-/**
- * ¿Reproduce una frase literal de más de 12 palabras consecutivas, excluidos
- * nombres propios, denominaciones oficiales, marcadores y cifras?
- */
-export function sharesLongPhrase(a: string, b: string): boolean {
-  const ta = tokensOf(a);
-  const tb = tokensOf(b);
-  if (ta.length < PHRASE_WORDS || tb.length < PHRASE_WORDS) return false;
-  const grams = new Set<string>();
-  for (let i = 0; i + PHRASE_WORDS <= tb.length; i += 1) {
-    grams.add(tb.slice(i, i + PHRASE_WORDS).map((t) => t.norm).join(" "));
-  }
-  for (let i = 0; i + PHRASE_WORDS <= ta.length; i += 1) {
-    const window = ta.slice(i, i + PHRASE_WORDS);
-    // Al menos siete palabras comunes: si casi todo son nombres y cifras,
-    // la coincidencia es factual y no una copia.
-    if (window.filter((t) => t.common).length < 7) continue;
-    if (grams.has(window.map((t) => t.norm).join(" "))) return true;
-  }
-  return false;
-}
-
+export { sharesLongPhrase } from "./source-originality";
 /**
  * Reparación local: elimina hasta dos oraciones que reproducen literalmente a
  * la fuente. Si hay más, la copia es sustancial y la nota queda en revisión.

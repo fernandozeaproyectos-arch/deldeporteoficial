@@ -1,0 +1,112 @@
+RANKING DE PRIORIDADES EDITORIALES – DELDEPORTE.COM
+
+PRIORIDAD MÁXIMA
+
+1. UEFA Champions League: noticias, partidos, resultados, análisis tácticos, estadísticas, clasificaciones, eliminatorias, figuras y cobertura postpartido.
+2. Club América: noticias, fichajes, resultados, análisis postpartido, rendimiento de jugadores y actualidad.
+3. Chivas de Guadalajara: noticias, fichajes, resultados, análisis postpartido, rendimiento de jugadores y actualidad.
+4. Real Madrid: partidos, fichajes, resultados, análisis postpartido, jugadores y actualidad.
+5. FC Barcelona: partidos, fichajes, resultados, análisis postpartido, jugadores y actualidad.
+6. Análisis postpartido de América, Chivas, Real Madrid y Barcelona: desempeño colectivo, planteamientos tácticos, jugadores destacados, errores, estadísticas y consecuencias del resultado.
+7. Selección Mexicana: convocatorias, partidos, resultados, análisis y actualidad.
+8. Cristiano Ronaldo: noticias, goles, récords y trayectoria.
+9. Lionel Messi: noticias, goles, récords y actualidad.
+10. Kylian Mbappé, Lamine Yamal, Erling Haaland, Jude Bellingham y Vinícius Júnior, Harry Kane, Diomande, Olise y más jugadores top mundial.
+11. Liga MX: resultados, fichajes, liguilla, tabla general y análisis de partidos.
+12. Grandes partidos, clásicos, finales y acontecimientos extraordinarios del fútbol internacional.
+
+PRIORIDAD ALTA
+
+13. Premier League: partidos, resultados, figuras y análisis.
+14. LaLiga española: resultados, clasificaciones y análisis.
+15. Grandes fichajes y mercado de transferencias internacional.
+16. Balón de Oro, premios The Best y reconocimientos individuales.
+17. Fórmula 1: pilotos, escuderías, carreras y campeonatos.
+18. NBA: equipos, estrellas, resultados, playoffs y finales.
+19. NFL: equipos, jugadores, temporada y Super Bowl.
+20. Boxeo: Saúl Canelo Álvarez, campeones y peleas internacionales.
+21. Copa Libertadores y principales competiciones sudamericanas.
+22. Europa League y otras competiciones UEFA.
+
+PRIORIDAD MEDIA-ALTA
+
+23. Serie A de Italia, Bundesliga de Alemania y Ligue 1 de Francia.
+24. Fútbol femenil: Liga MX Femenil, selecciones y competiciones internacionales.
+25. UFC y artes marciales mixtas.
+26. Tenis: ATP, WTA, Grand Slams y principales figuras.
+27. MLB y béisbol de Grandes Ligas.
+28. Liga Mexicana de Béisbol y deportistas mexicanos.
+29. Copa Mundial de Clubes de la FIFA y torneos internacionales.
+30. Copa Mundial FIFA 2030: preparativos, sedes, selecciones y eliminatorias.
+31. Juegos Olímpicos y competencias internacionales.
+32. Atletismo, natación, ciclismo, golf y otras disciplinas destacadas.
+
+COBERTURA POSTPARTIDO OBLIGATORIA
+
+Priorizar especialmente los partidos de:
+
+1. Club América.
+2. Chivas de Guadalajara.
+3. Real Madrid.
+4. FC Barcelona.
+5. UEFA Champions League, incluyendo todos los encuentros de mayor relevancia.
+
+Para cada partido prioritario, generar contenido editorial diferenciado:
+
+* Previa del encuentro: contexto, antecedentes, posibles alineaciones y jugadores clave.
+* Resultado y crónica: resumen del partido y acontecimientos más importantes.
+* Análisis postpartido: planteamiento táctico, rendimiento colectivo y factores determinantes.
+* Jugadores destacados: mejores actuaciones, estadísticas y contribuciones.
+* Claves del partido: decisiones técnicas, aciertos, errores y momentos decisivos.
+* Consecuencias del resultado: clasificación, posiciones, próximos compromisos y perspectivas.
+
+Cada publicación debe aportar información nueva y verificable, evitando generar varias notas que repitan los mismos datos.
+
+COBERTURA ESPECIAL UEFA CHAMPIONS LEAGUE
+
+La Champions League debe recibir una de las mayores prioridades editoriales del portal.
+
+* Cobertura de todos los partidos relevantes de cada jornada.
+* Especial atención a Real Madrid y Barcelona.
+* Seguimiento de los principales clubes europeos.
+* Previas, resultados, crónicas y análisis postpartido.
+* Estadísticas, clasificaciones y escenarios de eliminación.
+* Goles, figuras, récords y actuaciones destacadas.
+* Análisis de los principales enfrentamientos.
+* Cobertura extraordinaria de octavos, cuartos, semifinales y final.
+* Seguimiento de los máximos goleadores y principales candidatos a premios individuales.
+
+OBJETIVO DE PUBLICACIÓN
+
+Publicar entre 50 y 60 noticias diarias mediante un motor automatizado de RSS e inteligencia artificial.
+
+Distribución editorial sugerida para 50 noticias:
+
+1. Champions League: 10 noticias.
+2. Club América: 5 noticias.
+3. Chivas de Guadalajara: 5 noticias.
+4. Real Madrid: 5 noticias.
+5. FC Barcelona: 5 noticias.
+6. Selección Mexicana y Liga MX: 5 noticias.
+7. Futbolistas internacionales y fichajes: 5 noticias.
+8. Otras ligas y competiciones de fútbol: 4 noticias.
+9. Fórmula 1, NBA, NFL, boxeo y otros deportes: 6 noticias.
+
+TOTAL: 50 NOTICIAS DIARIAS.
+
+La distribución debe ser flexible según el calendario deportivo. En días sin partidos de Champions League, sus espacios podrán redistribuirse entre las demás categorías. Nunca generar noticias artificialmente para cumplir una cuota.
+
+REGLAS DEL MOTOR EDITORIAL
+
+* Priorizar información de las últimas 24 horas.
+* Publicar análisis postpartido de los equipos prioritarios tan pronto como existan datos oficiales suficientes.
+* Dar cobertura extraordinaria a Champions League durante sus jornadas.
+* Utilizar resultados, alineaciones y estadísticas verificadas.
+* Diferenciar claramente noticias, crónicas, análisis y opiniones.
+* Evitar duplicados y noticias desactualizadas.
+* Crear titulares originales y optimizados para SEO.
+* No inventar declaraciones, estadísticas, resultados ni acontecimientos.
+* Mantener una agenda deportiva independiente y actualizada.
+* Adaptar automáticamente las prioridades a los acontecimientos deportivos más importantes del día.
+
+OBJETIVO GENERAL: Posicionar a DelDeporte.com como un medio deportivo digital de actualidad, con especial fortaleza en fútbol mexicano, fútbol europeo, UEFA Champions League y análisis postpartido de los equipos de mayor interés para su audiencia.

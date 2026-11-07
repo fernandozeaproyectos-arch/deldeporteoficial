@@ -77,7 +77,7 @@ const ArticleInput = z.object({
   content: z.string().min(20),
   category: z.string().min(1).max(50),
   article_type: z.enum([
-    "noticia","breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna",
+    "noticia","breaking","live","cronica", "analisis","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna",
   ]).default("noticia"),
   status: z.enum(["draft","review","scheduled","published","archived"]).default("draft"),
   scheduled_at: z.string().datetime().nullable().optional(),
@@ -352,9 +352,7 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
     mxMidnight.setHours(0, 0, 0, 0);
     const dayStart = new Date(mxMidnight.getTime() + offsetMs);
     const todayRuns = list.filter((r) => Date.parse(r.started_at) >= dayStart.getTime());
-    const aiCallsToday = todayRuns.reduce((n, r) => n + (r.ai_calls ?? 0), 0);
-    const aiCallsLimit = 8;
-    const aiCallsAvailable = Math.max(0, aiCallsLimit - aiCallsToday);
+
 
     const { count: publishedToday } = await supabaseAdmin
       .from("articles")
@@ -399,7 +397,7 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
         timeZone: "America/Mexico_City",
       }).format(new Date()),
     );
-    const activeHours = mxHour >= 6;
+    const activeHours = true;
     const priorityPending =
       (last?.priority_candidates ?? 0) > 0 && hoursSince !== null && hoursSince >= 2;
 
@@ -415,7 +413,7 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       }
     }
     const blockedToday = todayRuns.reduce((n, r) => n + (r.rejected ?? 0), 0);
-    const notesPerCall = aiCallsToday > 0 ? (publishedToday ?? 0) / aiCallsToday : 0;
+    const notesPerCall = todayRuns.length > 0 ? (publishedToday ?? 0) / todayRuns.length : 0;
 
     // Salud de fuentes: se guarda en la bitácora del último ciclo.
     let sources: any[] = [];
@@ -437,8 +435,8 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       sources,
       sourceAlerts,
       disabledSources,
-      dailyTargetMin: 12,
-      dailyTargetMax: 18,
+      dailyTargetMin: 80,
+      dailyTargetMax: 80,
       repairedToday,
       blockedToday,
       notesPerCall: Math.round(notesPerCall * 10) / 10,
@@ -448,13 +446,9 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       published: last?.published ?? 0,
       pending: last?.pending ?? 0,
       duplicates: last?.duplicates ?? 0,
-      sentToAi: last?.sent_to_ai ?? 0,
       priorityCandidates: last?.priority_candidates ?? 0,
       topPriority: last?.top_priority ?? null,
       failureKind: last?.failure_kind ?? null,
-      aiCallsToday,
-      aiCallsLimit,
-      aiCallsAvailable,
       publishedToday: publishedToday ?? 0,
       topReasons,
       lastError,

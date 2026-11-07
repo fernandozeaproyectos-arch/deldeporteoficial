@@ -30,6 +30,9 @@ export interface FeedSource {
 }
 
 export const FEED_SOURCES: FeedSource[] = [
+  { id: "as-masdeporte", name: "AS Más Deporte", host: "as.com", kind: "rss", url: "https://feeds.as.com/mrss-s/pages/as/site/as.com/section/masdeporte/portada", category: "otros-deportes" },
+  { id: "marca-boxeo", name: "Marca Boxeo", host: "marca.com", kind: "rss", url: "https://e00-marca.uecdn.es/rss/boxeo.xml", category: "otros-deportes" },
+  { id: "marca-otros", name: "Marca Otros Deportes", host: "marca.com", kind: "rss", url: "https://e00-marca.uecdn.es/rss/otros-deportes.xml", category: "otros-deportes" },
   // ── México y Liga MX ──────────────────────────────────────────────────────
   {
     id: "america",
@@ -58,7 +61,7 @@ export const FEED_SOURCES: FeedSource[] = [
     category: "futbol",
     priority: true,
     articlePattern: /^https?:\/\/(www\.)?mediotiempo\.com\/(futbol|automovilismo|basquetbol|nfl|tenis)\/[a-z0-9-]+\/[a-z0-9-]{20,}$/i,
-    excludePattern: /(tabla|calendario|resultados|en-vivo|donde-ver-horarios|femenil|expansion)/i,
+    excludePattern: /(tabla|calendario|resultados|en-vivo|donde-ver-horarios|expansion)/i,
   },
   {
     id: "tudn",
@@ -69,7 +72,7 @@ export const FEED_SOURCES: FeedSource[] = [
     category: "futbol",
     priority: true,
     articlePattern: /^https?:\/\/(www\.)?tudn\.com\/futbol\/liga-mx\/[a-z0-9-]{25,}$/i,
-    excludePattern: /(tabla|calendario|resultados-en-vivo|femenino|femenil|video|fotos)/i,
+    excludePattern: /(tabla|calendario|resultados-en-vivo|video|fotos)/i,
   },
   {
     id: "chivas",

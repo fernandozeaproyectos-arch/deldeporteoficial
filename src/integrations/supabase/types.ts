@@ -837,6 +837,7 @@ export type Database = {
     Enums: {
       app_role: "admin" | "editor" | "redactor" | "fotografo"
       article_category:
+        | "otros-deportes"
         | "mundial-2026"
         | "futbol"
         | "formula-1"
@@ -852,6 +853,7 @@ export type Database = {
         | "published"
         | "archived"
       article_type:
+        | "analisis"
         | "breaking"
         | "live"
         | "cronica"
@@ -994,6 +996,7 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "editor", "redactor", "fotografo"],
       article_category: [
+        "otros-deportes",
         "mundial-2026",
         "futbol",
         "formula-1",
@@ -1005,6 +1008,7 @@ export const Constants = {
       ],
       article_status: ["draft", "review", "scheduled", "published", "archived"],
       article_type: [
+        "analisis",
         "breaking",
         "live",
         "cronica",

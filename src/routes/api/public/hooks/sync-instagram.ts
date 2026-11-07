@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CategorySlug } from "@/lib/categories";
-import { outpaintToHorizontal } from "@/lib/outpaint-cover.server";
 import { getIgAccessToken, refreshIgToken, saveIgAccessToken } from "@/lib/ig-token.server";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -30,6 +29,7 @@ interface IGMediaItem {
 }
 
 const CATEGORY_KEYWORDS: Record<CategorySlug, string[]> = {
+  "otros-deportes": ["boxeo", "canelo", "ufc", "mma", "mlb", "béisbol", "beisbol", "atletismo", "natación", "ciclismo", "golf", "olímpicos"],
   "futbol": [
     "fútbol", "futbol", "laliga", "la liga", "premier", "champions",
     "uefa", "serie a", "bundesliga", "messi", "cristiano", "ronaldo",
@@ -221,10 +221,8 @@ async function runSync(limit: number) {
     }
 
     const category = classifyCategory(caption);
-    // Outpaint vertical/square IG covers into a true horizontal 16:9 image
-    // via OpenAI gpt-image-2. Falls back to the original URL on failure.
-    const outpainted = await outpaintToHorizontal(cover, `posts/${post.id}`);
-    const finalCover = outpainted.url;
+    // Conservar la fotografía original, sin generación ni ampliación.
+    const finalCover = cover;
     const cover_fit = "cover";
 
     const article = await rewriteFromCaption(category, caption);

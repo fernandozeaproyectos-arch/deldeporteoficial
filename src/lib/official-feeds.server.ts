@@ -89,7 +89,9 @@ export function parseRssItems(xml: string, cfg: OfficialSourceConfig): OfficialI
   const out: OfficialItem[] = [];
   for (const block of blocks) {
     const title = tag(block, "title");
-    const link = tag(block, "link") || block.match(/<link[^>]*href=["']([^"']+)["']/i)?.[1] || "";
+    const atomLinks = [...block.matchAll(/<link\b([^>]*)>/gi)];
+    const alternate = atomLinks.find((m) => !/rel=["'](?:self|enclosure)["']/i.test(m[1]!));
+    const link = tag(block, "link") || decode(alternate?.[1]?.match(/href=["']([^"']+)["']/i)?.[1] ?? "");
     if (!title || !/^https?:\/\//i.test(link)) continue;
     if (isNonArticleUrl(link)) continue;
     if (cfg.excludePattern?.test(link)) continue;
