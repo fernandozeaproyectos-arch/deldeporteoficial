@@ -119,17 +119,6 @@ function restructure(sentence: string): string {
     s = `${tail.charAt(0).toUpperCase()}${tail.slice(1)} ${initial.charAt(0).toLowerCase()}${initial.slice(1)}.`;
   }
 
-  // Reorder only explicit adjuncts; never replace verbs, negate statements,
-  // change subjects or manufacture a causal relationship. Unsupported prose
-  // is left untouched and remains subject to the original anti-copy checks.
-  const adjunct = s.match(/^(.{15,}?)\s+((?:durante (?:el|la|los|las)|en (?:el partido|la jornada|el torneo|el circuito|la pista|la carrera)|ante (?:el|la))\s+[^,.!?]{5,70})\.$/i);
-  if (adjunct && !/["“”]/.test(s)) {
-    const clause = adjunct[1] ?? "";
-    const circumstance = adjunct[2] ?? "";
-    const opening = clause.replace(/^(El|La|Los|Las)\b/, (article) => article.toLowerCase());
-    s = `${circumstance.charAt(0).toUpperCase()}${circumstance.slice(1)}, ${opening}.`;
-  }
-
   s = s
     .replace(/\s+/g, " ")
     .replace(/\s+([.,;:])/g, "$1")
