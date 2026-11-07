@@ -320,7 +320,7 @@ export const getSportsApiUsage = createServerFn({ method: "GET" })
     return {
       day,
       used,
-      available: Math.max(0, 100 - used),
+      available: (data as any)?.remaining ?? null,
       updates: (data as any)?.update_requests ?? 0,
       lastUpdate: (data as any)?.updated_at ?? null,
       lastResult: (data as any)?.last_result ?? null,

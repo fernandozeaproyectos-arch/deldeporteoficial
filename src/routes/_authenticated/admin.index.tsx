@@ -88,7 +88,7 @@ function statusColor(s: string) {
   }
 }
 
-/** Consumo diario de la API deportiva (tope 100 consultas). */
+/** Consumo observado, sin cupo interno de consultas. */
 function SportsApiUsage() {
   const fetchUsage = useServerFn(getSportsApiUsage);
   const { data } = useQuery({
@@ -102,8 +102,8 @@ function SportsApiUsage() {
     <section className="rounded-lg border bg-background">
       <header className="border-b px-4 py-3 text-sm font-semibold">Marcadores · consumo de hoy</header>
       <dl className="grid gap-3 p-4 text-sm sm:grid-cols-5">
-        <div><dt className="text-xs text-muted-foreground">Consultas usadas</dt><dd className="font-semibold">{data.used} / 100</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Disponibles</dt><dd className="font-semibold">{data.available}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Consultas usadas</dt><dd className="font-semibold">{data.used} · sin límite interno</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Restantes del proveedor</dt><dd className="font-semibold">{data.available ?? "No informado"}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Última actualización</dt><dd>{fmt(data.lastUpdate)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Último resultado</dt><dd className="truncate">{data.lastResult ?? "—"}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Próximo ciclo</dt><dd>{fmt(data.nextAllowedAt)}</dd></div>
