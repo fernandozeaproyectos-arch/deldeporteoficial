@@ -2,7 +2,9 @@ import { rssStructureReason } from "@/lib/rss-publication";
 import { newsImpact, impactVerificationReason } from "@/lib/news-impact";
 import { coverageAgenda, agendaMatch, type CoverageTask } from "@/lib/editorial-agenda";
 import { createFileRoute } from "@tanstack/react-router";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
+import type { supabaseAdmin as AdminClient } from "@/integrations/supabase/client.server";
+let supabaseAdmin: typeof AdminClient;
 import {
   fetchRealNewsItems,
   sanitizeArticleImageUrl,
@@ -70,6 +72,7 @@ import {
   normalizedTitleKey,
   isValidSourceUrl,
   looksEnglish,
+  publicationLanguageReason,
   detectSportCategory,
 } from "@/lib/content-quality";
 
@@ -375,7 +378,8 @@ function preflight(item: RealNewsItem): string | null {
   if (EXCLUDED_TOPIC.test(text)) return "tema excluido (Liga de Expansión)";
   if (hasForbiddenPublicationText(text)) return "texto prohibido en la fuente";
   if (NAV_FRAGMENT.test(text)) return "fragmento de navegación o minuto a minuto";
-  if (looksEnglish(item.title)) return "titular en inglés";
+  const languageReason = publicationLanguageReason(item.title, item.description ?? "", "");
+  if (languageReason) return languageReason;
   return null;
 }
 
@@ -965,6 +969,13 @@ async function runCycle(limit = MAX_PER_CYCLE, logId?: string) {
     });
     const paragraphs = summary?.paragraphs ?? [];
     const format = summary?.format ?? null;
+    const languageReason = publicationLanguageReason(title, description, paragraphs.join("\n\n"));
+    if (languageReason) {
+      runStats.rejected += 1;
+      ledger.record(title, "rejected_source", [languageReason], p.item.link);
+      runStats.reasons.push(`${languageReason}: ${title.slice(0, 60)}`);
+      continue;
+    }
     if (!format || paragraphs.length === 0) {
       runStats.rejected += 1;
       const why = summary?.reason ?? "sin cuerpo legible";
@@ -1315,6 +1326,18 @@ function withinSchedule(): boolean {
 
 /** Ejecuta el ciclo dejando siempre un registro en news_run_log. */
 async function executeAndLog(limit: number, mode: "normal" | "clasico" = "normal") {
+  const lease = await supabaseAdmin.rpc("acquire_rss_cycle");
+  if (lease.error) return { created: [], outcome: "error", error: "No se pudo reservar el ciclo RSS" };
+  if (!lease.data) return { created: [], outcome: "ciclo ya en curso", error: null };
+  try {
+    return await executeClaimedAndLog(limit, mode);
+  } finally {
+    await supabaseAdmin.from("app_secrets")
+      .update({ expires_at: new Date().toISOString() }).eq("key", "rss_cycle_lease");
+  }
+}
+
+async function executeClaimedAndLog(limit: number, mode: "normal" | "clasico") {
   const startedAt = new Date().toISOString();
   const { data: claimed, error: claimError } = await supabaseAdmin.rpc("claim_rss_editorial_slot" as never);
   if (claimError) return { ok: false, created: [], error: "No se pudo reservar el turno RSS; aplicar la migración editorial.", detail: claimError.message };
@@ -1385,6 +1408,8 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+        ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
         const url = new URL(request.url);
         if (url.searchParams.get("purge") === "1") {
           const result = await purgeBadImages();
@@ -1404,6 +1429,8 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         return Response.json({ ok: !res.error, ...res, stats: { ...runStats } });
       },
       POST: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+        ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
         let limit = MAX_PER_CYCLE;
         try {
           const body = (await request.json()) as { limit?: number };

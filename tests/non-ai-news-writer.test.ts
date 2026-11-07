@@ -93,7 +93,7 @@ describe("motor sin IA — cero muletillas", () => {
     }
   });
 
-  test("todo el texto proviene del material real de la fuente", () => {
+  test("conserva los nombres y cifras verificables sin inventar hechos", () => {
     for (const f of FIXTURES) {
       const a = build(f);
       const sourceCorpus = `${f.description} ${f.paragraphs.join(" ")}`.split(/(?<=[.!?])\s+/).map((sentence) => varyEditorialLanguage(sentence, f.title)).join(" ").toLowerCase();
@@ -101,7 +101,13 @@ describe("motor sin IA — cero muletillas", () => {
         const head = p.replace(/^De acuerdo con [^,]+, /, "").slice(0, 45).toLowerCase().replace(/\s+/g, " ").trim();
         expect(sourceCorpus.includes(head), `párrafo inventado: "${head}"`).toBe(true);
       }
+      const sourceNumbers = new Set(`${f.description} ${f.paragraphs.join(" ")}`.match(/\d+/g) ?? []);
+      const outputNumbers = a.content.match(/\d+/g) ?? [];
+      expect(outputNumbers.length).toBeGreaterThan(0);
+      for (const number of outputNumbers) expect(sourceNumbers.has(number)).toBe(true);
     }
+    expect(build(FIXTURES[0] as Fixture).content).toContain("Carlos Alcaraz");
+    expect(build(FIXTURES[1] as Fixture).content).toContain("Maranello");
   });
 });
 
