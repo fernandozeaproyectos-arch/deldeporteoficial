@@ -1,8 +1,8 @@
 # Roadmap
 
 ## Despliegue RSS sin cupos (7 de noviembre)
-- [ ] Aplicar pendientes de work hasta 0007 y verificar funciones y eliminación de cupos.
-- [ ] Desplegar actualización y ejecutar un ciclo inmediato sin IA.
+- [x] Aplicar pendientes hasta 0007 en orden; historial consistente, funciones privadas verificadas y trigger de cupos retirado.
+- [x] Solicitar despliegue y ejecutar petición privada del cron; sitio HTTP 200 y 31 pruebas aprobadas.
 - [ ] Confirmar cron cada 30 minutos y títulos/enlaces realmente publicados el 7 de noviembre.
 
 ## Noticias exclusivamente en español
