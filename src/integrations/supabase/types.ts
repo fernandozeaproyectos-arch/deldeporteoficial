@@ -820,9 +820,6 @@ export type Database = {
     }
     Functions: {
       acquire_rss_cycle: { Args: never; Returns: boolean }
-      acquire_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
-      renew_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
-      release_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       chat_leaderboard: {
         Args: { _days?: number; _limit?: number }
         Returns: {
