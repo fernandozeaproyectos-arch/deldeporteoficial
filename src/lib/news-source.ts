@@ -223,7 +223,7 @@ export async function resolveOriginalSourceUrl(
   const doFetch = opts.fetchImpl ?? (typeof fetch === "function" ? fetch : null);
   if (doFetch) {
     try {
-      const res = await doFetch(input, { method: "GET", redirect: "manual" as RequestRedirect });
+      const res = await doFetch(input, { method: "GET", redirect: "manual" as RequestRedirect, signal: AbortSignal.timeout(6000) });
       const location = res.headers.get("location") ?? "";
       const target = location && /^https?:\/\//i.test(location) ? location : "";
       if (target && !isAggregatorUrl(target) && isValidSourceUrl(target)) return finish(target, opts);

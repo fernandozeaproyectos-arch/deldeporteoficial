@@ -1,3 +1,4 @@
+import { rssCycleWindow, needsRssSearchFallback } from "@/lib/rss-cycle-budget";
 import { withRssCycleLease } from "@/lib/rss-cycle-lease.server";
 import { bothFixtureTeamsMentioned } from "@/lib/rss-fixture-context";
 import { rssReviewDisposition } from "@/lib/rss-review-state";
@@ -731,11 +732,13 @@ async function collectCandidates(
   max: number,
   championsFixtures: string[],
   clasicoAt: string | null = null,
+  window = rssCycleWindow(),
 ): Promise<ScoredCandidate[]> {
   const pool: ScoredCandidate[] = [];
   const seen = new Set<string>();
+  const discoverySignal = AbortSignal.timeout(35_000);
   const consider = async (category: string, raw: RealNewsItem, maxHours: number) => {
-    if (!raw.link || seen.has(raw.link)) return;
+    if (!window.discoveryOpen() || !raw.link || seen.has(raw.link)) return;
     seen.add(raw.link);
     const ok = await acceptCandidate(category, raw, maxHours);
     if (!ok) return;
@@ -780,12 +783,12 @@ async function collectCandidates(
   // buscador general queda sólo como respaldo. Una fuente caída no detiene el
   // ciclo, se anota en la tabla de salud de fuentes y se continúa.
   try {
-    const officialDirect = await fetchAllOfficialSources({ skipUrls: suppressedCanonicals });
+    const officialDirect = await fetchAllOfficialSources({ skipUrls: suppressedCanonicals, signal: discoverySignal });
     officialDirect.sort((a, b) => Number(!!newsImpact(`${b.title} ${b.description}`)) - Number(!!newsImpact(`${a.title} ${a.description}`)) || rankEditorialTopic(`${a.title} ${a.description}`).rank - rankEditorialTopic(`${b.title} ${b.description}`).rank);
     // Sólo las últimas 24 h, sin ampliar antigüedad por falta de material.
     for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
       for (const raw of officialDirect) {
-        if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        if (!window.discoveryOpen() || pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
         await consider(editorialCategory(`${raw.title} ${raw.description}`, raw.category ?? "futbol"), raw as RealNewsItem, maxHours);
       }
       if (pool.length >= max) break;
@@ -794,16 +797,21 @@ async function collectCandidates(
     console.error("[generate-news] captación directa falló", err);
   }
 
-  // Respaldo: buscador general y ESPN, sólo si las fuentes directas no llenaron.
+  // Publicar con fuentes directas primero; no esperar al buscador para llenar un lote.
+  if (!needsRssSearchFallback(pool.length, window.discoveryOpen())) {
+    return pool.sort((a, b) => b.score.score - a.score.score);
+  }
+
+  // Respaldo únicamente cuando no hubo candidatos directos.
   for (const maxHours of [FRESH_HOURS_STRICT, FRESH_HOURS_MAX]) {
     if (pool.length >= max) break;
     for (const category of EDITORIAL_ORDER) {
-      if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+      if (!window.discoveryOpen() || pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
 
       const espn = await fetchEspnNews(category);
       espn.sort((a, b) => Date.parse(b.publishedAt ?? "0") - Date.parse(a.publishedAt ?? "0"));
       for (const raw of espn) {
-        if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        if (!window.discoveryOpen() || pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
         await consider(category, raw, maxHours);
       }
 
@@ -811,20 +819,20 @@ async function collectCandidates(
       // por todos los controles de duplicados, calidad y vigencia.
       if (category === "futbol") {
         for (const q of OFFICIAL_PRIORITY_QUERIES) {
-          if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-          const official = await fetchRealNewsItems(q, 3, { officialOnly: false });
+          if (!window.discoveryOpen() || pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+          const official = await fetchRealNewsItems(q, 3, { officialOnly: false, signal: discoverySignal });
           for (const raw of official) {
-            if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+            if (!window.discoveryOpen() || pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
             await consider(category, raw, maxHours);
           }
         }
       }
 
       for (const q of (CATEGORY_QUERIES[category] ?? []).slice(0, 3)) {
-        if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
-        const items = await fetchRealNewsItems(q, 6, { officialOnly: false });
+        if (!window.discoveryOpen() || pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+        const items = await fetchRealNewsItems(q, 6, { officialOnly: false, signal: discoverySignal });
         for (const raw of items) {
-          if (pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
+          if (!window.discoveryOpen() || pool.length >= max || runStats.candidates >= MAX_CANDIDATES) break;
           await consider(category, raw, maxHours);
         }
       }
@@ -837,6 +845,7 @@ async function collectCandidates(
 }
 
 async function runCycle(logId: string | undefined, assertLease: () => Promise<void>, created: string[]) {
+  const window = rssCycleWindow();
   runStats.candidates = 0;
   runStats.rejected = 0;
   runStats.duplicates = 0;
@@ -866,7 +875,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
   // Se recogen más candidatos de los necesarios: algunos no tendrán cuerpo
   // aprovechable y se descartan sin coste de IA. La lista llega ordenada por
   // puntuación editorial determinista (clubes, jugadores, Champions, frescura).
-  const collected = (await collectCandidates(MAX_CANDIDATES, championsFixtures, clasicoAt)).filter(
+  const collected = (await collectCandidates(MAX_CANDIDATES, championsFixtures, clasicoAt, window)).filter(
     (p) => p.score.score >= MIN_EDITORIAL_SCORE,
   );
   // Sin IA ya no hay presupuesto de llamadas: el lote lo forman los mejores
@@ -914,6 +923,10 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
   let draftedCount = 0;
   async function* prepareDrafts() {
     for (const p of picked) {
+      if (!window.articleCanStart()) {
+        runStats.reasons.push("Continuará en el siguiente ciclo: se reservó tiempo para guardar y cerrar esta ejecución.");
+        break;
+      }
       await assertLease();
 
       const title = cleanTitleSource(p.item.title);
@@ -1164,6 +1177,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
     // Imagen principal de la MISMA página original, validada y guardada en el
     // almacenamiento propio; sin imagen válida, respaldo neutral.
     const cover = await resolveCover({
+      signal: AbortSignal.timeout(12_000),
       pageUrl: source.link,
       category: finalCategory,
       credit: prettySourceName(source.source, source.link),
@@ -1239,6 +1253,12 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       settle("published");
       if (!runStats.topPriority && ctx.score.subject) runStats.topPriority = ctx.score.subject;
       created.push(slug);
+      if (logId) {
+        await supabaseAdmin.from("news_run_log").update({
+          published: runStats.published, pending: runStats.review,
+          candidates: runStats.candidates, outcome: "publicando",
+        } as never).eq("id", logId);
+      }
     } else {
       runStats.review += 1;
       settle("pending_review", reasons);

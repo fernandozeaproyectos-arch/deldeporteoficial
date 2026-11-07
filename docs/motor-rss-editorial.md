@@ -61,3 +61,9 @@ Aplicar la migración pendiente `0007_rss_unlimited_publication.sql` siguiendo e
 Los candidatos cuya URL corresponde a una revisión de Redacción DelDeporte se vuelven a extraer y validar. Se actualiza la misma fila y el mismo slug; una noticia publicada, archivada o perteneciente a otro autor no se sobrescribe. Se comprueban estado, autor y versión para conservar cambios editoriales concurrentes. No se publican pendientes sólo por estar en revisión.
 
 El panel y el editor muestran los motivos almacenados en cada noticia. Los registros grandes conservan JSON válido y priorizan las causas editoriales. “Descartes registrados hoy” cuenta descartes de candidatos por ciclo, no noticias únicas ni necesariamente errores graves.
+
+## Evitar que el ciclo agote la respuesta HTTP
+
+La captación deja pasar primero los candidatos RSS directos: no espera a completar búsquedas de respaldo cuando ya hay material elegible. Las páginas de cada índice se consultan en paralelo, con cancelación compartida para la captación. Los buscadores también reciben esa cancelación y la resolución de agregadores tiene una espera máxima.
+
+Cada ejecución deja de iniciar notas nuevas con margen para terminar de validar, guardar y cerrar su registro antes de la expiración HTTP. La nota en curso conserva todos sus párrafos; el margen no recorta contenidos ni impone un cupo de noticias. Las portadas tienen un tiempo de descarga compartido y usan el respaldo existente cuando se agota. Cada publicación actualiza inmediatamente el contador del registro. Estos cambios requieren desplegar el código actualizado de `work`; no añaden otra migración.

@@ -41,11 +41,12 @@ export async function resolveCover(input: {
   category: string;
   credit: string;
   html?: string | null;
+  signal?: AbortSignal;
 }): Promise<CoverResult> {
   let html = input.html ?? null;
   if (!html) {
     try {
-      const res = await fetch(input.pageUrl, { headers: { "user-agent": UA, accept: "text/html" }, signal: AbortSignal.timeout(9000) });
+      const res = await fetch(input.pageUrl, { headers: { "user-agent": UA, accept: "text/html" }, signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(9000)]) : AbortSignal.timeout(9000) });
       if (!res.ok) return fallback(input.category, `página fuente respondió ${res.status}`);
       html = (await res.text()).slice(0, 600_000);
     } catch (e) {
@@ -57,8 +58,9 @@ export async function resolveCover(input: {
 
   const rejections: string[] = [];
   for (const c of candidates.slice(0, 3)) {
+    if (input.signal?.aborted) break;
     try {
-      const res = await fetch(c.url, { headers: { "user-agent": UA, accept: "image/*", referer: input.pageUrl }, signal: AbortSignal.timeout(10000) });
+      const res = await fetch(c.url, { headers: { "user-agent": UA, accept: "image/*", referer: input.pageUrl }, signal: input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000) });
       if (!res.ok) { rejections.push(`${c.origin}: HTTP ${res.status}`); continue; }
       const bytes = new Uint8Array(await res.arrayBuffer());
       const verdict = validateImageBytes(bytes, res.headers.get("content-type"));
