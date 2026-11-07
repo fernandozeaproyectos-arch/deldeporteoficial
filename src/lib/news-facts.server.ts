@@ -101,11 +101,22 @@ function norm(s: string): string {
 }
 
 function splitSentences(text: string): string[] {
-  return text
-    .replace(/\s+/g, " ")
-    .split(/(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¡¿"“])/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  // Split outside quotations only: a full stop inside a statement must not
+  // separate its opening quote from its attribution or closing quote.
+  const chunks = text.replace(/\s+/g, " ").split(/(["“«][^"”»]*["”»])/g);
+  const sentences: string[] = [];
+  let current = "";
+  for (let i = 0; i < chunks.length; i++) {
+    if (i % 2) { current += chunks[i]; continue; }
+    const parts = chunks[i]!.split(/(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¡¿"“])/);
+    current += parts[0] ?? "";
+    for (const part of parts.slice(1)) {
+      if (current.trim()) sentences.push(current.trim());
+      current = part;
+    }
+  }
+  if (current.trim()) sentences.push(current.trim());
+  return sentences;
 }
 
 /** Reescribe una oración con sintaxis propia sin alterar el hecho. */
@@ -234,12 +245,14 @@ export function composeFromFacts(input: ComposeInput): ComposedArticle | null {
     }
   }
 
-  // Atribución explícita cuando el dato depende de otro medio.
+  // Attribute every paragraph containing a statement or dependent reporting,
+  // as well as the lead. A source credit elsewhere does not identify a quote.
   if (input.sourceName) {
-    const idx = 0;
-    if (idx >= 0 && !/de acuerdo con/i.test(out[idx]!)) {
-      const p = out[idx]!;
-      out[idx] = `De acuerdo con ${input.sourceName}, ${p}`;
+    for (let i = 0; i < out.length; i++) {
+      if ((i === 0 || /["“«]/.test(out[i]!) || REPORTED_RE.test(out[i]!)) &&
+          !/de acuerdo con/i.test(out[i]!)) {
+        out[i] = `De acuerdo con ${input.sourceName}, ${out[i]}`;
+      }
     }
   }
 

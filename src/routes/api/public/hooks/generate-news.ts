@@ -778,6 +778,26 @@ async function collectCandidates(
     pool.push({ category, item: ok, score, ageHours });
   };
 
+  // Recover own pending articles even when they have left the source RSS.
+  // Always download the original again; never use our old draft as source material.
+  const { data: pending, error: pendingError } = await supabaseAdmin.from("articles")
+    .select("title, source_url, source_published_at, category")
+    .eq("status", "review").eq("author", "Redacción DelDeporte")
+    .gte("source_published_at", new Date(Date.now() - 24 * 3600_000).toISOString())
+    .order("updated_at", { ascending: true, nullsFirst: true }).limit(MAX_CANDIDATES);
+  if (pendingError) throw pendingError;
+  for (const row of pending ?? []) {
+    if (!window.discoveryOpen()) break;
+    if (!row.source_url || !row.source_published_at) continue;
+    let host: string;
+    try { host = new URL(row.source_url).hostname; } catch { continue; }
+    await consider(row.category, {
+      title: row.title, description: "", image: "", link: row.source_url, source: host,
+      publishedAt: row.source_published_at, feedDescription: "",
+    }, FRESH_HOURS_MAX);
+  }
+  if (pool.length) return pool.sort((a, b) => b.score.score - a.score.score);
+
   // CAPTACIÓN DIRECTA (RSS o página índice oficial) de todo el registro de
   // fuentes, con caché por prioridad y sin IA. Es el mecanismo principal: el
   // buscador general queda sólo como respaldo. Una fuente caída no detiene el
@@ -1070,7 +1090,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
     // Validación individual del elemento ya normalizado: un objeto defectuoso
     // no descarta el resto del lote.
     reasons.push(
-      ...validateNewsDraft(draft, { declaredCategory: ctx.category, editorialMode: "rss" }),
+      ...validateNewsDraft(draft, { declaredCategory: normalizeCategory(`${draft.title} ${draft.excerpt} ${draft.content.slice(0, 1600)}`, ctx.category).category ?? ctx.category, editorialMode: "rss" }),
     );
     const quality = reviewArticleQuality({
       editorialMode: "rss",

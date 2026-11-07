@@ -248,6 +248,8 @@ export async function findRealNewsImage(query: string): Promise<string | null> {
 }
 
 export interface RealNewsItem {
+  /** Original feed body only; an empty string disables fallback for saved reviews. */
+  feedDescription?: string;
   reviewId?: string;
   reviewSlug?: string;
   reviewUpdatedAt?: string | null;
