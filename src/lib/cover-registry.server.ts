@@ -1,3 +1,4 @@
+import { ownCoverPath } from "./cover-delivery";
 import { verifiablePhoto } from "./cover-photo.server";
 import type { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isFallbackCover } from "./cover-fallback";
@@ -82,7 +83,10 @@ export class CoverRegistry {
             visuallyRepeated(claim.fingerprint, previous.fingerprint))
         );
       });
-      if (claim.status === "published" && (missing || duplicate || !claim.fingerprint || claim.needsRepair))
+      if (
+        claim.status === "published" &&
+        (missing || duplicate || !claim.fingerprint || claim.needsRepair)
+      )
         targets.push(claim);
       if (!missing) seen.push(claim);
     }
@@ -112,57 +116,163 @@ export async function loadCoverRegistry(client: Client): Promise<CoverRegistry> 
   let lastRepairKey: string | null = null;
   const repairIds = new Set<string>();
   while (true) {
-    let query = client.from("app_secrets").select("key").like("key","cover-repair:%").order("key").limit(500);
-    if (lastRepairKey) query=query.gt("key",lastRepairKey);
-    const {data,error}=await query;
+    let query = client
+      .from("app_secrets")
+      .select("key")
+      .like("key", "cover-repair:%")
+      .order("key")
+      .limit(500);
+    if (lastRepairKey) query = query.gt("key", lastRepairKey);
+    const { data, error } = await query;
     if (error || !data?.length) break;
-    for(const row of data) repairIds.add(row.key.slice("cover-repair:".length));
-    lastRepairKey=data.at(-1)!.key;
-    if(data.length<500) break;
+    for (const row of data) repairIds.add(row.key.slice("cover-repair:".length));
+    lastRepairKey = data.at(-1)!.key;
+    if (data.length < 500) break;
   }
-  for(const claim of claims) claim.needsRepair=repairIds.has(claim.id);
-  const signal = AbortSignal.timeout(15_000);
-  let cursor = 0;
+  for (const claim of claims) claim.needsRepair = repairIds.has(claim.id);
+  // Read the cache in pages, not one HTTP request per historical photograph.
+  const cached = new Map<string, string>();
+  let lastCacheKey: string | null = null;
+  while (true) {
+    let query = client
+      .from("app_secrets")
+      .select("key,value")
+      .like("key", "cover-fingerprint:%")
+      .order("key")
+      .limit(500);
+    if (lastCacheKey) query = query.gt("key", lastCacheKey);
+    const { data, error } = await query;
+    if (error) throw new Error("No se pudo leer la caché de portadas.");
+    if (!data?.length) break;
+    for (const row of data) cached.set(row.key, row.value);
+    lastCacheKey = data.at(-1)!.key;
+    if (data.length < 500) break;
+  }
+  for (const claim of claims) {
+    if (!claim.image_url || isFallbackCover(claim.image_url)) continue;
+    claim.fingerprint = fingerprintFromUrl(claim.image_url) ?? undefined;
+    if (claim.fingerprint) continue;
+    const value = cached.get(
+      `cover-fingerprint:${await imageHash(new TextEncoder().encode(claim.image_url))}`,
+    );
+    if (!value) continue;
+    try {
+      const parsed = JSON.parse(value) as CoverFingerprint;
+      if (
+        /^[a-f0-9]{64}$/.test(parsed.sha256) &&
+        parsed.visual?.length &&
+        parsed.visual.every((hash) => /^[a-f0-9]{16}$/.test(hash))
+      )
+        claim.fingerprint = parsed;
+    } catch {
+      /* bad cache entries are repaired later, never trusted */
+    }
+  }
+  return new CoverRegistry(claims);
+}
+
+/** A legacy photo that cannot be compared is removed from public circulation,
+ * rather than blocking every new story. Keep its data for automatic repair. */
+export async function deferUnverifiedCovers(
+  client: Client,
+  registry: CoverRegistry,
+  assertLease: () => Promise<void>,
+) {
+  const unknown = registry.claims.filter(
+    (claim) =>
+      ["published", "scheduled"].includes(claim.status) &&
+      claim.image_url &&
+      !isFallbackCover(claim.image_url) &&
+      !claim.fingerprint,
+  );
+  let deferred = 0;
+  for (let start = 0; start < unknown.length; start += 8) {
+    const results = await Promise.allSettled(
+      unknown.slice(start, start + 8).map(async (claim) => {
+        await assertLease();
+        const reason =
+          "Portada pendiente de verificación; la noticia se conserva para reparación automática.";
+        const patch = {
+          status: "review" as const,
+          image_status: "missing",
+          image_rejection_reason: reason,
+          review_reason: [claim.review_reason, reason].filter(Boolean).join(" ").slice(0, 600),
+          updated_at: new Date().toISOString(),
+        };
+        let update = client
+          .from("articles")
+          .update(patch)
+          .eq("id", claim.id)
+          .eq("status", claim.status as "published" | "scheduled");
+        update = claim.updated_at
+          ? update.eq("updated_at", claim.updated_at)
+          : update.is("updated_at", null);
+        const { data, error } = await update.select("id").maybeSingle();
+        if (error) throw new Error("No se pudo aplazar la portada anterior sin verificar.");
+        if (!data) return;
+        registry.remember({ ...claim, ...patch });
+        deferred++;
+      }),
+    );
+    const failure = results.find((result) => result.status === "rejected");
+    if (failure?.status === "rejected") throw failure.reason;
+  }
+  return deferred;
+}
+
+/** Optional maintenance runs after publication, with a shared short deadline. */
+export async function hydrateCoverFingerprints(
+  client: Client,
+  registry: CoverRegistry,
+  assertLease: () => Promise<void>,
+  signal: AbortSignal = AbortSignal.timeout(8000),
+  doFetch: typeof fetch = fetch,
+) {
+  const pending = registry.claims.filter(
+    (claim) => claim.image_url && !isFallbackCover(claim.image_url) && !claim.fingerprint,
+  );
+  let cursor = 0,
+    hydrated = 0;
   await Promise.all(
-    Array.from({ length: 8 }, async () => {
-      while (cursor < claims.length) {
-        const claim = claims[cursor++]!;
-        if (!claim.image_url || isFallbackCover(claim.image_url)) continue;
-        claim.fingerprint = fingerprintFromUrl(claim.image_url) ?? undefined;
-        if (claim.fingerprint) continue;
+    Array.from({ length: 1 }, async () => {
+      while (cursor < pending.length && !signal.aborted) {
+        const claim = pending[cursor++]!;
         try {
-          const key = `cover-fingerprint:${await imageHash(new TextEncoder().encode(claim.image_url))}`;
-          const { data: cached } = await client
-            .from("app_secrets")
-            .select("value")
-            .eq("key", key)
-            .maybeSingle();
-          if (cached?.value) {
-            const parsed = JSON.parse(cached.value) as CoverFingerprint;
-            if (
-              /^[a-f0-9]{64}$/.test(parsed.sha256) &&
-              parsed.visual?.length &&
-              parsed.visual.every((hash) => /^[a-f0-9]{16}$/.test(hash))
-            ) {
-              claim.fingerprint = parsed;
-              continue;
-            }
+          const url = claim.image_url!;
+          let bytes: Uint8Array,
+            contentType: string | null = null;
+          const path = ownCoverPath(url);
+          if (path) {
+            const { data, error } = await client.storage.from("article-images").download(path);
+            if (error || !data) continue;
+            bytes = new Uint8Array(await data.arrayBuffer());
+            contentType = data.type;
+          } else {
+            const response = await doFetch(url, {
+              headers: { accept: "image/jpeg,image/png;q=0.9" },
+              signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]),
+            });
+            if (!response.ok) continue;
+            bytes = new Uint8Array(await response.arrayBuffer());
+            contentType = response.headers.get("content-type");
           }
+          const fingerprint = await coverFingerprint(
+            await verifiablePhoto(url, bytes, contentType, doFetch, signal),
+          );
           if (signal.aborted) continue;
-          const response = await fetch(claim.image_url, {
-            headers: { accept: "image/jpeg,image/png;q=0.9" },
-            signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]),
-          });
-          if (!response.ok) continue;
-          claim.fingerprint = await coverFingerprint(await verifiablePhoto(claim.image_url,new Uint8Array(await response.arrayBuffer()),response.headers.get("content-type"),fetch,signal));
-          await client
+          await assertLease();
+          const key = `cover-fingerprint:${await imageHash(new TextEncoder().encode(url))}`;
+          const { error } = await client
             .from("app_secrets")
-            .upsert({ key, value: JSON.stringify(claim.fingerprint) }, { onConflict: "key" });
+            .upsert({ key, value: JSON.stringify(fingerprint) }, { onConflict: "key" });
+          if (error) continue;
+          registry.remember({ ...claim, fingerprint });
+          hydrated++;
         } catch {
-          /* unknown pixels keep publication in review, never silently approve */
+          /* one inaccessible photo never cancels the news cycle */
         }
       }
     }),
   );
-  return new CoverRegistry(claims);
+  return hydrated;
 }

@@ -96,3 +96,14 @@ Los archivos propios se solicitan desde el dominio actual, evitando que una vist
 Si hay una huella conocida, una copia recuperada debe coincidir con la huella del archivo asignado: una simple semejanza visual no basta para sustituir la imagen. Los errores no se almacenan en caché. Un fallo del archivo propio encola una reparación privada con prefijo `cover-repair:`; el ciclo RSS corrige la copia o deja la noticia en revisión bajo la reserva existente. Si también falla la caché de reparación, no se impide entregar una foto asignada que sí pudo recuperarse.
 
 Los listados excluyen portadas nulas, institucionales o aún no listas. Una tarjeta que agota la recuperación se retira en lugar de mostrar un rectángulo gris; vuelve a poder mostrarse al actualizarse la URL de su portada. El destacado continúa con las demás noticias. Los candidatos en revisión conservan sus referencias de imagen para no perder la posibilidad de recuperarlas en el siguiente ciclo. No requiere migraciones.
+
+
+## Autonomía del ciclo de media hora
+
+La búsqueda y publicación de noticias nuevas tiene prioridad sobre el mantenimiento de imágenes antiguas. El registro de portadas se carga desde los metadatos y la caché en consultas paginadas; no descarga fotografías históricas ni hace una petición individual de caché por foto antes de comenzar a publicar.
+
+Una portada antigua sin huella verificable pasa a revisión con comprobación de versión y bajo la reserva privada existente. Conserva texto, fuente y referencias de imagen; no bloquea indefinidamente todas las fotografías nuevas. No se aprueba una nueva portada mientras siga habiendo otra publicación activa sin verificar. Las fotos conocidas continúan comparándose por URL y huella. Si una transición falla, no se oculta el fallo para publicar a ciegas.
+
+Las huellas pendientes y las reparaciones de portadas se procesan después de las noticias, con plazos cortos y sólo si queda margen. Sus fallos se registran para el próximo ciclo y no convierten publicaciones ya guardadas en una ejecución fallida. Las revisiones no desplazan a todas las noticias nuevas; se conserva la prioridad extraordinaria por impacto. El cron privado existente sigue programado cada 30 minutos, sin depender de visitas ni de pulsar un botón. No se añadieron migraciones ni un temporizador en el navegador.
+
+Desde Codex no se ha podido verificar ni modificar el cron de producción: esta sesión no dispone de credenciales de Lovable Cloud ni de acceso de red a ese servicio. Los cambios del repositorio requieren el despliegue habitual antes de afectar al publicador de producción.
