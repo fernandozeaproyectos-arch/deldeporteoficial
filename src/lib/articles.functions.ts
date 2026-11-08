@@ -1,3 +1,5 @@
+import { CATEGORIES } from "./categories";
+import { mergeHomeFeed } from "./home-feed";
 import { hasReadyCover } from "./cover-delivery";
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -118,20 +120,18 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
   // `now` se envía al cliente para que la selección por antigüedad sea idéntica
   // en servidor y navegador (sin desajustes de hidratación).
   const now = new Date().toISOString();
-  const { data: rows, error } = await supabaseAdmin
-    .from("articles")
-    .select(CARD_FIELDS)
-    .eq("status", "published")
-      .not("image_url", "is", null)
-      .not("image_url", "like", "%/respaldo/%")
-    .gte("published_at", new Date(Date.now() - 14 * 86_400_000).toISOString())
-    .order("published_at", { ascending: false })
-    .limit(200);
-  if (error) {
-    console.error("getHomeFeed error", error);
-    return { articles: [] as ArticleRow[], now };
-  }
-  return { articles: (rows ?? []).filter(hasReadyCover).map(sanitizeRow), now };
+  const query=(category?:CategorySlug)=>{
+    let request=supabaseAdmin.from("articles").select(CARD_FIELDS).eq("status","published")
+      .not("image_url","is",null).not("image_url","like","%/respaldo/%")
+      .gte("published_at",new Date(Date.now()-14*86_400_000).toISOString())
+      .order("published_at",{ascending:false}).limit(category?12:200);
+    if(category)request=request.eq("category",category);
+    return request;
+  };
+  const responses=await Promise.allSettled([query(),...CATEGORIES.map(category=>query(category.slug))]);
+  const batches=responses.map(result=>result.status==="fulfilled"&&!result.value.error?result.value.data??[]:[]);
+  const articles=mergeHomeFeed(batches).filter(hasReadyCover).map(sanitizeRow);
+  return {articles,now};
 });
 
 /** Listado de categoría: sólo los campos de las tarjetas (sin cuerpo). */

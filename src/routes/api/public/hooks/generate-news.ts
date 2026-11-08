@@ -1,4 +1,5 @@
-import { loadCoverRegistry, deferUnverifiedCovers, hydrateCoverFingerprints } from "@/lib/cover-registry.server";
+import { restoreCoverDeferredArticles } from "@/lib/cover-visibility-repair.server";
+import { loadCoverRegistry, hydrateCoverFingerprints } from "@/lib/cover-registry.server";
 import { repairPublishedCovers } from "@/lib/cover-repair.server";
 import type { ImageCandidate } from "@/lib/cover-image";
 import { appendArticleVideos, type ArticleVideo } from "@/lib/article-video";
@@ -868,10 +869,9 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
   resetSourceHealth();
 
   const coverRegistry = await loadCoverRegistry(supabaseAdmin);
-  const deferred = await deferUnverifiedCovers(supabaseAdmin,coverRegistry,assertLease);
-  if(deferred)runStats.reasons.push(`${deferred} portadas antiguas pendientes de verificación pasaron a revisión sin detener las noticias nuevas.`);
   const finishMaintenance=()=>runRssMaintenance(window,[
     async()=>{runStats.repaired+=await hydrateCoverFingerprints(supabaseAdmin,coverRegistry,assertLease);},
+    async()=>{runStats.repaired+=await restoreCoverDeferredArticles(supabaseAdmin,coverRegistry,assertLease);},
     async()=>{runStats.repaired+=await repairPublishedCovers(supabaseAdmin,coverRegistry,assertLease);},
   ],error=>runStats.reasons.push(`Mantenimiento aplazado: ${String((error as Error)?.message??error).slice(0,140)}`));
   suppressedCanonicals = await loadSuppressedCanonicals();

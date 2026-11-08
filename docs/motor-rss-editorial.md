@@ -102,8 +102,15 @@ Los listados excluyen portadas nulas, institucionales o aún no listas. Una tarj
 
 La búsqueda y publicación de noticias nuevas tiene prioridad sobre el mantenimiento de imágenes antiguas. El registro de portadas se carga desde los metadatos y la caché en consultas paginadas; no descarga fotografías históricas ni hace una petición individual de caché por foto antes de comenzar a publicar.
 
-Una portada antigua sin huella verificable pasa a revisión con comprobación de versión y bajo la reserva privada existente. Conserva texto, fuente y referencias de imagen; no bloquea indefinidamente todas las fotografías nuevas. No se aprueba una nueva portada mientras siga habiendo otra publicación activa sin verificar. Las fotos conocidas continúan comparándose por URL y huella. Si una transición falla, no se oculta el fallo para publicar a ciegas.
+La ausencia de una huella en caché no demuestra que una foto sea incorrecta: no retira una publicación ni bloquea por sí sola otras noticias. Se siguen rechazando las coincidencias de URL, archivo y huellas visuales conocidas. Las fotos antiguas se verifican en mantenimiento; sólo una portada ausente, genérica, rota o detectada como duplicada requiere corrección y revisión.
 
 Las huellas pendientes y las reparaciones de portadas se procesan después de las noticias, con plazos cortos y sólo si queda margen. Sus fallos se registran para el próximo ciclo y no convierten publicaciones ya guardadas en una ejecución fallida. Las revisiones no desplazan a todas las noticias nuevas; se conserva la prioridad extraordinaria por impacto. El cron privado existente sigue programado cada 30 minutos, sin depender de visitas ni de pulsar un botón. No se añadieron migraciones ni un temporizador en el navegador.
 
 Desde Codex no se ha podido verificar ni modificar el cron de producción: esta sesión no dispone de credenciales de Lovable Cloud ni de acceso de red a ese servicio. Los cambios del repositorio requieren el despliegue habitual antes de afectar al publicador de producción.
+
+
+## Cobertura de Más deportes
+
+El inicio incluye el bloque de Más deportes, además del acceso de menú y su página de categoría. La consulta principal se complementa con muestras recientes de todas las categorías y se eliminan IDs repetidos, de modo que el volumen de fútbol no expulse las otras secciones del conjunto de datos.
+
+La regla anterior que movía noticias a revisión únicamente por carecer de huella fue retirada. La recuperación automática identifica exclusivamente su motivo interno exacto, comprueba la fotografía y no libera otras revisiones ni errores pendientes. Restaura la visibilidad sin cambiar el contenido, la categoría, el slug o la fecha original. Las noticias originalmente programadas vuelven a programadas; no se publican antes de tiempo. Las escrituras comprueban estado, motivo y versión para preservar cambios concurrentes del editor. No requiere migraciones.

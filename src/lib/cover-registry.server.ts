@@ -44,18 +44,6 @@ export class CoverRegistry {
       if (claim.fingerprint && visuallyRepeated(fingerprint, claim.fingerprint))
         return "La fotografía es visualmente igual o demasiado parecida a la de otra noticia.";
     }
-    if (
-      this.claims.some(
-        (c) =>
-          c.id !== articleId &&
-          c.image_url &&
-          ["published", "scheduled"].includes(c.status) &&
-          !isFallbackCover(c.image_url) &&
-          !c.fingerprint,
-      )
-    ) {
-      return "No se ha podido completar la comparación visual con las portadas anteriores.";
-    }
     return null;
   }
   remember(claim: CoverClaim) {
@@ -85,7 +73,7 @@ export class CoverRegistry {
       });
       if (
         claim.status === "published" &&
-        (missing || duplicate || !claim.fingerprint || claim.needsRepair)
+        (missing || duplicate || claim.needsRepair)
       )
         targets.push(claim);
       if (!missing) seen.push(claim);
@@ -169,55 +157,6 @@ export async function loadCoverRegistry(client: Client): Promise<CoverRegistry> 
     }
   }
   return new CoverRegistry(claims);
-}
-
-/** A legacy photo that cannot be compared is removed from public circulation,
- * rather than blocking every new story. Keep its data for automatic repair. */
-export async function deferUnverifiedCovers(
-  client: Client,
-  registry: CoverRegistry,
-  assertLease: () => Promise<void>,
-) {
-  const unknown = registry.claims.filter(
-    (claim) =>
-      ["published", "scheduled"].includes(claim.status) &&
-      claim.image_url &&
-      !isFallbackCover(claim.image_url) &&
-      !claim.fingerprint,
-  );
-  let deferred = 0;
-  for (let start = 0; start < unknown.length; start += 8) {
-    const results = await Promise.allSettled(
-      unknown.slice(start, start + 8).map(async (claim) => {
-        await assertLease();
-        const reason =
-          "Portada pendiente de verificación; la noticia se conserva para reparación automática.";
-        const patch = {
-          status: "review" as const,
-          image_status: "missing",
-          image_rejection_reason: reason,
-          review_reason: [claim.review_reason, reason].filter(Boolean).join(" ").slice(0, 600),
-          updated_at: new Date().toISOString(),
-        };
-        let update = client
-          .from("articles")
-          .update(patch)
-          .eq("id", claim.id)
-          .eq("status", claim.status as "published" | "scheduled");
-        update = claim.updated_at
-          ? update.eq("updated_at", claim.updated_at)
-          : update.is("updated_at", null);
-        const { data, error } = await update.select("id").maybeSingle();
-        if (error) throw new Error("No se pudo aplazar la portada anterior sin verificar.");
-        if (!data) return;
-        registry.remember({ ...claim, ...patch });
-        deferred++;
-      }),
-    );
-    const failure = results.find((result) => result.status === "rejected");
-    if (failure?.status === "rejected") throw failure.reason;
-  }
-  return deferred;
 }
 
 /** Optional maintenance runs after publication, with a shared short deadline. */

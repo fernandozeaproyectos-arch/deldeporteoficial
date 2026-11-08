@@ -174,6 +174,7 @@ function Home() {
   const tenis = categoryItems("tenis", 4);
   const motogp = categoryItems("motogp", 4);
   const historias = categoryItems("historias", 4);
+  const otrosDeportes = categoryItems("otros-deportes", 4);
   // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua.
   const sidebar = scored
     .filter((s) => s.age <= 24 && !prominentIds.has(s.a.id))
@@ -346,6 +347,14 @@ function Home() {
               <SectionBlock title="MotoGP" slug="motogp" subtitle="Pilotos, equipos y Grandes Premios">
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                   {motogp.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
+                </div>
+              </SectionBlock>
+            )}
+
+            {otrosDeportes.length > 0 && (
+              <SectionBlock title="Más deportes" slug="otros-deportes" subtitle="Boxeo, UFC, béisbol, golf y otras disciplinas">
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                  {otrosDeportes.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
                 </div>
               </SectionBlock>
             )}

@@ -147,6 +147,7 @@ export async function exclusiveCoverProblem(
   url: string | null | undefined,
   registry: CoverRegistry,
   articleId?: string,
+  existingPublication = false,
 ): Promise<string | null> {
   if (!url || /\/respaldo\//.test(url))
     return "Falta una fotografía exclusiva; las portadas genéricas no se publican.";
@@ -158,7 +159,7 @@ export async function exclusiveCoverProblem(
     if (!response.ok) return "No se pudo comprobar la portada seleccionada.";
     const bytes = await verifiablePhoto(url,new Uint8Array(await response.arrayBuffer()),response.headers.get("content-type"));
     const verdict = validateImageBytes(bytes, response.headers.get("content-type"));
-    if (!verdict.ok) return verdict.reason;
+    if (!verdict.ok && !(existingPublication && verdict.reason.startsWith("miniatura"))) return verdict.reason;
     return registry.reason(url, await coverFingerprint(bytes), articleId);
   } catch {
     return "No se pudo decodificar y comparar la fotografía seleccionada.";

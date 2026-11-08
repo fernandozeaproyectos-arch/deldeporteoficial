@@ -94,7 +94,7 @@ test("no permite la portada de otra noticia aunque ambas tengan la misma fuente;
   expect(registry.reason("https://other.example/different-name.webp", fp, "new")).not.toBeNull();
   expect(registry.reason("https://other.example/different-name.webp", fp, "old")).toBeNull();
 });
-test("una fotografía no verificada de una noticia publicada impide aprobar a ciegas la exclusividad", async () => {
+test("una huella ausente no equivale a una portada rota ni retira la noticia publicada", async () => {
   const registry = new CoverRegistry([claim()]);
   expect(
     registry.reason(
@@ -102,8 +102,8 @@ test("una fotografía no verificada de una noticia publicada impide aprobar a ci
       await coverFingerprint(await photo(22)),
       "new",
     ),
-  ).toContain("completar");
-  expect(registry.repairTargets()).toHaveLength(1);
+  ).toBeNull();
+  expect(registry.repairTargets()).toHaveLength(0);
 });
 test("reconoce portadas genéricas y duplicadas anteriores para corregirlas", async () => {
   const fp = await coverFingerprint(await photo(42));

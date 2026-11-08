@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import {
   CoverRegistry,
-  deferUnverifiedCovers,
   loadCoverRegistry,
   type CoverClaim,
 } from "../src/lib/cover-registry.server";
@@ -48,36 +47,6 @@ function reader(claims: CoverClaim[], cached: Array<{ key: string; value: string
     },
   };
 }
-function writer(options: { error?: boolean; stale?: boolean } = {}) {
-  const writes: Array<Record<string, unknown>> = [];
-  const client = {
-    from: () => ({
-      update: (patch: Record<string, unknown>) => {
-        const filters: Array<[string, unknown]> = [];
-        const query = {
-          eq: (key: string, value: unknown) => {
-            filters.push([key, value]);
-            return query;
-          },
-          is: (key: string, value: unknown) => {
-            filters.push([key, value]);
-            return query;
-          },
-          select: () => query,
-          maybeSingle: async () => {
-            writes.push({ patch, filters });
-            return {
-              data: options.stale ? null : { id: "old" },
-              error: options.error ? { message: "database unavailable" } : null,
-            };
-          },
-        };
-        return query;
-      },
-    }),
-  };
-  return { client, writes };
-}
 test("cargar el registro para publicar no descarga fotos antiguas ni hace una consulta por fotografía", async () => {
   const { client, queries } = reader([old]);
   const original = globalThis.fetch;
@@ -102,37 +71,12 @@ test("las huellas antiguas se leen juntas desde la caché privada existente", as
     freshFingerprint,
   );
 });
-test("una portada antigua incierta pasa a revisión sin paralizar una noticia nueva con foto verificada", async () => {
+test("la falta de una huella antigua no retira publicaciones ni bloquea por sí sola una foto nueva", async () => {
   const registry = new CoverRegistry([{ ...old }]);
-  const { client, writes } = writer();
-  let leases = 0;
-  expect(registry.reason("https://cdn.example/fresh.jpg", freshFingerprint, "new")).not.toBeNull();
-  expect(
-    await deferUnverifiedCovers(client as never, registry, async () => {
-      leases++;
-    }),
-  ).toBe(1);
-  expect(leases).toBe(1);
-  expect(registry.claims[0]!.status).toBe("review");
   expect(registry.reason("https://cdn.example/fresh.jpg", freshFingerprint, "new")).toBeNull();
-  const patch = writes[0]!.patch as Record<string, unknown>;
-  expect(patch.content).toBeUndefined();
-  expect(patch.image_url).toBeUndefined();
-  expect(patch.published_at).toBeUndefined();
-  expect(writes[0]!.filters).toContainEqual(["updated_at", old.updated_at]);
-});
-test("no aprueba fotos si falla la transición segura a revisión", async () => {
-  const registry = new CoverRegistry([{ ...old }]);
-  const { client } = writer({ error: true });
-  await expect(deferUnverifiedCovers(client as never, registry, async () => {})).rejects.toThrow();
   expect(registry.claims[0]!.status).toBe("published");
-  expect(registry.reason("https://cdn.example/new.jpg", freshFingerprint, "new")).not.toBeNull();
-});
-test("no sobrescribe cambios concurrentes del editor", async () => {
-  const registry = new CoverRegistry([{ ...old }]);
-  const { client } = writer({ stale: true });
-  expect(await deferUnverifiedCovers(client as never, registry, async () => {})).toBe(0);
-  expect(registry.claims[0]!.status).toBe("published");
+  expect(registry.repairTargets()).toHaveLength(0);
+  expect(registry.reason(old.image_url!, freshFingerprint, "new")).not.toBeNull();
 });
 test("un error de mantenimiento no pierde publicaciones ni cancela las tareas restantes", async () => {
   const window = rssCycleWindow(() => 1000);
