@@ -1307,21 +1307,6 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
 }
 
 
-async function purgeBadImages() {
-  const { data: rows, error } = await supabaseAdmin
-    .from("articles")
-    .select("id, image_url");
-  if (error) return { ok: false, error: error.message };
-  let deleted = 0;
-  for (const r of rows ?? []) {
-    if (!sanitizeArticleImageUrl(r.image_url)) {
-      const { error: derr } = await supabaseAdmin.from("articles").delete().eq("id", r.id);
-      if (!derr) deleted += 1;
-    }
-  }
-  return { ok: true, deleted, total: rows?.length ?? 0 };
-}
-
 /**
  * Ventana horaria (hora de Ciudad de México). El cron corre cada 30 min;
  * se ejecuta todo el día, incluida la madrugada.
@@ -1415,8 +1400,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-news")({
         ({ supabaseAdmin } = await import("@/integrations/supabase/client.server"));
         const url = new URL(request.url);
         if (url.searchParams.get("purge") === "1") {
-          const result = await purgeBadImages();
-          return Response.json(result);
+          return Response.json({ ok: false, error: "La purga automática de noticias está desactivada." }, { status: 410 });
         }
         const forced = url.searchParams.get("force") === "1";
         // Ejecución especial América – Chivas: sólo candidatos ya captados.

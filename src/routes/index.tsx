@@ -1,3 +1,5 @@
+import { RecentPublishedNews } from "@/components/RecentPublishedNews";
+import { hasReadyCover } from "@/lib/cover-delivery";
 import { CoverBoundary } from "@/components/CoverBoundary";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -112,7 +114,7 @@ function Home() {
     const featuredBonus = a.featured && age <= 48 ? 15 : 0;
     return { a, age, score: ed.score + featuredBonus, priority: ed.priority };
   });
-  const byScore = [...scored].sort((x, y) => y.score - x.score);
+  const byScore = scored.filter(({ a }) => hasReadyCover(a)).sort((x, y) => y.score - x.score);
   const within = (h: number) => byScore.filter((s) => s.age <= h);
 
   // Hero + primeras seis: menos de 24 h; sólo se completa con 48 h si faltan.
@@ -189,7 +191,7 @@ function Home() {
       <div className="mx-auto flex max-w-[1600px] gap-6 px-2 xl:px-4">
         <main className="min-w-0 flex-1 pb-12">
 
-        {articles.length === 0 ? (
+        {data.articles.length === 0 ? (
           <section className="mx-auto max-w-[1400px] px-4 pt-8">
             <EmptyState />
           </section>
@@ -371,6 +373,7 @@ function Home() {
             )}
           </>
         )}
+        <RecentPublishedNews articles={data.articles} />
         </main>
       </div>
       <SiteFooter />

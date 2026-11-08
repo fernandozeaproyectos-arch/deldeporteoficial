@@ -33,8 +33,19 @@ const ArchiveTag = () => (
 );
 
 export function ArticleCard(props: Props) {
-  if (!hasReadyCover(props.article)) return null;
-  return <CoverBoundary key={`${props.article.id}:${props.article.image_url}`}><ArticleCardContent {...props}/></CoverBoundary>;
+  if (!hasReadyCover(props.article)) return <ArticleTextCard {...props} />;
+  return <CoverBoundary key={`${props.article.id}:${props.article.image_url}`} fallback={<ArticleTextCard {...props} />}><ArticleCardContent {...props}/></CoverBoundary>;
+}
+
+/** Keep an existing publication accessible while its own photograph is repaired. */
+function ArticleTextCard({ article }: Props) {
+  return (
+    <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block border-b border-border py-4">
+      <span className="text-xs font-bold uppercase text-primary">{CATEGORY_MAP[article.category]?.name ?? article.category}</span>
+      <h3 className="mt-2 break-words font-display text-xl group-hover:text-primary">{article.title}</h3>
+      <time dateTime={article.published_at} className="mt-2 block text-xs text-muted-foreground">{formatDate(article.published_at)}</time>
+    </Link>
+  );
 }
 
 function ArticleCardContent({ article, size = "md" }: Props) {
