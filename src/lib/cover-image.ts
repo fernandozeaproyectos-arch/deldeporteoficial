@@ -8,6 +8,28 @@
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|ocid|cmpid|ref|ref_src|_ga)$/i;
 const BAD_IMAGE_TEXT =
   /(logo|icon|avatar|sprite|placeholder|default[-_]?image|blank|favicon|author|autor|perfil|profile|badge|banner-ad|publicidad|advert|thumb(nail)?s?\/|\/thumb[-_]|pixel|spacer)/i;
+const PROMO_IMAGE_TEXT =
+  /(images\.vix\.com\/prd\/videos\/|vix\s*micro|arrepentimiento\s+tras\s+el\s+divorcio)/i;
+
+/** Rechaza promociones y recursos de interfaz aunque lleguen codificados dentro
+ * de otra URL (por ejemplo, el proxy de imágenes de TUDN). */
+export function imageCandidateProblem(url: string): string | null {
+  let fingerprint = url;
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const decoded = decodeURIComponent(fingerprint);
+      if (decoded === fingerprint) break;
+      fingerprint = decoded;
+    } catch {
+      break;
+    }
+  }
+  if (PROMO_IMAGE_TEXT.test(fingerprint))
+    return "La imagen pertenece a una promoción de video y no acredita relación con la noticia.";
+  if (BAD_IMAGE_TEXT.test(fingerprint))
+    return "La imagen es un recurso de interfaz, no una fotografía editorial.";
+  return null;
+}
 
 /** &amp; / &#38; / &#038; → &, rutas relativas, espacios y seguimiento. */
 export function normalizeImageUrl(raw: string | null | undefined, base?: string): string | null {
@@ -97,7 +119,7 @@ export function extractMainImageCandidates(html: string, pageUrl: string): Image
   const out: ImageCandidate[] = [];
   for (const [u, origin] of raw) {
     const n = normalizeImageUrl(u, pageUrl);
-    if (!n || seen.has(n) || BAD_IMAGE_TEXT.test(n)) continue;
+    if (!n || seen.has(n) || imageCandidateProblem(n)) continue;
     seen.add(n);
     out.push({ url: n, origin });
   }

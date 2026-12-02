@@ -12,6 +12,7 @@ import { normalizeGeneratedDraft } from "@/lib/draft-normalizer";
 import { evaluateCandidate, normalizeCategory, CandidateLedger } from "@/lib/news-source";
 import {
   extractMainImageCandidates,
+  imageCandidateProblem,
   imageDimensions,
   normalizeImageUrl,
   validateImageBytes,
@@ -128,6 +129,13 @@ describe("imágenes", () => {
     const c = extractMainImageCandidates(html, "https://m.com/nota");
     expect(c.map((x) => x.url)).toEqual(["https://m.com/ld.jpg", "https://m.com/og.jpg", "https://m.com/tw.jpg"]);
     expect(extractMainImageCandidates(`<meta property="og:image" content="https://m.com/logo-site.png">`, "https://m.com").length).toBe(0);
+  });
+  test("rechaza promociones de ViX aunque TUDN las entregue como imagen principal", () => {
+    const promo = "https://www.tudn.com/_next/image?url=https%3A%2F%2Fimages.vix.com%2Fprd%2Fvideos%2Fvideo%3Amcp%3A4978723%2F2f14d9d274dae135bd467dab8d316e50&w=1280&q=75";
+    expect(imageCandidateProblem(promo)).toContain("promoción");
+    expect(imageCandidateProblem("https://www.tudn.com/_next/image?url=https%3A%2F%2Fimages.vix.com%2Fprd%2Fimages%2Fchivas.jpg&w=1280&q=75")).toBeNull();
+    const candidates = extractMainImageCandidates(`<meta property="og:image" content="${promo.replace(/&/g, "&amp;")}"><article><figure><img src="https://cdn.tudn.com/chivas.jpg"></figure></article>`, "https://www.tudn.com/nota");
+    expect(candidates.map((candidate) => candidate.url)).toEqual(["https://cdn.tudn.com/chivas.jpg"]);
   });
   test("rechaza miniaturas, verticales, vacías y no-imágenes", () => {
     expect(imageDimensions(jpeg(1200, 675))).toEqual({ width: 1200, height: 675, type: "jpeg" });

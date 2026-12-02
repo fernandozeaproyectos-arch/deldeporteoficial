@@ -9,7 +9,7 @@ import {
   visuallyRepeated,
   type CoverFingerprint,
 } from "./cover-fingerprint.server";
-import { imageHash } from "./cover-image";
+import { imageCandidateProblem, imageHash } from "./cover-image";
 
 type Client = typeof supabaseAdmin;
 export interface CoverClaim {
@@ -71,9 +71,14 @@ export class CoverRegistry {
             visuallyRepeated(claim.fingerprint, previous.fingerprint))
         );
       });
+      const unrelated = [
+        claim.image_url,
+        claim.image_original_url,
+        claim.image_source_url,
+      ].some((url) => url && imageCandidateProblem(url));
       if (
         claim.status === "published" &&
-        (missing || duplicate || claim.needsRepair)
+        (missing || duplicate || unrelated || claim.needsRepair)
       )
         targets.push(claim);
       if (!missing) seen.push(claim);

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Miniaturas sociales y portadas pertinentes (1 de diciembre)
+- [x] Preparar la imagen elegida a 1200×630 y comprobar sus etiquetas sociales y descarga en vista previa.
+- [x] Rechazar promociones de ViX y retirar 18 portadas ajenas; quedaron encoladas para reparación con imágenes de la fuente original.
+- [x] Ejecutar 28 pruebas y revisar la portada y la noticia de Chivas sin errores; la imagen ajena ya no aparece.
+- [ ] Confirmar etiquetas y recurso en deldeporte.com después del despliegue; ejecutar el mantenimiento de portadas.
+
 ## Publicación verificada y migración 0009 (7 de noviembre)
 - [x] Aplicar 0009 mediante conexión administrada; historial y sports_api_reserve sin cupos internos verificados, acceso sólo de servicio.
 - [x] Solicitar despliegue de work; corregir una noticia de hoy con atribución a AS, pasar controles de calidad/originalidad y confirmar su página pública HTTP 200: /noticia/jon-rahm-abu-dabi-ventaja-mcilroy-7-noviembre-2026. Cron activo cada 30 minutos; 45 pruebas aprobadas, sin activar IA en el motor.

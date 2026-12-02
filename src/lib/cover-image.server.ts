@@ -3,6 +3,7 @@ import { verifiablePhoto } from "./cover-photo.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   extractMainImageCandidates,
+  imageCandidateProblem,
   normalizeImageUrl,
   validateImageBytes,
   type ImageCandidate,
@@ -84,6 +85,11 @@ export async function resolveCover(input: {
     if (signal.aborted) break;
     if (seen.has(candidate.url)) continue;
     seen.add(candidate.url);
+    const candidateProblem = imageCandidateProblem(candidate.url);
+    if (candidateProblem) {
+      rejections.push(`${candidate.origin}: ${candidateProblem}`);
+      continue;
+    }
     try {
       const response = await doFetch(candidate.url, {
         headers: { "user-agent": UA, accept: "image/jpeg,image/png;q=0.9", referer: input.pageUrl },

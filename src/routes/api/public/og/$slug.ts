@@ -33,13 +33,14 @@ export const Route = createFileRoute("/api/public/og/$slug")({
         const slug = String(params.slug).replace(/\.(jpe?g|png|webp)$/i, "");
         const { data } = await supabaseAdmin
           .from("articles")
-          .select("image_url, category")
+          .select("image_url, image_status, category")
           .eq("slug", slug)
           .eq("status", "published")
           .maybeSingle();
 
         const src = (data?.image_url as string | null) || null;
-        if (!src || isFallbackCover(src)) return new Response("Portada pendiente de revisión", { status: 404 });
+        if ((data?.image_status && data.image_status !== "stored") || !src || isFallbackCover(src))
+          return new Response("Portada pendiente de revisión", { status: 404 });
         const buf = await grab(proxied(src));
         if (!buf) return new Response("sin miniatura", { status: 404 });
 

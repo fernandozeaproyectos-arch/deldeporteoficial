@@ -172,6 +172,14 @@ test("sin una fotografía distinta devuelve motivo de revisión y nunca una imag
   expect(cover.image_rejection_reason).toContain("fotografía");
 });
 
+test("una promoción de ViX queda marcada para reparación aunque esté almacenada", () => {
+  const item = claim({
+    id: "promo",
+    image_original_url: "https://www.tudn.com/_next/image?url=https%3A%2F%2Fimages.vix.com%2Fprd%2Fvideos%2Fvideo%3Amcp%3A4978723%2Fpromo&w=1280&q=75",
+  });
+  expect(new CoverRegistry([item]).repairTargets().map((target) => target.id)).toEqual(["promo"]);
+});
+
 test("una portada publicada sin foto exclusiva vuelve a revisión sin tocar texto ni fecha editorial", async () => {
   const { repairPublishedCovers } = await import("../src/lib/cover-repair.server");
   const item = claim({

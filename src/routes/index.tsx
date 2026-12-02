@@ -17,6 +17,9 @@ import { fixturesQuery } from "@/components/FootballFixtures";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { editorialScore } from "@/lib/news-priority";
 import { isDisplayable } from "@/lib/display-quality";
+import socialShareImage from "@/assets/deldeporte-social-1200x630.jpg.asset.json";
+
+const socialImageUrl = new URL(socialShareImage.url, "https://deldeporte.com").href;
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -77,7 +80,15 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:url", content: "https://deldeporte.com/" },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: socialImageUrl },
+      { property: "og:image:secure_url", content: socialImageUrl },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "DelDeporte.com — Tu portal deportivo" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: socialImageUrl },
+      { name: "twitter:image:alt", content: "DelDeporte.com — Tu portal deportivo" },
     ],
     links: [{ rel: "canonical", href: "https://deldeporte.com/" }],
   }),
