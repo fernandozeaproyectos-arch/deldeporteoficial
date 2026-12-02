@@ -4,7 +4,8 @@
 - [x] Preparar la imagen elegida a 1200×630 y comprobar sus etiquetas sociales y descarga en vista previa.
 - [x] Rechazar promociones de ViX y retirar 18 portadas ajenas; quedaron encoladas para reparación con imágenes de la fuente original.
 - [x] Ejecutar 28 pruebas y revisar la portada y la noticia de Chivas sin errores; la imagen ajena ya no aparece.
-- [ ] Confirmar etiquetas y recurso en deldeporte.com después del despliegue; ejecutar el mantenimiento de portadas.
+- [x] Confirmar en deldeporte.com las etiquetas Open Graph/Twitter y el JPEG ligero de 1200×630; restaurar Chivas con la foto correcta de TUDN.
+- [x] Ejecutar el mantenimiento privado: 17 portadas promocionales permanecen ocultas (0 visibles) mientras el ciclo busca fotografías válidas de sus fuentes.
 
 ## Publicación verificada y migración 0009 (7 de noviembre)
 - [x] Aplicar 0009 mediante conexión administrada; historial y sports_api_reserve sin cupos internos verificados, acceso sólo de servicio.
