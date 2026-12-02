@@ -99,6 +99,11 @@ export async function resolveCover(input: {
         rejections.push(`${candidate.origin}: HTTP ${response.status}.`);
         continue;
       }
+      const redirectedProblem = imageCandidateProblem(response.url || candidate.url);
+      if (redirectedProblem) {
+        rejections.push(`${candidate.origin}: ${redirectedProblem}`);
+        continue;
+      }
       const bytes = await verifiablePhoto(candidate.url,new Uint8Array(await response.arrayBuffer()),response.headers.get("content-type"),doFetch,signal);
       const verdict = validateImageBytes(bytes, response.headers.get("content-type"));
       if (!verdict.ok) {
