@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { supabase } from "@/integrations/supabase/client";
 import type { CategorySlug } from "./categories";
 import { sanitizeArticleImageUrl } from "./news-images.server";
 import { cleanEditorialField } from "./content-quality";
@@ -55,7 +55,7 @@ function sanitizeRow(row: any): ArticleRow {
 export const getPublicContentAvailability = createServerFn({ method: "GET" }).handler(async () => {
   const types = ["galeria", "video", "podcast"] as const;
   const counts = await Promise.all(types.map(async (type) => {
-    const { count } = await supabaseAdmin
+    const { count } = await supabase
       .from("articles")
       .select("id", { count: "exact", head: true })
       .eq("status", "published")
@@ -68,7 +68,7 @@ export const getPublicContentAvailability = createServerFn({ method: "GET" }).ha
 export const listArticles = createServerFn({ method: "GET" })
   .inputValidator((d: { category?: CategorySlug; limit?: number; maxAgeDays?: number }) => d)
   .handler(async ({ data }) => {
-    let q = supabaseAdmin
+    let q = supabase
       .from("articles")
       .select("*")
       .eq("status", "published")
@@ -89,7 +89,7 @@ export const listArticles = createServerFn({ method: "GET" })
 export const getArticleBySlug = createServerFn({ method: "GET" })
   .inputValidator((d: { slug: string }) => d)
   .handler(async ({ data }) => {
-    const { data: row, error } = await supabaseAdmin
+    const { data: row, error } = await supabase
       .from("articles")
       .select("*")
       .eq("slug", data.slug)
@@ -97,7 +97,7 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
       .maybeSingle();
     if (error) {
       console.error("getArticleBySlug error", error);
-      return { article: null as ArticleRow | null };
+      throw new Error("No se pudo cargar la noticia.");
     }
     return { article: row ? sanitizeRow(row) : null };
   });
@@ -110,7 +110,7 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
   // `now` se envía al cliente para que la selección por antigüedad sea idéntica
   // en servidor y navegador (sin desajustes de hidratación).
   const now = new Date().toISOString();
-  const { data: rows, error } = await supabaseAdmin
+  const { data: rows, error } = await supabase
     .from("articles")
     .select(CARD_FIELDS)
     .eq("status", "published")
@@ -128,7 +128,7 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
 export const listArticleCards = createServerFn({ method: "GET" })
   .inputValidator((d: { category?: CategorySlug; limit?: number }) => d)
   .handler(async ({ data }) => {
-    let q = supabaseAdmin
+    let q = supabase
       .from("articles")
       .select(CARD_FIELDS)
       .eq("status", "published")
@@ -150,7 +150,7 @@ export const searchArticles = createServerFn({ method: "GET" })
     if (!q) return { articles: [] as ArticleRow[] };
     const limit = Math.min(Math.max(data.limit ?? 30, 1), 60);
     const pattern = `%${q.replace(/[%_]/g, "")}%`;
-    const { data: rows, error } = await supabaseAdmin
+    const { data: rows, error } = await supabase
       .from("articles")
       .select("*")
       .eq("status", "published")
@@ -167,7 +167,7 @@ export const searchArticles = createServerFn({ method: "GET" })
 export const listByType = createServerFn({ method: "GET" })
   .inputValidator((d: { type: ArticleType; limit?: number }) => d)
   .handler(async ({ data }) => {
-    const { data: rows, error } = await supabaseAdmin
+    const { data: rows, error } = await supabase
       .from("articles")
       .select("*")
       .eq("article_type", data.type as never)
@@ -182,7 +182,7 @@ export const listByType = createServerFn({ method: "GET" })
   });
 
 export const listLive = createServerFn({ method: "GET" }).handler(async () => {
-  const { data: rows, error } = await supabaseAdmin
+  const { data: rows, error } = await supabase
     .from("articles")
     .select("*")
     .or("is_live.eq.true,article_type.eq.live")
