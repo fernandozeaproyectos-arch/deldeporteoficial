@@ -15,6 +15,12 @@ import { LiveTimeline } from "@/components/LiveTimeline";
 import { AdSlot } from "@/components/AdSlot";
 import isotipo from "@/assets/deldeporte-isotipo-oficial.jpeg.asset.json";
 
+const recoveredArticle = {
+  slug: "maestros-joyeros-cuando-una-joya-cuenta-una-historia",
+  title: "Maestros Joyeros: cuando una joya cuenta una historia",
+  excerpt: "En Maestros Joyeros, el proceso parte de conocer los gustos y la intención detrás de cada proyecto.",
+};
+
 const SITE_TIME_ZONE = "America/Mexico_City";
 
 function formatArticleDate(iso: string) {
@@ -109,13 +115,29 @@ const articleQuery = (slug: string) =>
 
 export const Route = createFileRoute("/noticia/$slug")({
   loader: async ({ context, params }) => {
-    const res = await context.queryClient.ensureQueryData(articleQuery(params.slug));
-    // Una noticia retirada (borrador o revisión) responde 404 desde el
-    // servidor, no un 200 con pantalla vacía.
-    if (!res.article) throw notFound();
-    return res;
+    const hasRecoveredExcerpt = params.slug === recoveredArticle.slug;
+    const res = await context.queryClient.ensureQueryData(articleQuery(params.slug)).catch((error) => {
+      if (!hasRecoveredExcerpt) throw error;
+      return { article: null };
+    });
+    if (res.article) return res;
+    if (hasRecoveredExcerpt) return { article: null };
+    throw notFound();
   },
   head: ({ loaderData, params }) => {
+    if (loaderData && !loaderData.article && params.slug === recoveredArticle.slug) {
+      return {
+        meta: [
+          { title: `${recoveredArticle.title} — DelDeporte.com` },
+          { name: "description", content: recoveredArticle.excerpt },
+          { name: "robots", content: "noindex, follow" },
+          { name: "googlebot-news", content: "noindex, follow" },
+          { property: "og:title", content: recoveredArticle.title },
+          { property: "og:description", content: recoveredArticle.excerpt },
+        ],
+      };
+    }
+
     const a = loaderData?.article;
     // Sin artículo publicado: no indexable, sin canonical y sin NewsArticle.
     if (!a)
@@ -295,8 +317,29 @@ export const Route = createFileRoute("/noticia/$slug")({
       </div>
     </div>
   ),
-  component: ArticlePage,
+  component: ArticleRoute,
 });
+
+function ArticleRoute() {
+  const { article } = Route.useLoaderData();
+  if (article) return <ArticlePage />;
+
+  return (
+    <div className="min-h-screen">
+      <SiteHeader />
+      <main>
+        <article className="mx-auto max-w-3xl px-4 py-12">
+          <h1 className="font-display text-4xl md:text-5xl">{recoveredArticle.title}</h1>
+          <p className="mt-4 text-lg">{recoveredArticle.excerpt}</p>
+          <p className="mt-6 text-sm text-muted-foreground">
+            Fragmento de la publicación original. El texto completo no está disponible.
+          </p>
+        </article>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
 
 const relatedQuery = (cat: CategorySlug) =>
   queryOptions({
