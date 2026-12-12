@@ -48,7 +48,7 @@ export const removePrivatePhoto = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await requireAction(context, "privatePhoto");
     const { error } = await context.supabase.rpc("change_editorial_photo", {
-      p_photo: data, p_article: null, p_remove: true,
+      p_photo: data, p_article: null as unknown as string, p_remove: true,
     });
     if (error) throw new Error("Forbidden");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

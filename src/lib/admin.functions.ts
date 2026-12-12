@@ -524,7 +524,7 @@ export const saveSubmission = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await requireAction(context, "submission");
     const { data: id, error } = await context.supabase.rpc("save_submission", {
-      p_id: data.id, p_title: data.title, p_excerpt: data.excerpt, p_content: data.content,
+      p_id: data.id as string, p_title: data.title, p_excerpt: data.excerpt, p_content: data.content,
       p_category: data.category, p_submit: data.submit,
     });
     if (error) throw new Error("No se pudo guardar el borrador");

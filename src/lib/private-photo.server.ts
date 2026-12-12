@@ -30,7 +30,7 @@ export async function savePrivatePhoto(user: Db, admin: Db, userId: string, arti
   const bucket = admin.storage.from("editorial-private");
   const { error } = await bucket.upload(path, bytes, { contentType: "image/jpeg", upsert: false });
   if (error) throw new Error("La foto no pudo guardarse");
-  const linked = await user.rpc("change_editorial_photo", { p_article: article, p_photo: id, p_remove: false });
+  const linked = await user.rpc("change_editorial_photo", { p_article: article as string, p_photo: id, p_remove: false });
   if (linked.error) {
     await bucket.remove([path]);
     throw new Error("Sin permiso, borrador cerrado o límite alcanzado");
