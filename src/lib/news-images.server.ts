@@ -21,6 +21,7 @@ function decodeEntities(value: string) {
 }
 
 export function sanitizeArticleImageUrl(url: string | null | undefined): string | null {
+  if (url && /^\/api\/public\/dispatch\/[a-f0-9-]{36}$/.test(url)) return url;
   if (!url) return null;
 
   try {

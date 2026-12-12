@@ -1,3 +1,4 @@
+import { finishRun, reconcileRuns } from "@/lib/rss-log.server";
 import { restoreCoverDeferredArticles } from "@/lib/cover-visibility-repair.server";
 import { loadCoverRegistry, hydrateCoverFingerprints } from "@/lib/cover-registry.server";
 import { repairPublishedCovers } from "@/lib/cover-repair.server";
@@ -368,7 +369,7 @@ async function saveDraft(logId: string | undefined, rec: Record<string, unknown>
   else draftRecords.push({ ...rec, received_at: new Date().toISOString() });
   if (!logId) return;
   try {
-    await supabaseAdmin.from("news_run_log").update({ drafts: draftRecords } as never).eq("id", logId);
+    await supabaseAdmin.from("news_run_log").update({ drafts: draftRecords } as never).eq("id", logId).is("finished_at",null);
   } catch (e) {
     console.error("[generate-news] no se pudo guardar el borrador", e);
   }
@@ -1283,7 +1284,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
         await supabaseAdmin.from("news_run_log").update({
           published: runStats.published, pending: runStats.review,
           candidates: runStats.candidates, outcome: "publicando",
-        } as never).eq("id", logId);
+        } as never).eq("id", logId).is("finished_at",null);
       }
     } else {
       runStats.review += 1;
@@ -1322,13 +1323,15 @@ async function executeAndLog() {
 
 async function executePublicationAndLog(assertLease: () => Promise<void>) {
   const startedAt = new Date().toISOString();
-  const { data: logRow } = await supabaseAdmin
+  try { await reconcileRuns(supabaseAdmin, Date.now()); } catch { console.warn("[RSS] conciliación aplazada"); }
+  const { data: logRow, error: startError } = await supabaseAdmin
     .from("news_run_log")
     .insert({ started_at: startedAt } as never)
     .select("id")
     .maybeSingle();
   const logId = (logRow as any)?.id as string | undefined;
 
+  if (startError || !logId) console.warn("[RSS] No se pudo registrar el inicio");
   let created: string[] = [];
   let errorText: string | null = null;
   try {
@@ -1347,22 +1350,19 @@ async function executePublicationAndLog(assertLease: () => Promise<void>) {
         : "sin publicaciones";
 
   if (logId) {
-    await supabaseAdmin
-      .from("news_run_log")
-      .update({
-        finished_at: new Date().toISOString(),
+    try {
+      await finishRun(supabaseAdmin, logId, {
+        finished_at:new Date().toISOString(), published:runStats.published, outcome, error:errorText
+      }, () => ({
         candidates: runStats.candidates,
         rejected: runStats.rejected,
         duplicates: runStats.duplicates,
         sent_to_ai: 0,
-        published: runStats.published,
         pending: runStats.review,
         priority_candidates: runStats.priority,
         ai_calls: 0,
         top_priority: runStats.topPriority,
         failure_kind: errorText ? "falló la captación" : runStats.failureKind,
-        error: errorText,
-        outcome,
         detail: ledger.entries.length
           ? ledger.summary({
               engine: "rss-deterministic",
@@ -1377,8 +1377,11 @@ async function executePublicationAndLog(assertLease: () => Promise<void>) {
               reasons: runStats.reasons.slice(0, 10),
             })
           : runStats.reasons.join(" | ").slice(0, 1500),
-      } as never)
-      .eq("id", logId);
+      }));
+    } catch {
+      console.error("[RSS] Cierre pendiente",logId);
+      errorText ||= "Cierre pendiente de conciliación";
+    }
   }
 
   return { created, outcome, error: errorText };

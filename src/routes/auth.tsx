@@ -23,7 +23,8 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const { redirect } = Route.useSearch();
+  const { redirect: requested } = Route.useSearch();
+  const redirect = requested === "/" && typeof window !== "undefined" && sessionStorage.getItem("dispatch-ticket") ? "/mi-redaccion" : requested;
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");

@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ location }) => {
     const { roles } = await getMyRoles();
     const path = location.pathname.replace(/\/+$/, "");
-    const action = path.startsWith("/admin/chat") ? "publish"
+    const action = (path.startsWith("/admin/chat") || path.startsWith("/admin/corresponsales")) ? "publish"
       : path.startsWith("/admin/instagram") ? "instagram"
       : path.startsWith("/admin/usuarios") ? "roles"
       : path.endsWith("/nuevo") || path.endsWith("/editar") ? "save" : "cms";
@@ -59,6 +59,7 @@ function AdminLayout() {
           <NavItem to="/admin/articulos" icon={<FileText className="h-4 w-4" />}>Artículos</NavItem>
           {allowed(roles, "save") && <NavItem to="/admin/articulos/nuevo" icon={<Newspaper className="h-4 w-4" />}>Nueva noticia</NavItem>}
           {allowed(roles, "instagram") && <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>}
+          {allowed(roles, "publish") && <NavItem to="/admin/corresponsales" icon={<Users className="h-4 w-4" />}>Corresponsales</NavItem>}
           {allowed(roles, "publish") && <NavItem to="/admin/chat" icon={<MessageSquare className="h-4 w-4" />}>Chat y moderación</NavItem>}
 
           {isAdmin && <NavItem to="/admin/usuarios" icon={<Users className="h-4 w-4" />}>Usuarios y roles</NavItem>}
@@ -77,6 +78,7 @@ function AdminLayout() {
           <Link to="/admin" className="rounded bg-background px-3 py-1.5 font-semibold">Panel</Link>
           <Link to="/admin/articulos" className="rounded bg-background px-3 py-1.5 font-semibold">Artículos</Link>
           {allowed(roles, "save") && <Link to="/admin/articulos/nuevo" className="rounded bg-primary px-3 py-1.5 font-semibold text-primary-foreground">+ Nuevo</Link>}
+          {allowed(roles, "publish") && <a href="/admin/corresponsales" className="rounded bg-background px-3 py-1.5 font-semibold">Corresponsales</a>}
           {allowed(roles, "instagram") && <Link to="/admin/instagram" className="rounded bg-background px-3 py-1.5 font-semibold">Instagram</Link>}
           {isAdmin && <Link to="/admin/usuarios" className="rounded bg-background px-3 py-1.5 font-semibold">Usuarios</Link>}
         </div>

@@ -149,7 +149,8 @@ export const Route = createFileRoute("/noticia/$slug")({
       };
 
     const url = `https://deldeporte.com/noticia/${params.slug}`;
-    const ogImage = `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
+    const dispatchCover = a.image_url?.startsWith("/api/public/dispatch/") ? "https://deldeporte.com"+a.image_url : undefined;
+    const ogImage = dispatchCover || `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
     const catName = a.category.replace(/-/g, " ");
     const t = a.article_type;
     const extraSchemas: any[] = [];
@@ -175,7 +176,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         "@type": "VideoObject",
         name: a.title,
         description: a.excerpt,
-        thumbnailUrl: a.image_url ? [a.image_url] : undefined,
+        thumbnailUrl: a.image_url ? [dispatchCover || a.image_url] : undefined,
         uploadDate: a.published_at,
         contentUrl: a.video_url,
       });
@@ -216,8 +217,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "og:image", content: ogImage },
         { property: "og:image:secure_url", content: ogImage },
         { property: "og:image:type", content: "image/jpeg" },
-        { property: "og:image:width", content: "1200" },
-        { property: "og:image:height", content: "630" },
+        ...(dispatchCover ? [] : [{ property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" }]),
         { property: "og:image:alt", content: a.title },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: a.title },
@@ -264,7 +264,7 @@ export const Route = createFileRoute("/noticia/$slug")({
                   image: [
                     {
                       "@type": "ImageObject",
-                      url: a.image_url,
+                      url: dispatchCover || a.image_url,
                       ...((a as any).image_caption ? { caption: (a as any).image_caption } : {}),
                       ...((a as any).image_credit ? { creditText: (a as any).image_credit } : {}),
                     },

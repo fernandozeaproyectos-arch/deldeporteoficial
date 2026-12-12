@@ -1,3 +1,4 @@
+import { BureauHome } from "@/components/Bureau";
 import { RecentPublishedNews } from "@/components/RecentPublishedNews";
 import { hasReadyCover } from "@/lib/cover-delivery";
 import { CoverBoundary } from "@/components/CoverBoundary";
@@ -272,6 +273,7 @@ function Home() {
               </div>
             </section>}
 
+            <BureauHome />
             {/* Fútbol */}
             {futbol.length > 0 && (
               <section className="mx-auto max-w-[1400px] px-4 mt-12">

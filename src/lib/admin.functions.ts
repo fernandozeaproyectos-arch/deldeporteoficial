@@ -274,8 +274,8 @@ export const assignRole = createServerFn({ method: "POST" })
 
 export const removeRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { user_id: string; role: AppRole }) =>
-    z.object({ user_id: z.string().uuid(), role: z.enum(ROLES) }).parse(d),
+  .inputValidator((d: { user_id: string; role: AppRole | "contributor" }) =>
+    z.object({ user_id: z.string().uuid(), role: z.enum([...ROLES, "contributor"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
     await requireAction(context, "roles");

@@ -1,0 +1,110 @@
+import { z } from "zod";
+import { articleVideo } from "./article-video";
+const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,79}$/);
+const link = (domains?: string[]) =>
+  z
+    .string()
+    .trim()
+    .max(500)
+    .refine((value) => {
+      if (!value) return true;
+      try {
+        const u = new URL(value);
+        return (
+          u.protocol === "https:" &&
+          !u.username &&
+          !u.password &&
+          (!domains || domains.includes(u.hostname.replace(/^www\./, "")))
+        );
+      } catch {
+        return false;
+      }
+    }, "Revisa el enlace HTTPS");
+const name = z.string().trim().min(2).max(100);
+export const person = z
+  .object({
+    slug,
+    name,
+    city: name,
+    country: name,
+    bio: z.string().max(2000),
+    portrait: link(),
+    instagram: link(["instagram.com"]),
+    tiktok: link(["tiktok.com"]),
+    youtube: link(["youtube.com"]),
+    visible: z.boolean(),
+  })
+  .strict();
+export const series = z
+  .object({
+    slug,
+    name,
+    bureau: slug,
+    description: z.string().max(2000),
+    sponsor: z.string().max(120),
+    destination: link(),
+    visible: z.boolean(),
+  })
+  .strict();
+export const actions = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("join"), ticket: z.string().uuid() }),
+  z.object({ op: z.literal("access"), handle: slug, enabled: z.boolean() }),
+  z.object({ op: z.literal("invite"), bureau: slug, email: z.string().trim().email().max(254) }),
+  z.object({ op: z.literal("cancel"), ticket: z.string().uuid() }),
+  z.object({ op: z.literal("profile"), value: person }),
+  z.object({ op: z.literal("series"), value: series }),
+  z.object({
+    op: z.literal("review"),
+    item: z.string().uuid(),
+    decision: z.enum(["return", "publish"]),
+    note: z.string().max(1000),
+    photo: z.string().uuid().nullable(),
+    version_at: z.string().nullable(),
+  }),
+  z.object({
+    op: z.literal("write"),
+    item: z.string().uuid().nullable(),
+    headline: z.string().trim().min(3).max(220),
+    summary: z.string().max(500),
+    body: z.string().trim().min(1).max(100000),
+    section: z.enum(["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias"]),
+    send: z.boolean(),
+    project: slug.nullable(),
+    format_name: z.enum(["Artículo", "Vídeo", "Short", "Cobertura"]),
+    video: z
+      .string()
+      .max(500)
+      .nullable()
+      .refine((v) => !v || articleVideo(v)?.provider === "youtube"),
+  }),
+]);
+export type Person = z.infer<typeof person>;
+export type Series = z.infer<typeof series>;
+export type Story = {
+  signature: string;
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  image_url: string | null;
+  video_url: string | null;
+  published_at: string;
+  bureau: string;
+  kind: string;
+  series: string | null;
+};
+export type Directory = { people: Person[]; projects: Series[]; stories: Story[]; demo: boolean };
+export type Desk = {
+  people: (Person & { linked: boolean })[];
+  projects: Series[];
+  invites: { id: string; email: string; bureau: string; expires: string }[];
+  stories: (Story & {
+    status: string;
+    category: string;
+    content: string;
+    updated_at: string;
+    feedback: string;
+    photos: { id: string; url: string }[];
+  })[];
+  admin: boolean;
+};
