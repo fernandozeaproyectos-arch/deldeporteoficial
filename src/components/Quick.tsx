@@ -85,6 +85,51 @@ export function Quick({
     !!d.people.find((p) => p.slug === bureau)?.visible &&
     (!project || !!projects.find((p) => p.slug === project)?.visible);
   const published = item?.status === "published";
+  const player = useRef<HTMLVideoElement>(null);
+  const choice = useRef(0);
+  const [capturing, setCapturing] = useState(false);
+  const [frame, setFrame] = useState("");
+  const [seeking, setSeeking] = useState(false);
+  const hasPlayer = video && !!(preview || item?.preview) && !link;
+  function clearCover() {
+    choice.current++;
+    setFrame("");
+    setSeeking(false);
+    setCapturing(false);
+    F(undefined);
+  }
+  function step(delta: number) {
+    const el = player.current;
+    if (!el || !ready) return;
+    el.pause();
+    el.currentTime = Math.max(0, Math.min(el.duration - 0.001, el.currentTime + delta));
+  }
+  async function capture() {
+    const el = player.current;
+    if (!el || el.seeking || el.readyState < 2) return;
+    el.pause();
+    const t = el.currentTime;
+    const token = ++choice.current;
+    setCapturing(true);
+    try {
+      const image = await thumbnail(el);
+      if (token !== choice.current) return;
+      F(image);
+      setFrame(
+        Math.floor(t / 60) +
+          ":" +
+          String(Math.floor(t % 60)).padStart(2, "0") +
+          "," +
+          (Math.floor(t * 10) % 10),
+      );
+      W("");
+    } catch {
+      if (token === choice.current)
+        W("No se pudo extraer esta imagen. Elige otro momento o sube una foto.");
+    } finally {
+      if (token === choice.current) setCapturing(false);
+    }
+  }
   const cache = useRef(new WeakMap<Blob, string>());
   async function saveFile(blob: Blob) {
     const id =
@@ -98,7 +143,7 @@ export function Quick({
     W("");
     V(false);
     M(undefined);
-    F(undefined);
+    clearCover();
     if (file.size > limits.bytes) {
       W("El archivo supera el límite");
       return;
@@ -117,23 +162,57 @@ export function Quick({
       W("Usa JPG, PNG o WebP hasta 10 MiB");
       return;
     }
+    const token = ++choice.current;
+    setCapturing(true);
     const img = new Image();
     img.src = URL.createObjectURL(file);
     try {
       await img.decode();
-      F(await thumbnail(img));
+      const image = await thumbnail(img);
+      if (token !== choice.current) return;
+      F(image);
+      setFrame("");
       W("");
     } catch {
-      W("No se pudo leer la foto");
+      if (token === choice.current) W("No se pudo leer la foto");
     } finally {
+      if (token === choice.current) setCapturing(false);
       URL.revokeObjectURL(img.src);
     }
   }
+  const coverPicker = (
+    <>
+      <label className="creator-file">
+        <ImagePlus size={22} /> Subir imagen de portada
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => {
+            void picture(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {(poster || item?.thumb) && (
+        <figure className="flex items-center gap-3 my-2">
+          <img
+            src={poster || item?.thumb}
+            alt="Portada"
+            className="max-h-32 max-w-[45%] rounded-lg object-contain"
+          />
+          <figcaption role="status">
+            {frame ? "Miniatura elegida · " + frame : "Portada seleccionada"}
+          </figcaption>
+        </figure>
+      )}
+    </>
+  );
   return (
     <form
       className="border-y py-3"
       onSubmit={(e) => {
         e.preventDefault();
+        if (capturing) return;
         const f = new FormData(e.currentTarget),
           val = (key: string) => String(f.get(key) || "").trim();
         const mode =
@@ -243,7 +322,7 @@ export function Quick({
                 onChange={(e) => {
                   K(e.target.value);
                   M(undefined);
-                  F(undefined);
+                  clearCover();
                   L("");
                   W("");
                 }}
@@ -296,37 +375,85 @@ export function Quick({
             {limits.seconds / 60} min. Horizontal o vertical. Para reanudar, selecciona el mismo
             archivo en este navegador y repite el envío.
           </small>
-          {(preview || item?.preview) && !link && (
-            <video
-              src={preview || item?.preview}
-              playsInline
-              controls
-              className="mx-auto max-h-[55vh] max-w-full"
-              onError={() => {
-                V(false);
-                W("Convierte el vídeo a MP4 H.264 para reproducirlo.");
-              }}
-              onLoadedData={(e) => {
-                const el = e.currentTarget;
-                if (!Number.isFinite(el.duration) || el.duration > limits.seconds) {
+          {hasPlayer && (
+            <>
+              <video
+                ref={player}
+                crossOrigin="anonymous"
+                onSeeking={() => setSeeking(true)}
+                onSeeked={() => setSeeking(false)}
+                src={preview || item?.preview}
+                playsInline
+                controls
+                className="mx-auto max-h-[55vh] max-w-full"
+                onError={() => {
                   V(false);
-                  W("Duración no admitida");
-                  return;
-                }
-                V(true);
-                if (!photo && !item?.poster && preview)
-                  thumbnail(el)
-                    .then((blob) => F((existing) => existing || blob))
-                    .catch(() => W("Selecciona una portada manual"));
-              }}
-            />
+                  W("Convierte el vídeo a MP4 H.264 para reproducirlo.");
+                }}
+                onLoadedData={(e) => {
+                  const el = e.currentTarget;
+                  if (!Number.isFinite(el.duration) || el.duration > limits.seconds) {
+                    V(false);
+                    W("Duración no admitida");
+                    return;
+                  }
+                  V(true);
+                  if (!photo && !item?.poster && preview) {
+                    const token = choice.current;
+                    thumbnail(el)
+                      .then((blob) => {
+                        if (token === choice.current) F((existing) => existing || blob);
+                      })
+                      .catch(() => {
+                        if (token === choice.current) W("Selecciona una portada manual");
+                      });
+                  }
+                }}
+              />
+              <div className="my-3 grid gap-2">
+                <strong>Miniatura opcional</strong>
+                {ready && (
+                  <>
+                    <small>
+                      Mueve la barra del video hasta el momento que quieres mostrar. Puedes ajustar
+                      la imagen en décimas de segundo.
+                    </small>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        aria-label="Retroceder una décima de segundo"
+                        onClick={() => step(-0.1)}
+                      >
+                        −0,1 s
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Avanzar una décima de segundo"
+                        onClick={() => step(0.1)}
+                      >
+                        +0,1 s
+                      </button>
+                      <button
+                        type="button"
+                        className="grow disabled:opacity-50"
+                        disabled={seeking || capturing}
+                        onClick={capture}
+                      >
+                        Usar este fotograma
+                      </button>
+                    </div>
+                  </>
+                )}
+                {coverPicker}
+              </div>
+            </>
           )}
           {movie && (
             <button
               type="button"
               onClick={() => {
                 M(undefined);
-                F(undefined);
+                clearCover();
                 W("");
               }}
             >
@@ -441,21 +568,10 @@ export function Quick({
             </select>
           </label>
         )}
-        {kind !== "Fotografía" && (
+        {kind !== "Fotografía" && !hasPlayer && (
           <details className="creator-cover" open={!!poster}>
-            <summary>Portada opcional</summary>{" "}
-            <label className="creator-file">
-              <ImagePlus size={22} />
-              {kind === "Fotografía" ? "Fotografía" : "Portada opcional"}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => picture(e.target.files?.[0])}
-              />
-            </label>
-            {(poster || item?.thumb) && (
-              <img src={poster || item?.thumb} alt="Portada" className="max-h-40" />
-            )}
+            <summary>Portada opcional</summary>
+            {coverPicker}
           </details>
         )}
         {!live && (
