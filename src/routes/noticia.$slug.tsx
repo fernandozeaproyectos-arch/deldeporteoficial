@@ -149,7 +149,7 @@ export const Route = createFileRoute("/noticia/$slug")({
       };
 
     const url = `https://deldeporte.com/noticia/${params.slug}`;
-    const dispatchCover = a.image_url?.startsWith("/api/public/dispatch/") ? "https://deldeporte.com"+a.image_url : undefined;
+    const dispatchCover = a.image_url?.match(/^\/api\/public\/(dispatch|media)\//) ? "https://deldeporte.com"+a.image_url : undefined;
     const ogImage = dispatchCover || `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
     const catName = a.category.replace(/-/g, " ");
     const t = a.article_type;
@@ -363,7 +363,7 @@ function ArticlePage() {
     new Date(contentModified).getTime() - new Date(article.published_at).getTime() > 5 * 60_000
       ? formatArticleDate(contentModified)
       : null;
-  const media = articleMedia(article.content, article.video_url);
+  const media = articleMedia(article.content, article.is_original?null:article.video_url);
   const claves = extractClaves(media.content);
   const sourceLabel = formatSourceLabel(article.source, article.source_url);
   const imageCaption = String((article as any).image_caption ?? "").trim();
@@ -480,6 +480,7 @@ function ArticlePage() {
         )}
 
 
+        {article.is_original && article.video_url && <VideoEmbed dispatch url={article.video_url} title={article.title} />}
         {media.urls.map((url) => <VideoEmbed key={url} url={url} title={article.title} />)}
 
         {sourceLabel && (

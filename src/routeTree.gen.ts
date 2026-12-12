@@ -46,6 +46,7 @@ import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedMiRedaccionRouteImport } from './routes/_authenticated/mi-redaccion'
+import { Route as ApiDispatchUploadRouteImport } from './routes/api/dispatch-upload'
 import { Route as AutorStevenCudrizRouteImport } from './routes/autor.steven-cudriz'
 import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
 import { Route as CorresponsalesSlugRouteImport } from './routes/corresponsales_.$slug'
@@ -78,6 +79,7 @@ import { Route as ApiPublicIgStorySlugRouteImport } from './routes/api/public/ig
 import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1'
 import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/live/football'
 import { Route as ApiPublicLiveFootballEventsRouteImport } from './routes/api/public/live/football-events'
+import { Route as ApiPublicMediaFileRouteImport } from './routes/api/public/media/$file'
 import { Route as ApiPublicOgSlugRouteImport } from './routes/api/public/og/$slug'
 import { Route as AuthenticatedAdminArticulosIdEditarRouteImport } from './routes/_authenticated/admin.articulos_.$id.editar'
 
@@ -268,6 +270,11 @@ const AuthenticatedMiRedaccionRoute =
     path: '/mi-redaccion',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiDispatchUploadRoute = ApiDispatchUploadRouteImport.update({
+  id: '/api/dispatch-upload',
+  path: '/api/dispatch-upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AutorStevenCudrizRoute = AutorStevenCudrizRouteImport.update({
   id: '/autor/steven-cudriz',
   path: '/autor/steven-cudriz',
@@ -445,6 +452,11 @@ const ApiPublicLiveFootballEventsRoute =
     path: '/api/public/live/football-events',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMediaFileRoute = ApiPublicMediaFileRouteImport.update({
+  id: '/api/public/media/$file',
+  path: '/api/public/media/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOgSlugRoute = ApiPublicOgSlugRouteImport.update({
   id: '/api/public/og/$slug',
   path: '/api/public/og/$slug',
@@ -494,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
+  '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
@@ -526,6 +539,7 @@ export interface FileRoutesByFullPath {
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
+  '/api/public/media/$file': typeof ApiPublicMediaFileRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
   '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
@@ -565,6 +579,7 @@ export interface FileRoutesByTo {
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
+  '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
@@ -597,6 +612,7 @@ export interface FileRoutesByTo {
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
+  '/api/public/media/$file': typeof ApiPublicMediaFileRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
   '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
@@ -639,6 +655,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
+  '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/corresponsales_/$slug': typeof CorresponsalesSlugRoute
@@ -671,6 +688,7 @@ export interface FileRoutesById {
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
+  '/api/public/media/$file': typeof ApiPublicMediaFileRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
   '/_authenticated/admin/articulos_/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
@@ -713,6 +731,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/mi-redaccion'
+    | '/api/dispatch-upload'
     | '/autor/steven-cudriz'
     | '/categoria/$slug'
     | '/corresponsales/$slug'
@@ -745,6 +764,7 @@ export interface FileRouteTypes {
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
+    | '/api/public/media/$file'
     | '/api/public/og/$slug'
     | '/admin/articulos/$id/editar'
   fileRoutesByTo: FileRoutesByTo
@@ -784,6 +804,7 @@ export interface FileRouteTypes {
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/mi-redaccion'
+    | '/api/dispatch-upload'
     | '/autor/steven-cudriz'
     | '/categoria/$slug'
     | '/corresponsales/$slug'
@@ -816,6 +837,7 @@ export interface FileRouteTypes {
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
+    | '/api/public/media/$file'
     | '/api/public/og/$slug'
     | '/admin/articulos/$id/editar'
   id:
@@ -857,6 +879,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
     | '/_authenticated/mi-redaccion'
+    | '/api/dispatch-upload'
     | '/autor/steven-cudriz'
     | '/categoria/$slug'
     | '/corresponsales_/$slug'
@@ -889,6 +912,7 @@ export interface FileRouteTypes {
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
+    | '/api/public/media/$file'
     | '/api/public/og/$slug'
     | '/_authenticated/admin/articulos_/$id/editar'
   fileRoutesById: FileRoutesById
@@ -929,6 +953,7 @@ export interface RootRouteChildren {
   VideosRoute: typeof VideosRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  ApiDispatchUploadRoute: typeof ApiDispatchUploadRoute
   AutorStevenCudrizRoute: typeof AutorStevenCudrizRoute
   CategoriaSlugRoute: typeof CategoriaSlugRoute
   CorresponsalesSlugRoute: typeof CorresponsalesSlugRoute
@@ -954,6 +979,7 @@ export interface RootRouteChildren {
   ApiPublicLiveF1Route: typeof ApiPublicLiveF1Route
   ApiPublicLiveFootballRoute: typeof ApiPublicLiveFootballRoute
   ApiPublicLiveFootballEventsRoute: typeof ApiPublicLiveFootballEventsRoute
+  ApiPublicMediaFileRoute: typeof ApiPublicMediaFileRoute
   ApiPublicOgSlugRoute: typeof ApiPublicOgSlugRoute
 }
 
@@ -1218,6 +1244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMiRedaccionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/dispatch-upload': {
+      id: '/api/dispatch-upload'
+      path: '/api/dispatch-upload'
+      fullPath: '/api/dispatch-upload'
+      preLoaderRoute: typeof ApiDispatchUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/autor/steven-cudriz': {
       id: '/autor/steven-cudriz'
       path: '/autor/steven-cudriz'
@@ -1442,6 +1475,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLiveFootballEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/media/$file': {
+      id: '/api/public/media/$file'
+      path: '/api/public/media/$file'
+      fullPath: '/api/public/media/$file'
+      preLoaderRoute: typeof ApiPublicMediaFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/og/$slug': {
       id: '/api/public/og/$slug'
       path: '/api/public/og/$slug'
@@ -1535,6 +1575,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  ApiDispatchUploadRoute: ApiDispatchUploadRoute,
   AutorStevenCudrizRoute: AutorStevenCudrizRoute,
   CategoriaSlugRoute: CategoriaSlugRoute,
   CorresponsalesSlugRoute: CorresponsalesSlugRoute,
@@ -1560,6 +1601,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLiveF1Route: ApiPublicLiveF1Route,
   ApiPublicLiveFootballRoute: ApiPublicLiveFootballRoute,
   ApiPublicLiveFootballEventsRoute: ApiPublicLiveFootballEventsRoute,
+  ApiPublicMediaFileRoute: ApiPublicMediaFileRoute,
   ApiPublicOgSlugRoute: ApiPublicOgSlugRoute,
 }
 export const routeTree = rootRouteImport

@@ -62,3 +62,55 @@ export const act = createServerFn({ method: "POST" })
       );
     return "";
   });
+
+import { streamStates, social } from "./dispatch-media";
+export const quick = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) =>
+    z
+      .object({
+        item: z.string().uuid().nullable(),
+        version: z.string().nullable(),
+        bureau: z.string().min(1),
+        project: z.string(),
+        topic: z.string().max(120),
+        title: z.string().trim().min(3).max(220),
+        description: z.string().trim().min(1).max(500),
+        kind: z.enum(["Vídeo", "Fotografía", "Artículo", "Directo"]),
+        category: z.string(),
+        body: z.string().max(100000),
+        recorded: z.string().nullable(),
+        asset: z.string().uuid().nullable(),
+        poster: z.string().uuid().nullable(),
+        url: z.string().max(500),
+        stream: z.enum(streamStates).nullable(),
+        begins: z.string().nullable(),
+        ends: z.string().nullable(),
+        confirmed: z.boolean(),
+        mode: z.enum(["publish", "draft", "review"]),
+      })
+      .parse(v),
+  )
+  .handler(async ({ context, data }) => {
+    const link = data.url ? social(data.url) : null;
+    if (data.url && !link) throw Error("Enlace no compatible");
+    if (data.mode === "publish") await requireAction(context, "publish");
+    const r = await (context.supabase as any).rpc("quick_dispatch", {
+      payload: { ...data, url: link?.url || "" },
+    });
+    if (r.error) throw Error("Revisa los datos y permisos o actualiza la versión del borrador.");
+    return r.data as string;
+  });
+export const changeLive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) =>
+    z
+      .object({ item: z.string().uuid(), state: z.enum(streamStates), verified: z.boolean() })
+      .parse(v),
+  )
+  .handler(async ({ context, data }) => {
+    await requireAction(context, "publish");
+    const r = await (context.supabase as any).rpc("set_dispatch_stream", data);
+    if (r.error) throw Error("Comprueba la hora y el vencimiento de la transmisión.");
+    return true;
+  });

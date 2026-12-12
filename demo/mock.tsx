@@ -7,7 +7,7 @@ const state = {
   ...data,
   stories: data.stories.map((s, i) => ({
     ...s,
-    status: ["draft", "review", "draft", "review"][i],
+    status: ["review", "review", "published", "draft", "draft", "draft"][i],
     content: "Texto de demostración. Puedes editarlo aquí sin enviar datos al servidor.",
     photos: [],
     category: "futbol",
@@ -16,6 +16,12 @@ const state = {
 };
 export const desk = async ({ data: admin }) => structuredClone({ ...state, admin });
 export async function act({ data: v }) {
+  if (v.op === "review") {
+    const s = state.stories.find((x) => x.id === v.item);
+    s.status = v.decision === "publish" ? "published" : "draft";
+    s.feedback = v.note;
+    return;
+  }
   if (v.op === "write") {
     const id = v.item || crypto.randomUUID();
     const entry = {
@@ -34,11 +40,11 @@ export async function act({ data: v }) {
     state.stories = [entry, ...state.stories.filter((s) => s.id !== id)];
     return id;
   }
-  if (v.op === "review") {
-    if (v.decision === "publish") throw Error("Publicación desactivada en la demostración.");
-    const s = state.stories.find((x) => x.id === v.item);
-    s.status = "draft";
-    s.feedback = v.note;
+  if (v.op === "series" || v.op === "profile") {
+    const list = v.op === "series" ? state.projects : state.people;
+    const idx = list.findIndex((row) => row.slug === v.value.slug);
+    if (idx < 0) list.push(v.value);
+    else list[idx] = v.value;
     return;
   }
   throw Error("Los cambios administrativos están desactivados en esta vista.");
@@ -47,3 +53,37 @@ export function uploadPrivatePhoto() {
   throw Error("Las cargas están desactivadas en esta vista.");
 }
 export const removePrivatePhoto = uploadPrivatePhoto;
+const files = new Map();
+export async function uploadMedia(file, progress) {
+  const id = crypto.randomUUID();
+  files.set(id, URL.createObjectURL(file));
+  for (const n of [20, 60, 100]) {
+    progress(n);
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  return id;
+}
+export async function quick({ data: v }) {
+  const id = v.item || crypto.randomUUID();
+  const entry = {
+    ...v,
+    id,
+    quick: true,
+    status: v.mode === "publish" ? "published" : v.mode,
+    excerpt: v.description,
+    content: v.body || "",
+    photos: [],
+    series: v.project,
+    preview: files.get(v.asset),
+    thumb: files.get(v.poster),
+    video_url: v.url,
+    begins: v.begins,
+    ends_at: v.ends,
+  };
+  state.stories = [entry, ...state.stories.filter((x) => x.id !== id)];
+  return id;
+}
+export async function changeLive({ data: v }) {
+  state.stories.find((x) => x.id === v.item).stream = v.state;
+  return true;
+}

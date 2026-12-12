@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Directory, Desk } from "./bureau";
+import { sizeLimits } from "./dispatch-media";
 const db = supabaseAdmin as any;
 async function rows(query: any): Promise<any[]> {
   const result = await query;
@@ -30,61 +31,89 @@ export async function loadBureau(
     ? await rows(db.from("bureau_series").select("*").in("bureau", slugs).order("name"))
     : [];
   const visible = projects.filter((p) => !pub || p.visible);
-  const accounts = people.map((p) => p.account).filter(Boolean);
+
   const fields =
-    "id,slug,title,excerpt,image_url,video_url,published_at,author,author_id,bureau_stories(kind,series" +
-    (pub ? "" : ",feedback") +
+    "id,slug,title,excerpt,image_url,video_url,published_at,category,author,author_id,bureau_stories(kind,bureau,series,stream,begins,ends_at,confirmed,topic,recorded" +
+    (pub ? "" : ",feedback,asset,poster") +
     ")";
   let articles = db
     .from("articles")
-    .select(
-      fields + (pub ? "" : ",status,content,category,updated_at,editorial_photos(id,owner_id)"),
-    )
+    .select(fields + (pub ? "" : ",status,content,updated_at,editorial_photos(id,owner_id)"))
     .eq("content_origin", "correspondent")
     .eq("is_original", true);
   if (pub) articles = articles.eq("status", "published").not("approved_at", "is", null);
-  const data = accounts.length
+  if (mode === "mine") articles = articles.eq("author_id", actor);
+  const data = people.length
     ? await rows(
-        articles
-          .in("author_id", accounts)
-          .order(pub ? "published_at" : "updated_at", { ascending: false })
-          .limit(250),
+        articles.order(pub ? "published_at" : "updated_at", { ascending: false }).limit(250),
       )
     : [];
   const stories = await Promise.all(
-    data.map(
-      async ({
-        author: signature,
-        author_id,
-        bureau_stories: m,
-        editorial_photos: photos,
-        ...a
-      }) => {
-        const bureau = people.find((p) => p.account === author_id).slug;
-        const story = {
-          ...a,
-          signature,
-          bureau,
-          kind: m?.kind || "Artículo",
-          series: visible.find((p) => p.slug === m?.series && p.bureau === bureau)?.slug || null,
-        };
-        if (pub) return story;
-        return {
-          ...story,
-          feedback: m?.feedback || "",
-          photos: await Promise.all(
-            (photos || [])
-              .filter((p: any) => mode !== "mine" || p.owner_id === actor)
-              .map(async (p: any) => {
-                const file = await db.storage
-                  .from("editorial-private")
-                  .createSignedUrl(p.owner_id + "/" + p.id + ".jpg", 300);
-                return { id: p.id, url: file.data?.signedUrl || "" };
-              }),
-          ),
-        };
-      },
-    ),
+    data
+      .filter((a) =>
+        people.some((p) =>
+          a.author_id ? p.account === a.author_id : p.slug === a.bureau_stories?.bureau,
+        ),
+      )
+      .map(
+        async ({
+          author: signature,
+          author_id,
+          bureau_stories: m,
+          editorial_photos: photos,
+          ...a
+        }) => {
+          const bureau = author_id ? people.find((p) => p.account === author_id).slug : m.bureau;
+          const story = {
+            ...a,
+            signature,
+            quick: !!m?.bureau,
+            topic: m?.topic,
+            recorded: m?.recorded,
+            stream: m?.stream,
+            begins: m?.begins,
+            ends_at: m?.ends_at,
+            confirmed: m?.confirmed,
+            bureau,
+            kind: m?.kind || "Artículo",
+            series: visible.find((p) => p.slug === m?.series && p.bureau === bureau)?.slug || null,
+          };
+          if (pub) return story;
+          async function sign(id?: string) {
+            if (!id) return;
+            const { data: file } = await db
+              .from("dispatch_files")
+              .select("owner_id")
+              .eq("article", a.id)
+              .eq("id", id)
+              .maybeSingle();
+            if (file)
+              return (
+                await db.storage
+                  .from("dispatch-media")
+                  .createSignedUrl(file.owner_id + "/" + id, 300)
+              ).data?.signedUrl;
+          }
+          return {
+            ...story,
+            asset: m?.asset,
+            poster: m?.poster,
+            preview: await sign(m?.asset),
+            thumb: await sign(m?.poster),
+            feedback: m?.feedback || "",
+            photos: await Promise.all(
+              (photos || [])
+                .filter((p: any) => mode !== "mine" || p.owner_id === actor)
+                .map(async (p: any) => {
+                  const file = await db.storage
+                    .from("editorial-private")
+                    .createSignedUrl(p.owner_id + "/" + p.id + ".jpg", 300);
+                  return { id: p.id, url: file.data?.signedUrl || "" };
+                }),
+            ),
+          };
+        },
+      ),
   );
   const result = {
     projects: visible,
@@ -95,6 +124,7 @@ export async function loadBureau(
   return {
     ...result,
     admin,
+    limits: sizeLimits(Number(process.env.DISPATCH_MIB), Number(process.env.DISPATCH_SECONDS)),
     invites: admin ? await rows(db.from("bureau_invites").select("id,bureau,email,expires")) : [],
   };
 }

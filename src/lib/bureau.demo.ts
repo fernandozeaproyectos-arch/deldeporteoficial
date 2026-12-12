@@ -12,9 +12,9 @@ export function sample(): Directory {
         slug: bureau,
         portrait: "",
         bio: "Biografía pendiente de confirmación.",
-        instagram: "",
-        youtube: "",
-        tiktok: "",
+        instagram: "https://www.instagram.com/elkelbys/",
+        youtube: "https://www.youtube.com/@kelbys7",
+        tiktok: "https://www.tiktok.com/@elkelbys",
         visible: true,
       },
     ],
@@ -24,28 +24,48 @@ export function sample(): Directory {
         bureau,
         slug,
         description: "Crónicas, entrevistas y vídeos desde Madrid.",
+        topics:
+          "Santiago Bernabéu, Valdebebas, Llegadas al entrenamiento, Entrevistas con aficionados, Previa y pospartido, Fútbol español",
         sponsor: "",
         destination: "",
         visible: true,
       },
     ],
-    stories: ["Artículo", "Vídeo", "Short", "Cobertura"].map((kind, i) => ({
-      kind,
-      id: String(i),
-      signature: "EL KELBYS",
-      slug: "",
-      title: [
-        "Madrid en día de partido",
-        "La jornada en imágenes",
-        "Un minuto desde la grada",
-        "A pie de campo",
-      ][i],
-      excerpt: "Ejemplo de formato editorial",
-      image_url: null,
-      video_url: null,
-      published_at: "",
-      bureau,
-      series: slug,
-    })),
+    stories: ["Vídeo", "Vídeo", "Directo", "Artículo", "Fotografía", "Cobertura"].map(
+      (kind, i) => ({
+        kind,
+        id: String(i),
+        signature: "EL KELBYS",
+        slug: "",
+        title: [
+          "Prueba vertical · 9:16",
+          "Prueba horizontal · 16:9",
+          "Directo en preparación · TikTok LIVE",
+          "A pie de campo",
+          "Fotografía pendiente",
+          "Ambiente previo al partido",
+        ][i],
+        excerpt: "Ejemplo de formato editorial",
+        image_url: null,
+        video_url:
+          i === 0
+            ? "/assets/360x640.mp4"
+            : i === 1
+              ? "/assets/640x360.mp4"
+              : i === 2
+                ? "https://www.tiktok.com/@elkelbys/live"
+                : null,
+        ...(i === 2
+          ? {
+              stream: "Programada",
+              begins: new Date(Date.now() + 3600000).toISOString(),
+              ends_at: new Date(Date.now() + 7200000).toISOString(),
+            }
+          : {}),
+        published_at: "",
+        bureau,
+        series: slug,
+      }),
+    ),
   };
 }

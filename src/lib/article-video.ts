@@ -100,6 +100,7 @@ const VIDEO_LINE = /^Video de la fuente: (https:\/\/\S+)$/;
 export function articleMedia(content: string, primary?: string | null) {
   const urls: string[] = [];
   const add = (url: string) => {
+    if(/^\/api\/public\/media\/[a-f0-9-]{36}$/.test(url)){urls.push(url);return}
     const video = articleVideo(url);
     if (video && !urls.includes(video.url)) urls.push(video.url);
   };

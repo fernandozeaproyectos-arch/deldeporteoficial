@@ -1,6 +1,54 @@
 import { articleVideo } from "@/lib/article-video";
 
-export function VideoEmbed({ url, title }: { url: string; title?: string }) {
+import { social, localAsset } from "@/lib/dispatch-media";
+export function VideoEmbed({
+  url,
+  title,
+  dispatch = false,
+}: {
+  url: string;
+  title?: string;
+  dispatch?: boolean;
+}) {
+  if (/^\/assets\/(360x640|640x360)\.mp4$/.test(url) || localAsset(url) || url.startsWith("blob:"))
+    return (
+      <video
+        controls
+        playsInline
+        preload="none"
+        className="my-3 w-full max-h-[75vh] bg-black object-contain"
+        src={url}
+        aria-label={title}
+      />
+    );
+  const source = social(url);
+  if (source && (dispatch || source.name !== "YouTube" || source.vertical))
+    return (
+      <figure className="my-3">
+        {source.embed && (
+          <iframe
+            title={title || source.name}
+            loading="lazy"
+            src={source.embed}
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            className={
+              "mx-auto w-full border-0 " +
+              (source.vertical ? "aspect-[9/16] max-w-[360px]" : "aspect-video")
+            }
+          />
+        )}
+        <a
+          className="mt-2 inline-flex rounded bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={source.url}
+        >
+          Abrir en {source.name}
+        </a>
+      </figure>
+    );
   const video = articleVideo(url);
   if (!video) return null;
   if (video.embedUrl) {

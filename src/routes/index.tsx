@@ -211,7 +211,7 @@ function Home() {
           <>
             {/* HERO: slider (left) + related news (right) — equal height */}
             {sliderArticles.length > 0 && <section className="mx-auto max-w-[1400px] px-4 pt-6">
-              <div className="grid gap-5 lg:grid-cols-12">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className={related.length > 0 ? "lg:col-span-8" : "lg:col-span-12"}>
                   <div className="min-h-[420px] md:min-h-[480px] lg:min-h-[540px]">
                     <HeroSlider articles={sliderArticles} />
@@ -273,7 +273,6 @@ function Home() {
               </div>
             </section>}
 
-            <BureauHome />
             {/* Fútbol */}
             {futbol.length > 0 && (
               <section className="mx-auto max-w-[1400px] px-4 mt-12">
@@ -387,6 +386,7 @@ function Home() {
           </>
         )}
         <RecentPublishedNews articles={data.articles} />
+        <BureauHome />
         </main>
       </div>
       <SiteFooter />

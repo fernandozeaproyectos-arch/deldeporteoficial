@@ -10,6 +10,7 @@ export default defineConfig({
   plugins: [react(), tailwind()],
   resolve: {
     alias: [
+      { find: /^@\/lib\/dispatch-upload$/, replacement: local("mock.tsx") },
       { find: /^@\/lib\/(bureau|photos)\.functions$/, replacement: local("mock.tsx") },
       { find: /^\.\/Site(Header|Footer)$/, replacement: local("mock.tsx") },
       { find: "@", replacement: local("../src") },

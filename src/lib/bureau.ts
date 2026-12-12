@@ -27,6 +27,7 @@ export const person = z
     name,
     city: name,
     country: name,
+    specialties: z.string().max(300).optional(),
     bio: z.string().max(2000),
     portrait: link(),
     instagram: link(["instagram.com"]),
@@ -41,6 +42,11 @@ export const series = z
     name,
     bureau: slug,
     description: z.string().max(2000),
+    topics: z.string().max(1500).optional(),
+    logo: link().optional(),
+    commercial: z.boolean().optional(),
+    since: z.string().nullable().optional(),
+    until_day: z.string().nullable().optional(),
     sponsor: z.string().max(120),
     destination: link(),
     visible: z.boolean(),
@@ -81,6 +87,14 @@ export const actions = z.discriminatedUnion("op", [
 export type Person = z.infer<typeof person>;
 export type Series = z.infer<typeof series>;
 export type Story = {
+  category?: string;
+  topic?: string;
+  recorded?: string;
+  stream?: string;
+  begins?: string;
+  ends_at?: string;
+  confirmed?: boolean;
+  quick?: boolean;
   signature: string;
   id: string;
   slug: string;
@@ -103,8 +117,13 @@ export type Desk = {
     category: string;
     content: string;
     updated_at: string;
+    asset?: string;
+    poster?: string;
+    preview?: string;
+    thumb?: string;
     feedback: string;
     photos: { id: string; url: string }[];
   })[];
+  limits?: { bytes: number; seconds: number };
   admin: boolean;
 };

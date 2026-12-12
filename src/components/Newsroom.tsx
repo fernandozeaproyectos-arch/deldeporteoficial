@@ -1,3 +1,4 @@
+import { Quick, StreamControl } from "./Quick";
 import { useState, useEffect, type FormEvent } from "react";
 import { desk, act } from "@/lib/bureau.functions";
 import { uploadPrivatePhoto, removePrivatePhoto } from "@/lib/photos.functions";
@@ -76,6 +77,10 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
             ),
           )}
           <label>
+            Especialidades deportivas
+            <input name="specialties" defaultValue={who?.specialties} />
+          </label>
+          <label>
             Biografía
             <textarea name="bio" defaultValue={who?.bio} />
           </label>
@@ -122,7 +127,18 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
           onSubmit={(e) => {
             const v = fields(e);
             run(async () => {
-              await act({ data: { op: "series", value: { ...v, visible: !!v.visible } as any } });
+              await act({
+                data: {
+                  op: "series",
+                  value: {
+                    ...v,
+                    commercial: !!v.commercial,
+                    since: v.since || null,
+                    until_day: v.until_day || null,
+                    visible: !!v.visible,
+                  } as any,
+                },
+              });
               setSeries(v.slug);
             }, "Proyecto guardado");
           }}
@@ -154,6 +170,26 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
           <label>
             Descripción
             <textarea name="description" defaultValue={show?.description} />
+          </label>
+          <label>
+            Coberturas separadas por comas
+            <textarea name="topics" defaultValue={show?.topics} />
+          </label>
+          <label>
+            Logotipo del patrocinador
+            <input type="url" name="logo" defaultValue={show?.logo} />
+          </label>
+          <label>
+            Desde
+            <input type="date" name="since" defaultValue={show?.since || ""} />
+          </label>
+          <label>
+            Hasta
+            <input type="date" name="until_day" defaultValue={show?.until_day || ""} />
+          </label>
+          <label>
+            <input type="checkbox" name="commercial" defaultChecked={show?.commercial} /> Patrocinio
+            activo
           </label>
           <label>
             Patrocinador
@@ -361,7 +397,26 @@ function Review({ item, staff, run }: { item: Item; staff: boolean; run: Run }) 
     <>
       <p>{item.excerpt}</p>
       <div className="whitespace-pre-wrap my-4">{item.content}</div>
-      {item.video_url && <VideoEmbed url={item.video_url} />}
+      {item.thumb && <img src={item.thumb} alt="Miniatura" className="max-h-48" />}
+      {item.preview ? (
+        <video
+          src={item.preview}
+          controls
+          playsInline
+          className="max-h-[60vh] w-full object-contain"
+        />
+      ) : (
+        item.video_url && <VideoEmbed url={item.video_url} dispatch />
+      )}
+      {item.stream && (
+        <p>
+          {item.stream} · {new Date(item.begins!).toLocaleString()} –{" "}
+          {new Date(item.ends_at!).toLocaleString()}
+        </p>
+      )}
+      {staff && item.stream && item.status === "published" && (
+        <StreamControl item={item} run={run} />
+      )}
       <form
         onSubmit={(e) => {
           const v = fields(e);
@@ -501,6 +556,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
         )}
         {data && (
           <>
+            <button onClick={() => choose("quick")}>Publicación rápida</button>
             {data.admin && <Manage d={data} run={run} />}
             {data.stories.length === 250 && (
               <small>Resumen de las 250 entregas más recientes</small>
@@ -544,7 +600,10 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
                     {item.feedback && <p className="p-3 bg-secondary">{item.feedback}</p>}
                   </>
                 )}
-                {!staff && data.people.length === 0 ? (
+                {data.people.length > 0 &&
+                (id === "quick" || (item?.quick && item.status === "draft")) ? (
+                  <Quick key={id} d={data} staff={staff} item={item} choose={choose} run={run} />
+                ) : !staff && data.people.length === 0 ? (
                   <p>Falta vincular tu perfil. Contacta con la administración.</p>
                 ) : !staff && (!item || item.status === "draft") ? (
                   <Editor key={item?.id || "new"} item={item} d={data} run={run} choose={choose} />
