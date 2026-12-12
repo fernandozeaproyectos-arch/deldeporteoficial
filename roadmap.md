@@ -1,3 +1,8 @@
+## Cierre de permisos diferido (pendiente del deploy del dueño)
+
+- [ ] Tras publicar 8f06ff8, aplicar con la herramienta de migraciones, en este orden, las tres sentencias marcadas `DIFERIDO` en `drizzle/migrations/0012_editorial_security.sql` (REVOKE ALL y GRANT de columnas sobre `public.articles`) y en `0014_public_cover_status.sql` (GRANT de `image_status`).
+- [ ] No activar perfiles de corresponsales ni enviar invitaciones hasta ese cierre.
+
 # Roadmap
 
 ## Miniaturas sociales y portadas pertinentes (1 de diciembre)

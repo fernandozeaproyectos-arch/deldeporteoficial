@@ -28,7 +28,6 @@ export type Database = {
           update_requests: number
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           day: string
           last_calendar_sync?: string | null
@@ -64,7 +63,6 @@ export type Database = {
           updated_at: string
           value: string
         }
-        ComputedFields: never
         Insert: {
           expires_at?: string | null
           key: string
@@ -79,11 +77,28 @@ export type Database = {
         }
         Relationships: []
       }
+      editorial_photos: {
+        Row: { id: string; article_id: string | null; owner_id: string; created_at: string }
+        Insert: { id: string; article_id?: string | null; owner_id: string }
+        Update: never
+        Relationships: []
+      }
+      article_photo_access: {
+        Row: { article_id: string; photographer_id: string }
+        Insert: { article_id: string; photographer_id: string }
+        Update: never
+        Relationships: []
+      }
       articles: {
         Row: {
           archive_event_date: string | null
           article_type: Database["public"]["Enums"]["article_type"]
           author: string
+          created_by: string | null
+          approved_by: string | null
+          approved_at: string | null
+          content_origin: string | null
+          is_original: boolean
           author_id: string | null
           category: Database["public"]["Enums"]["article_category"]
           content: string
@@ -130,11 +145,15 @@ export type Database = {
           video_provider: string | null
           video_url: string | null
         }
-        ComputedFields: never
         Insert: {
           archive_event_date?: string | null
           article_type?: Database["public"]["Enums"]["article_type"]
           author?: string
+          created_by?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          content_origin?: string | null
+          is_original?: boolean
           author_id?: string | null
           category: Database["public"]["Enums"]["article_category"]
           content: string
@@ -185,6 +204,11 @@ export type Database = {
           archive_event_date?: string | null
           article_type?: Database["public"]["Enums"]["article_type"]
           author?: string
+          created_by?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          content_origin?: string | null
+          is_original?: boolean
           author_id?: string | null
           category?: Database["public"]["Enums"]["article_category"]
           content?: string
@@ -257,7 +281,6 @@ export type Database = {
           updated_at: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           banned_until?: string | null
           created_at?: string
@@ -295,7 +318,6 @@ export type Database = {
           topic_id: string | null
           user_id: string | null
         }
-        ComputedFields: never
         Insert: {
           author_color?: string
           author_name: string
@@ -368,7 +390,6 @@ export type Database = {
           personality: string
           team: string | null
         }
-        ComputedFields: never
         Insert: {
           avatar_color?: string
           bio?: string | null
@@ -404,7 +425,6 @@ export type Database = {
           status: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -444,7 +464,6 @@ export type Database = {
           is_active: boolean
           title: string
         }
-        ComputedFields: never
         Insert: {
           article_slug?: string | null
           category?: string | null
@@ -488,7 +507,6 @@ export type Database = {
           updated_at: string
           venue: string | null
         }
-        ComputedFields: never
         Insert: {
           away_score?: number | null
           away_team_id?: number | null
@@ -544,16 +562,15 @@ export type Database = {
           league_id: number
           league_logo: string | null
           league_name: string
-          rows: NonNullable<Json>
+          rows: Json
           season: number
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           league_id: number
           league_logo?: string | null
           league_name: string
-          rows?: NonNullable<Json>
+          rows?: Json
           season: number
           updated_at?: string
         }
@@ -561,7 +578,7 @@ export type Database = {
           league_id?: number
           league_logo?: string | null
           league_name?: string
-          rows?: NonNullable<Json>
+          rows?: Json
           season?: number
           updated_at?: string
         }
@@ -578,7 +595,6 @@ export type Database = {
           posted_at: string
           status: string
         }
-        ComputedFields: never
         Insert: {
           article_id: string
           caption?: string | null
@@ -610,7 +626,6 @@ export type Database = {
           match_id: string
           payload: Json | null
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           event_key: string
@@ -641,7 +656,6 @@ export type Database = {
           state: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           away_name?: string | null
           away_score?: number
@@ -671,7 +685,7 @@ export type Database = {
           ai_calls: number
           candidates: number
           detail: string | null
-          drafts: NonNullable<Json>
+          drafts: Json
           duplicates: number
           error: string | null
           failure_kind: string | null
@@ -686,12 +700,11 @@ export type Database = {
           started_at: string
           top_priority: string | null
         }
-        ComputedFields: never
         Insert: {
           ai_calls?: number
           candidates?: number
           detail?: string | null
-          drafts?: NonNullable<Json>
+          drafts?: Json
           duplicates?: number
           error?: string | null
           failure_kind?: string | null
@@ -710,7 +723,7 @@ export type Database = {
           ai_calls?: number
           candidates?: number
           detail?: string | null
-          drafts?: NonNullable<Json>
+          drafts?: Json
           duplicates?: number
           error?: string | null
           failure_kind?: string | null
@@ -739,7 +752,6 @@ export type Database = {
           twitter_url: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -769,7 +781,6 @@ export type Database = {
           claimed_at: string
           slot_at: string
         }
-        ComputedFields: never
         Insert: {
           claimed_at?: string
           slot_at: string
@@ -787,7 +798,6 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -814,7 +824,6 @@ export type Database = {
           resultado: string | null
           ultima_consulta: string | null
         }
-        ComputedFields: never
         Insert: {
           consultas_actualizacion?: number | null
           consultas_totales?: number | null
@@ -838,7 +847,7 @@ export type Database = {
     }
     Functions: {
       acquire_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
-      acquire_rss_cycle: { Args: Record<PropertyKey, never>; Returns: boolean }
+      acquire_rss_cycle: { Args: never; Returns: boolean }
       chat_leaderboard: {
         Args: { _days?: number; _limit?: number }
         Returns: {
@@ -848,15 +857,22 @@ export type Database = {
           user_id: string
         }[]
       }
-      claim_rss_editorial_slot: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
+      claim_rss_editorial_slot: { Args: never; Returns: boolean }
       decode_html_entities: { Args: { txt: string }; Returns: string }
-      publish_scheduled_articles: {
-        Args: Record<PropertyKey, never>
+      change_editorial_photo: {
+        Args: { p_photo: string; p_article: string | null; p_remove: boolean }
         Returns: undefined
       }
+      my_submissions: {
+        Args: never
+        Returns: Pick<Database["public"]["Tables"]["articles"]["Row"], "id" | "slug" | "title" | "excerpt" | "content" | "category" | "status">[]
+      }
+      save_submission: {
+        Args: { p_id: string | null; p_title: string; p_excerpt: string; p_content: string; p_category: Database["public"]["Enums"]["article_category"]; p_submit: boolean }
+        Returns: string
+      }
+      reassign_article: { Args: { p_id: string; p_author: string; p_reason: string }; Returns: undefined }
+      publish_scheduled_articles: { Args: never; Returns: undefined }
       release_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       renew_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       reserve_news_ai_call: {

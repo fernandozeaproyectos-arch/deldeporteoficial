@@ -85,6 +85,48 @@
       "when": 1797092887410,
       "tag": "0011_contributor_role",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797093101985,
+      "tag": "0012_editorial_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797093129984,
+      "tag": "0013_editorial_photo_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797093143987,
+      "tag": "0014_public_cover_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797093158628,
+      "tag": "0015_correspondents",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797093175201,
+      "tag": "0016_quick_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797093200532,
+      "tag": "0017_long_video",
+      "breakpoints": true
     }
   ]
 }
