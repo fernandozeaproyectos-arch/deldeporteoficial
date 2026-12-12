@@ -1,3 +1,4 @@
+import { requireAction } from "@/lib/editorial-access";
 import { defineTool } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser } from "../supabase";
@@ -22,6 +23,7 @@ export default defineTool({
       return { content: [{ type: "text", text: "No autenticado" }], isError: true };
     }
     const supabase = supabaseForUser(ctx);
+    await requireAction({ supabase, userId: ctx.getUserId() }, "cms");
     const limit = Math.min(Math.max(input.limit ?? 10, 1), 50);
 
     let query = supabase

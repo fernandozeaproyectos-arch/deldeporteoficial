@@ -1,10 +1,20 @@
-import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { getMyRoles } from "@/lib/admin.functions";
+import { allowed } from "@/lib/editorial-access";
+import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
 import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  beforeLoad: async ({ location }) => {
+    const { roles } = await getMyRoles();
+    const path = location.pathname.replace(/\/+$/, "");
+    const action = path.startsWith("/admin/chat") ? "publish"
+      : path.startsWith("/admin/instagram") ? "instagram"
+      : path.startsWith("/admin/usuarios") ? "roles"
+      : path.endsWith("/nuevo") || path.endsWith("/editar") ? "save" : "cms";
+    if (!allowed(roles, action)) throw redirect({ to: "/" });
+  },
   head: () => ({ meta: [{ title: "Panel · DelDeporte.com" }, { name: "robots", content: "noindex,nofollow" }] }),
   component: AdminLayout,
 });
@@ -12,12 +22,6 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminLayout() {
   const { user, ready, isStaff, isAdmin, roles } = useCurrentUser();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (ready && user && !isStaff && roles.length === 0) {
-      // still loading roles? wait once. After roles loaded if empty, redirect.
-    }
-  }, [ready, user, isStaff, roles]);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -53,9 +57,9 @@ function AdminLayout() {
         <nav className="flex-1 space-y-1 p-3 text-sm">
           <NavItem to="/admin" icon={<LayoutDashboard className="h-4 w-4" />}>Panel</NavItem>
           <NavItem to="/admin/articulos" icon={<FileText className="h-4 w-4" />}>Artículos</NavItem>
-          <NavItem to="/admin/articulos/nuevo" icon={<Newspaper className="h-4 w-4" />}>Nueva noticia</NavItem>
-          <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>
-          <NavItem to="/admin/chat" icon={<MessageSquare className="h-4 w-4" />}>Chat y moderación</NavItem>
+          {allowed(roles, "save") && <NavItem to="/admin/articulos/nuevo" icon={<Newspaper className="h-4 w-4" />}>Nueva noticia</NavItem>}
+          {allowed(roles, "instagram") && <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>}
+          {allowed(roles, "publish") && <NavItem to="/admin/chat" icon={<MessageSquare className="h-4 w-4" />}>Chat y moderación</NavItem>}
 
           {isAdmin && <NavItem to="/admin/usuarios" icon={<Users className="h-4 w-4" />}>Usuarios y roles</NavItem>}
         </nav>
@@ -72,8 +76,8 @@ function AdminLayout() {
         <div className="lg:hidden mb-4 flex flex-wrap gap-2 text-xs">
           <Link to="/admin" className="rounded bg-background px-3 py-1.5 font-semibold">Panel</Link>
           <Link to="/admin/articulos" className="rounded bg-background px-3 py-1.5 font-semibold">Artículos</Link>
-          <Link to="/admin/articulos/nuevo" className="rounded bg-primary px-3 py-1.5 font-semibold text-primary-foreground">+ Nuevo</Link>
-          <Link to="/admin/instagram" className="rounded bg-background px-3 py-1.5 font-semibold">Instagram</Link>
+          {allowed(roles, "save") && <Link to="/admin/articulos/nuevo" className="rounded bg-primary px-3 py-1.5 font-semibold text-primary-foreground">+ Nuevo</Link>}
+          {allowed(roles, "instagram") && <Link to="/admin/instagram" className="rounded bg-background px-3 py-1.5 font-semibold">Instagram</Link>}
           {isAdmin && <Link to="/admin/usuarios" className="rounded bg-background px-3 py-1.5 font-semibold">Usuarios</Link>}
         </div>
         <Outlet />

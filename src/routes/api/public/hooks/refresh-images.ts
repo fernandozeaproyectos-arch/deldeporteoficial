@@ -1,3 +1,4 @@
+import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
@@ -10,7 +11,8 @@ import {
 async function refreshAll(onlyMissing: boolean) {
   const { data: rows, error } = await supabaseAdmin
     .from("articles")
-    .select("id, title, category, image_url");
+    .select("id, title, category, image_url")
+    .eq("is_original", false);
   if (error) return { ok: false, error: error.message };
   const updated: string[] = [];
   const failed: string[] = [];
@@ -26,7 +28,7 @@ async function refreshAll(onlyMissing: boolean) {
         const { error: uerr } = await supabaseAdmin
           .from("articles")
           .update({ image_url: null })
-          .eq("id", r.id);
+          .eq("is_original", false).eq("id", r.id);
         if (!uerr) updated.push(r.id);
         else failed.push(r.id);
         continue;
@@ -37,7 +39,7 @@ async function refreshAll(onlyMissing: boolean) {
     const { error: uerr } = await supabaseAdmin
       .from("articles")
       .update({ image_url: img })
-      .eq("id", r.id);
+      .eq("is_original", false).eq("id", r.id);
     if (!uerr) updated.push(r.id);
   }
   return { ok: true, updated: updated.length, failed: failed.length, total: rows?.length ?? 0 };
@@ -46,7 +48,8 @@ async function refreshAll(onlyMissing: boolean) {
 async function pruneChampionsAndUnsafeImages() {
   const { data: rows, error } = await supabaseAdmin
     .from("articles")
-    .select("id, title, category, image_url");
+    .select("id, title, category, image_url")
+    .eq("is_original", false);
 
   if (error) return { ok: false, error: error.message };
 
@@ -55,7 +58,7 @@ async function pruneChampionsAndUnsafeImages() {
 
   for (const row of rows ?? []) {
     if ((row.category as string) === "champions") {
-      const { error: derr } = await supabaseAdmin.from("articles").delete().eq("id", row.id);
+      const { error: derr } = await supabaseAdmin.from("articles").delete().eq("is_original", false).eq("id", row.id);
       if (!derr) removedChampions += 1;
       continue;
     }
@@ -64,7 +67,7 @@ async function pruneChampionsAndUnsafeImages() {
       const { error: uerr } = await supabaseAdmin
         .from("articles")
         .update({ image_url: null })
-        .eq("id", row.id);
+        .eq("is_original", false).eq("id", row.id);
       if (!uerr) clearedUnsafe += 1;
     }
   }
@@ -75,7 +78,16 @@ async function pruneChampionsAndUnsafeImages() {
 export const Route = createFileRoute("/api/public/hooks/refresh-images")({
   server: {
     handlers: {
+      // El cron histórico solo completa imágenes ausentes. Nunca podar por POST.
+      POST: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
+        const params = new URL(request.url).searchParams;
+        if (params.get("missing") !== "1" || params.has("prune"))
+          return new Response(null, { status: 400 });
+        return Response.json(await refreshAll(true));
+      },
       GET: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
         const url = new URL(request.url);
         const onlyMissing = url.searchParams.get("missing") === "1";
         const prune = url.searchParams.get("prune") === "1";

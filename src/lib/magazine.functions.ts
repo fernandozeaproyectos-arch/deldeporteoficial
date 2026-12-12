@@ -1,3 +1,4 @@
+import { PUBLIC_ARTICLE_FIELDS } from "./articles.functions";
 import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { ArticleRow } from "./articles.functions";
@@ -15,7 +16,7 @@ export const getMagazineIssue = createServerFn({ method: "GET" })
     // destacadas, publicadas, con titular válido y con fuente original.
     const { data: rows, error } = await supabaseAdmin
       .from("articles")
-      .select("*")
+      .select(PUBLIC_ARTICLE_FIELDS)
       .eq("status", "published")
       .eq("featured", true)
       .gte("published_at", from)

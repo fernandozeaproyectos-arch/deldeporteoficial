@@ -403,7 +403,7 @@ async function isUniqueSource(item: RealNewsItem): Promise<boolean> {
     const canonical = normalizeCanonical(item.link);
     const { data: byUrl, error: existingError } = await supabaseAdmin
       .from("articles")
-      .select("id, slug, status, author, updated_at")
+      .select("id, slug, status, author, updated_at, is_original, content_origin")
       .in("source_url", [item.link, canonical]);
     if (existingError) throw existingError;
     const disposition = rssReviewDisposition(byUrl ?? []);
@@ -626,7 +626,7 @@ async function loadSuppressedCanonicals(): Promise<Set<string>> {
   }
   // Reviews may have been recorded as duplicates by old cycles; allow fresh reevaluation.
   const { data: reviews, error: reviewsError } = await supabaseAdmin.from("articles")
-    .select("source_url").eq("status", "review").eq("author", "Redacción DelDeporte")
+    .select("source_url").eq("status", "review").eq("author", "Redacción DelDeporte").eq("is_original", false).or("content_origin.is.null,content_origin.eq.automated")
     .gte("created_at", since);
   if (reviewsError) throw reviewsError;
   for (const review of reviews ?? []) if (review.source_url) out.delete(normalizeCanonical(review.source_url));
@@ -779,7 +779,7 @@ async function collectCandidates(
   const [pendingResult, directResult] = await Promise.all([
     supabaseAdmin.from("articles")
       .select("title, source_url, source_published_at, category, image_original_url, image_source_url")
-      .eq("status", "review").eq("author", "Redacción DelDeporte")
+      .eq("status", "review").eq("author", "Redacción DelDeporte").eq("is_original", false).or("content_origin.is.null,content_origin.eq.automated")
       .gte("source_published_at", new Date(Date.now() - 24 * 3600_000).toISOString())
       .order("updated_at", { ascending: true, nullsFirst: true }).limit(MAX_CANDIDATES),
     fetchAllOfficialSources({ skipUrls: suppressedCanonicals, signal: discoverySignal })
@@ -1226,7 +1226,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       category: finalCategory as never,
       article_type: articleType as never,
       image_url: imageUrl,
-      author: "Redacción DelDeporte",
+      ...(!source.reviewId && { author: "Redacción DelDeporte", content_origin: "automated" }),
       status: (canPublish ? "published" : "review") as never,
       review_reason: reasons.length ? reasons.join(" ").slice(0, 600) : null,
       source: `${prettySourceName(source.source, source.link)} · ${verificationTag(verification)}${
@@ -1249,7 +1249,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       updated_at: nowIso,
     } as never;
     const pendingUpdate = supabaseAdmin.from("articles").update(payload)
-      .eq("id",source.reviewId ?? "").eq("status","review").eq("author","Redacción DelDeporte");
+      .eq("id",source.reviewId ?? "").eq("status","review").eq("author","Redacción DelDeporte").eq("is_original", false).or("content_origin.is.null,content_origin.eq.automated");
     await assertLease();
     const write = source.reviewId
       ? (source.reviewUpdatedAt ? pendingUpdate.eq("updated_at",source.reviewUpdatedAt) : pendingUpdate.is("updated_at",null))

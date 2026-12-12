@@ -14,6 +14,7 @@ import { imageCandidateProblem, imageHash } from "./cover-image";
 type Client = typeof supabaseAdmin;
 export interface CoverClaim {
   id: string;
+  is_original?: boolean;
   image_url: string | null;
   image_original_url: string | null;
   image_source_url: string | null;
@@ -77,7 +78,7 @@ export class CoverRegistry {
         claim.image_source_url,
       ].some((url) => url && imageCandidateProblem(url));
       if (
-        claim.status === "published" &&
+        !claim.is_original && claim.status === "published" &&
         (missing || duplicate || unrelated || claim.needsRepair)
       )
         targets.push(claim);
@@ -94,7 +95,7 @@ export async function loadCoverRegistry(client: Client): Promise<CoverRegistry> 
     let query = client
       .from("articles")
       .select(
-        "id,image_url,image_original_url,image_source_url,source_url,category,title,status,created_at,updated_at,review_reason",
+        "id,is_original,image_url,image_original_url,image_source_url,source_url,category,title,status,created_at,updated_at,review_reason",
       )
       .order("id", { ascending: true })
       .limit(500);

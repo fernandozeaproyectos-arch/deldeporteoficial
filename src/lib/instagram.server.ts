@@ -13,7 +13,7 @@ async function igCall(path: string, body: Record<string, unknown>, token: string
     body: JSON.stringify({ ...body, access_token: token }),
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`IG ${path} ${res.status}: ${text.slice(0, 300)}`);
+  if (!res.ok) throw new Error(`IG ${path} ${res.status}`);
   return JSON.parse(text) as { id?: string };
 }
 
@@ -35,12 +35,12 @@ async function waitForContainer(containerId: string, token: string, maxMs = 60_0
       `${IG_GRAPH}/${containerId}?fields=status_code,status&access_token=${encodeURIComponent(token)}`,
     );
     const text = await res.text();
-    if (!res.ok) throw new Error(`IG status ${res.status}: ${text.slice(0, 300)}`);
+    if (!res.ok) throw new Error(`IG status ${res.status}`);
     const json = JSON.parse(text) as { status_code?: string; status?: string };
     last = json.status_code ?? "UNKNOWN";
     if (last === "FINISHED") return;
     if (last === "ERROR" || last === "EXPIRED") {
-      throw new Error(`IG contenedor ${last}: ${json.status ?? ""}`.trim());
+      throw new Error(`IG contenedor ${last}`.trim());
     }
   }
   throw new Error(`IG contenedor no quedó listo a tiempo (último estado: ${last})`);
@@ -84,7 +84,7 @@ export async function publishToInstagram(
       );
       if (story.id) await publishContainer(story.id, token);
     } catch (e) {
-      console.error("[ig] historia falló", e);
+      console.error("[ig] historia falló");
     }
   }
 

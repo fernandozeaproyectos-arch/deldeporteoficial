@@ -22,7 +22,7 @@ export async function restoreCoverDeferredArticles(
     .select(
       "id,title,excerpt,content,image_url,review_reason,image_rejection_reason,updated_at,scheduled_at",
     )
-    .eq("status", "review")
+    .eq("status", "review").eq("is_original", false)
     .eq("image_rejection_reason", LEGACY_COVER_REVIEW_REASON);
   if (error) throw new Error("No se pudo consultar la recuperación de publicaciones.");
   const started = now();
@@ -51,7 +51,7 @@ export async function restoreCoverDeferredArticles(
       .from("articles")
       .update(patch)
       .eq("id", row.id)
-      .eq("status", "review")
+      .eq("status", "review").eq("is_original", false)
       .eq("image_rejection_reason", LEGACY_COVER_REVIEW_REASON);
     update = row.updated_at
       ? update.eq("updated_at", row.updated_at)

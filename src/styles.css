@@ -132,3 +132,7 @@
   height: 0;
   pointer-events: none;
 }
+
+.article-body { min-width: 0; overflow-wrap: anywhere; }
+.article-body :is(video, img) { max-width: 100%; height: auto; }
+.article-body :is(table, pre) { display: block; max-width: 100%; overflow-x: auto; }

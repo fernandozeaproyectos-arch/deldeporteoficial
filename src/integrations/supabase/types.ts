@@ -77,11 +77,28 @@ export type Database = {
         }
         Relationships: []
       }
+      editorial_photos: {
+        Row: { id: string; article_id: string | null; owner_id: string; created_at: string }
+        Insert: { id: string; article_id?: string | null; owner_id: string }
+        Update: never
+        Relationships: []
+      }
+      article_photo_access: {
+        Row: { article_id: string; photographer_id: string }
+        Insert: { article_id: string; photographer_id: string }
+        Update: never
+        Relationships: []
+      }
       articles: {
         Row: {
           archive_event_date: string | null
           article_type: Database["public"]["Enums"]["article_type"]
           author: string
+          created_by: string | null
+          approved_by: string | null
+          approved_at: string | null
+          content_origin: string | null
+          is_original: boolean
           author_id: string | null
           category: Database["public"]["Enums"]["article_category"]
           content: string
@@ -132,6 +149,11 @@ export type Database = {
           archive_event_date?: string | null
           article_type?: Database["public"]["Enums"]["article_type"]
           author?: string
+          created_by?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          content_origin?: string | null
+          is_original?: boolean
           author_id?: string | null
           category: Database["public"]["Enums"]["article_category"]
           content: string
@@ -182,6 +204,11 @@ export type Database = {
           archive_event_date?: string | null
           article_type?: Database["public"]["Enums"]["article_type"]
           author?: string
+          created_by?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          content_origin?: string | null
+          is_original?: boolean
           author_id?: string | null
           category?: Database["public"]["Enums"]["article_category"]
           content?: string
@@ -832,6 +859,19 @@ export type Database = {
       }
       claim_rss_editorial_slot: { Args: never; Returns: boolean }
       decode_html_entities: { Args: { txt: string }; Returns: string }
+      change_editorial_photo: {
+        Args: { p_photo: string; p_article: string | null; p_remove: boolean }
+        Returns: undefined
+      }
+      my_submissions: {
+        Args: never
+        Returns: Pick<Database["public"]["Tables"]["articles"]["Row"], "id" | "slug" | "title" | "excerpt" | "content" | "category" | "status">[]
+      }
+      save_submission: {
+        Args: { p_id: string | null; p_title: string; p_excerpt: string; p_content: string; p_category: Database["public"]["Enums"]["article_category"]; p_submit: boolean }
+        Returns: string
+      }
+      reassign_article: { Args: { p_id: string; p_author: string; p_reason: string }; Returns: undefined }
       publish_scheduled_articles: { Args: never; Returns: undefined }
       release_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       renew_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
@@ -855,7 +895,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "editor" | "redactor" | "fotografo"
+      app_role: "admin" | "editor" | "redactor" | "fotografo" | "contributor"
       article_category:
         | "mundial-2026"
         | "futbol"
@@ -1014,7 +1054,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "editor", "redactor", "fotografo"],
+      app_role: ["admin", "editor", "redactor", "fotografo", "contributor"],
       article_category: [
         "mundial-2026",
         "futbol",

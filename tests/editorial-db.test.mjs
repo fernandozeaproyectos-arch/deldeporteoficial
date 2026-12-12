@@ -1,0 +1,146 @@
+// node --test tests/editorial-db.test.mjs — no network or connection string.
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+const db = new PGlite("memory://");
+const sql = (file) => readFileSync("supabase/migrations/"+file+".sql","utf8");
+const id = n => "00000000-0000-4000-8000-"+String(n).padStart(12,"0");
+const as = async (n) => db.exec(`reset role; set role ${n===0?"anon":n===9?"service_role":"authenticated"}; set request.jwt.claims='{"session_id":"${id(n)}"}'; set request.uid='${n===0||n===9?"":id(n)}'`);
+const run = async query => (await db.query(query)).rows;
+const reject = query => assert.rejects(run(query),e=>["42501","P0001"].includes(e.code));
+const submit=(key="NULL",send=false)=>`select save_submission(${key},'Madrid','Texto','Primera versión','futbol',${send}) as id`;
+const insert=(slug,state,n)=>`insert into articles(title,slug,author_id,status) values ('Texto','${slug}','${id(n)}','${state}')`;
+let a,b;
+before(async()=>{
+ const fields=readFileSync("src/lib/articles.functions.ts","utf8").match(/PUBLIC_ARTICLE_FIELDS = "([^"]+)"/)[1].split(",");
+ const special="id slug title author status featured category published_at is_original".split(" ");
+ await db.exec(`
+ create role anon; create role authenticated; create role service_role bypassrls;
+ create schema auth; create schema storage;
+ create table auth.sessions(id uuid,user_id uuid,not_after timestamptz);
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ grant usage on schema auth,storage to public;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.uid',true),'')::uuid$$;
+ create type app_role as enum ('admin','editor','redactor','fotografo');
+ create type article_category as enum ('futbol');
+ create type article_status as enum ('draft','review','scheduled','published','archived');
+ create table user_roles(user_id uuid,role app_role);
+ create table profiles(id uuid primary key,display_name text,email text,bio text,avatar_url text,twitter_url text,linkedin_url text);
+ create table app_secrets(key text,value text);
+ create table articles(id uuid primary key default gen_random_uuid(),slug text unique,title text,author_id uuid,editor_id uuid,
+ author text not null default 'Redacción DelDeporte',status article_status default 'published',featured boolean default false,
+ category article_category, published_at timestamptz default now(),scheduled_at timestamptz, review_reason text,
+ ${fields.filter(k=>!special.includes(k)).map(k=>k+" text").join(",")});
+ create table storage.objects(bucket_id text,name text);
+ alter table storage.objects enable row level security;
+ create policy legacy_storage on storage.objects for all to authenticated using(true) with check(true);
+ grant all on storage.objects to authenticated;
+ grant all on all tables in schema public to anon,authenticated,service_role;
+ create policy read_articles on articles for select using(status='published');
+ create policy own_profiles on profiles for select using(id=auth.uid());
+ create policy own_roles on user_roles for select using(user_id=auth.uid());
+ insert into articles(title,slug,author,content) values ('Histórico','legacy','Firma original','Texto original');`);
+ await db.exec(sql("20260804234009_a664458a-c447-4b99-8070-45c1175aaf67").split("-- ig_posts")[0]);
+ const schedule=sql("20260614020556_e6cd7265-bb31-44b0-aa25-06d614ada645");
+ await db.exec(schedule.slice(schedule.indexOf("CREATE OR REPLACE FUNCTION public.publish_scheduled_articles()"),schedule.indexOf("-- Crons")));
+ await db.exec(sql("20261212000100_contributor_role"));
+ await db.exec(sql("20261212000200_editorial_security"));
+ await db.exec(sql("20261212000300_editorial_photo_scope"));
+ await db.exec(sql("20261212000400_public_cover_status"));
+ for (const [n,role] of Object.entries({1:"contributor",2:"contributor",3:"redactor",4:"fotografo",5:"editor",6:"admin",7:null})) {
+   await db.exec(`insert into auth.sessions values ('${id(n)}','${id(n)}');insert into profiles values ('${id(n)}','Firma ${n}','private@example.invalid');`+(role?`insert into user_roles values ('${id(n)}','${role}')`:""));
+ }
+ await as(1); a=(await run(submit()))[0].id;
+ await as(2); b=(await run(submit()))[0].id;
+});
+after(()=>db.close());
+test("anonymous sees only published public fields",async()=>{
+ await as(0); assert.deepEqual(await run("select slug from articles"),[{slug:"legacy"}]);
+ for(const q of ["select email from profiles","select author_id from articles","select review_reason from articles",submit(),insert("anon","published",1)]) await reject(q);
+});
+test("no role grants no editorial rights",async()=>{
+ await as(7); await reject(submit()); await reject(insert("none","draft",7));
+ assert.deepEqual(await run("select id from articles where status='draft'"),[]);
+});
+test("A can read and edit only its own draft",async()=>{
+ await as(1); assert.deepEqual(await run("select id from my_submissions()"),[{id:a}]);
+ assert.deepEqual(await run("select id from articles where status='draft'"),[{id:a}]);
+ await run(submit(`'${a}'`)); await reject(submit(`'${b}'`));
+ assert.deepEqual(await run(`update articles set title='Other' where id='${b}' returning id`),[]);
+ assert.deepEqual(await run(`select email from profiles where id='${id(2)}'`),[]);
+});
+test("no direct insert, schedule, publish, delete, attribution or role changes",async()=>{
+ await as(1);
+ await reject(insert("bad","published",1));
+ for(const patch of ["status='published'","status='scheduled'","author_id=null","featured=true","is_original=false"])
+   assert.deepEqual(await run(`update articles set ${patch} where id='${a}' returning id`),[]);
+ assert.deepEqual(await run(`delete from articles where id='${a}' returning id`),[]);
+ for(const q of [`insert into user_roles values ('${id(1)}','admin')`,`select reassign_article('${a}','${id(2)}','reason')`,"select value from app_secrets","update profiles set email='other'","insert into storage.objects values('article-images','test')"]) await reject(q);
+});
+test("review freezes the submission",async()=>{
+ await as(1); await run(submit(`'${a}'`,true)); await reject(submit(`'${a}'`));
+});
+test("editor preserves creator, original signature and approval",async()=>{
+ await as(5); await reject(`update articles set author='Other' where id='${a}'`);
+ await run(`update articles set title='Editado',status='published' where id='${a}'`);
+ await as(9);
+ assert.deepEqual(await run(`select author_id,author,created_by,editor_id,approved_by from articles where id='${a}'`),
+ [{author_id:id(1),author:"Firma 1",created_by:id(1),editor_id:id(5),approved_by:id(5)}]);
+ await as(1); await reject(submit(`'${a}'`));
+});
+test("automation cannot change originals, RSS remains writable",async()=>{
+ await as(9);
+ for(const q of ["update articles set image_url=null","update articles set content='bot'","delete from articles"])
+   await reject(q+" where is_original");
+ await run("insert into articles(slug,title,content_origin) values('rss','RSS','automated')");
+ await run("update articles set title='Actualizado' where slug='rss'");
+ assert.deepEqual(await run("select title from articles where slug='rss'"),[{title:"Actualizado"}]);
+ assert.deepEqual(await run("select author,content,content_origin from articles where slug='legacy'"),[{author:"Firma original",content:"Texto original",content_origin:null}]);
+});
+test("redactor can draft but cannot publish",async()=>{
+ await as(3); await run(insert("redactor","draft",3)); await reject(insert("pub","published",3));
+ await reject(insert("other","draft",2));
+ await reject("update articles set status='published' where slug='redactor'");
+ await run("update articles set status='review' where slug='redactor'");
+});
+test("photographer reads only assigned material and cannot bypass staging",async()=>{
+ await as(4); await reject(insert("photo","draft",4));
+ await reject(`insert into storage.objects values('article-images','${id(4)}/img.jpg')`);
+ await reject("insert into storage.objects values('article-images','other/img.jpg')");
+ assert.equal((await run("select title from articles where slug='redactor'")).length,0);
+ await as(5);
+ await run(`insert into article_photo_access select id,'${id(4)}' from articles where slug='redactor'`);
+ await as(4);
+ assert.equal((await run("select title from articles where slug='redactor'")).length,1);
+});
+test("admin reassignment is audited",async()=>{
+ await as(6); await run(`select reassign_article('${a}','${id(2)}','Corrección')`);
+ await db.exec("reset role");
+ assert.deepEqual(await run("select previous_signature,next_signature,actor from app_private.author_changes"),
+ [{previous_signature:"Firma 1",next_signature:"Firma 2",actor:id(6)}]);
+});
+
+test("scheduled original requires an editor and the private scheduler",async()=>{
+ await as(2); await reject("select publish_scheduled_articles()");
+ await as(5); await reject("select publish_scheduled_articles()");
+ await run(`update articles set status='scheduled',scheduled_at=now() where id='${b}'`);
+ await as(2); await reject(submit(`'${b}'`));
+ await db.exec("reset role; select publish_scheduled_articles()");
+ assert.deepEqual(await run(`select status,author_id,approved_by from articles where id='${b}'`),[{status:"published",author_id:id(2),approved_by:id(5)}]);
+});
+test("published and approved articles cannot be reopened by a redactor",async()=>{
+ await as(5);
+ await run("update articles set status='published' where slug='redactor'");
+ await as(3);
+ assert.deepEqual(await run("update articles set status='draft' where slug='redactor' returning id"),[]);
+ await as(5);
+ await run("update articles set status='draft' where slug='redactor'");
+ await as(3);
+ assert.deepEqual(await run("update articles set title='Changed' where slug='redactor' returning id"),[]);
+});
+test("denies overlapping contributor and editor privileges",async()=>{
+ await db.exec(`reset role; insert into user_roles values ('${id(1)}','editor')`);
+ await as(1); await reject(submit()); await reject(insert("mixed","published",1));
+ assert.deepEqual(await run("select id from articles where status='draft'"),[]);
+});

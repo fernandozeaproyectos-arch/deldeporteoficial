@@ -34,6 +34,7 @@ export const Route = createFileRoute("/api/public/og/$slug")({
         const { data } = await supabaseAdmin
           .from("articles")
           .select("image_url, image_status, category")
+          .eq("status", "published")
           .eq("slug", slug)
           .eq("status", "published")
           .maybeSingle();

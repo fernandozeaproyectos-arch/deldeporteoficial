@@ -1,3 +1,5 @@
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { allowed } from "@/lib/editorial-access";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,6 +11,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 });
 
 function AdminDashboard() {
+  const { roles, user, isEditor } = useCurrentUser();
   const fetchArticles = useServerFn(listAdminArticles);
   const { data } = useQuery({
     queryKey: ["admin-articles", "all"],
@@ -31,9 +34,9 @@ function AdminDashboard() {
           <h1 className="text-2xl font-bold">Panel editorial</h1>
           <p className="text-sm text-muted-foreground">Resumen del estado de la redacción.</p>
         </div>
-        <Link to="/admin/articulos/nuevo" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+        {allowed(roles, "save") && <Link to="/admin/articulos/nuevo" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
           + Nueva noticia
-        </Link>
+        </Link>}
       </header>
 
       <div className="grid gap-3 md:grid-cols-5">
@@ -44,7 +47,7 @@ function AdminDashboard() {
         <Stat label="Archivados" value={byStatus.archived} icon={<Archive className="h-4 w-4" />} />
       </div>
 
-      <NewsAutomation />
+      <NewsAutomation canPublish={allowed(roles, "publish")} />
 
       <SportsApiUsage />
 
@@ -54,9 +57,9 @@ function AdminDashboard() {
           {recent.map((a: any) => (
             <li key={a.id} className="flex items-center gap-3 px-4 py-3">
               <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${statusColor(a.status)}`}>{a.status}</span>
-              <Link to="/admin/articulos/$id/editar" params={{ id: a.id }} className="flex-1 truncate text-sm font-medium hover:text-primary">
+              {isEditor || (allowed(roles, "save") && a.author_id === user?.id && ["draft", "review"].includes(a.status)) ? <Link to="/admin/articulos/$id/editar" params={{ id: a.id }} className="flex-1 truncate text-sm font-medium hover:text-primary">
                 {a.title}
-              </Link>
+              </Link> : a.title}
               <span className="hidden sm:block text-xs text-muted-foreground">{new Date(a.updated_at).toLocaleString()}</span>
             </li>
           ))}
@@ -113,7 +116,7 @@ function SportsApiUsage() {
 }
 
 /** Estado del ciclo automático de noticias. */
-function NewsAutomation() {
+function NewsAutomation({ canPublish }: { canPublish: boolean }) {
   const fetchStatus = useServerFn(getNewsAutomationStatus);
   const runNow = useServerFn(publishRssNow);
   const queryClient = useQueryClient();
@@ -137,10 +140,10 @@ function NewsAutomation() {
     <section className="rounded-lg border bg-background">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 text-sm font-semibold">
         <span>Publicación automática de noticias</span>
-        <button type="button" onClick={() => publication.mutate()} disabled={publication.isPending}
+        {canPublish && <button type="button" onClick={() => publication.mutate()} disabled={publication.isPending}
           className="rounded-md bg-primary px-3 py-2 text-primary-foreground disabled:opacity-50">
           {publication.isPending ? "Buscando y publicando…" : "Publicar noticias RSS ahora"}
-        </button>
+        </button>}
       </header>
       {publication.isError && <p role="alert" className="border-b px-4 py-3 text-sm text-red-700">{publication.error.message}</p>}
       {publication.data && <div role="status" className="border-b px-4 py-3 text-sm">

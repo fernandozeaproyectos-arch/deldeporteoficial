@@ -54,7 +54,7 @@ export async function repairPublishedCovers(
           review_reason: [claim.review_reason, warning].filter(Boolean).join(" ").slice(0, 600),
           updated_at: new Date().toISOString(),
         };
-    let update = client.from("articles").update(patch).eq("id", claim.id).eq("status", "published");
+    let update = client.from("articles").update(patch).eq("id", claim.id).eq("is_original", false).eq("status", "published");
     update = claim.updated_at
       ? update.eq("updated_at", claim.updated_at)
       : update.is("updated_at", null);

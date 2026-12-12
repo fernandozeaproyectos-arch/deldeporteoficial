@@ -1,3 +1,4 @@
+import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getIgAccessToken } from "@/lib/ig-token.server";
@@ -48,6 +49,7 @@ async function run(limit: number, dry: boolean) {
   const { data: rows } = await supabaseAdmin
     .from("articles")
     .select("id, slug, title, excerpt, content, category, image_url, source, article_type")
+    .eq("is_original", false)
     .eq("status", "published" as never)
     .not("image_url", "is", null)
     .order("published_at", { ascending: false })
@@ -145,12 +147,14 @@ export const Route = createFileRoute("/api/public/hooks/publish-instagram")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
         const url = new URL(request.url);
         const dry = url.searchParams.get("dry") === "1";
         const limit = Math.max(1, Math.min(4, Number(url.searchParams.get("limit") ?? "1")));
         return Response.json(await run(limit, dry));
       },
       POST: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
         let limit = 1;
         try {
           const body = (await request.json()) as { limit?: number };

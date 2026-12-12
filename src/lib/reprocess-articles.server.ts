@@ -123,6 +123,7 @@ export async function reprocessBatch(
   let query = db
     .from("articles")
     .select("id, title, excerpt, content, source, source_url, status")
+    .eq("is_original", false)
     .is("rewritten_at", null)
     .order("published_at", { ascending: false })
     .limit(limit);
@@ -150,7 +151,7 @@ export async function reprocessBatch(
       ? { title: result.title, excerpt: result.excerpt, content: result.content, rewritten_at: stamp }
       : { rewritten_at: stamp };
 
-    const { error: uerr } = await db.from("articles").update(payload).eq("id", row.id);
+    const { error: uerr } = await db.from("articles").update(payload).eq("is_original", false).eq("id", row.id);
     if (uerr) {
       failed.push(`${row.id}:${uerr.message}`);
       continue;
@@ -163,6 +164,7 @@ export async function reprocessBatch(
   const { count } = await db
     .from("articles")
     .select("id", { count: "exact", head: true })
+    .eq("is_original", false)
     .is("rewritten_at", null)
     .in("status", includeArchived ? ["published", "review", "archived"] : ["published", "review"]);
 

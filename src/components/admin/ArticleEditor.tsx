@@ -322,7 +322,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         <div className="rounded-md border bg-background p-4 space-y-3">
           <Field label="Estado">
             <select value={form.status} onChange={(e) => set("status", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
-              {STATUSES.map(s => <option key={s} value={s} disabled={!isEditor && (s === "published" || s === "scheduled")}>{s}</option>)}
+              {STATUSES.map(s => <option key={s} value={s} disabled={!isEditor && (s === "published" || s === "scheduled" || s === "archived")}>{s}</option>)}
             </select>
             {!isEditor && <p className="mt-1 text-[11px] text-muted-foreground">Los redactores solo pueden enviar a revisión; un editor publicará.</p>}
           </Field>

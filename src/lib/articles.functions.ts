@@ -6,6 +6,7 @@ import type { CategorySlug } from "./categories";
 import { sanitizeArticleImageUrl } from "./news-images.server";
 import { cleanEditorialField } from "./content-quality";
 
+export const PUBLIC_ARTICLE_FIELDS = "id,slug,title,excerpt,content,category,image_url,image_status,author,featured,published_at,updated_at,source,source_url,cover_fit,article_type,gallery_images,video_url,video_provider,podcast_audio_url,podcast_duration,is_live,live_updates,reading_time,is_archive_recovery,archive_event_date,source_published_at,content_modified_at,image_credit,image_caption,seo_title,seo_description,og_image,status,is_original";
 export type ArticleType =
   | "noticia" | "breaking" | "live" | "cronica" | "analisis" | "entrevista" | "reportaje" | "opinion"
   | "resultado" | "galeria" | "video" | "podcast" | "columna";
@@ -23,6 +24,7 @@ export interface ArticleRow {
   image_url: string | null;
   image_status?: string | null;
   author: string;
+  is_original?: boolean;
   featured: boolean;
   published_at: string;
   updated_at?: string | null;
@@ -73,7 +75,7 @@ export const listArticles = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     let q = supabase
       .from("articles")
-      .select("*")
+      .select(PUBLIC_ARTICLE_FIELDS)
       .eq("status", "published")
       .order("published_at", { ascending: false })
       .limit(data.limit ?? 30);
@@ -94,7 +96,7 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { data: row, error } = await supabase
       .from("articles")
-      .select("*")
+      .select(PUBLIC_ARTICLE_FIELDS)
       .eq("slug", data.slug)
       .eq("status", "published")
       .maybeSingle();
@@ -154,7 +156,7 @@ export const searchArticles = createServerFn({ method: "GET" })
     const pattern = `%${q.replace(/[%_]/g, "")}%`;
     const { data: rows, error } = await supabase
       .from("articles")
-      .select("*")
+      .select(PUBLIC_ARTICLE_FIELDS)
       .eq("status", "published")
       .or(`title.ilike.${pattern},excerpt.ilike.${pattern}`)
       .order("published_at", { ascending: false })
@@ -171,7 +173,7 @@ export const listByType = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { data: rows, error } = await supabase
       .from("articles")
-      .select("*")
+      .select(PUBLIC_ARTICLE_FIELDS)
       .eq("article_type", data.type as never)
       .eq("status", "published")
       .order("published_at", { ascending: false })
@@ -186,7 +188,7 @@ export const listByType = createServerFn({ method: "GET" })
 export const listLive = createServerFn({ method: "GET" }).handler(async () => {
   const { data: rows, error } = await supabase
     .from("articles")
-    .select("*")
+    .select(PUBLIC_ARTICLE_FIELDS)
     .or("is_live.eq.true,article_type.eq.live")
     .eq("status", "published")
     .order("published_at", { ascending: false })

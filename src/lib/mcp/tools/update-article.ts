@@ -1,3 +1,4 @@
+import { requireAction } from "@/lib/editorial-access";
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser } from "../supabase";
@@ -26,6 +27,7 @@ export default defineTool({
     if (!ctx.isAuthenticated()) throw new ToolError("No autenticado");
     if (!input.id && !input.slug) throw new ToolError("Debes indicar id o slug");
     const supabase = supabaseForUser(ctx);
+    await requireAction({ supabase, userId: ctx.getUserId() }, input.status === "published" || input.status === "archived" ? "publish" : "writeMcp");
     const { reviewArticleQuality, issuesToText, sanitizeText, reviewPublication } = await import("@/lib/content-quality");
 
     let reviewWarning: string | undefined;
@@ -37,7 +39,7 @@ export default defineTool({
     }
 
     // Si se toca el texto, la versión resultante debe pasar la puerta de calidad.
-    if (input.title || input.excerpt || input.content) {
+    if (input.status === "published" || input.title || input.excerpt || input.content) {
       const { data: current } = await (input.id
         ? supabase.from("articles").select("title, excerpt, content, source, source_url").eq("id", input.id)
         : supabase.from("articles").select("title, excerpt, content, source, source_url").eq("slug", input.slug!)

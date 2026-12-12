@@ -1,6 +1,8 @@
 import { CoverBoundary } from "@/components/CoverBoundary";
 import { hasReadyCover } from "@/lib/cover-delivery";
 import { articleMedia } from "@/lib/article-video";
+import { stevenByline } from "@/lib/editorial-access";
+import { sanitizeArticleHtml } from "@/lib/article-html";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
@@ -47,15 +49,7 @@ function formatArticleDate(iso: string) {
 
 // El editor visual guarda HTML; las notas automáticas guardan texto plano.
 function isHtmlContent(content: string): boolean {
-  return /<(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a|br)\b[^>]*>/i.test(content);
-}
-
-// Saneado defensivo: elimina scripts, iframes, estilos y handlers inline.
-function sanitizeArticleHtml(html: string): string {
-  return html
-    .replace(/<\/?(script|style|iframe|object|embed|form|input|link|meta)\b[^>]*>/gi, "")
-    .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/\s(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, "");
+  return /<(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a|br|table|figure|video)\b[^>]*>/i.test(content);
 }
 
 function htmlToText(html: string): string {
@@ -235,7 +229,7 @@ export const Route = createFileRoute("/noticia/$slug")({
       scripts: [
         {
           type: "application/ld+json",
-          children: JSON.stringify({
+          children: jsonLd({
             "@context": "https://schema.org",
             "@type": "NewsArticle",
             headline: a.title,
@@ -243,12 +237,9 @@ export const Route = createFileRoute("/noticia/$slug")({
             datePublished: a.published_at,
             dateModified: (a as any).content_modified_at ?? a.published_at,
             author: [{
-              "@type": "Person",
-              name: a.author || "Steven Cudriz",
-              url: (a.author || "Steven Cudriz").toLowerCase().includes("steven cudriz")
-                ? "https://deldeporte.com/autor/steven-cudriz"
-                : "https://deldeporte.com/quienes-somos",
-              jobTitle: "Editor y redactor jefe",
+              "@type": !a.author || a.author === "Redacción DelDeporte" ? "Organization" : "Person",
+              name: a.author || "Redacción DelDeporte",
+              url: stevenByline(a.author, a.is_original) ? "https://deldeporte.com/autor/steven-cudriz" : undefined,
             }],
             publisher: {
               "@type": "NewsMediaOrganization",
@@ -287,7 +278,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         },
         {
           type: "application/ld+json",
-          children: JSON.stringify({
+          children: jsonLd({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
@@ -297,7 +288,7 @@ export const Route = createFileRoute("/noticia/$slug")({
             ],
           }),
         },
-        ...extraSchemas.map((s) => ({ type: "application/ld+json", children: JSON.stringify(s) })),
+        ...extraSchemas.map((s) => ({ type: "application/ld+json", children: jsonLd(s) })),
       ],
     };
   },
@@ -419,9 +410,9 @@ function ArticlePage() {
         </h1>
         <p className="mt-4 text-lg md:text-xl text-muted-foreground text-balance">{article.excerpt}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-border py-3 text-xs uppercase tracking-widest text-muted-foreground">
-          <Link to="/autor/steven-cudriz" className="font-semibold text-foreground hover:underline">
+          {stevenByline(article.author, article.is_original) ? <Link to="/autor/steven-cudriz" className="font-semibold text-foreground hover:underline">
             {article.author}
-          </Link>
+          </Link> : <span className="font-semibold">{article.author || "Redacción DelDeporte"}</span>}
           <span>·</span>
           <time dateTime={article.published_at}>{date}</time>
           {updatedLabel && (
@@ -475,7 +466,7 @@ function ArticlePage() {
 
         {isHtmlContent(media.content) ? (
           <div
-            className="max-w-none text-lg leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:my-5 [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-5 [&_img]:w-full [&_img]:rounded [&_li]:mb-2 [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-5 [&_strong]:font-bold [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6"
+            className="article-body max-w-none text-lg leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:my-5 [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-5 [&_img]:w-full [&_img]:rounded [&_li]:mb-2 [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-5 [&_strong]:font-bold [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6"
             dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(media.content) }}
           />
         ) : (
@@ -542,4 +533,8 @@ function ArticlePage() {
       <SiteFooter />
     </div>
   );
+}
+
+function jsonLd(data: unknown) {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
