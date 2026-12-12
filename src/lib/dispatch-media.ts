@@ -50,9 +50,15 @@ export function social(raw: string) {
   } catch {}
   return null;
 }
-export function sizeLimits(mib = 18, seconds = 120) {
-  return {
-    bytes: Math.min(18, Math.max(1, Number(mib) || 18)) * 1048576,
-    seconds: Math.min(600, Math.max(1, Number(seconds) || 120)),
-  };
+export function sizeLimits(mb = 2000, seconds = 3600) {
+  if (
+    !Number.isInteger(mb) ||
+    mb < 1 ||
+    mb > 2000 ||
+    !Number.isInteger(seconds) ||
+    seconds < 1 ||
+    seconds > 3600
+  )
+    throw Error("Límites de vídeo inválidos");
+  return { bytes: mb * 1_000_000, seconds };
 }

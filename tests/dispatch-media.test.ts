@@ -44,8 +44,10 @@ test("directos solo confirmados dentro de su intervalo", () => {
     expect(activeLive({ ...row, stream }, 600)).toBe(false);
 });
 test("el contenedor privado limita capacidad incluso con una configuración mayor", () => {
-  expect(sizeLimits(200, 999)).toEqual({ bytes: 18 * 1048576, seconds: 600 });
-  expect(sizeLimits(4, 45)).toEqual({ bytes: 4194304, seconds: 45 });
+  expect(sizeLimits()).toEqual({bytes:2000000000,seconds:3600});
+  expect(()=>sizeLimits(2001,3600)).toThrow();
+  expect(()=>sizeLimits(2000,3601)).toThrow();
+  expect(sizeLimits(4, 45)).toEqual({ bytes: 4000000, seconds: 45 });
 });
 test("rechazar extensiones falsas, cabeceras incompletas y tamaños inválidos", () => {
   for (const buf of [

@@ -1,4 +1,4 @@
-import { Quick, StreamControl } from "./Quick";
+import { Quick, StreamControl, VideoLimits } from "./Quick";
 import { useState, useEffect, type FormEvent } from "react";
 import { desk, act } from "@/lib/bureau.functions";
 import { uploadPrivatePhoto, removePrivatePhoto } from "@/lib/photos.functions";
@@ -557,6 +557,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
         {data && (
           <>
             <button onClick={() => choose("quick")}>Publicación rápida</button>
+            {data.admin && <VideoLimits d={data} run={run} />}
             {data.admin && <Manage d={data} run={run} />}
             {data.stories.length === 250 && (
               <small>Resumen de las 250 entregas más recientes</small>

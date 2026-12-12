@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { quick, changeLive } from "@/lib/bureau.functions";
-import { uploadMedia } from "@/lib/dispatch-upload";
+import { uploadMedia, mediaCommand } from "@/lib/dispatch-upload";
 import { social, sizeLimits, streamStates } from "@/lib/dispatch-media";
 import type { Desk } from "@/lib/bureau";
 import { VideoEmbed } from "./VideoEmbed";
@@ -80,6 +80,7 @@ export function Quick({
   }
   function select(file?: File) {
     if (!file) return;
+    R(0);
     W("");
     V(false);
     M(undefined);
@@ -97,6 +98,7 @@ export function Quick({
   }
   async function picture(file?: File) {
     if (!file) return;
+    R(0);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10485760) {
       W("Usa JPG, PNG o WebP hasta 10 MiB");
       return;
@@ -250,7 +252,9 @@ export function Quick({
             />
           </label>
           <small>
-            MP4 o MOV H.264 · hasta {limits.bytes / 1048576} MiB y {limits.seconds} segundos
+            MP4 o MOV H.264 · hasta {limits.bytes / 1000000} MB y {limits.seconds / 60} min.
+            Horizontal o vertical. Para reanudar, selecciona el mismo archivo en este navegador y
+            repite el envío.
           </small>
           {(preview || item?.preview) && !link && (
             <video
@@ -409,8 +413,12 @@ export function Quick({
           </>
         )}
       </div>
+      {progress === -1 && <p role="status">Comprobando archivo para reanudar…</p>}
       {progress > 0 && (
-        <progress className="w-full" aria-label="Carga" value={progress} max="100" />
+        <>
+          <span role="status">{progress === 99 ? "Verificando vídeo…" : progress + " %"}</span>
+          <progress className="w-full" aria-label="Carga" value={progress} max="100" />
+        </>
       )}
       <div className="flex gap-2 flex-wrap">
         <button value="draft">Guardar borrador</button>
@@ -439,5 +447,56 @@ export function StreamControl({ item, run }: { item: Item; run: Run }) {
         </button>
       ))}
     </div>
+  );
+}
+export function VideoLimits({ d, run }: { d: Desk; run: Run }) {
+  const limits = d.limits || sizeLimits();
+  return (
+    <details className="my-4 rounded border p-3">
+      <summary className="cursor-pointer font-bold">Límites de vídeo</summary>
+      <form
+        className="grid gap-3 sm:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          run(
+            () =>
+              mediaCommand({
+                op: "limits",
+                mb: Number(form.get("mb")),
+                seconds: 60 * Number(form.get("minutes")),
+              }),
+            "Límites de vídeo actualizados",
+          );
+        }}
+      >
+        <label>
+          Tamaño máximo (MB)
+          <input
+            required
+            type="number"
+            min={1}
+            max={2000}
+            defaultValue={limits.bytes / 1000000}
+            name="mb"
+          />
+        </label>
+        <label>
+          Duración máxima (minutos)
+          <input
+            required
+            type="number"
+            min={1}
+            max={60}
+            defaultValue={limits.seconds / 60}
+            name="minutes"
+          />
+        </label>
+        <small>
+          Hasta 2 GB y 60 minutos. Se aplica a nuevas cargas y a las que aún no hayan terminado.
+        </small>
+        <button>Guardar límites</button>
+      </form>
+    </details>
   );
 }

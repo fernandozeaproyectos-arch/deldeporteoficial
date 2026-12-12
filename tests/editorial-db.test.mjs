@@ -144,3 +144,19 @@ test("denies overlapping contributor and editor privileges",async()=>{
  await as(1); await reject(submit()); await reject(insert("mixed","published",1));
  assert.deepEqual(await run("select id from articles where status='draft'"),[]);
 });
+test("private dispatch storage and admin settings survive migration",async()=>{
+ await db.exec('reset role');
+ for(const name of ['20261212000500_correspondents','20261212000600_quick_media','20261212000700_long_video']) await db.exec(sql(name))
+ assert.deepEqual(await run("select public,file_size_limit::int from storage.buckets where id='dispatch-media'"),[{public:false,file_size_limit:2000000000}])
+ await db.exec("insert into storage.objects values ('dispatch-media','private')")
+ for(const n of [1,2,5,6]){
+  await as(n)
+  await reject("update dispatch_limits set mb=3")
+  await reject("insert into storage.objects values ('dispatch-media','hidden')")
+  assert.deepEqual(await run("select name from storage.objects where bucket_id='dispatch-media'"),[])
+ }
+ await as(9)
+ assert.deepEqual(await run("select mb,seconds from dispatch_limits"),[{mb:2000,seconds:3600}])
+ await run("update dispatch_limits set mb=400,seconds=1200")
+ await assert.rejects(run("update dispatch_limits set seconds=3601"))
+})

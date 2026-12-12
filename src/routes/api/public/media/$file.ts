@@ -27,7 +27,7 @@ export const Route = createFileRoute("/api/public/media/$file")({
         if (!a) return deny();
         const { data } = await db.storage
           .from("dispatch-media")
-          .createSignedUrl(f.owner_id + "/" + id, 90);
+          .createSignedUrl(f.owner_id + "/" + id, photo ? 90 : 4500);
         return data?.signedUrl
           ? new Response(null, {
               status: 307,

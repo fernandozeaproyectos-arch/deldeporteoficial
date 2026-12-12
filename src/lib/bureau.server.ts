@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Directory, Desk } from "./bureau";
-import { sizeLimits } from "./dispatch-media";
+import { currentLimits } from "./dispatch-settings.server";
 const db = supabaseAdmin as any;
 async function rows(query: any): Promise<any[]> {
   const result = await query;
@@ -83,7 +83,7 @@ export async function loadBureau(
             if (!id) return;
             const { data: file } = await db
               .from("dispatch_files")
-              .select("owner_id")
+              .select("owner_id,mime")
               .eq("article", a.id)
               .eq("id", id)
               .maybeSingle();
@@ -91,7 +91,7 @@ export async function loadBureau(
               return (
                 await db.storage
                   .from("dispatch-media")
-                  .createSignedUrl(file.owner_id + "/" + id, 300)
+                  .createSignedUrl(file.owner_id + "/" + id, file.mime === "image/jpeg" ? 300 : 4500)
               ).data?.signedUrl;
           }
           return {
@@ -124,7 +124,7 @@ export async function loadBureau(
   return {
     ...result,
     admin,
-    limits: sizeLimits(Number(process.env.DISPATCH_MIB), Number(process.env.DISPATCH_SECONDS)),
+    limits: await currentLimits(),
     invites: admin ? await rows(db.from("bureau_invites").select("id,bureau,email,expires")) : [],
   };
 }

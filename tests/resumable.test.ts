@@ -1,0 +1,78 @@
+import { expect, test } from "bun:test";
+import { transfer, part, fingerprint } from "../src/lib/resumable";
+import { inspectMovie, readRange } from "../src/lib/movie-range.server";
+const endpoint = "https://storage.invalid/storage/v1/upload/resumable/sign";
+const grant = async () => ({ endpoint, signature: "ephemeral", path: "account/movie" });
+test("reanuda desde HEAD después de perder la respuesta de un bloque", async () => {
+  const old = globalThis.fetch;
+  const file = new Blob([new Uint8Array(part * 2 + 100)]);
+  let offset = part,
+    failed = false;
+  const offsets: number[] = [];
+  try {
+    globalThis.fetch = (async (url, req: any) => {
+      expect(req.headers["x-signature"]).toBe("ephemeral");
+      if (req.method === "PATCH") {
+        offsets.push(Number(req.headers["Upload-Offset"]));
+        offset += req.body.size;
+        if (!failed) {
+          failed = true;
+          throw Error("offline");
+        }
+      }
+      return new Response(null, { headers: { "Upload-Offset": String(offset) } });
+    }) as typeof fetch;
+    const state = { id: "a", url: endpoint + "/session", complete: false };
+    await transfer(
+      file,
+      state,
+      grant,
+      () => {},
+      () => {},
+    );
+    expect(offsets).toEqual([part, part * 2]);
+    expect(state.complete).toBe(true);
+    expect(JSON.stringify(state)).not.toContain("ephemeral");
+  } finally {
+    globalThis.fetch = old;
+  }
+});
+test("no reenvía credenciales a una URL de reanudación externa", async () => {
+  await expect(
+    transfer(
+      new Blob(["file"]),
+      { id: "a", url: "https://other.invalid/private" },
+      grant,
+      () => {},
+      () => {},
+    ),
+  ).rejects.toThrow("Destino");
+});
+test("distingue archivos del mismo tamaño", async () => {
+  expect(await fingerprint(new Blob(["123"]))).not.toBe(await fingerprint(new Blob(["124"])));
+});
+test("rechaza descarga completa si Storage ignora Range", async () => {
+  const old = globalThis.fetch;
+  try {
+    globalThis.fetch = (async () => new Response("data")) as typeof fetch;
+    await expect(readRange(endpoint, 0, 4, 100, AbortSignal.timeout(2000))).rejects.toThrow(
+      "parcial",
+    );
+  } finally {
+    globalThis.fetch = old;
+  }
+});
+test("omite mdat de casi 2 GB sin leerlo entero y rechaza moov inválido", async () => {
+  const size = 2_000_000_000;
+  let total = 0;
+  await expect(
+    inspectMovie(size, 3600, async (a, b) => {
+      total += b - a;
+      const header = Buffer.alloc(b - a);
+      header.writeUInt32BE(!a ? 16 : a === 16 ? size - 32 : 16);
+      header.write(!a ? "ftyp" : a === 16 ? "mdat" : "moov", 4);
+      return header;
+    }),
+  ).rejects.toThrow();
+  expect(total).toBeLessThan(140000);
+});
