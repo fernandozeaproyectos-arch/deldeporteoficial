@@ -77,7 +77,7 @@ test("omite mdat de casi 2 GB sin leerlo entero y rechaza moov inválido", async
   expect(total).toBeLessThan(140000);
 });
 
-import { confirmMovie } from "../src/lib/movie-range.server";
+import { confirmMovie, inspectStream } from "../src/lib/movie-range.server";
 test("finalización privada acepta rangos sin Content-Length y rechaza exceso o truncamiento", async () => {
   const old = globalThis.fetch;
   try {
@@ -130,17 +130,56 @@ test("el video pequeño privado se valida sin Range y nunca se acepta truncado",
     ),
   ).rejects.toThrow("Se necesita");
 });
-test("no descarga videos grandes ni archivos de tamaño distinto", async () => {
+test("no materializa archivos grandes ni lee objetos de tamaño distinto", async () => {
   const size = 2000000000;
   let downloaded = false;
   const bucket = {
     list: async () => ({ data: [{ name: "clip", metadata: { size, mimetype: "video/mp4" } }] }),
-    download: async () => {
-      downloaded = true;
-    },
+    download: () => ({
+      then: () => {
+        downloaded = true;
+      },
+      asStream: () => ({ data: null, error: true }),
+    }),
     createSignedUrl: async () => ({ data: null }),
   };
   await expect(confirmMovie(bucket, "person", "clip", 15056331, 3600)).rejects.toThrow("size");
-  await expect(confirmMovie(bucket, "person", "clip", size, 3600)).rejects.toThrow("signature");
+  await expect(confirmMovie(bucket, "person", "clip", size, 3600)).rejects.toThrow("stream");
   expect(downloaded).toBe(false);
+});
+test("lectura secuencial descarta el último mdat de 2 GB sin solicitar el cuerpo", async () => {
+  const buf = Buffer.alloc(24);
+  buf.writeUInt32BE(16);
+  buf.write("ftyp", 4);
+  buf.write("isom", 8);
+  buf.writeUInt32BE(2_000_000_000 - 16, 16);
+  buf.write("mdat", 20);
+  let n = 0,
+    closed = false;
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      pull(c) {
+        if (n >= buf.length) throw Error("leyó más de lo necesario");
+        c.enqueue(buf.subarray(n, n + 1));
+        n++;
+      },
+      cancel() {
+        closed = true;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  await expect(inspectStream(stream, 2_000_000_000, 3600)).rejects.toThrow("Se necesita");
+  expect(closed).toBe(true);
+  expect(n).toBe(24);
+});
+test("si faltan metadatos al final se detiene la confirmación", async () => {
+  const buf = Buffer.alloc(24);
+  buf.writeUInt32BE(16);
+  buf.write("ftyp", 4);
+  buf.writeUInt32BE(100, 16);
+  buf.write("mdat", 20);
+  await expect(inspectStream(new Blob([buf]).stream(), 53638976, 3600)).rejects.toThrow(
+    "truncated",
+  );
 });

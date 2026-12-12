@@ -56,9 +56,7 @@ export async function mediaCommand(
         "El almacenamiento aún no confirma el archivo. Reintenta con el mismo video en este navegador (V1).",
       );
     if (res.status === 502)
-      throw Error(
-        "El video sigue privado. Falló la lectura en el servidor. Conserva el original (V2B).",
-      );
+      throw Error("El video está guardado. No pudimos validar sus datos de reproducción (V2C).");
     if (res.status === 507)
       throw Error(
         "El video llegó, pero no se pudo registrar. Conserva el archivo y avisa al administrador (V3).",
@@ -85,7 +83,7 @@ async function uploadMovie(file: Blob, progress: (n: number) => void) {
   const save = () => localStorage.setItem(key, JSON.stringify(state));
   const command = (op: string) => mediaCommand({ op, id: state.id, size: file.size }, owner);
   save();
-  progress(0);
+  progress(state.complete ? 99 : 0);
   if (!state.complete) await transfer(file, state, () => command("start"), save, progress);
   const { id } = await command("finish");
   localStorage.removeItem(key);
