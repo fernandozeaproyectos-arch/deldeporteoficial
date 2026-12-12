@@ -78,6 +78,13 @@
       "when": 1794078150572,
       "tag": "0010_verify_sports_queries_without_internal_cap",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797092887410,
+      "tag": "0011_contributor_role",
+      "breakpoints": true
     }
   ]
 }
