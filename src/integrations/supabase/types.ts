@@ -28,6 +28,7 @@ export type Database = {
           update_requests: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           last_calendar_sync?: string | null
@@ -63,6 +64,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           expires_at?: string | null
           key: string
@@ -77,34 +79,52 @@ export type Database = {
         }
         Relationships: []
       }
-      editorial_photos: {
-        Row: { id: string; article_id: string | null; owner_id: string; created_at: string }
-        Insert: { id: string; article_id?: string | null; owner_id: string }
-        Update: never
-        Relationships: []
-      }
       article_photo_access: {
-        Row: { article_id: string; photographer_id: string }
-        Insert: { article_id: string; photographer_id: string }
-        Update: never
-        Relationships: []
+        Row: {
+          article_id: string
+          photographer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          article_id: string
+          photographer_id: string
+        }
+        Update: {
+          article_id?: string
+          photographer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "article_photo_access_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_photo_access_photographer_id_fkey"
+            columns: ["photographer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       articles: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           archive_event_date: string | null
           article_type: Database["public"]["Enums"]["article_type"]
           author: string
-          created_by: string | null
-          approved_by: string | null
-          approved_at: string | null
-          content_origin: string | null
-          is_original: boolean
           author_id: string | null
           category: Database["public"]["Enums"]["article_category"]
           content: string
           content_modified_at: string | null
+          content_origin: string | null
           cover_fit: string
           created_at: string
+          created_by: string | null
           editor_id: string | null
           event_type: string | null
           excerpt: string
@@ -122,6 +142,7 @@ export type Database = {
           image_url: string | null
           is_archive_recovery: boolean
           is_live: boolean
+          is_original: boolean
           live_updates: Json | null
           match_id: string | null
           needs_source_review: boolean
@@ -145,21 +166,21 @@ export type Database = {
           video_provider: string | null
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           archive_event_date?: string | null
           article_type?: Database["public"]["Enums"]["article_type"]
           author?: string
-          created_by?: string | null
-          approved_by?: string | null
-          approved_at?: string | null
-          content_origin?: string | null
-          is_original?: boolean
           author_id?: string | null
           category: Database["public"]["Enums"]["article_category"]
           content: string
           content_modified_at?: string | null
+          content_origin?: string | null
           cover_fit?: string
           created_at?: string
+          created_by?: string | null
           editor_id?: string | null
           event_type?: string | null
           excerpt: string
@@ -177,6 +198,7 @@ export type Database = {
           image_url?: string | null
           is_archive_recovery?: boolean
           is_live?: boolean
+          is_original?: boolean
           live_updates?: Json | null
           match_id?: string | null
           needs_source_review?: boolean
@@ -201,20 +223,19 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           archive_event_date?: string | null
           article_type?: Database["public"]["Enums"]["article_type"]
           author?: string
-          created_by?: string | null
-          approved_by?: string | null
-          approved_at?: string | null
-          content_origin?: string | null
-          is_original?: boolean
           author_id?: string | null
           category?: Database["public"]["Enums"]["article_category"]
           content?: string
           content_modified_at?: string | null
+          content_origin?: string | null
           cover_fit?: string
           created_at?: string
+          created_by?: string | null
           editor_id?: string | null
           event_type?: string | null
           excerpt?: string
@@ -232,6 +253,7 @@ export type Database = {
           image_url?: string | null
           is_archive_recovery?: boolean
           is_live?: boolean
+          is_original?: boolean
           live_updates?: Json | null
           match_id?: string | null
           needs_source_review?: boolean
@@ -272,6 +294,239 @@ export type Database = {
           },
         ]
       }
+      bureau_invites: {
+        Row: {
+          bureau: string
+          email: string
+          expires: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bureau: string
+          email: string
+          expires?: string
+          id?: string
+        }
+        Update: {
+          bureau?: string
+          email?: string
+          expires?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bureau_invites_bureau_fkey"
+            columns: ["bureau"]
+            isOneToOne: true
+            referencedRelation: "bureaus"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      bureau_series: {
+        Row: {
+          bureau: string
+          commercial: boolean
+          description: string
+          destination: string
+          logo: string
+          name: string
+          since: string | null
+          slug: string
+          sponsor: string
+          topics: string
+          until_day: string | null
+          visible: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          bureau: string
+          commercial?: boolean
+          description?: string
+          destination?: string
+          logo?: string
+          name: string
+          since?: string | null
+          slug: string
+          sponsor?: string
+          topics?: string
+          until_day?: string | null
+          visible?: boolean
+        }
+        Update: {
+          bureau?: string
+          commercial?: boolean
+          description?: string
+          destination?: string
+          logo?: string
+          name?: string
+          since?: string | null
+          slug?: string
+          sponsor?: string
+          topics?: string
+          until_day?: string | null
+          visible?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bureau_series_bureau_fkey"
+            columns: ["bureau"]
+            isOneToOne: false
+            referencedRelation: "bureaus"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      bureau_stories: {
+        Row: {
+          article: string
+          asset: string | null
+          begins: string | null
+          bureau: string | null
+          confirmed: boolean | null
+          cover: string | null
+          ends_at: string | null
+          feedback: string
+          kind: string
+          poster: string | null
+          recorded: string | null
+          series: string | null
+          stream: string | null
+          topic: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          article: string
+          asset?: string | null
+          begins?: string | null
+          bureau?: string | null
+          confirmed?: boolean | null
+          cover?: string | null
+          ends_at?: string | null
+          feedback?: string
+          kind: string
+          poster?: string | null
+          recorded?: string | null
+          series?: string | null
+          stream?: string | null
+          topic?: string | null
+        }
+        Update: {
+          article?: string
+          asset?: string | null
+          begins?: string | null
+          bureau?: string | null
+          confirmed?: boolean | null
+          cover?: string | null
+          ends_at?: string | null
+          feedback?: string
+          kind?: string
+          poster?: string | null
+          recorded?: string | null
+          series?: string | null
+          stream?: string | null
+          topic?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bureau_stories_article_fkey"
+            columns: ["article"]
+            isOneToOne: true
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_stories_asset_fkey"
+            columns: ["asset"]
+            isOneToOne: false
+            referencedRelation: "dispatch_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_stories_bureau_fkey"
+            columns: ["bureau"]
+            isOneToOne: false
+            referencedRelation: "bureaus"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "bureau_stories_cover_fkey"
+            columns: ["cover"]
+            isOneToOne: false
+            referencedRelation: "editorial_photos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_stories_poster_fkey"
+            columns: ["poster"]
+            isOneToOne: false
+            referencedRelation: "dispatch_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bureau_stories_series_fkey"
+            columns: ["series"]
+            isOneToOne: false
+            referencedRelation: "bureau_series"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      bureaus: {
+        Row: {
+          account: string | null
+          bio: string
+          city: string
+          country: string
+          instagram: string
+          name: string
+          portrait: string
+          slug: string
+          specialties: string
+          tiktok: string
+          visible: boolean
+          youtube: string
+        }
+        ComputedFields: never
+        Insert: {
+          account?: string | null
+          bio?: string
+          city: string
+          country: string
+          instagram?: string
+          name: string
+          portrait?: string
+          slug: string
+          specialties?: string
+          tiktok?: string
+          visible?: boolean
+          youtube?: string
+        }
+        Update: {
+          account?: string | null
+          bio?: string
+          city?: string
+          country?: string
+          instagram?: string
+          name?: string
+          portrait?: string
+          slug?: string
+          specialties?: string
+          tiktok?: string
+          visible?: boolean
+          youtube?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bureaus_account_fkey"
+            columns: ["account"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_bans: {
         Row: {
           banned_until: string | null
@@ -281,6 +536,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           banned_until?: string | null
           created_at?: string
@@ -318,6 +574,7 @@ export type Database = {
           topic_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           author_color?: string
           author_name: string
@@ -390,6 +647,7 @@ export type Database = {
           personality: string
           team: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_color?: string
           bio?: string | null
@@ -425,6 +683,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -464,6 +723,7 @@ export type Database = {
           is_active: boolean
           title: string
         }
+        ComputedFields: never
         Insert: {
           article_slug?: string | null
           category?: string | null
@@ -481,6 +741,88 @@ export type Database = {
           title?: string
         }
         Relationships: []
+      }
+      dispatch_files: {
+        Row: {
+          article: string | null
+          created_at: string | null
+          id: string
+          mime: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          article?: string | null
+          created_at?: string | null
+          id: string
+          mime: string
+          owner_id: string
+        }
+        Update: {
+          article?: string | null
+          created_at?: string | null
+          id?: string
+          mime?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispatch_files_article_fkey"
+            columns: ["article"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dispatch_limits: {
+        Row: {
+          mb: number
+          seconds: number
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          mb: number
+          seconds: number
+          singleton?: boolean
+        }
+        Update: {
+          mb?: number
+          seconds?: number
+          singleton?: boolean
+        }
+        Relationships: []
+      }
+      editorial_photos: {
+        Row: {
+          article_id: string | null
+          created_at: string
+          id: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          article_id?: string | null
+          created_at?: string
+          id: string
+          owner_id: string
+        }
+        Update: {
+          article_id?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "editorial_photos_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       football_fixtures: {
         Row: {
@@ -507,6 +849,7 @@ export type Database = {
           updated_at: string
           venue: string | null
         }
+        ComputedFields: never
         Insert: {
           away_score?: number | null
           away_team_id?: number | null
@@ -562,15 +905,16 @@ export type Database = {
           league_id: number
           league_logo: string | null
           league_name: string
-          rows: Json
+          rows: NonNullable<Json>
           season: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           league_id: number
           league_logo?: string | null
           league_name: string
-          rows?: Json
+          rows?: NonNullable<Json>
           season: number
           updated_at?: string
         }
@@ -578,7 +922,7 @@ export type Database = {
           league_id?: number
           league_logo?: string | null
           league_name?: string
-          rows?: Json
+          rows?: NonNullable<Json>
           season?: number
           updated_at?: string
         }
@@ -595,6 +939,7 @@ export type Database = {
           posted_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           article_id: string
           caption?: string | null
@@ -626,6 +971,7 @@ export type Database = {
           match_id: string
           payload: Json | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_key: string
@@ -656,6 +1002,7 @@ export type Database = {
           state: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           away_name?: string | null
           away_score?: number
@@ -685,7 +1032,7 @@ export type Database = {
           ai_calls: number
           candidates: number
           detail: string | null
-          drafts: Json
+          drafts: NonNullable<Json>
           duplicates: number
           error: string | null
           failure_kind: string | null
@@ -700,11 +1047,12 @@ export type Database = {
           started_at: string
           top_priority: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_calls?: number
           candidates?: number
           detail?: string | null
-          drafts?: Json
+          drafts?: NonNullable<Json>
           duplicates?: number
           error?: string | null
           failure_kind?: string | null
@@ -723,7 +1071,7 @@ export type Database = {
           ai_calls?: number
           candidates?: number
           detail?: string | null
-          drafts?: Json
+          drafts?: NonNullable<Json>
           duplicates?: number
           error?: string | null
           failure_kind?: string | null
@@ -752,6 +1100,7 @@ export type Database = {
           twitter_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -781,6 +1130,7 @@ export type Database = {
           claimed_at: string
           slot_at: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string
           slot_at: string
@@ -798,6 +1148,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -824,6 +1175,7 @@ export type Database = {
           resultado: string | null
           ultima_consulta: string | null
         }
+        ComputedFields: never
         Insert: {
           consultas_actualizacion?: number | null
           consultas_totales?: number | null
@@ -847,7 +1199,15 @@ export type Database = {
     }
     Functions: {
       acquire_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
-      acquire_rss_cycle: { Args: never; Returns: boolean }
+      acquire_rss_cycle: { Args: Record<PropertyKey, never>; Returns: boolean }
+      bureau_membership: {
+        Args: { enabled: boolean; handle: string }
+        Returns: undefined
+      }
+      change_editorial_photo: {
+        Args: { p_article: string; p_photo: string; p_remove: boolean }
+        Returns: undefined
+      }
       chat_leaderboard: {
         Args: { _days?: number; _limit?: number }
         Returns: {
@@ -857,27 +1217,63 @@ export type Database = {
           user_id: string
         }[]
       }
-      claim_rss_editorial_slot: { Args: never; Returns: boolean }
+      claim_rss_editorial_slot: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       decode_html_entities: { Args: { txt: string }; Returns: string }
-      change_editorial_photo: {
-        Args: { p_photo: string; p_article: string | null; p_remove: boolean }
+      join_bureau: { Args: { ticket: string }; Returns: undefined }
+      my_submissions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category: Database["public"]["Enums"]["article_category"]
+          content: string
+          excerpt: string
+          id: string
+          slug: string
+          status: Database["public"]["Enums"]["article_status"]
+          title: string
+        }[]
+      }
+      publish_scheduled_articles: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      my_submissions: {
-        Args: never
-        Returns: Pick<Database["public"]["Tables"]["articles"]["Row"], "id" | "slug" | "title" | "excerpt" | "content" | "category" | "status">[]
+      quick_dispatch: { Args: { payload: Json }; Returns: string }
+      reassign_article: {
+        Args: { p_author: string; p_id: string; p_reason: string }
+        Returns: undefined
       }
-      save_submission: {
-        Args: { p_id: string | null; p_title: string; p_excerpt: string; p_content: string; p_category: Database["public"]["Enums"]["article_category"]; p_submit: boolean }
-        Returns: string
-      }
-      reassign_article: { Args: { p_id: string; p_author: string; p_reason: string }; Returns: undefined }
-      publish_scheduled_articles: { Args: never; Returns: undefined }
       release_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       renew_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       reserve_news_ai_call: {
         Args: { p_limit: number; p_log_id: string }
         Returns: boolean
+      }
+      review_dispatch: {
+        Args: {
+          decision: string
+          item: string
+          note: string
+          photo: string
+          version_at: string
+        }
+        Returns: undefined
+      }
+      save_submission: {
+        Args: {
+          p_category: Database["public"]["Enums"]["article_category"]
+          p_content: string
+          p_excerpt: string
+          p_id: string
+          p_submit: boolean
+          p_title: string
+        }
+        Returns: string
+      }
+      set_dispatch_stream: {
+        Args: { item: string; state: string; verified: boolean }
+        Returns: undefined
       }
       sports_api_record: {
         Args: {
@@ -892,6 +1288,20 @@ export type Database = {
       sports_api_reserve: {
         Args: { _kind: string; _total_cap?: number; _update_cap?: number }
         Returns: boolean
+      }
+      write_dispatch: {
+        Args: {
+          body: string
+          format_name: string
+          headline: string
+          item: string
+          project: string
+          section: Database["public"]["Enums"]["article_category"]
+          send: boolean
+          summary: string
+          video: string
+        }
+        Returns: string
       }
     }
     Enums: {
