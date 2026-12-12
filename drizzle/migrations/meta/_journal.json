@@ -134,6 +134,13 @@
       "when": 1797094058957,
       "tag": "0018_private_media_read_owner_binding",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797094347880,
+      "tag": "0019_articles_deferred_permission_close",
+      "breakpoints": true
     }
   ]
 }
