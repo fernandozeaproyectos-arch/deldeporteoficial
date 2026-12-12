@@ -45,16 +45,20 @@ export async function mediaCommand(
     body: JSON.stringify(body),
   });
   if (!res.ok && body.op === "finish") {
-    if (retry && [424, 502, 503, 504, 507].includes(res.status)) {
+    if (retry && [409, 424, 502, 503, 504, 507].includes(res.status)) {
       await new Promise((resolve) => setTimeout(resolve, 1200));
       return await mediaCommand(body, owner, false);
     }
+    if (res.status === 409)
+      throw Error("El almacenamiento devolvió un video incompleto. Conserva el original (V4).");
     if (res.status === 424)
       throw Error(
         "El almacenamiento aún no confirma el archivo. Reintenta con el mismo video en este navegador (V1).",
       );
     if (res.status === 502)
-      throw Error("No se pudo leer el video guardado. Reintenta desde este navegador (V2).");
+      throw Error(
+        "El video sigue privado. Falló la lectura en el servidor. Conserva el original (V2B).",
+      );
     if (res.status === 507)
       throw Error(
         "El video llegó, pero no se pudo registrar. Conserva el archivo y avisa al administrador (V3).",

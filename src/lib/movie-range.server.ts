@@ -99,6 +99,23 @@ export async function confirmMovie(
   }
   if (!meta.size || !meta.mimetype) throw new StorageReadError("metadata");
   if (Number(meta.size) !== size) throw new RangeError("size");
+  // Small clips: use Storage's native private download. Some gateways strip
+  // Range or Content-Range. Only enter after checking owner path and stored size.
+  if (size <= 18 * 1024 * 1024 && typeof bucket.download === "function") {
+    let data: Blob | null = null;
+    try {
+      const result = await bucket.download(path, {}, { signal: AbortSignal.timeout(15000) });
+      if (!result.error) data = result.data;
+    } catch {
+      // Fall back to bounded range reads if the native download is unavailable.
+    }
+    if (data) {
+      if (data.size !== size) throw new StorageReadError("truncated");
+      const mime = checkMovie(Buffer.from(await data.arrayBuffer()), seconds);
+      if (mime !== meta.mimetype) throw Error("Formato incompatible");
+      return mime;
+    }
+  }
   const signal = AbortSignal.timeout(20000);
   let signed: string | undefined;
   const mime = await inspectMovie(size, seconds, async (a, b) => {
@@ -108,7 +125,7 @@ export async function confirmMovie(
       if (key && base) {
         try {
           return await readRange(
-            base.replace(/\/$/, "") + "/storage/v1/object/authenticated/dispatch-media/" + path,
+            base.replace(/\/$/, "") + "/storage/v1/object/dispatch-media/" + path,
             a,
             b,
             size,

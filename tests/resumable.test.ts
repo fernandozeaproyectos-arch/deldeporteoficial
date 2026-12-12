@@ -109,3 +109,38 @@ test("solo confirma el objeto exacto de la carpeta de la sesión y con el tamañ
   await expect(confirmMovie(bucket, "usuario", "archivo", 10, 3600)).rejects.toThrow("metadata");
   await expect(confirmMovie(bucket, "usuario", "archivo-extra", 11, 3600)).rejects.toThrow("size");
 });
+
+test("el video pequeño privado se valida sin Range y nunca se acepta truncado", async () => {
+  const size = 15056331;
+  const bucket = {
+    list: async () => ({ data: [{ name: "clip", metadata: { size, mimetype: "video/mp4" } }] }),
+    download: async (path: string) => {
+      expect(path).toBe("person/clip");
+      return { data: new Blob(["partial"]) };
+    },
+  };
+  await expect(confirmMovie(bucket, "person", "clip", size, 3600)).rejects.toThrow("truncated");
+  await expect(
+    confirmMovie(
+      { ...bucket, download: async () => ({ data: new Blob([new Uint8Array(size)]) }) },
+      "person",
+      "clip",
+      size,
+      3600,
+    ),
+  ).rejects.toThrow("Se necesita");
+});
+test("no descarga videos grandes ni archivos de tamaño distinto", async () => {
+  const size = 2000000000;
+  let downloaded = false;
+  const bucket = {
+    list: async () => ({ data: [{ name: "clip", metadata: { size, mimetype: "video/mp4" } }] }),
+    download: async () => {
+      downloaded = true;
+    },
+    createSignedUrl: async () => ({ data: null }),
+  };
+  await expect(confirmMovie(bucket, "person", "clip", 15056331, 3600)).rejects.toThrow("size");
+  await expect(confirmMovie(bucket, "person", "clip", size, 3600)).rejects.toThrow("signature");
+  expect(downloaded).toBe(false);
+});

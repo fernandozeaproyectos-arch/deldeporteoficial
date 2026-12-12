@@ -112,7 +112,11 @@ export const Route = createFileRoute("/api/dispatch-upload")({
           try {
             mime = await confirmMovie(bucket, owner, id, size, limits.seconds);
           } catch (e) {
-            if (e instanceof StorageReadError) return fail(e.message === "metadata" ? 424 : 502);
+            if (e instanceof StorageReadError) {
+              if (e.message === "metadata") return fail(424);
+              if (e.message === "truncated") return fail(409);
+              return fail(502);
+            }
             if (e instanceof RangeError && e.message === "size") return fail(413);
             return fail(e instanceof TypeError || e instanceof DOMException ? 502 : 415);
           }
