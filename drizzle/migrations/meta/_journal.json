@@ -127,6 +127,13 @@
       "when": 1797093200532,
       "tag": "0017_long_video",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797094058957,
+      "tag": "0018_private_media_read_owner_binding",
+      "breakpoints": true
     }
   ]
 }
