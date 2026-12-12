@@ -220,3 +220,46 @@ test('Direct dispatch: own public material only, later edits and admin withdrawa
  await as(0); assert.equal(await read(),undefined)
  await as(2); await assert.rejects(save(edit))
 })
+
+test("autonomous live grants, channel checks, ownership, suspension and audit",async()=>{
+ await db.exec(`reset role; delete from user_roles where user_id='${id(1)}' and role='editor';
+ insert into bureaus(slug,name,city,country,tiktok,youtube,visible,account) values('el-kelbys','EL KELBYS','Madrid','España','https://www.tiktok.com/@elkelbys','https://www.youtube.com/@kelbys7',true,'${id(1)}') on conflict(slug) do update set account=excluded.account,visible=true;`)
+ await db.exec(sql("20261212000900_autonomous_live"))
+ const base={mode:"direct",kind:"Directo",title:"Estadio",category:"futbol",confirmed:true,bureau:"el-kelbys",liveSource:"tt",url:"https://www.tiktok.com/@elkelbys/live"}
+ const start=async v=>(await db.query('select quick_dispatch($1::jsonb) as id',[JSON.stringify({...base,...v})])).rows[0].id
+ const config="select configure_live('el-kelbys','{\"enabled\":true,\"official_tt\":true,\"official_yt\":false,\"channel\":\"\",\"minutes\":90}')"
+ await as(2);await assert.rejects(start({}));await assert.rejects(start({bureau:'prueba-privada'}))
+ await as(1);await reject(config);await reject("select * from live_history")
+ await assert.rejects(start({confirmed:false}))
+ const official={liveSource:"tt-team",url:"https://www.tiktok.com/@deldeporte/live"}
+ await as(2);await assert.rejects(start({...official,bureau:"prueba-privada"}))
+ await as(1)
+ const first=await start(official)
+ await run("select set_dispatch_stream('"+first+"','Finalizada',false)")
+ await as(6);await run(config.replace('official_tt":true','official_tt":false'))
+ await as(1);await assert.rejects(start(official));await assert.rejects(start({url:official.url}))
+ const yt={liveSource:"yt",url:"https://www.youtube.com/watch?v=abcdefghijk"}
+ await assert.rejects(start(yt))
+ const item=await start({})
+ const change=(state)=>"select set_dispatch_stream('"+item+"','"+state+"',true)"
+ await assert.rejects(start({}));await run(change('Ampliar'))
+ await as(2);await reject(change('Finalizada'))
+ await as(6);await run(change("Cancelada"));await as(1);await reject(change("En vivo"));await reject(change("Ampliar"));await assert.rejects(start({}))
+ await as(6);await run(change("En vivo"));await as(1);await run(change("Finalizada"))
+ await as(6);await run(config);await as(1);const other=await start(official)
+ await as(6);await run("select withdraw_dispatch('"+other+"')")
+ await db.exec("reset role; insert into live_channels(video,channel) values('"+yt.url+"','https://www.youtube.com/@kelbys7')")
+ await as(1);await start(yt);await db.exec("reset role")
+ assert.equal((await run("select action from live_history where action='Retirada'")).length,1)
+ assert.equal((await run("select action from live_history where action='Activada'")).length,4)
+})
+test("live timeout logged without a scheduled task and permission revocation prevents restart",async()=>{
+ await db.exec("reset role; update bureau_stories set ends_at=now()-interval '1 second' where stream='En vivo' and confirmed")
+ assert.equal((await run("select * from live_log where action='Vencida'")).length,1)
+ await as(0);await reject("select * from live_log")
+ await as(6);await run("select configure_live('el-kelbys','{\"enabled\":false,\"official_tt\":false,\"official_yt\":false,\"channel\":\"\",\"minutes\":60}')")
+ await as(1)
+ const payload={mode:"direct",kind:"Directo",title:"Desde Madrid",category:"futbol",confirmed:true,bureau:"el-kelbys",liveSource:"tt",url:"https://www.tiktok.com/@elkelbys/live"}
+ await assert.rejects(db.query("select quick_dispatch($1::jsonb)",[JSON.stringify(payload)]))
+ await assert.rejects(db.query("select app_private.quick_dispatch($1::jsonb)",[JSON.stringify(payload)]))
+})

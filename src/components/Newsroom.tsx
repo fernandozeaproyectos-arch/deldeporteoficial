@@ -1,3 +1,4 @@
+import { LivePermissions } from "./LiveDesk";
 import { Creator } from "./Creator";
 import { formatOf } from "@/lib/creator";
 import { Quick, StreamControl, VideoLimits } from "./Quick";
@@ -92,6 +93,7 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
           </label>
           <button>Guardar perfil</button>
         </form>
+        {who?.linked && <LivePermissions p={who} run={run} />}
         {who?.linked && (
           <div className="flex flex-wrap gap-3">
             {[false, true].map((enabled) => (
@@ -617,6 +619,18 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
             <button onClick={() => choose("quick")}>Publicación rápida</button>
             {data.admin && <VideoLimits d={data} run={run} />}
             {data.admin && <Manage d={data} run={run} />}
+            {data.admin && (
+              <details>
+                <summary>Registro de transmisiones</summary>
+                {data.history?.map((x, i) => (
+                  <p className="text-sm" key={i}>
+                    {new Date(x.at_time).toLocaleString("es")} · {x.bureau} ·{" "}
+                    {x.action === "Cancelada" ? "Suspendida" : x.action} ·{" "}
+                    {data.stories.find((s) => s.id === x.item)?.title}
+                  </p>
+                ))}
+              </details>
+            )}
             {data.stories.length === 250 && (
               <small>Resumen de las 250 entregas más recientes</small>
             )}

@@ -14,8 +14,20 @@ const state = {
   })),
   invites: [],
 };
-export const desk = async ({ data: admin }) => structuredClone({ ...state, admin });
+export const desk = async ({ data: admin }) => {
+  const snapshot = structuredClone({ ...state, admin });
+  window.dispatchEvent(new CustomEvent("demo-live", { detail: snapshot }));
+  return snapshot;
+};
 export async function act({ data: v }) {
+  if (v.op === "live-access") {
+    state.people.find((p) => p.slug === v.handle).live = v.permission;
+    return;
+  }
+  if (v.op === "withdraw") {
+    state.stories.find((x) => x.id === v.item).status = "archived";
+    return;
+  }
   if (v.op === "review") {
     const s = state.stories.find((x) => x.id === v.item);
     s.status = v.decision === "publish" ? "published" : "draft";
@@ -79,14 +91,20 @@ export async function quick({ data: v }) {
     preview: files.get(v.asset),
     thumb: files.get(v.poster),
     video_url: v.url,
-    begins: v.begins,
-    ends_at: v.ends,
+    signature: state.people[0].name,
+    begins: v.begins || new Date().toISOString(),
+    ends_at: v.ends || new Date(Date.now() + 3600000).toISOString(),
   };
   state.stories = [entry, ...state.stories.filter((x) => x.id !== id)];
   return id;
 }
 export async function changeLive({ data: v }) {
-  state.stories.find((x) => x.id === v.item).stream = v.state;
+  const x = state.stories.find((x) => x.id === v.item);
+  if (v.state === "Ampliar") x.ends_at = new Date(Date.parse(x.ends_at) + 1800000).toISOString();
+  else {
+    x.stream = v.state;
+    x.confirmed = v.verified;
+  }
   return true;
 }
 
@@ -119,6 +137,14 @@ if (document.title.startsWith("Mi redacción · Vista previa")) {
     ];
     state.stories = [];
   } else {
+    state.people[0].linked = true;
+    state.people[0].live = {
+      enabled: true,
+      official_tt: true,
+      official_yt: false,
+      channel: "",
+      minutes: 60,
+    };
     state.stories = [
       "A pie de campo en Madrid",
       "La previa del partido",
@@ -143,4 +169,23 @@ if (document.title.startsWith("Mi redacción · Vista previa")) {
       poster: "sample",
     }));
   }
+}
+if (
+  document.title.startsWith("Mi redacción · Vista previa") &&
+  new URLSearchParams(location.search).has("admin")
+) {
+  state.stories.unshift({
+    ...state.stories[0],
+    id: "demo-live",
+    kind: "Directo",
+    title: "Directo de ejemplo · Madrid",
+    status: "published",
+    video_url: "https://www.tiktok.com/@elkelbys/live",
+    signature: "EL KELBYS",
+    stream: "En vivo",
+    confirmed: true,
+    begins: new Date().toISOString(),
+    ends_at: new Date(Date.now() + 3600000).toISOString(),
+    feedback: "",
+  });
 }

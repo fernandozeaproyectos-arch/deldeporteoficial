@@ -1,7 +1,7 @@
-import { activeLive } from "@/lib/dispatch-media";
+import { LiveCard } from "./LiveCard";
 import { ArticleCard } from "./ArticleCard";
 import { useQuery } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { MapPin, ArrowUpRight, Play, Globe2, Newspaper } from "lucide-react";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
@@ -16,8 +16,8 @@ const project = (s: Series) => "/proyectos/" + s.slug;
 const query = {
   queryKey: ["corresponsales"],
   queryFn: () => directory(),
-  refetchInterval: 30000,
-  staleTime: 30000,
+  refetchInterval: 10000,
+  staleTime: 5000,
   retry: false,
 };
 export function BureauHome() {
@@ -35,13 +35,15 @@ export function BureauHome() {
         Corresponsales <ArrowUpRight />
       </a>
       {data.demo && <Demo />}
-      <Live stories={data.stories} />
+      {data.stories
+        .filter((x) => x.stream === "En vivo")
+        .map((x) => (
+          <LiveCard key={x.id} story={x} data={data} />
+        ))}
       <Hero p={p} s={s} compact />
       <Cards
         home
-        stories={data.stories
-          .filter((item) => item.bureau === p.slug && item.stream !== "Cancelada")
-          .slice(0, 3)}
+        stories={data.stories.filter((item) => item.bureau === p.slug && !item.stream).slice(0, 3)}
         demo={data.demo}
       />
     </section>
@@ -55,12 +57,14 @@ function Demo() {
   );
 }
 function Hero({ p, s, compact = false }: { p: Person; s?: Series; compact?: boolean }) {
+  const [bad, mark] = useState("");
   return (
     <section className="flex items-start gap-4 border-y py-5">
-      {p.portrait ? (
+      {p.portrait && bad !== p.portrait ? (
         <img
           className="size-16 rounded-full object-cover md:size-24"
           alt={p.name}
+          onError={() => mark(p.portrait)}
           src={p.portrait}
         />
       ) : (
@@ -97,29 +101,6 @@ function Hero({ p, s, compact = false }: { p: Person; s?: Series; compact?: bool
         )}
       </div>
     </section>
-  );
-}
-function Live({ stories }: { stories: Story[] }) {
-  const [clock, tick] = useState(0);
-  useEffect(() => {
-    tick(Date.now());
-    const timer = setInterval(() => tick(Date.now()), 5000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <>
-      {stories
-        .filter((x) => activeLive(x, clock))
-        .map((x) => (
-          <a
-            key={x.id}
-            className="block py-2 text-sm font-bold"
-            href={x.slug ? "/noticia/" + x.slug : "#directos"}
-          >
-            <span className="text-primary">● EN VIVO</span> · {x.signature} · {x.title}
-          </a>
-        ))}
-    </>
   );
 }
 function Cards({
@@ -226,7 +207,11 @@ export function BureauPage({ data, p, s }: { data: Directory; p?: Person; s?: Se
           </a>
         </div>
         {data.demo && <Demo />}
-        <Live stories={stories} />
+        {stories
+          .filter((x) => x.stream === "En vivo")
+          .map((x) => (
+            <LiveCard key={x.id} story={x} data={data} />
+          ))}
         <p id="directos" className="text-xs text-muted-foreground mb-3">
           {stories.length} publicaciones · {stories.filter((x) => x.video_url).length} audiovisuales
         </p>
@@ -269,7 +254,7 @@ export function BureauPage({ data, p, s }: { data: Directory; p?: Person; s?: Se
           ))}
         </div>
         <Cards
-          stories={stories.filter((x) => filter === "Todo" || x.kind === filter)}
+          stories={stories.filter((x) => !x.stream && (filter === "Todo" || x.kind === filter))}
           demo={data.demo}
         />
         {!stories.some((x) => filter === "Todo" || x.kind === filter) && (

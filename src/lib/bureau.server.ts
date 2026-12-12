@@ -33,7 +33,7 @@ export async function loadBureau(
   const visible = projects.filter((p) => !pub || p.visible);
 
   const fields =
-    "id,slug,title,excerpt,image_url,video_url,published_at,category,author,author_id,bureau_stories(kind,bureau,series,stream,begins,ends_at,confirmed,topic,recorded" +
+    "id,slug,title,excerpt,image_url,video_url,published_at,category,author,author_id,bureau_stories(kind,bureau,series,stream,simulcast,live_source,begins,ends_at,confirmed,topic,recorded" +
     (pub ? "" : ",feedback,asset,poster") +
     ")";
   let articles = db
@@ -50,6 +50,14 @@ export async function loadBureau(
     : [];
   const stories = await Promise.all(
     data
+      .filter(
+        (a) =>
+          !pub ||
+          !a.bureau_stories?.stream ||
+          (a.bureau_stories.stream === "En vivo" &&
+            a.bureau_stories.confirmed &&
+            Date.parse(a.bureau_stories.ends_at) > Date.now()),
+      )
       .filter((a) =>
         people.some((p) =>
           a.author_id ? p.account === a.author_id : p.slug === a.bureau_stories?.bureau,
@@ -71,6 +79,8 @@ export async function loadBureau(
             topic: m?.topic,
             recorded: m?.recorded,
             stream: m?.stream,
+            simulcast: m?.simulcast,
+            live_source: m?.live_source,
             begins: m?.begins,
             ends_at: m?.ends_at,
             confirmed: m?.confirmed,
@@ -91,7 +101,10 @@ export async function loadBureau(
               return (
                 await db.storage
                   .from("dispatch-media")
-                  .createSignedUrl(file.owner_id + "/" + id, file.mime === "image/jpeg" ? 300 : 4500)
+                  .createSignedUrl(
+                    file.owner_id + "/" + id,
+                    file.mime === "image/jpeg" ? 300 : 4500,
+                  )
               ).data?.signedUrl;
           }
           return {
@@ -115,15 +128,32 @@ export async function loadBureau(
         },
       ),
   );
+  const ids = people.map((x) => x.account).filter(Boolean);
+  const access =
+    !pub && ids.length && (admin || mode === "mine")
+      ? await rows(db.from("live_access").select("*").in("account", ids))
+      : [];
+  const grants = new Map(access.map(({ account, ...rest }) => [account, rest] as const));
   const result = {
     projects: visible,
     stories,
-    people: people.map(({ account, ...p }) => (pub ? p : { ...p, linked: !!account })),
+    people: people.map(({ account, ...p }) =>
+      pub ? p : { ...p, linked: !!account, live: grants.get(account) },
+    ),
   };
   if (pub) return { ...result, demo: false };
   return {
     ...result,
     admin,
+    history: admin
+      ? await rows(
+          db
+            .from("live_log")
+            .select("at_time,bureau,action,item")
+            .order("at_time", { ascending: false })
+            .limit(40),
+        )
+      : [],
     limits: await currentLimits(),
     invites: admin ? await rows(db.from("bureau_invites").select("id,bureau,email,expires")) : [],
   };

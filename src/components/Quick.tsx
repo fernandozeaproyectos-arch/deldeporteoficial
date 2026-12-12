@@ -677,7 +677,7 @@ export function Quick({
 export function StreamControl({ item, run }: { item: Item; run: Run }) {
   return (
     <div className="flex gap-2 flex-wrap">
-      {streamStates.map((state) => (
+      {([...streamStates, "Ampliar"] as const).map((state) => (
         <button
           key={state}
           onClick={() => {
@@ -689,7 +689,7 @@ export function StreamControl({ item, run }: { item: Item; run: Run }) {
             );
           }}
         >
-          {state}
+          {state === "Cancelada" ? "Suspender" : state === "Ampliar" ? "Ampliar 30 min" : state}
         </button>
       ))}
     </div>

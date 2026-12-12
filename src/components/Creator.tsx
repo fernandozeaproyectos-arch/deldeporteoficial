@@ -1,3 +1,5 @@
+import { LiveForm, LiveActions } from "./LiveDesk";
+import { activeLive } from "@/lib/dispatch-media";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Video,
@@ -288,6 +290,11 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                   ))}
                 </div>
               </div>
+              {rows
+                .filter((x) => x.status === "published" && activeLive(x))
+                .map((x) => (
+                  <LiveActions key={x.id} item={x} run={run} extend={!!p.live?.enabled} />
+                ))}
               <h2>¿Qué quieres compartir hoy?</h2>
               <div className="studio-grid">
                 {formats.map((format, i) => {
@@ -413,10 +420,12 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                         {s.feedback && <small>Editor · {s.feedback}</small>}
                       </span>
                       <span className="row-action">
-                        {s.status === "draft" ||
-                        (s.quick && ["published", "review"].includes(s.status))
-                          ? "Editar"
-                          : "Ver"}
+                        {s.stream
+                          ? "Ver"
+                          : s.status === "draft" ||
+                              (s.quick && ["published", "review"].includes(s.status))
+                            ? "Editar"
+                            : "Ver"}
                         <ChevronRight size={17} />
                       </span>
                     </button>
@@ -454,8 +463,19 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                       {item.feedback && <p className="studio-note">Editor · {item.feedback}</p>}
                     </>
                   )}
-                  {item &&
-                  (!item.quick || !["draft", "published", "review"].includes(item.status)) ? (
+                  {current === "En vivo" ? (
+                    item ? (
+                      <LiveActions
+                        item={activeItem || item}
+                        run={run}
+                        done={done}
+                        extend={!!p.live?.enabled}
+                      />
+                    ) : (
+                      <LiveForm d={d} run={run} done={done} />
+                    )
+                  ) : item &&
+                    (!item.quick || !["draft", "published", "review"].includes(item.status)) ? (
                     detail(activeItem || item, done)
                   ) : (
                     <>

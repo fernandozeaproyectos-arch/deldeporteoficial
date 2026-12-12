@@ -639,3 +639,18 @@
 .creator .studio-compose .creator-file svg {
   pointer-events: none;
 }
+.creator .live-form {
+  grid-template-columns: minmax(0,1fr);
+  overflow-wrap: anywhere;
+}
+.creator .live-form input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  vertical-align: middle;
+  accent-color: var(--green);
+}
+.creator .live-form button {
+  white-space: normal;
+  line-height: 1.25;
+}

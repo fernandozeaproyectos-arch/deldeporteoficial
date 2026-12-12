@@ -44,6 +44,8 @@ export const act = createServerFn({ method: "POST" })
       return rpc("review_dispatch", args);
     }
     await requireAction(context, "roles");
+    if (data.op === "live-access")
+      return rpc("configure_live", { handle: data.handle, permission: data.permission });
     if (data.op === "withdraw") return rpc("withdraw_dispatch", { item: data.item });
     if (data.op === "access")
       return rpc("bureau_membership", { handle: data.handle, enabled: data.enabled });
@@ -89,6 +91,9 @@ export const quick = createServerFn({ method: "POST" })
         begins: z.string().nullable(),
         ends: z.string().nullable(),
         confirmed: z.boolean(),
+        liveSource: z.enum(["tt", "tt-team", "yt", "yt-team"]).optional(),
+        simulcast: z.string().max(500).optional(),
+        teamMirror: z.boolean().optional(),
         mode: z.enum(["publish", "draft", "review", "direct"]),
       })
       .parse(v),
@@ -128,9 +133,42 @@ export const quick = createServerFn({ method: "POST" })
           throw Error("Ya tienes esta publicación en Mi redacción.");
       }
     }
+    if (data.kind === "Directo" && data.mode === "direct") {
+      const yt = data.simulcast ? social(data.simulcast) : link?.name === "YouTube" ? link : null;
+      if (data.simulcast && (!yt || yt.name !== "YouTube" || yt.vertical))
+        throw Error("Revisa el enlace simultáneo de YouTube.");
+      if (yt) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        try {
+          const res = await fetch(
+            "https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(yt.url),
+            { redirect: "error", signal: AbortSignal.timeout(6000) },
+          );
+          if (!res.ok) throw Error();
+          const owner = new URL((await res.json()).author_url);
+          if (
+            owner.protocol !== "https:" ||
+            !["youtube.com", "www.youtube.com"].includes(owner.hostname)
+          )
+            throw Error();
+          const channel = "https://www.youtube.com" + owner.pathname.replace(/\/$/, "");
+          const { error } = await (supabaseAdmin as any)
+            .from("live_channels")
+            .upsert({ video: yt.url, channel, checked: new Date().toISOString() });
+          if (error) throw Error();
+        } catch {
+          throw Error(
+            "No se pudo verificar el canal de YouTube. Comprueba la visibilidad o usa solo TikTok LIVE.",
+          );
+        }
+        if (data.simulcast) data.simulcast = yt.url;
+      }
+    }
     const r = await (context.supabase as any).rpc("quick_dispatch", {
       payload: { ...data, url: link?.url || "" },
     });
+    if (r.error && data.kind === "Directo")
+      throw Error("Comprueba el canal autorizado y si hay una cobertura activa o suspendida.");
     if (r.error) throw Error("Revisa los datos y permisos o actualiza la versión del borrador.");
     return r.data as string;
   });
@@ -138,11 +176,15 @@ export const changeLive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((v: unknown) =>
     z
-      .object({ item: z.string().uuid(), state: z.enum(streamStates), verified: z.boolean() })
+      .object({
+        item: z.string().uuid(),
+        state: z.enum([...streamStates, "Ampliar"]),
+        verified: z.boolean(),
+      })
       .parse(v),
   )
   .handler(async ({ context, data }) => {
-    await requireAction(context, "publish");
+    if (!["Finalizada", "Ampliar"].includes(data.state)) await requireAction(context, "publish");
     const r = await (context.supabase as any).rpc("set_dispatch_stream", data);
     if (r.error) throw Error("Comprueba la hora y el vencimiento de la transmisión.");
     return true;

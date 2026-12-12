@@ -1,6 +1,26 @@
 import { createRoot } from "react-dom/client";
 import "../src/styles.css";
 import { Newsroom } from "../src/components/Newsroom";
+import { LiveCard } from "../src/components/LiveCard";
+import { useState, useEffect } from "react";
+import { activeLive } from "../src/lib/dispatch-media";
+const params = new URLSearchParams(location.search);
+function DemoLive() {
+  const [data, set] = useState<any>(null);
+  useEffect(() => {
+    const cb = (e: any) => set(e.detail);
+    window.addEventListener("demo-live", cb);
+    return () => window.removeEventListener("demo-live", cb);
+  }, []);
+  if (!data) return null;
+  const story = data.stories.find((x) => x.status === "published" && activeLive(x));
+  return story ? (
+    <div className="max-w-3xl mx-auto p-3">
+      <b>Así se verá en el portal · Simulación privada</b>
+      <LiveCard story={story} data={data} />
+    </div>
+  ) : null;
+}
 const test = new URLSearchParams(location.search).has("prueba");
 createRoot(document.getElementById("root")!).render(
   <>
@@ -18,7 +38,8 @@ createRoot(document.getElementById("root")!).render(
         {test ? "Ver ejemplos" : "Ver perfil de prueba"}
       </a>
     </div>
-    <Newsroom />
+    <DemoLive />
+    <Newsroom staff={params.has("admin")} />
   </>,
 );
 

@@ -52,7 +52,16 @@ export const series = z
     visible: z.boolean(),
   })
   .strict();
+const livePermission = z.object({
+  enabled: z.boolean(),
+  official_tt: z.boolean(),
+  official_yt: z.boolean(),
+  channel: z.string().trim().max(180),
+  minutes: z.number().int().min(15).max(360),
+});
+export type LiveAccess = z.infer<typeof livePermission>;
 export const actions = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("live-access"), handle: slug, permission: livePermission }),
   z.object({ op: z.literal("withdraw"), item: z.string().uuid() }),
   z.object({ op: z.literal("join"), ticket: z.string().uuid() }),
   z.object({ op: z.literal("access"), handle: slug, enabled: z.boolean() }),
@@ -92,6 +101,8 @@ export type Story = {
   topic?: string;
   recorded?: string;
   stream?: string;
+  simulcast?: string;
+  live_source?: string;
   begins?: string;
   ends_at?: string;
   confirmed?: boolean;
@@ -110,7 +121,7 @@ export type Story = {
 };
 export type Directory = { people: Person[]; projects: Series[]; stories: Story[]; demo: boolean };
 export type Desk = {
-  people: (Person & { linked: boolean })[];
+  people: (Person & { linked: boolean; live?: LiveAccess })[];
   projects: Series[];
   invites: { id: string; email: string; bureau: string; expires: string }[];
   stories: (Story & {
@@ -126,5 +137,6 @@ export type Desk = {
     photos: { id: string; url: string }[];
   })[];
   limits?: { bytes: number; seconds: number };
+  history?: { at_time: string; bureau: string; action: string; item: string | null }[];
   admin: boolean;
 };
