@@ -35,27 +35,96 @@ export async function inspectMovie(
   );
 }
 
+export class StorageReadError extends Error {}
+
 export async function readRange(
   url: string,
   start: number,
   end: number,
   size: number,
   signal: AbortSignal,
+  headers: Record<string, string> = {},
 ) {
   const res = await fetch(url, {
-    headers: { Range: `bytes=${start}-${end - 1}` },
+    headers: { ...headers, "Accept-Encoding": "identity", Range: `bytes=${start}-${end - 1}` },
     signal,
     redirect: "error",
   });
   if (
     res.status !== 206 ||
     res.headers.get("content-range") !== `bytes ${start}-${end - 1}/${size}` ||
-    Number(res.headers.get("content-length")) !== end - start
+    (res.headers.has("content-length") &&
+      Number(res.headers.get("content-length")) !== end - start) ||
+    !res.body
   ) {
     await res.body?.cancel();
-    throw Error("Storage no ofrece lectura parcial");
+    throw new StorageReadError("Storage no ofrece lectura parcial");
   }
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length !== end - start) throw Error("Lectura parcial incompleta");
+  // A proxy can strip Content-Length. Never buffer more than the requested range.
+  const reader = res.body.getReader();
+  const buf = Buffer.alloc(end - start);
+  let offset = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (offset + value.length > buf.length) {
+      await reader.cancel();
+      throw new StorageReadError("Respuesta demasiado grande");
+    }
+    buf.set(value, offset);
+    offset += value.length;
+  }
+  if (offset !== buf.length) throw new StorageReadError("Lectura parcial incompleta");
   return buf;
+}
+
+// Paths always come from the authenticated user and validated file UUID.
+export async function confirmMovie(
+  bucket: any,
+  owner: string,
+  id: string,
+  size: number,
+  seconds: number,
+) {
+  const path = owner + "/" + id;
+  // TUS objects can lack an owner_id in Storage. Match only the exact server-scoped path.
+  const list = await bucket.list(owner, { search: id, limit: 2 });
+  let meta = list.data?.find((x: { name: string }) => x.name === id)?.metadata;
+  if (!meta?.size || !meta?.mimetype) {
+    const { data } = await bucket.info(path);
+    meta = {
+      size: data?.size ?? data?.metadata?.size,
+      mimetype: data?.contentType ?? data?.metadata?.mimetype,
+    };
+  }
+  if (!meta.size || !meta.mimetype) throw new StorageReadError("metadata");
+  if (Number(meta.size) !== size) throw new RangeError("size");
+  const signal = AbortSignal.timeout(20000);
+  let signed: string | undefined;
+  const mime = await inspectMovie(size, seconds, async (a, b) => {
+    if (!signed) {
+      const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      const base = process.env.SUPABASE_URL;
+      if (key && base) {
+        try {
+          return await readRange(
+            base.replace(/\/$/, "") + "/storage/v1/object/authenticated/dispatch-media/" + path,
+            a,
+            b,
+            size,
+            signal,
+            { apikey: key, Authorization: "Bearer " + key },
+          );
+        } catch {
+          if (signal.aborted) throw new StorageReadError("timeout");
+        }
+      }
+      const result = await bucket.createSignedUrl(path, 120);
+      if (!result.data?.signedUrl) throw new StorageReadError("signature");
+      signed = result.data.signedUrl as string;
+    }
+    return readRange(signed, a, b, size, signal);
+  });
+  if (mime !== meta.mimetype) throw Error("Formato incompatible");
+  return mime;
 }

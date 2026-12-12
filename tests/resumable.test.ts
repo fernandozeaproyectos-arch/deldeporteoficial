@@ -76,3 +76,36 @@ test("omite mdat de casi 2 GB sin leerlo entero y rechaza moov inválido", async
   ).rejects.toThrow();
   expect(total).toBeLessThan(140000);
 });
+
+import { confirmMovie } from "../src/lib/movie-range.server";
+test("finalización privada acepta rangos sin Content-Length y rechaza exceso o truncamiento", async () => {
+  const old = globalThis.fetch;
+  try {
+    for (const n of [4, 5, 3]) {
+      globalThis.fetch = (async () =>
+        new Response(new Uint8Array(n), {
+          status: 206,
+          headers: { "Content-Range": "bytes 0-3/100" },
+        })) as typeof fetch;
+      const read = readRange(endpoint, 0, 4, 100, AbortSignal.timeout(2000));
+      if (n === 4) expect((await read).length).toBe(4);
+      else await expect(read).rejects.toThrow();
+    }
+  } finally {
+    globalThis.fetch = old;
+  }
+});
+test("solo confirma el objeto exacto de la carpeta de la sesión y con el tamaño real", async () => {
+  const list = async (owner: string) => ({
+    data: [{ name: "archivo-extra", metadata: { size: 10, mimetype: "video/mp4" } }],
+  });
+  const bucket = {
+    list,
+    info: async (path: string) => {
+      expect(path).toBe("usuario/archivo");
+      return { data: null };
+    },
+  };
+  await expect(confirmMovie(bucket, "usuario", "archivo", 10, 3600)).rejects.toThrow("metadata");
+  await expect(confirmMovie(bucket, "usuario", "archivo-extra", 11, 3600)).rejects.toThrow("size");
+});

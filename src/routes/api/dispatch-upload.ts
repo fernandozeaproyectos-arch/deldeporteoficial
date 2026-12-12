@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { inspectMovie, readRange } from "@/lib/movie-range.server";
+import { confirmMovie, StorageReadError } from "@/lib/movie-range.server";
 import { currentLimits } from "@/lib/dispatch-settings.server";
 import { cleanPhoto } from "@/lib/private-photo.server";
 import { sizeLimits } from "@/lib/dispatch-media";
@@ -109,21 +109,13 @@ export const Route = createFileRoute("/api/dispatch-upload")({
             );
           }
           if (body.op !== "finish") return fail(400);
-          const info = await bucket.info(path);
-          if (!info.data) return fail(503);
-          const meta = info.data;
-          if (Number(meta.size ?? meta.metadata?.size) !== size) return fail(413);
-          const signed = await bucket.createSignedUrl(path, 120);
-          if (!signed.data) return fail(503);
           try {
-            const signal = AbortSignal.timeout(20000);
-            mime = await inspectMovie(size, limits.seconds, (a, b) =>
-              readRange(signed.data.signedUrl, a, b, size, signal),
-            );
+            mime = await confirmMovie(bucket, owner, id, size, limits.seconds);
           } catch (e) {
-            return fail(e instanceof TypeError || e instanceof DOMException ? 503 : 415);
+            if (e instanceof StorageReadError) return fail(e.message === "metadata" ? 424 : 502);
+            if (e instanceof RangeError && e.message === "size") return fail(413);
+            return fail(e instanceof TypeError || e instanceof DOMException ? 502 : 415);
           }
-          if (mime !== (meta.contentType ?? meta.metadata?.mimetype)) return fail(415);
         } else {
           try {
             file = Buffer.from(cleanPhoto(Buffer.concat(chunks).toString("base64")));
@@ -149,7 +141,7 @@ export const Route = createFileRoute("/api/dispatch-upload")({
             if (existing.data) return Response.json({ id });
           }
           if (photo) await bucket.remove([owner + "/" + id]);
-          return fail(503);
+          return fail(photo ? 503 : 507);
         }
         return Response.json({ id });
       },
