@@ -160,3 +160,33 @@ test("private dispatch storage and admin settings survive migration",async()=>{
  await run("update dispatch_limits set mb=400,seconds=1200")
  await assert.rejects(run("update dispatch_limits set seconds=3601"))
 })
+test("Mi redacción: perfil privado, proyecto asignado y firma protegida en los seis formatos",async()=>{
+ await db.exec(`reset role;
+ create type article_type as enum ('video','galeria','noticia');
+ insert into bureaus(slug,name,city,country,visible,account)
+ values('prueba-privada','Corresponsal de prueba','Prueba','Prueba',false,'${id(2)}');
+ insert into bureau_series(slug,bureau,name,visible)
+ values('proyecto-prueba-privada','prueba-privada','Proyecto privado de prueba',false);
+ insert into dispatch_files(id,owner_id,mime) values('${id(77)}','${id(2)}','image/jpeg'),('${id(78)}','${id(2)}','video/mp4');`);
+ const base={bureau:"prueba-privada",project:"proyecto-prueba-privada",category:"futbol",title:"Prueba local",description:"Solo en memoria",kind:"Artículo",mode:"review"};
+ const save=async data=>(await db.query('select quick_dispatch($1::jsonb) as item',[JSON.stringify({...base,...data})])).rows[0].item;
+ await as(2)
+ await assert.rejects(save({mode:"publish"}),/Forbidden/)
+ await assert.rejects(save({project:"desde-madrid-con-el-kelbys"}),/Invalid project/)
+ await assert.rejects(save({bureau:"el-kelbys"}),/No data|no rows|no data/i)
+ const items=[]
+ for(const entry of [
+  {kind:"Vídeo",asset:id(78)},
+  {kind:"Vídeo",url:"https://www.youtube.com/shorts/abcdefghijk",topic:"Short"},
+  {kind:"Fotografía",poster:id(77)},
+  {kind:"Artículo",body:"Texto local"},
+  {kind:"Vídeo",topic:"Entrevista",url:"https://www.youtube.com/watch?v=abcdefghijZ"},
+  {kind:"Directo",stream:"En vivo",url:"https://www.tiktok.com/@ejemplo/live",begins:"2026-12-12T10:00Z",ends:"2026-12-12T11:00Z"}
+ ])items.push(await save(entry))
+ await as(0)
+ assert.equal((await run("select id from articles where title='Prueba local'")).length,0)
+ await db.exec("reset role")
+ assert.equal((await run(`select id from articles where author_id='${id(2)}' and author='Corresponsal de prueba' and status='review' and title='Prueba local'`)).length,6)
+ assert.equal((await run("select article from bureau_stories where topic in ('Short','Entrevista')")).length,2)
+ assert.equal((await run("select article from bureau_stories where confirmed=true")).length,0)
+})

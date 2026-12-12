@@ -63,6 +63,7 @@ export const act = createServerFn({ method: "POST" })
     return "";
   });
 
+import { sourceKey } from "./creator";
 import { streamStates, social } from "./dispatch-media";
 export const quick = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -95,6 +96,36 @@ export const quick = createServerFn({ method: "POST" })
     const link = data.url ? social(data.url) : null;
     if (data.url && !link) throw Error("Enlace no compatible");
     if (data.mode === "publish") await requireAction(context, "publish");
+    if (link && data.kind === "Vídeo" && data.mode !== "publish") {
+      const roles = await context.supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", context.userId);
+      if (roles.error) throw Error("No se pudo verificar tu sesión.");
+      if (roles.data.some((r) => String(r.role) === "contributor")) {
+        await requireAction(context, "submission");
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const key = sourceKey(link.url);
+        if (!key) throw Error("Usa En vivo para una transmisión.");
+        const suffix = key.split("/").pop();
+        const { data: prior, error } = await (supabaseAdmin as any)
+          .from("articles")
+          .select("id,video_url,bureau_stories(kind)")
+          .eq("author_id", context.userId)
+          .eq("content_origin", "correspondent")
+          .like("video_url", "%" + (suffix || link.url));
+        if (error) throw Error("No se pudo comprobar el enlace. Inténtalo de nuevo.");
+        if (
+          prior.some(
+            (x: any) =>
+              x.id !== data.item &&
+              x.bureau_stories?.kind !== "Directo" &&
+              sourceKey(x.video_url) === key,
+          )
+        )
+          throw Error("Ya tienes esta publicación en Mi redacción.");
+      }
+    }
     const r = await (context.supabase as any).rpc("quick_dispatch", {
       payload: { ...data, url: link?.url || "" },
     });
@@ -113,4 +144,37 @@ export const changeLive = createServerFn({ method: "POST" })
     const r = await (context.supabase as any).rpc("set_dispatch_stream", data);
     if (r.error) throw Error("Comprueba la hora y el vencimiento de la transmisión.");
     return true;
+  });
+
+// Public oEmbed metadata only. Personal imports never access the newsroom's social credentials.
+export const importDetails = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) => z.string().max(500).parse(v))
+  .handler(async ({ context, data }) => {
+    await requireAction(context, "submission");
+    const source = social(data);
+    if (!source || !["TikTok", "YouTube"].includes(source.name)) return null;
+    const endpoint =
+      source.name === "YouTube"
+        ? "https://www.youtube.com/oembed"
+        : "https://www.tiktok.com/oembed";
+    try {
+      const res = await fetch(endpoint + "?format=json&url=" + encodeURIComponent(source.url), {
+        signal: AbortSignal.timeout(4500),
+        redirect: "error",
+      });
+      if (!res.ok) return null;
+      const meta = (await res.json()) as Record<string, unknown>;
+      const title = typeof meta.title === "string" ? meta.title.trim().slice(0, 220) : "";
+      const author =
+        typeof meta.author_name === "string" ? meta.author_name.trim().slice(0, 100) : "";
+      const thumbnail =
+        typeof meta.thumbnail_url === "string" &&
+        /^https:\/\/(i\.ytimg\.com|[a-z0-9.-]+\.tiktokcdn\.com)\//i.test(meta.thumbnail_url)
+          ? meta.thumbnail_url
+          : "";
+      return { title, author, thumbnail };
+    } catch {
+      return null;
+    }
   });

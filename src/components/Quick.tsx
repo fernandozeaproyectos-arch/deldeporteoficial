@@ -1,3 +1,5 @@
+import { duplicate, formatOf, projectFor, tikLive, type Prefill } from "@/lib/creator";
+import { CloudUpload, Radio, ImagePlus } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { quick, changeLive } from "@/lib/bureau.functions";
 import { uploadMedia, mediaCommand } from "@/lib/dispatch-upload";
@@ -43,29 +45,36 @@ const localDate = (date?: string) =>
         .slice(0, 16)
     : "";
 export function Quick({
+  initial,
   d,
   item,
   staff,
   run,
   choose,
 }: {
+  initial?: Prefill;
   d: Desk;
   item?: Item;
   staff: boolean;
   run: Run;
   choose: (id: string) => void;
 }) {
-  const [kind, K] = useState(item?.kind || "Vídeo"),
+  const format = item ? formatOf(item) : initial?.format || "Video";
+  const tag = format === "Short" || format === "Entrevista" ? format : "";
+  const [kind, K] = useState(
+      item?.kind ||
+        (format === "En vivo" ? "Directo" : tag || format === "Video" ? "Vídeo" : format),
+    ),
     [bureau, B] = useState(item?.bureau || d.people[0]?.slug || "");
   const projects = d.projects.filter((p) => p.bureau === bureau);
-  const [project, P] = useState(item?.series || projects[0]?.slug || "");
-  const [link, L] = useState(item?.asset ? "" : item?.video_url || ""),
+  const [project, P] = useState(item?.series || projectFor(d, bureau));
+  const [link, L] = useState(item?.asset ? "" : item?.video_url || initial?.url || ""),
     [movie, M] = useState<File>(),
     [photo, F] = useState<Blob>();
-  const [progress, R] = useState(0),
+  const [progress, R] = useState(-2),
     [warning, W] = useState(""),
     [ready, V] = useState(false);
-  const [status, S] = useState(item?.stream || "Programada");
+  const [status, S] = useState(item?.stream || (staff ? "Programada" : "En vivo"));
 
   const limits = d.limits || sizeLimits(),
     live = kind === "Directo",
@@ -74,13 +83,14 @@ export function Quick({
     poster = usePreview(photo);
   const cache = useRef(new WeakMap<Blob, string>());
   async function saveFile(blob: Blob) {
-    const id = cache.current.get(blob) || (await uploadMedia(blob, R));
+    const id =
+      cache.current.get(blob) || (await uploadMedia(blob, movie && blob !== movie ? () => {} : R));
     cache.current.set(blob, id);
     return id;
   }
   function select(file?: File) {
     if (!file) return;
-    R(0);
+    R(-2);
     W("");
     V(false);
     M(undefined);
@@ -98,7 +108,7 @@ export function Quick({
   }
   async function picture(file?: File) {
     if (!file) return;
-    R(0);
+    R(-2);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10485760) {
       W("Usa JPG, PNG o WebP hasta 10 MiB");
       return;
@@ -131,7 +141,13 @@ export function Quick({
           return;
         run(
           async () => {
-            R(0);
+            R(-2);
+            if (!staff && video && link && duplicate(d.stories, link, item?.id))
+              throw Error("Ya tienes este enlace en Mis publicaciones.");
+            if (video && social(link)?.name === "TikTok LIVE")
+              throw Error("Selecciona En vivo para una transmisión.");
+            if (kind === "Artículo" && link && !social(link))
+              throw Error("Comprueba el enlace de video en Más opciones.");
             if (movie && video && !ready) throw Error("Comprueba el formato y la duración");
             if (live || (video && !movie && !item?.asset)) {
               const source = social(link);
@@ -174,13 +190,13 @@ export function Quick({
                 kind: kind as any,
                 bureau,
                 project,
-                topic: val("topic"),
+                topic: tag || val("topic"),
                 body: val("body"),
                 recorded: val("recorded") || null,
                 mode,
                 asset,
                 poster: posterId,
-                url: video || live ? link : "",
+                url: video || live || kind === "Artículo" ? link : "",
                 stream: live ? (status as any) : null,
                 begins: live ? new Date(val("begins")).toISOString() : null,
                 ends: live ? new Date(val("ends")).toISOString() : null,
@@ -197,54 +213,58 @@ export function Quick({
         );
       }}
     >
-      <h2 className="text-2xl font-display">Publicación rápida</h2>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label>
-          Formato
-          <select
-            value={kind}
-            onChange={(e) => {
-              K(e.target.value);
-              M(undefined);
-              F(undefined);
-              L("");
-              W("");
-            }}
-          >
-            {["Vídeo", "Fotografía", "Artículo", "Directo"].map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Autor
-          <select
-            disabled={!!item || !staff}
-            value={bureau}
-            onChange={(e) => {
-              B(e.target.value);
-              P(d.projects.find((p) => p.bureau === e.target.value)?.slug || "");
-            }}
-          >
-            {d.people.map((p) => (
-              <option key={p.slug} value={p.slug}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      {staff && (
+        <>
+          <h2 className="text-2xl font-display">Publicación rápida</h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label>
+              Formato
+              <select
+                value={kind}
+                onChange={(e) => {
+                  K(e.target.value);
+                  M(undefined);
+                  F(undefined);
+                  L("");
+                  W("");
+                }}
+              >
+                {["Vídeo", "Fotografía", "Artículo", "Directo"].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Autor
+              <select
+                disabled={!!item || !staff}
+                value={bureau}
+                onChange={(e) => {
+                  B(e.target.value);
+                  P(d.projects.find((p) => p.bureau === e.target.value)?.slug || "");
+                }}
+              >
+                {d.people.map((p) => (
+                  <option key={p.slug} value={p.slug}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </>
+      )}
       {video && (
         <div
-          className="rounded border border-dashed p-3"
+          className="rounded border border-dashed p-3 video-drop"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             select(e.dataTransfer.files[0]);
           }}
         >
-          <label>
-            Selecciona o arrastra un vídeo
+          <label className="creator-file">
+            <CloudUpload size={26} /> {movie ? movie.name : "Seleccionar video"}
             <input
               type="file"
               accept="video/mp4,video/quicktime,.mov,.mp4"
@@ -252,9 +272,10 @@ export function Quick({
             />
           </label>
           <small>
-            MP4 o MOV H.264 · hasta {limits.bytes / 1000000} MB y {limits.seconds / 60} min.
-            Horizontal o vertical. Para reanudar, selecciona el mismo archivo en este navegador y
-            repite el envío.
+            MP4 o MOV H.264 · hasta{" "}
+            {limits.bytes === 2000000000 ? "2 GB" : limits.bytes / 1000000 + " MB"} y{" "}
+            {limits.seconds / 60} min. Horizontal o vertical. Para reanudar, selecciona el mismo
+            archivo en este navegador y repite el envío.
           </small>
           {(preview || item?.preview) && !link && (
             <video
@@ -295,35 +316,84 @@ export function Quick({
           )}
         </div>
       )}
-      {(video || live) && !movie && (
+      {live && !staff && (
+        <div className="live-source">
+          {tikLive(d.people[0]?.tiktok) && (
+            <button type="button" onClick={() => L(tikLive(d.people[0].tiktok))}>
+              <Radio size={18} />
+              Usar mi TikTok LIVE
+            </button>
+          )}
+          {d.people[0]?.youtube && (
+            <a href={d.people[0].youtube} target="_blank" rel="noreferrer">
+              Abrir mi canal de YouTube
+            </a>
+          )}
+          <p>
+            Solicita la activación al editor. La emisión se mostrará cuando la confirme y se
+            ocultará al vencer el horario.
+          </p>
+        </div>
+      )}
+      {(video || live) && !movie && !item?.asset && (
         <label>
           {live
             ? "Enlace de YouTube Live o TikTok LIVE"
             : "O pega un enlace de YouTube, TikTok o Instagram"}
-          <input type="url" value={link} onChange={(e) => L(e.target.value.trim())} />
+          <input
+            type="url"
+            placeholder="https://…"
+            value={link}
+            onChange={(e) => L(e.target.value.trim())}
+          />
           {social(link)?.name}
         </label>
       )}
-      {social(link) && <VideoEmbed url={link} dispatch />}
+      {social(link) && (
+        <details>
+          <summary>Ver enlace original</summary>
+          <VideoEmbed url={link} dispatch />
+        </details>
+      )}
       {warning && <p role="alert">{warning}</p>}
-      <label>
-        {kind === "Fotografía" ? "Fotografía" : "Portada opcional"}
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => picture(e.target.files?.[0])}
-        />
-      </label>
-      {(poster || item?.thumb) && (
-        <img src={poster || item?.thumb} alt="Portada" className="max-h-40" />
+      {kind === "Fotografía" && (
+        <>
+          {" "}
+          <label className="creator-file">
+            <ImagePlus size={22} />
+            {kind === "Fotografía" ? "Fotografía" : "Portada opcional"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => picture(e.target.files?.[0])}
+            />
+          </label>
+          {(poster || item?.thumb) && (
+            <img src={poster || item?.thumb} alt="Portada" className="max-h-40" />
+          )}
+        </>
       )}
       <label>
         Título
-        <input name="title" required minLength={3} maxLength={220} defaultValue={item?.title} />
+        <input
+          name="title"
+          required
+          minLength={3}
+          maxLength={220}
+          defaultValue={item?.title || initial?.title}
+          placeholder="Escribe un título"
+        />
       </label>
       <label>
         Descripción breve
-        <textarea name="description" required maxLength={500} defaultValue={item?.excerpt} />
+        <textarea
+          name="description"
+          required
+          maxLength={500}
+          defaultValue={item?.excerpt || initial?.description}
+          rows={3}
+          placeholder="¿Qué está pasando?"
+        />
       </label>
       {kind === "Artículo" && (
         <label>
@@ -332,29 +402,6 @@ export function Quick({
         </label>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label>
-          Proyecto
-          <select value={project} onChange={(e) => P(e.target.value)}>
-            <option value="">Sin proyecto</option>
-            {projects.map((p) => (
-              <option key={p.slug} value={p.slug}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Cobertura
-          <select key={project} name="topic" defaultValue={item?.topic || ""}>
-            <option value="">General</option>
-            {projects
-              .find((p) => p.slug === project)
-              ?.topics?.split(",")
-              .map((t) => (
-                <option key={t}>{t.trim()}</option>
-              ))}
-          </select>
-        </label>
         <label>
           Deporte
           <select name="category" defaultValue={item?.category || "futbol"}>
@@ -365,15 +412,75 @@ export function Quick({
             ))}
           </select>
         </label>
-        {!live && (
+        {(staff || projects.length > 1) && (
           <label>
-            Fecha de grabación
-            <input
-              type="date"
-              name="recorded"
-              defaultValue={item?.recorded || new Date().toISOString().slice(0, 10)}
-            />
+            Proyecto
+            <select value={project} onChange={(e) => P(e.target.value)}>
+              {staff && <option value="">Sin proyecto</option>}
+              {projects.map((p) => (
+                <option key={p.slug} value={p.slug}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
           </label>
+        )}
+        {kind !== "Fotografía" && (
+          <details className="creator-cover" open={!!poster}>
+            <summary>Portada opcional</summary>{" "}
+            <label className="creator-file">
+              <ImagePlus size={22} />
+              {kind === "Fotografía" ? "Fotografía" : "Portada opcional"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => picture(e.target.files?.[0])}
+              />
+            </label>
+            {(poster || item?.thumb) && (
+              <img src={poster || item?.thumb} alt="Portada" className="max-h-40" />
+            )}
+          </details>
+        )}
+        {!live && (
+          <details className="creator-more">
+            <summary>Más opciones</summary>
+            {kind === "Artículo" && (
+              <label>
+                Enlace de video opcional
+                <input
+                  type="url"
+                  value={link}
+                  onChange={(e) => L(e.target.value.trim())}
+                  placeholder="https://"
+                />
+              </label>
+            )}
+            {!tag && (
+              <label>
+                Cobertura
+                <select key={project} name="topic" defaultValue={item?.topic || ""}>
+                  <option value="">General</option>
+                  {projects
+                    .find((p) => p.slug === project)
+                    ?.topics?.split(",")
+                    .map((t) => (
+                      <option key={t}>{t.trim()}</option>
+                    ))}
+                </select>
+              </label>
+            )}{" "}
+            {!live && (
+              <label>
+                Fecha de grabación
+                <input
+                  type="date"
+                  name="recorded"
+                  defaultValue={item?.recorded || new Date().toISOString().slice(0, 10)}
+                />
+              </label>
+            )}
+          </details>
         )}
         {live && (
           <>
@@ -413,6 +520,7 @@ export function Quick({
           </>
         )}
       </div>
+      {progress === 0 && <p role="status">Iniciando la transferencia…</p>}
       {progress === -1 && <p role="status">Comprobando archivo para reanudar…</p>}
       {progress > 0 && (
         <>
@@ -420,7 +528,7 @@ export function Quick({
           <progress className="w-full" aria-label="Carga" value={progress} max="100" />
         </>
       )}
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-2 flex-wrap creator-save">
         <button value="draft">Guardar borrador</button>
         <button value="review">Enviar a revisión</button>
         {staff && <button value="publish">Aprobar y publicar</button>}

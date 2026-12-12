@@ -1,3 +1,5 @@
+import { Creator } from "./Creator";
+import { formatOf } from "@/lib/creator";
 import { Quick, StreamControl, VideoLimits } from "./Quick";
 import { useState, useEffect, type FormEvent } from "react";
 import { desk, act } from "@/lib/bureau.functions";
@@ -352,6 +354,13 @@ function Editor({
           {item && <button value="send">Enviar a revisión</button>}
         </div>
       </form>
+      <Attachments item={item} run={run} />
+    </>
+  );
+}
+function Attachments({ item, run }: { item?: Item; run: Run }) {
+  return (
+    <>
       {item ? (
         <label>
           Fotografías privadas · JPEG hasta 5 MiB
@@ -517,6 +526,55 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
     }
     refresh().catch(() => tell("Necesitas una invitación activa o permisos editoriales."));
   }, []);
+  useEffect(() => {
+    if (staff || busy || ticket || !data) return;
+    let active = true;
+    const sync = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const next = await desk({ data: false });
+        if (active) set(next);
+      } catch {
+        if (active)
+          tell(
+            "No pudimos actualizar tu redacción. Comprueba la conexión o inicia sesión de nuevo.",
+          );
+      }
+    };
+    const timer = setInterval(sync, 90000);
+    window.addEventListener("focus", sync);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", sync);
+    };
+  }, [staff, busy, ticket, !!data]);
+  if (!staff && !ticket && !data && !msg)
+    return (
+      <main className="creator">
+        <p className="studio-width" role="status">
+          Cargando tu redacción…
+        </p>
+      </main>
+    );
+  if (!staff && !ticket && data)
+    return (
+      <Creator
+        d={data}
+        busy={busy}
+        msg={msg}
+        run={run}
+        clear={() => tell("")}
+        attachments={(story) => <Attachments item={story} run={run} />}
+        detail={(story, done) =>
+          story.status === "draft" ? (
+            <Editor key={story.id} item={story} d={data} run={run} choose={done} />
+          ) : (
+            <Review item={story} staff={false} run={run} />
+          )
+        }
+      />
+    );
   const item = data?.stories.find((s) => s.id === id);
   return (
     <main className="bureau bureau-desk max-w-5xl mx-auto px-4 py-8">
@@ -584,7 +642,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
                     onClick={() => choose(s.id)}
                   >
                     <small className="block text-primary">
-                      {status[s.status]} · {s.bureau}
+                      {status[s.status]} · {s.bureau} · {formatOf(s)}
                     </small>
                     {s.title}
                   </button>
@@ -595,7 +653,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
                   <>
                     <h2 className="text-xl font-black">{item.title}</h2>
                     <p>
-                      {status[item.status]} · {item.kind} ·{" "}
+                      {status[item.status]} · {formatOf(item)} ·{" "}
                       {data.people.find((p) => p.slug === item.bureau)?.name}
                     </p>
                     {item.feedback && <p className="p-3 bg-secondary">{item.feedback}</p>}

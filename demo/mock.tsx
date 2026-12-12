@@ -69,6 +69,7 @@ export async function quick({ data: v }) {
     ...v,
     id,
     quick: true,
+    updated_at: new Date().toISOString(),
     status: v.mode === "publish" ? "published" : v.mode,
     excerpt: v.description,
     content: v.body || "",
@@ -86,4 +87,59 @@ export async function quick({ data: v }) {
 export async function changeLive({ data: v }) {
   state.stories.find((x) => x.id === v.item).stream = v.state;
   return true;
+}
+
+export const importDetails = async () => null;
+export const mediaCommand = async () => {
+  throw Error("Ajustes desactivados en la vista previa.");
+};
+if (document.title.startsWith("Mi redacción · Vista previa")) {
+  const test = new URLSearchParams(location.search).has("prueba");
+  if (test) {
+    state.people = [
+      {
+        slug: "prueba-privada",
+        name: "Corresponsal de prueba",
+        city: "Prueba",
+        country: "Prueba",
+        portrait: "",
+        youtube: "",
+        instagram: "",
+        tiktok: "",
+        visible: false,
+      },
+    ];
+    state.projects = [
+      {
+        slug: "proyecto-prueba-privada",
+        bureau: "prueba-privada",
+        name: "Proyecto privado de prueba",
+      },
+    ];
+    state.stories = [];
+  } else {
+    state.stories = [
+      "A pie de campo en Madrid",
+      "La previa del partido",
+      "Una pregunta al capitán",
+      "Una tarde de fútbol",
+    ].map((title, i) => ({
+      title,
+      id: "example" + i,
+      quick: true,
+      category: "futbol",
+      kind: ["Artículo", "Fotografía", "Vídeo", "Artículo"][i],
+      topic: i === 2 ? "Entrevista" : "",
+      status: ["draft", "review", "draft", "published"][i],
+      feedback: i === 0 ? "Añade una frase de contexto antes de la crónica." : "",
+      series: state.projects[0].slug,
+      bureau: state.people[0].slug,
+      photos: [],
+      excerpt: "Ejemplo para la vista previa privada.",
+      content: "Contenido de demostración.",
+      updated_at: new Date(Date.now() - i * 86400000).toISOString(),
+      thumb: "/sample.jpg",
+      poster: "sample",
+    }));
+  }
 }
