@@ -13,7 +13,21 @@ async function igCall(path: string, body: Record<string, unknown>, token: string
     body: JSON.stringify({ ...body, access_token: token }),
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`IG ${path} ${res.status}`);
+  if (!res.ok) {
+    // Preserve the retry signal without logging Meta's response or credentials.
+    let pending = /not ready|9007|22070/i.test(text);
+    let code: unknown;
+    try {
+      const error = JSON.parse(text)?.error;
+      code = error?.code;
+      pending = /not ready|9007|22070/i.test(
+        [code, error?.error_subcode, error?.message].join(" "),
+      );
+    } catch { /* Non-JSON responses keep only the transient signal. */ }
+    const label = typeof code === "number" && Number.isSafeInteger(code) && code >= 0 && code < 10000000
+      ? " code=" + code : "";
+    throw new Error(`IG ${path} ${res.status}${label}${pending && code !== 190 ? " not ready" : ""}`);
+  }
   return JSON.parse(text) as { id?: string };
 }
 
@@ -57,7 +71,7 @@ async function publishContainer(containerId: string, token: string): Promise<str
     } catch (e) {
       lastErr = e;
       const msg = (e as Error).message;
-      if (!/not ready|9007|22070/i.test(msg)) throw e;
+      if (!msg.endsWith(" not ready")) throw e;
       await sleep(5000);
     }
   }
