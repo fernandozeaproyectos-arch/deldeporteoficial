@@ -656,6 +656,20 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
                       {status[item.status]} · {formatOf(item)} ·{" "}
                       {data.people.find((p) => p.slug === item.bureau)?.name}
                     </p>
+                    {data.admin && item.status === "published" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm("¿Retirar esta publicación del portal y archivarla?"))
+                            run(async () => {
+                              await act({ data: { op: "withdraw", item: item.id } });
+                              choose("");
+                            }, "Publicación retirada del portal");
+                        }}
+                      >
+                        Retirar del portal
+                      </button>
+                    )}
                     {item.feedback && <p className="p-3 bg-secondary">{item.feedback}</p>}
                   </>
                 )}

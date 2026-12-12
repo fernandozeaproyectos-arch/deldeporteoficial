@@ -44,6 +44,7 @@ export const act = createServerFn({ method: "POST" })
       return rpc("review_dispatch", args);
     }
     await requireAction(context, "roles");
+    if (data.op === "withdraw") return rpc("withdraw_dispatch", { item: data.item });
     if (data.op === "access")
       return rpc("bureau_membership", { handle: data.handle, enabled: data.enabled });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -75,8 +76,8 @@ export const quick = createServerFn({ method: "POST" })
         bureau: z.string().min(1),
         project: z.string(),
         topic: z.string().max(120),
-        title: z.string().trim().min(3).max(220),
-        description: z.string().trim().min(1).max(500),
+        title: z.string().trim().max(220),
+        description: z.string().trim().max(500),
         kind: z.enum(["Vídeo", "Fotografía", "Artículo", "Directo"]),
         category: z.string(),
         body: z.string().max(100000),
@@ -88,13 +89,14 @@ export const quick = createServerFn({ method: "POST" })
         begins: z.string().nullable(),
         ends: z.string().nullable(),
         confirmed: z.boolean(),
-        mode: z.enum(["publish", "draft", "review"]),
+        mode: z.enum(["publish", "draft", "review", "direct"]),
       })
       .parse(v),
   )
   .handler(async ({ context, data }) => {
     const link = data.url ? social(data.url) : null;
     if (data.url && !link) throw Error("Enlace no compatible");
+    if (data.mode === "direct") await requireAction(context, "submission");
     if (data.mode === "publish") await requireAction(context, "publish");
     if (link && data.kind === "Vídeo" && data.mode !== "publish") {
       const roles = await context.supabase

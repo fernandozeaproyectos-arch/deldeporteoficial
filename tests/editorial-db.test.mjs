@@ -14,7 +14,7 @@ const insert=(slug,state,n)=>`insert into articles(title,slug,author_id,status) 
 let a,b;
 before(async()=>{
  const fields=readFileSync("src/lib/articles.functions.ts","utf8").match(/PUBLIC_ARTICLE_FIELDS = "([^"]+)"/)[1].split(",");
- const special="id slug title author status featured category published_at is_original".split(" ");
+ const special="id slug title author status featured category published_at updated_at is_original".split(" ");
  await db.exec(`
  create role anon; create role authenticated; create role service_role bypassrls;
  create schema auth; create schema storage;
@@ -30,7 +30,7 @@ before(async()=>{
  create table app_secrets(key text,value text);
  create table articles(id uuid primary key default gen_random_uuid(),slug text unique,title text,author_id uuid,editor_id uuid,
  author text not null default 'Redacción DelDeporte',status article_status default 'published',featured boolean default false,
- category article_category, published_at timestamptz default now(),scheduled_at timestamptz, review_reason text,
+ category article_category, updated_at timestamptz default now(), published_at timestamptz default now(),scheduled_at timestamptz, review_reason text,
  ${fields.filter(k=>!special.includes(k)).map(k=>k+" text").join(",")});
  create table storage.objects(bucket_id text,name text);
  alter table storage.objects enable row level security;
@@ -189,4 +189,34 @@ test("Mi redacción: perfil privado, proyecto asignado y firma protegida en los 
  assert.equal((await run(`select id from articles where author_id='${id(2)}' and author='Corresponsal de prueba' and status='review' and title='Prueba local'`)).length,6)
  assert.equal((await run("select article from bureau_stories where topic in ('Short','Entrevista')")).length,2)
  assert.equal((await run("select article from bureau_stories where confirmed=true")).length,0)
+})
+
+test('Direct dispatch: own public material only, later edits and admin withdrawal',async()=>{
+ await db.exec(sql('20261212000800_direct_dispatch'))
+ const base={mode:'direct',bureau:'prueba-privada',kind:'Vídeo',category:'futbol',url:'https://www.youtube.com/watch?v=abcdefghijk'}
+ const save=async data=>(await db.query('select quick_dispatch($1::jsonb) as item',[JSON.stringify({...base,...data})])).rows[0].item
+ await as(2)
+ await assert.rejects(save({}),/Private profile/)
+ await db.exec("reset role; update bureaus set visible=true where slug='prueba-privada'")
+ await as(2)
+ await assert.rejects(save({project:'proyecto-prueba-privada'}),/Private profile/)
+ await assert.rejects(save({url:''}),/Missing video/)
+ await assert.rejects(save({kind:'Artículo',url:''}),/Empty article/)
+ const item=await save({})
+ const read=async()=> (await run(`select title,updated_at::text as version,published_at,author from articles where id='${item}'`))[0]
+ await as(0)
+ const orig=await read()
+ assert.match(orig.title,/Vídeo/)
+ const edit={item,version:orig.version,title:'Gol'}
+ await as(1)
+ await assert.rejects(save(edit))
+ await as(2)
+ await save(edit)
+ await as(0)
+ assert.deepEqual(await read(),{...orig,title:'Gol'})
+ const remove=`select withdraw_dispatch('${item}')`
+ await as(2); await reject(remove)
+ await as(6); await run(remove)
+ await as(0); assert.equal(await read(),undefined)
+ await as(2); await assert.rejects(save(edit))
 })

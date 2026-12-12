@@ -53,6 +53,7 @@ export const series = z
   })
   .strict();
 export const actions = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("withdraw"), item: z.string().uuid() }),
   z.object({ op: z.literal("join"), ticket: z.string().uuid() }),
   z.object({ op: z.literal("access"), handle: slug, enabled: z.boolean() }),
   z.object({ op: z.literal("invite"), bureau: slug, email: z.string().trim().email().max(254) }),

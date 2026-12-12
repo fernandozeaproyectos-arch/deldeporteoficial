@@ -271,7 +271,7 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                 <div className="studio-stats">
                   {[
                     "draft",
-                    "review",
+                    ...(counts("review") ? ["review"] : []),
                     "published",
                     ...(counts("returned") ? ["returned"] : []),
                   ].map((k) => (
@@ -347,11 +347,13 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
               <section id="my-posts">
                 <h2>Mis publicaciones</h2>
                 <div className="studio-filters">
-                  {filters.map(([key, label]) => (
-                    <button aria-pressed={filter === key} key={key} onClick={() => filterBy(key)}>
-                      {label}
-                    </button>
-                  ))}
+                  {filters
+                    .filter(([k]) => k !== "review" || counts(k) > 0)
+                    .map(([key, label]) => (
+                      <button aria-pressed={filter === key} key={key} onClick={() => filterBy(key)}>
+                        {label}
+                      </button>
+                    ))}
                 </div>
                 {!visible.length && (
                   <div className="empty-studio">
@@ -411,7 +413,10 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                         {s.feedback && <small>Editor · {s.feedback}</small>}
                       </span>
                       <span className="row-action">
-                        {s.status === "draft" ? "Editar" : "Ver"}
+                        {s.status === "draft" ||
+                        (s.quick && ["published", "review"].includes(s.status))
+                          ? "Editar"
+                          : "Ver"}
                         <ChevronRight size={17} />
                       </span>
                     </button>
@@ -443,10 +448,14 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                   {item && (
                     <>
                       <h2>{item.title}</h2>
+                      {item.status === "published" && (
+                        <a href={"/noticia/" + item.slug}>Ver publicación ↗</a>
+                      )}
                       {item.feedback && <p className="studio-note">Editor · {item.feedback}</p>}
                     </>
                   )}
-                  {item && (!item.quick || item.status !== "draft") ? (
+                  {item &&
+                  (!item.quick || !["draft", "published", "review"].includes(item.status)) ? (
                     detail(activeItem || item, done)
                   ) : (
                     <>
@@ -458,7 +467,7 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                         run={run}
                         choose={done}
                       />
-                      {current === "Artículo" && (
+                      {current === "Artículo" && (!item || item.status === "draft") && (
                         <details>
                           <summary>Fotografías adicionales</summary>
                           {item ? (

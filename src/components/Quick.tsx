@@ -81,6 +81,10 @@ export function Quick({
     video = kind === "Vídeo",
     preview = usePreview(movie),
     poster = usePreview(photo);
+  const isPublic =
+    !!d.people.find((p) => p.slug === bureau)?.visible &&
+    (!project || !!projects.find((p) => p.slug === project)?.visible);
+  const published = item?.status === "published";
   const cache = useRef(new WeakMap<Blob, string>());
   async function saveFile(blob: Blob) {
     const id =
@@ -134,6 +138,7 @@ export function Quick({
           val = (key: string) => String(f.get(key) || "").trim();
         const mode =
           ((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") as
+            | "direct"
             | "draft"
             | "publish"
             | "review") || "draft";
@@ -142,6 +147,16 @@ export function Quick({
         run(
           async () => {
             R(-2);
+            if (
+              kind === "Artículo" &&
+              !val("title") &&
+              !val("description") &&
+              !val("body") &&
+              !photo &&
+              !item?.poster &&
+              !link
+            )
+              throw Error("Añade texto, una foto o un enlace para compartir el artículo.");
             if (!staff && video && link && duplicate(d.stories, link, item?.id))
               throw Error("Ya tienes este enlace en Mis publicaciones.");
             if (video && social(link)?.name === "TikTok LIVE")
@@ -160,10 +175,10 @@ export function Quick({
                 throw Error("Comprueba el enlace del vídeo o directo.");
             }
             if (
-              mode === "publish" &&
+              (mode === "publish" || mode === "direct") &&
               live &&
               status === "En vivo" &&
-              (val("confirmed") !== "on" ||
+              ((staff && val("confirmed") !== "on") ||
                 Date.parse(val("begins")) > Date.now() ||
                 Date.parse(val("ends")) <= Date.now())
             )
@@ -200,16 +215,20 @@ export function Quick({
                 stream: live ? (status as any) : null,
                 begins: live ? new Date(val("begins")).toISOString() : null,
                 ends: live ? new Date(val("ends")).toISOString() : null,
-                confirmed: val("confirmed") === "on",
+                confirmed: staff ? val("confirmed") === "on" : live && status === "En vivo",
               },
             });
             choose(id);
           },
-          mode === "publish"
-            ? "Publicación aprobada"
-            : mode === "review"
-              ? "Enviado a revisión"
-              : "Borrador guardado",
+          mode === "direct"
+            ? published
+              ? "Cambios publicados"
+              : "Publicado en DelDeporte"
+            : mode === "publish"
+              ? "Publicación aprobada"
+              : mode === "review"
+                ? "Enviado a revisión"
+                : "Borrador guardado",
         );
       }}
     >
@@ -330,8 +349,8 @@ export function Quick({
             </a>
           )}
           <p>
-            Solicita la activación al editor. La emisión se mostrará cuando la confirme y se
-            ocultará al vencer el horario.
+            Publica cuando estés transmitiendo. El indicador de directo se ocultará al vencer el
+            horario.
           </p>
         </div>
       )}
@@ -374,21 +393,18 @@ export function Quick({
         </>
       )}
       <label>
-        Título
+        Título (opcional)
         <input
           name="title"
-          required
-          minLength={3}
           maxLength={220}
           defaultValue={item?.title || initial?.title}
           placeholder="Escribe un título"
         />
       </label>
       <label>
-        Descripción breve
+        Descripción breve (opcional)
         <textarea
           name="description"
-          required
           maxLength={500}
           defaultValue={item?.excerpt || initial?.description}
           rows={3}
@@ -397,8 +413,8 @@ export function Quick({
       </label>
       {kind === "Artículo" && (
         <label>
-          Texto
-          <textarea name="body" rows={7} required defaultValue={item?.content} />
+          Texto (opcional)
+          <textarea name="body" rows={7} defaultValue={item?.content} />
         </label>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -505,7 +521,7 @@ export function Quick({
               />
             </label>
             <label>
-              Estado solicitado
+              Estado del directo
               <select value={status} onChange={(e) => S(e.target.value)}>
                 {streamStates.map((t) => (
                   <option key={t}>{t}</option>
@@ -529,8 +545,14 @@ export function Quick({
         </>
       )}
       <div className="flex gap-2 flex-wrap creator-save">
-        <button value="draft">Guardar borrador</button>
-        <button value="review">Enviar a revisión</button>
+        {(!item || item.status === "draft") && <button value="draft">Guardar borrador</button>}
+        {staff ? (
+          <button value="review">Enviar a revisión</button>
+        ) : isPublic ? (
+          <button value="direct">{published ? "Publicar cambios" : "Publicar ahora"}</button>
+        ) : (
+          <p>Perfil o proyecto privado. Tus borradores no se mostrarán en el portal.</p>
+        )}
         {staff && <button value="publish">Aprobar y publicar</button>}
       </div>
     </form>
