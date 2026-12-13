@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
     const path = location.pathname.replace(/\/+$/, "");
     const action = (path.startsWith("/admin/chat") || path.startsWith("/admin/corresponsales")) ? "publish"
       : path.startsWith("/admin/instagram") ? "instagram"
-      : path.startsWith("/admin/usuarios") ? "roles"
+      : (path.startsWith("/admin/usuarios") || path.startsWith("/admin/talento")) ? "roles"
       : path.endsWith("/nuevo") || path.endsWith("/editar") ? "save" : "cms";
     if (!allowed(roles, action)) throw redirect({ to: "/" });
   },
@@ -62,6 +62,7 @@ function AdminLayout() {
           {allowed(roles, "publish") && <NavItem to="/admin/corresponsales" icon={<Users className="h-4 w-4" />}>Corresponsales</NavItem>}
           {allowed(roles, "publish") && <NavItem to="/admin/chat" icon={<MessageSquare className="h-4 w-4" />}>Chat y moderación</NavItem>}
 
+          {isAdmin && <NavItem to="/admin/talento" icon={<Users className="h-4 w-4" />}>Talento</NavItem>}
           {isAdmin && <NavItem to="/admin/usuarios" icon={<Users className="h-4 w-4" />}>Usuarios y roles</NavItem>}
         </nav>
         <div className="border-t p-3 space-y-1 text-sm">
@@ -80,6 +81,7 @@ function AdminLayout() {
           {allowed(roles, "save") && <Link to="/admin/articulos/nuevo" className="rounded bg-primary px-3 py-1.5 font-semibold text-primary-foreground">+ Nuevo</Link>}
           {allowed(roles, "publish") && <a href="/admin/corresponsales" className="rounded bg-background px-3 py-1.5 font-semibold">Corresponsales</a>}
           {allowed(roles, "instagram") && <Link to="/admin/instagram" className="rounded bg-background px-3 py-1.5 font-semibold">Instagram</Link>}
+          {isAdmin && <a href="/admin/talento" className="rounded bg-background px-3 py-1.5 font-semibold">Talento</a>}
           {isAdmin && <Link to="/admin/usuarios" className="rounded bg-background px-3 py-1.5 font-semibold">Usuarios</Link>}
         </div>
         <Outlet />
