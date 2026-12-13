@@ -25,8 +25,14 @@ export function PortraitImage({
         alt={alt}
         draggable={false}
         referrerPolicy="no-referrer"
-        onError={onError}
-        onLoad={(e) => setRatio(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
+        onError={(event) => {
+          event.currentTarget.hidden = true;
+          onError();
+        }}
+        onLoad={(e) => {
+          e.currentTarget.hidden = false;
+          setRatio(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth);
+        }}
         style={{
           width: "100%",
           height: "100%",

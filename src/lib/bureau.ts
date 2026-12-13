@@ -151,6 +151,8 @@ export type Desk = {
     content: string;
     updated_at: string;
     asset?: string;
+    gallery?: { id: string; url: string }[];
+    scheduled_at?: string | null;
     poster?: string;
     preview?: string;
     thumb?: string;
@@ -159,5 +161,6 @@ export type Desk = {
   })[];
   limits?: { bytes: number; seconds: number };
   history?: { at_time: string; bureau: string; action: string; item: string | null }[];
+  delegated?: boolean;
   admin: boolean;
 };

@@ -15,6 +15,7 @@ export type Network = (typeof channels)[number];
 export const networkKey = { TikTok: "tiktok", YouTube: "youtube", Instagram: "instagram" } as const;
 export type Prefill = {
   format: Format;
+  section?: "Reportaje" | "Entrevista";
   network?: Network;
   url?: string;
   title?: string;

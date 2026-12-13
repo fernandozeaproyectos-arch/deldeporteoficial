@@ -34,6 +34,7 @@ function AdminDashboard() {
           <h1 className="text-2xl font-bold">Panel editorial</h1>
           <p className="text-sm text-muted-foreground">Resumen del estado de la redacción.</p>
         </div>
+        {allowed(roles,"roles") && <a className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" href="/admin/corresponsales#gestion">Gestionar contenido de corresponsales</a>}
         {allowed(roles, "save") && <Link to="/admin/articulos/nuevo" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
           + Nueva noticia
         </Link>}

@@ -17,14 +17,20 @@ export const Route = createFileRoute("/api/public/media/$file")({
         const photo = f.mime === "image/jpeg";
         const { data: a } = await db
           .from("articles")
-          .select("id")
+          .select("id,video_url,image_url,gallery_images,article_type")
           .eq("id", f.article)
           .eq("status", "published")
           .eq("is_original", true)
           .not("approved_at", "is", null)
-          .eq(photo ? "image_url" : "video_url", "/api/public/media/" + id)
           .maybeSingle();
         if (!a) return deny();
+        const url = "/api/public/media/" + id;
+        const inGallery =
+          photo &&
+          a.article_type === "galeria" &&
+          Array.isArray(a.gallery_images) &&
+          a.gallery_images.some((g: { url?: string }) => g?.url === url);
+        if ((photo ? a.image_url : a.video_url) !== url && !inGallery) return deny();
         const { data } = await db.storage
           .from("dispatch-media")
           .createSignedUrl(f.owner_id + "/" + id, photo ? 90 : 4500);

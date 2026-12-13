@@ -6,7 +6,7 @@ import { Quick, StreamControl, VideoLimits } from "./Quick";
 import { useState, useEffect, type FormEvent } from "react";
 import { desk, act } from "@/lib/bureau.functions";
 import { uploadPrivatePhoto, removePrivatePhoto } from "@/lib/photos.functions";
-import type { Desk } from "@/lib/bureau";
+import type { Desk, Person, Series } from "@/lib/bureau";
 import { VideoEmbed } from "./VideoEmbed";
 import "./bureau.css";
 
@@ -16,7 +16,7 @@ function fields(e: FormEvent<HTMLFormElement>) {
   e.preventDefault();
   return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
 }
-function Manage({ d, run }: { d: Desk; run: Run }) {
+function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) => void }) {
   const [person, setPerson] = useState(d.people[0]?.slug || "");
   const [series, setSeries] = useState(d.projects[0]?.slug || "");
   const who = d.people.find((p) => p.slug === person),
@@ -37,6 +37,11 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
             </option>
           ))}
         </select>
+        {who && (
+          <button type="button" onClick={() => manage(who.slug)}>
+            Gestionar contenido
+          </button>
+        )}
         <form
           key={person}
           onSubmit={(e) => {
@@ -51,7 +56,7 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
                     ...v,
                     portrait_y: portrait_y ? Number(portrait_y) : null,
                     visible: !!v.visible,
-                  } as any,
+                  } as Person,
                 },
               });
               setPerson(v.slug);
@@ -154,7 +159,7 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
                     since: v.since || null,
                     until_day: v.until_day || null,
                     visible: !!v.visible,
-                  } as any,
+                  } as Series,
                 },
               });
               setSeries(v.slug);
@@ -520,10 +525,42 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
     [msg, tell] = useState(""),
     [busy, lock] = useState(false);
   const [ticket, invite] = useState("");
-  async function refresh() {
+  const [scope, selectDesk] = useState<Desk>();
+  async function manage(slug: string) {
+    if (busy) return;
+    if (
+      scope &&
+      document.querySelector(".studio-compose") &&
+      !confirm("¿Salir de esta edición? Se perderán los cambios sin guardar.")
+    )
+      return;
+    lock(true);
+    tell("");
+    try {
+      if (!slug) {
+        await refreshMain();
+        selectDesk(undefined);
+      } else {
+        const next = await desk({ data: slug });
+        if (!next.admin || next.people[0]?.slug !== slug) throw Error();
+        selectDesk(next);
+      }
+      window.scrollTo(0, 0);
+    } catch {
+      tell("No se pudo abrir esa redacción. Comprueba el acceso.");
+    } finally {
+      lock(false);
+    }
+  }
+  async function refreshMain() {
     set(await desk({ data: staff }));
   }
+  async function refresh() {
+    if (scope) selectDesk(await desk({ data: scope.people[0].slug }));
+    else await refreshMain();
+  }
   const run: Run = async (fn, message) => {
+    if (busy) return;
     lock(true);
     tell("");
     try {
@@ -597,10 +634,68 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
         }
       />
     );
+  if (staff && data?.admin && scope?.admin && scope.people.length) {
+    const p = scope.people[0];
+    return (
+      <>
+        <div className="sticky top-0 z-40 flex flex-wrap items-center gap-2 bg-[#102744] text-white px-4 py-3 text-sm shadow">
+          <strong className="flex-1 min-w-44">Gestionando contenido en nombre de: {p.name}</strong>
+          <select
+            disabled={busy}
+            className="rounded bg-white text-slate-900 max-w-full p-2"
+            aria-label="Cambiar corresponsal"
+            value={p.slug}
+            onChange={(e) => manage(e.target.value)}
+          >
+            {data.people.map((x) => (
+              <option key={x.slug} value={x.slug}>
+                {x.name} · {x.city}
+              </option>
+            ))}
+          </select>
+          <button className="p-2 underline" disabled={busy} onClick={() => manage("")}>
+            Salir de la gestión
+          </button>
+        </div>
+        <Creator
+          key={p.slug}
+          d={{ ...scope, delegated: true }}
+          busy={busy}
+          msg={msg}
+          run={run}
+          clear={() => tell("")}
+          attachments={() => null}
+          detail={(story) => <Review item={story} staff run={run} />}
+        />
+      </>
+    );
+  }
   const item = data?.stories.find((s) => s.id === id);
   return (
     <main className="bureau bureau-desk max-w-5xl mx-auto px-4 py-8">
       <a href="/corresponsales">← Corresponsales</a>
+      {staff && data?.admin && (
+        <section id="gestion" className="my-5 space-y-2">
+          <h2 className="font-display text-2xl">Redacciones</h2>
+          {data.people.map((p) => (
+            <div
+              key={p.slug}
+              className="rounded-xl border p-3 flex flex-wrap items-center gap-3 bg-card"
+            >
+              <div className="flex-1 min-w-36">
+                <strong>{p.name}</strong>
+                <div className="text-muted-foreground text-sm">
+                  {p.city} · {p.country}
+                  {p.visible ? "" : " · Privado"}
+                </div>
+              </div>
+              <button type="button" disabled={busy} onClick={() => manage(p.slug)}>
+                Gestionar contenido
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
       <h1 className="font-black text-3xl my-4">
         {staff ? "Red de corresponsales" : "Mi redacción"}
       </h1>
@@ -638,7 +733,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
           <>
             <button onClick={() => choose("quick")}>Publicación rápida</button>
             {data.admin && <VideoLimits d={data} run={run} />}
-            {data.admin && <Manage d={data} run={run} />}
+            {data.admin && <Manage d={data} run={run} manage={manage} />}
             {data.admin && (
               <details>
                 <summary>Registro de transmisiones</summary>

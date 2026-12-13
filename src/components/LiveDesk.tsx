@@ -137,8 +137,18 @@ export function LiveActions({
 }
 export function LiveForm({ d, run, done }: { d: Desk; run: Run; done: () => void }) {
   const p = d.people[0],
-    g = p.live,
+    g = d.delegated
+      ? {
+          official_tt: false,
+          official_yt: false,
+          minutes: 60,
+          channel: "",
+          ...p.live,
+          enabled: true,
+        }
+      : p.live,
     personal = tikLive(p.tiktok);
+  const [requestId] = useState(() => crypto.randomUUID());
   const [src, pick] = useState<Account>(personal ? "tt" : "yt");
   const choices = d.projects.filter((x) => x.visible && x.bureau === p.slug);
   const [project, choose] = useState(projectFor({ ...d, projects: choices }, p.slug));
@@ -192,7 +202,8 @@ export function LiveForm({ d, run, done }: { d: Desk; run: Run; done: () => void
               begins: null,
               ends: null,
               confirmed: true,
-              mode: "direct",
+              mode: d.delegated ? "publish" : "direct",
+              ...(d.delegated ? { delegated: true, requestId, authorized: f.has("started") } : {}),
               liveSource: src,
               simulcast: tt ? yt : "",
               teamMirror: f.has("teamMirror"),
@@ -269,8 +280,10 @@ export function LiveForm({ d, run, done }: { d: Desk; run: Run; done: () => void
       )}
       <p>Duración inicial de {g.minutes} minutos. Podrás ampliarla o terminar antes.</p>
       <label>
-        <input type="checkbox" name="started" required /> Ya he iniciado la transmisión en la
-        plataforma
+        <input type="checkbox" name="started" required />{" "}
+        {d.delegated
+          ? "Confirmo que el corresponsal ya está transmitiendo en esta cuenta y tengo autorización para mostrar la cobertura. Esto no inicia la emisión externa."
+          : "Ya he iniciado la transmisión en la plataforma"}
       </label>
       <button className="flex w-full justify-center items-center gap-2">
         <Radio size={18} /> Activar cobertura en vivo

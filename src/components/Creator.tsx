@@ -309,7 +309,7 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
           <a href="/">
             <img src={logo.url} alt="DelDeporte" />
           </a>
-          <span>Mi redacción</span>
+          <span>{d.delegated ? "Gestión editorial" : "Mi redacción"}</span>
           <a href="/corresponsales">
             Corresponsales <ArrowUpRight size={16} />
           </a>
@@ -334,7 +334,7 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                     )}
                   </div>
                   <div>
-                    <span>Qué gusto verte,</span>
+                    <span>{d.delegated ? "Firma seleccionada" : "Qué gusto verte,"}</span>
                     <h1>{p.name}</h1>
                     <p>
                       <MapPin size={14} />
@@ -365,7 +365,12 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
               {rows
                 .filter((x) => x.status === "published" && activeLive(x))
                 .map((x) => (
-                  <LiveActions key={x.id} item={x} run={run} extend={!!p.live?.enabled} />
+                  <LiveActions
+                    key={x.id}
+                    item={x}
+                    run={run}
+                    extend={d.delegated || !!p.live?.enabled}
+                  />
                 ))}
               <h2>¿Qué quieres compartir hoy?</h2>
               <div className="studio-grid">
@@ -381,7 +386,30 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                   );
                 })}
               </div>
-              <h2>Importar desde mis redes</h2>
+              {d.delegated && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {["Reportaje", "Entrevista escrita"].map((label) => (
+                    <button
+                      type="button"
+                      className="rounded-lg border bg-white p-3 font-semibold text-primary"
+                      key={label}
+                      onClick={() =>
+                        open({
+                          format: "Artículo",
+                          section: label === "Reportaje" ? "Reportaje" : "Entrevista",
+                        })
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <h2>
+                {d.delegated
+                  ? "Importar desde las redes del corresponsal"
+                  : "Importar desde mis redes"}
+              </h2>
               <div className="networks">
                 {channels.map((c) => (
                   <button
@@ -424,9 +452,9 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                 </p>
               </details>
               <section id="my-posts">
-                <h2>Mis publicaciones</h2>
+                <h2>{d.delegated ? "Publicaciones de " + p.name : "Mis publicaciones"}</h2>
                 <div className="studio-filters">
-                  {filters
+                  {(d.delegated ? [...filters, ["scheduled", "Programadas"]] : filters)
                     .filter(([k]) => k !== "review" || counts(k) > 0)
                     .map(([key, label]) => (
                       <button aria-pressed={filter === key} key={key} onClick={() => filterBy(key)}>
@@ -488,13 +516,17 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                         <span className={"post-state " + state}>
                           <State size={14} />
                           {labels[state] || s.status}
+                          {s.status === "scheduled" &&
+                            s.scheduled_at &&
+                            " · " + new Date(s.scheduled_at).toLocaleString("es")}
                         </span>
                         {s.feedback && <small>Editor · {s.feedback}</small>}
                       </span>
                       <span className="row-action">
                         {s.stream
                           ? "Ver"
-                          : s.status === "draft" ||
+                          : (d.delegated && s.status !== "archived") ||
+                              s.status === "draft" ||
                               (s.quick && ["published", "review"].includes(s.status))
                             ? "Editar"
                             : "Ver"}
@@ -517,7 +549,13 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
               >
                 <ArrowLeft size={18} /> Mi redacción
               </button>
-              <h1>{network ? "Importar desde mis redes" : current}</h1>
+              <h1>
+                {network
+                  ? d.delegated
+                    ? "Importar publicación"
+                    : "Importar desde mis redes"
+                  : form?.section || current}
+              </h1>
               {network ? (
                 <ImportLink d={d} network={network} open={open} />
               ) : (
@@ -541,13 +579,15 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                         item={activeItem || item}
                         run={run}
                         done={done}
-                        extend={!!p.live?.enabled}
+                        extend={d.delegated || !!p.live?.enabled}
                       />
                     ) : (
                       <LiveForm d={d} run={run} done={done} />
                     )
                   ) : item &&
-                    (!item.quick || !["draft", "published", "review"].includes(item.status)) ? (
+                    (d.delegated
+                      ? !["draft", "scheduled", "published", "review"].includes(item.status)
+                      : !item.quick || !["draft", "published", "review"].includes(item.status)) ? (
                     detail(activeItem || item, done)
                   ) : (
                     <>
@@ -559,16 +599,18 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                         run={run}
                         choose={done}
                       />
-                      {current === "Artículo" && (!item || item.status === "draft") && (
-                        <details>
-                          <summary>Fotografías adicionales</summary>
-                          {item ? (
-                            attachments(activeItem || item)
-                          ) : (
-                            <p>Guarda el borrador y ábrelo para adjuntar más fotos.</p>
-                          )}
-                        </details>
-                      )}
+                      {!d.delegated &&
+                        current === "Artículo" &&
+                        (!item || item.status === "draft") && (
+                          <details>
+                            <summary>Fotografías adicionales</summary>
+                            {item ? (
+                              attachments(activeItem || item)
+                            ) : (
+                              <p>Guarda el borrador y ábrelo para adjuntar más fotos.</p>
+                            )}
+                          </details>
+                        )}
                     </>
                   )}
                 </>

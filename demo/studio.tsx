@@ -33,12 +33,19 @@ createRoot(document.getElementById("root")!).render(
         padding: "7px 10px",
       }}
     >
-      {test ? "Prueba privada" : "Ejemplos"} · Sin envíos reales ·{" "}
-      <a style={{ textDecoration: "underline" }} href={test ? "/" : "/?prueba"}>
-        {test ? "Ver ejemplos" : "Ver perfil de prueba"}
-      </a>
+      {params.has("gestion")
+        ? "Simulación privada · Los cambios se pierden al recargar"
+        : test
+          ? "Prueba privada"
+          : "Ejemplos"}{" "}
+      · Sin envíos reales{" "}
+      {!params.has("gestion") && (
+        <a style={{ textDecoration: "underline" }} href={test ? "/" : "/?prueba"}>
+          {test ? "Ver ejemplos" : "Ver perfil de prueba"}
+        </a>
+      )}
     </div>
-    <DemoLive />
+    {!params.has("gestion") && <DemoLive />}
     <Newsroom staff={params.has("admin")} />
   </>,
 );

@@ -15,6 +15,7 @@ export interface GalleryImage { url: string; caption?: string; credit?: string }
 export interface LiveUpdate { time: string; title?: string; body: string; important?: boolean }
 
 export interface ArticleRow {
+  byline?: {slug:string;portrait:string;portrait_y:number|null} | null;
   id: string;
   slug: string;
   title: string;
@@ -104,7 +105,12 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
       console.error("getArticleBySlug error", error);
       throw new Error("No se pudo cargar la noticia.");
     }
-    return { article: row ? sanitizeRow(row) : null };
+    const article = row ? sanitizeRow(row) : null;
+    if (article?.is_original) {
+      const { publicByline } = await import("./bureau.server");
+      article.byline = await publicByline(article.id).catch(() => null);
+    }
+    return { article };
   });
 
 /** Sólo los campos que usan las tarjetas: la portada no descarga cuerpos. */

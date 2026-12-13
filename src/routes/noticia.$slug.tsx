@@ -1,3 +1,4 @@
+import { PortraitImage } from "@/components/PortraitImage";
 import { TalentBanner } from "@/components/TalentBanner";
 import { CoverBoundary } from "@/components/CoverBoundary";
 import { hasReadyCover } from "@/lib/cover-delivery";
@@ -411,7 +412,10 @@ function ArticlePage() {
         </h1>
         <p className="mt-4 text-lg md:text-xl text-muted-foreground text-balance">{article.excerpt}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-border py-3 text-xs uppercase tracking-widest text-muted-foreground">
-          {stevenByline(article.author, article.is_original) ? <Link to="/autor/steven-cudriz" className="font-semibold text-foreground hover:underline">
+          {article.byline ? <a href={"/corresponsales/"+article.byline.slug} className="inline-flex items-center gap-2 font-semibold text-foreground hover:underline">
+            {article.byline.portrait && <PortraitImage src={article.byline.portrait} className="size-10" alt="" position={article.byline.portrait_y} onError={()=>{}} />}
+            {article.author}
+          </a> : stevenByline(article.author, article.is_original) ? <Link to="/autor/steven-cudriz" className="font-semibold text-foreground hover:underline">
             {article.author}
           </Link> : <span className="font-semibold">{article.author || "Redacción DelDeporte"}</span>}
           <span>·</span>

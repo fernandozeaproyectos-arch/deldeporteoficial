@@ -162,7 +162,7 @@ test("private dispatch storage and admin settings survive migration",async()=>{
 })
 test("Mi redacción: perfil privado, proyecto asignado y firma protegida en los seis formatos",async()=>{
  await db.exec(`reset role;
- create type article_type as enum ('video','galeria','noticia');
+ create type article_type as enum ('video','galeria','noticia','reportaje','entrevista');
  insert into bureaus(slug,name,city,country,visible,account)
  values('prueba-privada','Corresponsal de prueba','Prueba','Prueba',false,'${id(2)}');
  insert into bureau_series(slug,bureau,name,visible)
@@ -271,4 +271,72 @@ test("only the backend may record limited live failure codes",async()=>{
  await as(1);await reject(note)
  await as(9);await run(note);await run(note);await run(note.replace("Conflicto","invalid"))
  assert.deepEqual(await run("select action,bureau from live_log where action like 'Error%'"),[{action:"Error · Activar · Conflicto",bureau:"el-kelbys"}])
+})
+test("delegated desk: authorization, byline, retries, history, galleries and scheduling",async()=>{
+ await db.exec("reset role; alter table articles alter column gallery_images type jsonb using gallery_images::jsonb;")
+ await db.exec(sql("20261213000300_delegated_dispatch"))
+ const base={delegated:true,authorized:true,mode:"publish",bureau:"el-kelbys",kind:"Artículo",category:"futbol",title:"Cobertura",body:"Texto delegado"}
+ const save=async(n,v={})=>(await db.query("select quick_dispatch($1::jsonb) as item",[JSON.stringify({...base,...v,requestId:id(n)})])).rows[0].item
+ for(const n of [0,1,2,3,4,5,7,9]){
+  await as(n);await assert.rejects(save(100));await assert.rejects(run("select * from app_private.delegated_history"))
+ }
+ await as(6)
+ await assert.rejects(save(100,{authorized:false}))
+ const item=await save(100)
+ assert.equal(item,await save(100))
+ const read=async i=>{await db.exec("reset role");const row=(await run("select author,author_id,created_by,status,updated_at::text as version from articles where id='"+i+"'"))[0];await as(6);return row}
+ const first=await read(item)
+ assert.equal(first.author_id,id(1));assert.equal(first.author,"EL KELBYS");assert.equal(first.created_by,id(6))
+ const edit={item,version:first.version,title:"Edición",topic:'Reportaje'}
+ await assert.rejects(save(101,{...edit,bureau:"prueba-privada"}))
+ await save(101,edit)
+ assert.equal((await read(item)).author,first.author)
+ await assert.rejects(save(102,{mode:'schedule',scheduledAt:"2000-01-01"}))
+ const draft=await save(103,{mode:"draft"})
+ const scheduled=await save(104,{item:draft,version:(await read(draft)).version,mode:"schedule",scheduledAt:"2099-01-01"})
+ assert.equal((await read(scheduled)).status,"scheduled")
+ await db.exec("reset role;update articles set scheduled_at=now() where id='"+draft+"';select publish_scheduled_articles()")
+ assert.equal((await read(draft)).status,"published")
+ await db.exec("reset role")
+ assert.equal((await run("select * from app_private.delegated_history where article='"+item+"' and actor='"+id(6)+"'")).length,2)
+ await db.exec("reset role;insert into dispatch_files(id,owner_id,mime) values "+[110,111,112].map(n=>"('"+id(n)+"','"+id(n===112?2:6)+"','image/jpeg')").join(","))
+ await as(6)
+ await assert.rejects(save(105,{kind:"Fotografía",poster:id(110),gallery:[id(112)]}))
+ const gallery=await save(106,{kind:"Fotografía",poster:id(110),gallery:[id(111)]})
+ assert.equal((await run("select gallery_images from articles where id='"+gallery+"'"))[0].gallery_images[0].url,"/api/public/media/"+id(111))
+ await save(107,{kind:"Vídeo",url:"https://www.youtube.com/watch?v=ZZZZZZZZZZZ"})
+ await assert.rejects(save(108,{kind:"Vídeo",url:"https://www.youtube.com/shorts/ZZZZZZZZZZZ"}))
+ const live={kind:"Directo",confirmed:true,liveSource:"tt",url:"https://www.tiktok.com/@elkelbys/live"}
+ await assert.rejects(save(109,{...live,liveSource:"tt-team",url:"https://www.tiktok.com/@deldeporte/live"}))
+ const l=await save(110,live)
+ await assert.rejects(save(111,live))
+ await run("select set_dispatch_stream('"+l+"','Ampliar',false)")
+ await run("select set_dispatch_stream('"+l+"','Finalizada',false)")
+ await as(2);await assert.rejects(save(112,{...edit,delegated:false,mode:"direct"}))
+})
+
+test("delegation preserves autonomous live, private drafts and channel isolation",async()=>{
+ const permission={enabled:true,official_tt:true,official_yt:false,minutes:45,channel:""}
+ await as(6)
+ await db.query("select configure_live('el-kelbys',$1)",[JSON.stringify(permission)])
+ const start=async v=>(await db.query("select quick_dispatch($1) id",[JSON.stringify({mode:"direct",kind:"Directo",confirmed:true,category:"futbol",title:"Desde Madrid",bureau:"el-kelbys",liveSource:"tt",url:"https://www.tiktok.com/@elkelbys/live",...v})])).rows[0].id
+ const official={mode:"publish",delegated:true,authorized:true,requestId:id(201),liveSource:"tt-team",url:"https://www.tiktok.com/@deldeporte/live"}
+ await assert.rejects(start({...official,confirmed:false}))
+ const item=await start(official)
+ await as(2)
+ await assert.rejects(run("select set_dispatch_stream('"+item+"','Finalizada',false)"))
+ await as(6)
+ await run("select set_dispatch_stream('"+item+"','Finalizada',false)")
+ await as(1)
+ await assert.rejects(start({...official,requestId:id(202)}))
+ const own=await start({})
+ await run("select set_dispatch_stream('"+own+"','Ampliar',false)")
+ await run("select set_dispatch_stream('"+own+"','Finalizada',false)")
+ await as(6)
+ const draft=await start({kind:'Artículo',mode:'draft',delegated:true,authorized:true,requestId:id(204),url:'',body:'Original'})
+ await assert.rejects(start({kind:'Artículo',mode:'publish',delegated:true,authorized:true,requestId:id(205),url:'',body:'Texto',item:draft,version:'2020-01-01'}))
+ await as(0)
+ assert.equal((await run("select id from articles where id='"+draft+"'")).length,0)
+ await db.exec("reset role")
+ assert.equal((await run("select action from live_history where item='"+own+"'")).length,3)
 })

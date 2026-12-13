@@ -4,15 +4,15 @@ import { sanitizeArticleHtml } from "../src/lib/article-html";
 import { readFileSync } from "node:fs";
 
 for (const [role, actions] of Object.entries({
-  anonymous: [], authenticated: [], contributor: ["submission","privatePhoto"],
+  anonymous: [], authenticated: [], contributor: ["submission","privatePhoto","socialImport"],
   fotografo: ["privatePhoto","photoAssignments"], redactor: ["cms","images","writeMcp","save"],
   editor: ["cms","images","instagram","publish","save","writeMcp"],
-  admin: ["cms","images","instagram","publish","save","writeMcp","roles"],
+  admin: ["cms","images","instagram","publish","save","writeMcp","roles","socialImport"],
 })) {
   test("permissions: "+role, async () => {
     const roles = ["anonymous","authenticated"].includes(role) ? [] : [role];
     const db = { from: () => ({ select: () => ({ eq: () => ({ data: roles.map(role => ({ role })) }) }) }) };
-    for (const op of ["cms","images","instagram","publish","save","writeMcp","roles","submission","privatePhoto","photoAssignments"] as const) {
+    for (const op of ["cms","images","instagram","publish","save","writeMcp","roles","submission","privatePhoto","photoAssignments","socialImport"] as const) {
       const result = await requireAction({ supabase: db, userId: role==="anonymous" ? null : "subject" },op).then(()=>true,()=>false);
       expect(result).toBe((actions as string[]).includes(op));
     }

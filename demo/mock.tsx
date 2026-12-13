@@ -16,6 +16,12 @@ const state = {
 };
 export const desk = async ({ data: admin }) => {
   const snapshot = structuredClone({ ...state, admin });
+  if (typeof admin === "string") {
+    snapshot.admin = true;
+    snapshot.people = snapshot.people.filter((p) => p.slug === admin);
+    snapshot.projects = snapshot.projects.filter((p) => p.bureau === admin);
+    snapshot.stories = snapshot.stories.filter((p) => p.bureau === admin);
+  }
   window.dispatchEvent(new CustomEvent("demo-live", { detail: snapshot }));
   return snapshot;
 };
@@ -85,7 +91,14 @@ export async function quick({ data: v }) {
     quick: true,
     updated_at: new Date().toISOString(),
     title: v.title || v.kind,
-    status: v.mode === "direct" || v.mode === "publish" ? "published" : v.mode,
+    gallery: v.gallery?.map((id) => ({ id, url: files.get(id) })),
+    scheduled_at: v.scheduledAt,
+    status:
+      v.mode === "schedule"
+        ? "scheduled"
+        : v.mode === "direct" || v.mode === "publish"
+          ? "published"
+          : v.mode,
     excerpt: v.description,
     content: v.body || "",
     photos: [],
@@ -93,7 +106,7 @@ export async function quick({ data: v }) {
     preview: files.get(v.asset),
     thumb: files.get(v.poster),
     video_url: v.url,
-    signature: state.people[0].name,
+    signature: state.people.find((p) => p.slug === v.bureau)?.name,
     begins: v.begins || new Date().toISOString(),
     ends_at: v.ends || new Date(Date.now() + 3600000).toISOString(),
   };
@@ -139,6 +152,23 @@ if (document.title.startsWith("Mi redacción · Vista previa")) {
     ];
     state.stories = [];
   } else {
+    if (new URLSearchParams(location.search).has("admin"))
+      state.people.push({
+        ...state.people[0],
+        slug: "otra-redaccion",
+        name: "Perfil de prueba",
+        city: "Ciudad de prueba",
+        country: "Demo",
+        visible: false,
+        tiktok: "",
+        instagram: "",
+        youtube: "",
+        portrait: "",
+      });
+    if (new URLSearchParams(location.search).has("gestion")) {
+      state.people[0].portrait = "/retrato.jpg";
+      state.people[0].portrait_y = 95;
+    }
     state.people[0].linked = true;
     state.people[0].live = {
       enabled: true,
@@ -176,19 +206,20 @@ if (
   document.title.startsWith("Mi redacción · Vista previa") &&
   new URLSearchParams(location.search).has("admin")
 ) {
-  state.stories.unshift({
-    ...state.stories[0],
-    id: "demo-live",
-    kind: "Directo",
-    title: "Directo de ejemplo · Madrid",
-    status: "published",
-    video_url: "https://www.tiktok.com/@elkelbys/live",
-    signature: "EL KELBYS",
-    stream: "En vivo",
-    confirmed: true,
-    begins: new Date().toISOString(),
-    ends_at: new Date(Date.now() + 3600000).toISOString(),
-    feedback: "",
-  });
+  if (!new URLSearchParams(location.search).has("gestion"))
+    state.stories.unshift({
+      ...state.stories[0],
+      id: "demo-live",
+      kind: "Directo",
+      title: "Directo de ejemplo · Madrid",
+      status: "published",
+      video_url: "https://www.tiktok.com/@elkelbys/live",
+      signature: "EL KELBYS",
+      stream: "En vivo",
+      confirmed: true,
+      begins: new Date().toISOString(),
+      ends_at: new Date(Date.now() + 3600000).toISOString(),
+      feedback: "",
+    });
 }
 export const resolveTikTok = async () => null;

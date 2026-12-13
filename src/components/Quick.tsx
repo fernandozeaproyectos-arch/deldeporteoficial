@@ -59,6 +59,41 @@ export function Quick({
   run: Run;
   choose: (id: string) => void;
 }) {
+  const delegated = !!d.delegated;
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [gallery, setGallery] = useState<{ id?: string; blob?: Blob; url?: string }[]>(
+    item?.gallery || [],
+  );
+  const [plan, setPlan] = useState(localDate(item?.scheduled_at || undefined));
+  async function addPhotos(list: File[]) {
+    if (!list.length) return;
+    if (list.length + gallery.length > 11) {
+      W("Elige hasta 11 fotos adicionales.");
+      return;
+    }
+    setCapturing(true);
+    W("");
+    try {
+      const added: { blob: Blob }[] = [];
+      for (const file of list) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10485760)
+          throw Error();
+        const image = new Image();
+        image.src = URL.createObjectURL(file);
+        try {
+          await image.decode();
+          added.push({ blob: await thumbnail(image) });
+        } finally {
+          URL.revokeObjectURL(image.src);
+        }
+      }
+      setGallery((prev) => [...prev, ...added]);
+    } catch {
+      W("Revisa las fotos. Usa JPG, PNG o WebP de hasta 10 MB por archivo.");
+    } finally {
+      setCapturing(false);
+    }
+  }
   const format = item ? formatOf(item) : initial?.format || "Video";
   const tag = format === "Short" || format === "Entrevista" ? format : "";
   const [kind, K] = useState(
@@ -67,7 +102,9 @@ export function Quick({
     ),
     [bureau, B] = useState(item?.bureau || d.people[0]?.slug || "");
   const projects = d.projects.filter((p) => p.bureau === bureau);
-  const [project, P] = useState(item?.series || projectFor(d, bureau));
+  const [project, P] = useState(
+    delegated && item ? item.series || "" : item?.series || projectFor(d, bureau),
+  );
   const [link, L] = useState(item?.asset ? "" : item?.video_url || initial?.url || ""),
     [movie, M] = useState<File>(),
     [photo, F] = useState<Blob>();
@@ -219,9 +256,24 @@ export function Quick({
           ((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") as
             | "direct"
             | "draft"
+            | "schedule"
             | "publish"
             | "review") || "draft";
-        if (mode === "publish" && !confirm("¿Aprobar y publicar con la firma seleccionada?"))
+        if (delegated && mode === "schedule" && (!plan || Date.parse(plan) <= Date.now())) {
+          W("Selecciona una fecha futura en tu hora local.");
+          return;
+        }
+        if (
+          delegated &&
+          mode === "publish" &&
+          !confirm("¿Publicar ahora con la firma de " + d.people[0].name + "?")
+        )
+          return;
+        if (
+          !delegated &&
+          mode === "publish" &&
+          !confirm("¿Aprobar y publicar con la firma seleccionada?")
+        )
           return;
         run(
           async () => {
@@ -274,24 +326,38 @@ export function Quick({
                   : item?.asset || null
               : null;
             const posterId = photo ? await saveFile(photo) : item?.poster || null;
+            const galleryIds: string[] = [];
+            if (delegated && kind === "Fotografía") {
+              for (const entry of gallery)
+                galleryIds.push(entry.id || (await saveFile(entry.blob!)));
+            }
             const id = await quick({
               data: {
+                ...(delegated
+                  ? {
+                      delegated: true,
+                      authorized: f.has("authorized"),
+                      requestId,
+                      ...(mode === "schedule" ? { scheduledAt: new Date(plan).toISOString() } : {}),
+                      ...(kind === "Fotografía" ? { gallery: galleryIds } : {}),
+                    }
+                  : {}),
                 item: item?.id || null,
                 version: item?.updated_at || null,
                 title: val("title"),
                 description: val("description"),
                 category: val("category"),
-                kind: kind as any,
+                kind: kind as "Artículo" | "Directo" | "Vídeo" | "Fotografía",
                 bureau,
                 project,
                 topic: tag || val("topic"),
-                body: val("body"),
+                body: val("body") || (delegated && kind !== "Artículo" ? item?.content || "" : ""),
                 recorded: val("recorded") || null,
                 mode,
                 asset,
                 poster: posterId,
                 url: video || live || kind === "Artículo" ? link : "",
-                stream: live ? (status as any) : null,
+                stream: live ? (status as (typeof streamStates)[number]) : null,
                 begins: live ? new Date(val("begins")).toISOString() : null,
                 ends: live ? new Date(val("ends")).toISOString() : null,
                 confirmed: staff ? val("confirmed") === "on" : live && status === "En vivo",
@@ -299,15 +365,17 @@ export function Quick({
             });
             choose(id);
           },
-          mode === "direct"
-            ? published
-              ? "Cambios publicados"
-              : "Publicado en DelDeporte"
-            : mode === "publish"
-              ? "Publicación aprobada"
-              : mode === "review"
-                ? "Enviado a revisión"
-                : "Borrador guardado",
+          mode === "schedule"
+            ? "Publicación programada"
+            : mode === "direct"
+              ? published
+                ? "Cambios publicados"
+                : "Publicado en DelDeporte"
+              : mode === "publish"
+                ? "Publicación aprobada"
+                : mode === "review"
+                  ? "Enviado a revisión"
+                  : "Borrador guardado",
         );
       }}
     >
@@ -517,6 +585,32 @@ export function Quick({
           {(poster || item?.thumb) && (
             <img src={poster || item?.thumb} alt="Portada" className="max-h-40" />
           )}
+          {delegated && (
+            <div className="my-3">
+              <label>
+                Galería · hasta 11 fotos además de la portada
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={capturing}
+                  onChange={(e) => {
+                    void addPhotos(Array.from(e.target.files || []));
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {gallery.map((entry, index) => (
+                  <GalleryTile
+                    key={entry.id || index}
+                    entry={entry}
+                    remove={() => setGallery((list) => list.filter((x) => x !== entry))}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
       <label>
@@ -555,11 +649,11 @@ export function Quick({
             ))}
           </select>
         </label>
-        {(staff || projects.length > 1) && (
+        {(staff || delegated || projects.length > 1) && (
           <label>
             Proyecto
             <select value={project} onChange={(e) => P(e.target.value)}>
-              {staff && <option value="">Sin proyecto</option>}
+              {(staff || delegated) && <option value="">Sin proyecto</option>}
               {projects.map((p) => (
                 <option key={p.slug} value={p.slug}>
                   {p.name}
@@ -575,7 +669,7 @@ export function Quick({
           </details>
         )}
         {!live && (
-          <details className="creator-more">
+          <details className="creator-more" open={initial?.section ? true : undefined}>
             <summary>Más opciones</summary>
             {kind === "Artículo" && (
               <label>
@@ -591,8 +685,18 @@ export function Quick({
             {!tag && (
               <label>
                 Cobertura
-                <select key={project} name="topic" defaultValue={item?.topic || ""}>
+                <select
+                  key={project}
+                  name="topic"
+                  defaultValue={item?.topic || initial?.section || ""}
+                >
                   <option value="">General</option>
+                  {delegated && kind === "Artículo" && (
+                    <>
+                      <option>Reportaje</option>
+                      <option>Entrevista</option>
+                    </>
+                  )}
                   {projects
                     .find((p) => p.slug === project)
                     ?.topics?.split(",")
@@ -660,12 +764,38 @@ export function Quick({
           <progress className="w-full" aria-label="Carga" value={progress} max="100" />
         </>
       )}
+      {delegated && (
+        <section className="mt-5 grid gap-3 rounded-xl border p-4">
+          <p className="text-sm">
+            Firma pública · <strong>{item?.signature || d.people[0].name}</strong> ·{" "}
+            {d.people[0].city}, {d.people[0].country}
+          </p>
+          <label className="flex gap-2 items-start">
+            <input type="checkbox" required name="authorized" style={{ width: "auto" }} />
+            Confirmo que el material es del corresponsal o que tengo autorización para publicarlo en
+            su nombre.
+          </label>
+          {!published && isPublic && (
+            <label>
+              Programar en hora local ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+              <input type="datetime-local" value={plan} onChange={(e) => setPlan(e.target.value)} />
+            </label>
+          )}
+        </section>
+      )}
       <div className="flex gap-2 flex-wrap creator-save">
-        {(!item || item.status === "draft") && <button value="draft">Guardar borrador</button>}
+        {(delegated ? !published : !item || item.status === "draft") && (
+          <button value="draft">
+            {item?.status === "scheduled" ? "Volver a borrador" : "Guardar borrador"}
+          </button>
+        )}
+        {delegated && isPublic && !published && <button value="schedule">Programar</button>}
         {staff ? (
           <button value="review">Enviar a revisión</button>
         ) : isPublic ? (
-          <button value="direct">{published ? "Publicar cambios" : "Publicar ahora"}</button>
+          <button value={delegated ? "publish" : "direct"}>
+            {published ? "Publicar cambios" : "Publicar ahora"}
+          </button>
         ) : (
           <p>Perfil o proyecto privado. Tus borradores no se mostrarán en el portal.</p>
         )}
@@ -744,5 +874,27 @@ export function VideoLimits({ d, run }: { d: Desk; run: Run }) {
         <button>Guardar límites</button>
       </form>
     </details>
+  );
+}
+
+function GalleryTile({
+  entry,
+  remove,
+}: {
+  entry: { url?: string; blob?: Blob };
+  remove: () => void;
+}) {
+  const preview = usePreview(entry.blob);
+  return (
+    <div>
+      <img
+        className="aspect-square w-full object-cover rounded"
+        src={entry.url || preview || undefined}
+        alt="Foto de galería"
+      />
+      <button type="button" onClick={remove}>
+        Quitar
+      </button>
+    </div>
   );
 }

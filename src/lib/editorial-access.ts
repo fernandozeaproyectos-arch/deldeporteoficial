@@ -1,6 +1,7 @@
 const staff = ["admin", "editor", "redactor"];
 const publishers = ["admin", "editor"];
 const permissions = {
+  socialImport:["admin","contributor"],
   privatePhoto: ["fotografo", "contributor"], photoAssignments: ["fotografo"],
   cms: staff, images: staff, instagram: publishers,
   save: [...publishers, "redactor"], publish: publishers, roles: ["admin"],
@@ -8,7 +9,7 @@ const permissions = {
 };
 
 export function allowed(roles: readonly string[], action: keyof typeof permissions) {
-  if (roles.includes("contributor")) return (action === "submission" || action === "privatePhoto") && roles.length === 1;
+  if (roles.includes("contributor")) return (action === "socialImport" || action === "submission" || action === "privatePhoto") && roles.length === 1;
   return roles.some(role => permissions[action].includes(role));
 }
 

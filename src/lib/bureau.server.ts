@@ -10,6 +10,7 @@ async function rows(query: any): Promise<any[]> {
 export async function loadBureau(
   mode: "public" | "mine" | "admin" | "editor",
   actor?: string,
+  scope?: string,
 ): Promise<Directory | Desk> {
   const pub = mode === "public",
     admin = mode === "admin";
@@ -23,6 +24,7 @@ export async function loadBureau(
     return (await import("./bureau.demo")).sample();
   }
   let q = db.from("bureaus").select("*").order("name");
+  if (scope && admin) q = q.eq("slug", scope);
   if (pub) q = q.eq("visible", true);
   if (mode === "mine") q = q.eq("account", actor);
   const people = await rows(q);
@@ -38,11 +40,24 @@ export async function loadBureau(
     ")";
   let articles = db
     .from("articles")
-    .select(fields + (pub ? "" : ",status,content,updated_at,editorial_photos(id,owner_id)"))
+    .select(
+      fields +
+        (scope && admin ? ",target:bureau_stories()" : "") +
+        (pub
+          ? ""
+          : ",status,content,updated_at,scheduled_at,gallery_images,editorial_photos(id,owner_id)"),
+    )
     .eq("content_origin", "correspondent")
     .eq("is_original", true);
   if (pub) articles = articles.eq("status", "published").not("approved_at", "is", null);
   if (mode === "mine") articles = articles.eq("author_id", actor);
+  if (scope && admin && people.length) {
+    const owner = people[0].account;
+    articles = articles.eq("target.bureau", scope);
+    articles = owner
+      ? articles.or("author_id.eq." + owner + ",target.not.is.null")
+      : articles.not("target", "is", null);
+  }
   const data = people.length
     ? await rows(
         articles.order(pub ? "published_at" : "updated_at", { ascending: false }).limit(250),
@@ -68,6 +83,7 @@ export async function loadBureau(
           author: signature,
           author_id,
           bureau_stories: m,
+          gallery_images: gallery,
           editorial_photos: photos,
           ...a
         }) => {
@@ -109,6 +125,17 @@ export async function loadBureau(
           }
           return {
             ...story,
+            gallery:
+              admin && scope && Array.isArray(gallery)
+                ? await Promise.all(
+                    gallery.flatMap((x: any) => {
+                      const id =
+                        typeof x?.url === "string" &&
+                        x.url.match(/^\/api\/public\/media\/([a-f0-9-]{36})$/)?.[1];
+                      return id ? [sign(id).then((url) => ({ id, url: url || "" }))] : [];
+                    }),
+                  )
+                : undefined,
             asset: m?.asset,
             poster: m?.poster,
             preview: await sign(m?.asset),
@@ -157,4 +184,19 @@ export async function loadBureau(
     limits: await currentLimits(),
     invites: admin ? await rows(db.from("bureau_invites").select("id,bureau,email,expires")) : [],
   };
+}
+
+// Public byline projection. Never return the linked account or a private profile.
+export async function publicByline(
+  id: string,
+): Promise<{ slug: string; portrait: string; portrait_y: number | null } | null> {
+  const { data } = await db.from("bureau_stories").select("bureau").eq("article", id).maybeSingle();
+  if (!data?.bureau) return null;
+  const { data: profile } = await db
+    .from("bureaus")
+    .select("slug,portrait,portrait_y")
+    .eq("slug", data.bureau)
+    .eq("visible", true)
+    .maybeSingle();
+  return profile || null;
 }

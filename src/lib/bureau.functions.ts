@@ -11,13 +11,19 @@ export const directory = createServerFn({ method: "GET" }).handler(async (): Pro
 });
 export const desk = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((s: unknown) => z.boolean().parse(s))
+  .validator((s: unknown) =>
+    z.union([z.boolean(), z.string().regex(/^[a-z0-9][a-z0-9-]{1,79}$/)]).parse(s),
+  )
   .handler(async ({ context, data }): Promise<Desk> => {
-    const roles = await requireAction(context, data ? "publish" : "submission");
+    const roles = await requireAction(
+      context,
+      typeof data === "string" ? "roles" : data ? "publish" : "submission",
+    );
     const { loadBureau } = await import("./bureau.server");
     return loadBureau(
       data ? (roles.includes("admin") ? "admin" : "editor") : "mine",
       context.userId,
+      typeof data === "string" ? data : undefined,
     ) as Promise<Desk>;
   });
 export const act = createServerFn({ method: "POST" })
@@ -95,13 +101,32 @@ export const quick = createServerFn({ method: "POST" })
         liveSource: z.enum(["tt", "tt-team", "yt", "yt-team"]).optional(),
         simulcast: z.string().max(500).optional(),
         teamMirror: z.boolean().optional(),
-        mode: z.enum(["publish", "draft", "review", "direct"]),
+        mode: z.enum(["publish", "draft", "review", "direct", "schedule"]),
+        delegated: z.boolean().optional(),
+        authorized: z.boolean().optional(),
+        requestId: z.string().uuid().optional(),
+        scheduledAt: z.string().datetime().optional(),
+        gallery: z.array(z.string().uuid()).max(11).optional(),
       })
       .parse(v),
   )
   .handler(async ({ context, data }) => {
     let failure = "";
     try {
+      if (data.delegated) {
+        await requireAction(context, "roles");
+        if (
+          !data.authorized ||
+          !data.requestId ||
+          !["draft", "schedule", "publish"].includes(data.mode)
+        )
+          throw Error("Confirma la autoría o la autorización del material.");
+        if (
+          data.mode === "schedule" &&
+          (!data.scheduledAt || Date.parse(data.scheduledAt) <= Date.now())
+        )
+          throw Error("Elige una fecha futura.");
+      } else if (data.mode === "schedule" || data.gallery) throw Error("Forbidden");
       const link = data.url ? social(data.url) : null;
       if (data.url && !link) throw Error("Enlace no compatible");
       if (data.mode === "direct") await requireAction(context, "submission");
@@ -136,7 +161,7 @@ export const quick = createServerFn({ method: "POST" })
             throw Error("Ya tienes esta publicación en Mi redacción.");
         }
       }
-      if (data.kind === "Directo" && data.mode === "direct") {
+      if (data.kind === "Directo" && (data.mode === "direct" || data.delegated)) {
         const yt = data.simulcast ? social(data.simulcast) : link?.name === "YouTube" ? link : null;
         if (data.simulcast && (!yt || yt.name !== "YouTube" || yt.vertical))
           throw Error("Revisa el enlace simultáneo de YouTube.");
@@ -170,6 +195,8 @@ export const quick = createServerFn({ method: "POST" })
       const r = await (context.supabase as any).rpc("quick_dispatch", {
         payload: { ...data, url: link?.url || "" },
       });
+      if (r.error?.message === "Duplicate link")
+        throw Error("Ese enlace ya está registrado para este corresponsal.");
       if (r.error && data.kind === "Directo") {
         failure = r.error.message;
         throw Error("Comprueba el canal autorizado y si hay una cobertura activa o suspendida.");
@@ -233,7 +260,7 @@ export const importDetails = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((v: unknown) => z.string().max(500).parse(v))
   .handler(async ({ context, data }) => {
-    await requireAction(context, "submission");
+    await requireAction(context, "socialImport");
     const source = social(data);
     if (!source || !["TikTok", "YouTube"].includes(source.name)) return null;
     const endpoint =
@@ -265,7 +292,7 @@ export const resolveTikTok = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((v: unknown) => z.string().max(2048).parse(v))
   .handler(async ({ context, data }) => {
-    await requireAction(context, "submission");
+    await requireAction(context, "socialImport");
     const { expandTikTok } = await import("./tiktok-link");
     return expandTikTok(data);
   });
