@@ -65,7 +65,7 @@ function Portrait({ p }: { p: Person }) {
 }
 function Photo({ p, s, lazy = false }: { p: Person; s?: Series; lazy?: boolean }) {
   const [failed, mark] = useState("");
-  const custom = clean(s?.cover_url) || (!s || !madrid(s) ? clean(p.cover_url) : "");
+  const custom = clean(s?.cover_url) || (!s ? clean(p.cover_url) : "");
   const local = s && madrid(s) ? "bernabeu" : p.slug === "el-kelbys" ? "madrid" : "";
   const base = "/red/" + local;
   const src = custom && failed !== custom ? custom : local ? base + "-1680.webp" : "";
@@ -205,7 +205,8 @@ export function Editorial({
   const projects = data.projects.filter((x) => !p || x.bureau === p.slug);
   const live = posts.filter((x) => x.stream === "En vivo");
   const owner = (v: Series) => data.people.find((x) => x.slug === v.bureau);
-  const shown = regular.filter((x) => filter === "Todo" || format(x) === filter);
+  const activeFilter = regular.some((x) => format(x) === filter) ? filter : "Todo";
+  const shown = regular.filter((x) => activeFilter === "Todo" || format(x) === activeFilter);
   const topics = s?.topics
     ?.split(",")
     .map((x) => x.trim())
@@ -360,20 +361,20 @@ export function Editorial({
             {["Todo", "Artículo", "Vídeo", "Short", "Entrevista", "Fotografía", "Cobertura"]
               .filter((t) => t === "Todo" || regular.some((x) => format(x) === t))
               .map((t) => (
-                <button key={t} aria-pressed={filter === t} onClick={() => set(t)}>
+                <button key={t} aria-pressed={activeFilter === t} onClick={() => set(t)}>
                   {t}
                 </button>
               ))}
           </div>
-          {cards(shown.length ? shown : regular)}
+          {cards(shown)}
         </section>
       )}
       {!p && (
         <aside className="ed-contact">
           <Mail size={19} />
           ¿Quieres ser corresponsal de DelDeporte?{" "}
-          <a href="mailto:contacto@deldeporte.com">
-            Escríbenos <ArrowRight size={15} />
+          <a href="/talento?origen=corresponsales">
+            Únete al equipo <ArrowRight size={15} />
           </a>
         </aside>
       )}
