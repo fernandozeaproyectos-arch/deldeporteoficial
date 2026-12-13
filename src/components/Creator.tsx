@@ -34,7 +34,8 @@ import {
   type Network,
   type Prefill,
 } from "@/lib/creator";
-import { importDetails } from "@/lib/bureau.functions";
+import { shortTikTok } from "@/lib/tiktok-link";
+import { importDetails, resolveTikTok } from "@/lib/bureau.functions";
 import logo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
 import { Quick } from "./Quick";
 import "./creator.css";
@@ -106,7 +107,7 @@ function ImportLink({
     network === "Instagram"
       ? "Usa el enlace de un Reel público."
       : network === "TikTok"
-        ? "Usa la dirección completa de tu video, con @usuario/video/."
+        ? "En TikTok, abre tu video y pulsa Compartir → Copiar enlace. Pégalo aquí. También aceptamos enlaces cortos."
         : "Usa el enlace de un video o Short de YouTube.";
   return (
     <section className="studio-import">
@@ -119,10 +120,46 @@ function ImportLink({
           </a>
         )}
       </div>
-      <p>Sin autorización para consultar tus publicaciones recientes. {hint}</p>
+      <p>{hint}</p>
+      {network === "TikTok" && <p>Podrás revisar el video antes de publicarlo en DelDeporte.</p>}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (pending) return;
+          if (network === "TikTok") {
+            wait(true);
+            fail("");
+            try {
+              const link = shortTikTok(url) ? await resolveTikTok({ data: url }) : url;
+              const video = link && social(link);
+              if (!video || video.name !== "TikTok")
+                return fail(
+                  "No pudimos abrir el video. Abre la publicación en el navegador y pega la dirección completa que contiene @usuario/video/ y un número.",
+                );
+              if (!matchesChannel(video.url, network, person.tiktok))
+                return fail(
+                  "Este video pertenece a otra cuenta. Copia un video del perfil vinculado a tu redacción.",
+                );
+              if (duplicate(d.stories, video.url))
+                return fail("Este video ya está en Mis publicaciones.");
+              set(video.url);
+              const meta = await importDetails({ data: video.url }).catch(() => null);
+              open({
+                format: "Short",
+                network,
+                url: video.url,
+                title: meta?.title,
+                description: meta?.author ? "Por " + meta.author + " · TikTok" : "",
+              });
+            } catch {
+              fail(
+                "No se pudo consultar TikTok. Reintenta o pega la dirección completa del video desde el navegador.",
+              );
+            } finally {
+              wait(false);
+            }
+            return;
+          }
           if (!source || !matchesChannel(url, network, person.tiktok))
             return fail("Comprueba que el enlace corresponde a tu publicación. " + hint);
           if (duplicate(d.stories, url))
@@ -143,19 +180,39 @@ function ImportLink({
             required
             type="url"
             autoComplete="off"
-            placeholder="https://…"
+            placeholder={network === "TikTok" ? "https://vm.tiktok.com/…" : "https://…"}
             disabled={pending}
             value={url}
             onChange={(e) => {
-              set(e.target.value.trim());
+              const value = e.target.value.trim();
+              set(
+                network === "TikTok"
+                  ? (value.match(/https:\/\/(?:[a-z]+\.)?tiktok\.com\/[^\s]+/i)?.[0] ?? value)
+                  : value,
+              );
               fail("");
               show(undefined);
             }}
           />
         </label>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert">
+            {error}{" "}
+            {network === "TikTok" && shortTikTok(url) && (
+              <a className="underline" href={shortTikTok(url)} target="_blank" rel="noreferrer">
+                Abrir enlace en TikTok ↗
+              </a>
+            )}
+          </p>
+        )}
         {info === undefined ? (
-          <button disabled={pending}>{pending ? "Consultando…" : "Continuar"}</button>
+          <button disabled={pending}>
+            {pending
+              ? "Abriendo publicación…"
+              : network === "TikTok"
+                ? "Revisar video"
+                : "Continuar"}
+          </button>
         ) : (
           source && (
             <>

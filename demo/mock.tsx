@@ -189,3 +189,4 @@ if (
     feedback: "",
   });
 }
+export const resolveTikTok = async () => null;

@@ -39,3 +39,32 @@ test("directo de la cuenta registrada y validación de la red elegida", () => {
   expect(matchesChannel(t + "/live", "TikTok", t)).toBe(false);
   expect(matchesChannel(t + "/video/123", "Instagram")).toBe(false);
 });
+
+import { expandTikTok, shortTikTok } from "../src/lib/tiktok-link";
+test("TikTok admite enlaces compartidos sin rastreo y conserva la cuenta", async () => {
+  for (const root of ["vm.tiktok.com/", "vt.tiktok.com/", "www.tiktok.com/t/"]) {
+    const base = "https://" + root + "ZN95oPvTuLAq1-VVmIG/";
+    const full = "https://www.tiktok.com/@elkelbys/video/123456789";
+    expect(
+      await expandTikTok(base + "?x=1", async (url, opts) => {
+        expect(url).toBe(base);
+        expect(opts?.redirect).toBe("manual");
+        return Response.redirect(full + "?x=2", 302);
+      }),
+    ).toBe(full);
+  }
+});
+test("TikTok rechaza destinos externos, perfiles y bucles", async () => {
+  expect(shortTikTok("https://vm.tiktok.com.evil.org/abcd")).toBeUndefined();
+  const base = "https://vm.tiktok.com/abcd/";
+  for (const dst of ["https://example.org/", "https://www.tiktok.com/@user", base]) {
+    let n = 0;
+    expect(
+      await expandTikTok(base, async () => {
+        n++;
+        return Response.redirect(dst, 301);
+      }),
+    ).toBeNull();
+    expect(n).toBe(dst === base ? 3 : 1);
+  }
+});

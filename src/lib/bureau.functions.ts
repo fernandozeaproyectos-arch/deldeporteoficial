@@ -222,3 +222,12 @@ export const importDetails = createServerFn({ method: "POST" })
       return null;
     }
   });
+
+export const resolveTikTok = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) => z.string().max(2048).parse(v))
+  .handler(async ({ context, data }) => {
+    await requireAction(context, "submission");
+    const { expandTikTok } = await import("./tiktok-link");
+    return expandTikTok(data);
+  });
