@@ -1,3 +1,4 @@
+import { TalentBanner } from "@/components/TalentBanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -64,6 +65,7 @@ function Page() {
           <li><Link to="/politica-de-privacidad" className="text-primary underline">Política de privacidad</Link></li>
           <li><Link to="/terminos-de-servicio" className="text-primary underline">Términos de servicio</Link></li>
         </ul>
+        <TalentBanner origin="quienes-somos" />
       </article>
       <SiteFooter />
     </div>
