@@ -29,8 +29,8 @@ export const submitTalent = createServerFn({method:"POST"}).inputValidator((v:un
  const {data:config,error:configError}=await client.from("talent_settings").select("enabled,closes_on").eq("id",1).single();
  if(configError || !config?.enabled || (config.closes_on && config.closes_on<new Date().toISOString().slice(0,10))) throw new Error("Convocatoria no disponible");
  const {website,...record}=data;
- const {error}=await client.from("talent_applications").insert(record);
- if(error && error.code!=="23505") throw new Error("No se pudo registrar la solicitud");
+ const {data:accepted,error}=await client.rpc("submit_talent_application",{payload:record});
+ if(error || !accepted) throw new Error("No se pudo registrar la solicitud");
  return {ok:true};
 });
 export const listTalent = createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
