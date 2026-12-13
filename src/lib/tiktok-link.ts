@@ -17,7 +17,7 @@ export async function expandTikTok(value: string, request: typeof fetch = fetch)
     if (!location || ![301, 302, 303, 307, 308].includes(response.status)) return null;
     const next = new URL(location, current).href;
     const item = social(next);
-    if (item?.name === "TikTok") return item.url;
+    if (item?.name === "TikTok" || item?.name === "TikTok LIVE") return item.url;
     current = shortTikTok(next);
   }
   return null;

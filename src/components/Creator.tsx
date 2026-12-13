@@ -30,6 +30,7 @@ import {
   stage,
   duplicate,
   matchesChannel,
+  tikLive,
   type Entry,
   type Network,
   type Prefill,
@@ -132,6 +133,12 @@ function ImportLink({
             try {
               const link = shortTikTok(url) ? await resolveTikTok({ data: url }) : url;
               const video = link && social(link);
+              if (video && video.name === "TikTok LIVE") {
+                set(video.url);
+                return fail(
+                  "Este enlace lleva a un directo de TikTok. Si buscas una grabación, copia el enlace del video publicado. Si estás transmitiendo, elige En vivo.",
+                );
+              }
               if (!video || video.name !== "TikTok")
                 return fail(
                   "No pudimos abrir el video. Abre la publicación en el navegador y pega la dirección completa que contiene @usuario/video/ y un número.",
@@ -205,12 +212,20 @@ function ImportLink({
             )}
           </p>
         )}
-        {info === undefined ? (
+        {network === "TikTok" && error && source?.name === "TikTok LIVE" && (
+          <button type="button" onClick={() => open({ format: "En vivo" })}>
+            {source.url.toLowerCase() === tikLive(person.tiktok).toLowerCase()
+              ? "En vivo · TikTok personal"
+              : "En vivo · Elegir cuenta"}
+          </button>
+        )}
+        {network === "TikTok" && error && source?.name === "TikTok LIVE" ? null : info ===
+          undefined ? (
           <button disabled={pending}>
             {pending
               ? "Abriendo publicación…"
               : network === "TikTok"
-                ? "Revisar video"
+                ? "Revisar enlace"
                 : "Continuar"}
           </button>
         ) : (

@@ -68,3 +68,12 @@ test("TikTok rechaza destinos externos, perfiles y bucles", async () => {
     expect(n).toBe(dst === base ? 3 : 1);
   }
 });
+test("un enlace compartido de LIVE conserva el directo sin tratarlo como grabación", async () => {
+  const live = "https://www.tiktok.com/@elkelbys/live";
+  expect(
+    await expandTikTok("https://vm.tiktok.com/abcd/", async () =>
+      Response.redirect(live + "?x=1", 301),
+    ),
+  ).toBe(live);
+  expect(matchesChannel(live, "TikTok", live)).toBe(false);
+});
