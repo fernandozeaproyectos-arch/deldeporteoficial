@@ -51,14 +51,15 @@ export const act = createServerFn({ method: "POST" })
       return rpc("bureau_membership", { handle: data.handle, enabled: data.enabled });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
+    if (data.op === "profile" || data.op === "series") {
+      const { saveArtwork } = await import("./bureau-artwork.server");
+      await saveArtwork(db, data);
+      return "";
+    }
     const r =
       data.op === "invite"
         ? await db.from("bureau_invites").insert({ bureau: data.bureau, email: data.email })
-        : data.op === "cancel"
-          ? await db.from("bureau_invites").delete().eq("id", data.ticket)
-          : await db
-              .from(data.op === "profile" ? "bureaus" : "bureau_series")
-              .upsert(data.value, { onConflict: "slug" });
+        : await db.from("bureau_invites").delete().eq("id", data.ticket);
     if (r.error)
       throw Error(
         "No se pudo guardar. Comprueba si ya hay una invitación o un identificador en uso.",

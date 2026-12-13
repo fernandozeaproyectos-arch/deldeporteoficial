@@ -53,6 +53,8 @@ export async function act({ data: v }) {
     return id;
   }
   if (v.op === "series" || v.op === "profile") {
+    if (v.portraitFile) v.value.portrait = "data:image/jpeg;base64," + v.portraitFile;
+    if (v.coverFile) v.value.cover_url = "data:image/jpeg;base64," + v.coverFile;
     const list = v.op === "series" ? state.projects : state.people;
     const idx = list.findIndex((row) => row.slug === v.value.slug);
     if (idx < 0) list.push(v.value);

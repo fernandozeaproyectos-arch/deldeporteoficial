@@ -62,6 +62,7 @@ import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
 import { Route as ApiPublicArticleImageRouteImport } from './routes/api/public/article-image'
 import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos_.nuevo'
+import { Route as ApiPublicBureauPhotoFileRouteImport } from './routes/api/public/bureau-photo/$file'
 import { Route as ApiPublicDispatchPhotoRouteImport } from './routes/api/public/dispatch/$photo'
 import { Route as ApiPublicGifsSearchRouteImport } from './routes/api/public/gifs/search'
 import { Route as ApiPublicHooksChatAmbientRouteImport } from './routes/api/public/hooks/chat-ambient'
@@ -356,6 +357,12 @@ const AuthenticatedAdminArticulosNuevoRoute =
     path: '/articulos/nuevo',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const ApiPublicBureauPhotoFileRoute =
+  ApiPublicBureauPhotoFileRouteImport.update({
+    id: '/api/public/bureau-photo/$file',
+    path: '/api/public/bureau-photo/$file',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicDispatchPhotoRoute = ApiPublicDispatchPhotoRouteImport.update({
   id: '/api/public/dispatch/$photo',
   path: '/api/public/dispatch/$photo',
@@ -522,6 +529,7 @@ export interface FileRoutesByFullPath {
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/api/public/bureau-photo/$file': typeof ApiPublicBureauPhotoFileRoute
   '/api/public/dispatch/$photo': typeof ApiPublicDispatchPhotoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/chat-ambient': typeof ApiPublicHooksChatAmbientRoute
@@ -595,6 +603,7 @@ export interface FileRoutesByTo {
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/api/public/bureau-photo/$file': typeof ApiPublicBureauPhotoFileRoute
   '/api/public/dispatch/$photo': typeof ApiPublicDispatchPhotoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/chat-ambient': typeof ApiPublicHooksChatAmbientRoute
@@ -671,6 +680,7 @@ export interface FileRoutesById {
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/articulos_/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/api/public/bureau-photo/$file': typeof ApiPublicBureauPhotoFileRoute
   '/api/public/dispatch/$photo': typeof ApiPublicDispatchPhotoRoute
   '/api/public/gifs/search': typeof ApiPublicGifsSearchRoute
   '/api/public/hooks/chat-ambient': typeof ApiPublicHooksChatAmbientRoute
@@ -747,6 +757,7 @@ export interface FileRouteTypes {
     | '/api/public/article-image'
     | '/admin/'
     | '/admin/articulos/nuevo'
+    | '/api/public/bureau-photo/$file'
     | '/api/public/dispatch/$photo'
     | '/api/public/gifs/search'
     | '/api/public/hooks/chat-ambient'
@@ -820,6 +831,7 @@ export interface FileRouteTypes {
     | '/api/public/article-image'
     | '/admin'
     | '/admin/articulos/nuevo'
+    | '/api/public/bureau-photo/$file'
     | '/api/public/dispatch/$photo'
     | '/api/public/gifs/search'
     | '/api/public/hooks/chat-ambient'
@@ -895,6 +907,7 @@ export interface FileRouteTypes {
     | '/api/public/article-image'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/articulos_/nuevo'
+    | '/api/public/bureau-photo/$file'
     | '/api/public/dispatch/$photo'
     | '/api/public/gifs/search'
     | '/api/public/hooks/chat-ambient'
@@ -962,6 +975,7 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicArticleImageRoute: typeof ApiPublicArticleImageRoute
+  ApiPublicBureauPhotoFileRoute: typeof ApiPublicBureauPhotoFileRoute
   ApiPublicDispatchPhotoRoute: typeof ApiPublicDispatchPhotoRoute
   ApiPublicGifsSearchRoute: typeof ApiPublicGifsSearchRoute
   ApiPublicHooksChatAmbientRoute: typeof ApiPublicHooksChatAmbientRoute
@@ -1356,6 +1370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminArticulosNuevoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/bureau-photo/$file': {
+      id: '/api/public/bureau-photo/$file'
+      path: '/api/public/bureau-photo/$file'
+      fullPath: '/api/public/bureau-photo/$file'
+      preLoaderRoute: typeof ApiPublicBureauPhotoFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/dispatch/$photo': {
       id: '/api/public/dispatch/$photo'
       path: '/api/public/dispatch/$photo'
@@ -1584,6 +1605,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicArticleImageRoute: ApiPublicArticleImageRoute,
+  ApiPublicBureauPhotoFileRoute: ApiPublicBureauPhotoFileRoute,
   ApiPublicDispatchPhotoRoute: ApiPublicDispatchPhotoRoute,
   ApiPublicGifsSearchRoute: ApiPublicGifsSearchRoute,
   ApiPublicHooksChatAmbientRoute: ApiPublicHooksChatAmbientRoute,

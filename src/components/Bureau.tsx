@@ -1,8 +1,9 @@
+import { Editorial } from "./Editorial";
 import { LiveCard } from "./LiveCard";
 import { ArticleCard } from "./ArticleCard";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MapPin, ArrowUpRight, Play, Globe2, Newspaper } from "lucide-react";
+import { Globe2, ArrowUpRight } from "lucide-react";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { VideoEmbed } from "./VideoEmbed";
@@ -187,103 +188,15 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
 export function BureauPage({ data, p, s }: { data: Directory; p?: Person; s?: Series }) {
   const fresh = useQuery({ ...query, initialData: data });
   data = fresh.data;
-  const [filter, set] = useState("Todo");
-  const stories = data.stories
-    .filter((x) => x.stream !== "Cancelada")
-    .filter((x) => (!p || x.bureau === p.slug) && (!s || s.slug === x.series));
-  const today = new Date().toISOString().slice(0, 10);
-  const projects = data.projects.filter((x) => !p || x.bureau === p.slug);
   return (
     <>
       <SiteHeader />
-      <main className="bureau mx-auto max-w-[1200px] min-h-[70vh] px-4 py-8">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-black uppercase text-xl tracking-tight">
-            <a href="/corresponsales">Corresponsales</a>
-            {p && " / " + (s?.name || p.name)}
-          </h1>
-          <a className="text-sm font-bold text-primary" href="/mi-redaccion">
-            Mi redacción →
-          </a>
-        </div>
-        {data.demo && <Demo />}
-        {stories
-          .filter((x) => x.stream === "En vivo")
-          .map((x) => (
-            <LiveCard key={x.id} story={x} data={data} />
-          ))}
-        <p id="directos" className="text-xs text-muted-foreground mb-3">
-          {stories.length} publicaciones · {stories.filter((x) => x.video_url).length} audiovisuales
-        </p>
-        {p ? (
-          <Hero p={p} s={s} />
-        ) : (
-          <div className="grid gap-5">
-            {data.people.map((person) => (
-              <Hero key={person.slug} p={person} compact />
-            ))}
-          </div>
-        )}
-        {!data.people.length && (
-          <p>Próximamente podrás conocer a nuestro equipo de corresponsales.</p>
-        )}
-        {!s && projects.length > 0 && (
-          <section className="my-7">
-            <h2 className="font-black text-2xl">Proyectos editoriales</h2>
-            {projects.map((x) => (
-              <a
-                href={project(x)}
-                key={x.slug}
-                className="block border-b py-4 text-lg font-bold hover:text-primary"
-              >
-                {x.name} <ArrowUpRight size={15} className="inline" aria-hidden="true" />
-              </a>
-            ))}
-          </section>
-        )}
-        <div className="flex gap-2 flex-wrap mt-8">
-          {["Todo", "Artículo", "Vídeo", "Short", "Fotografía", "Cobertura", "Directo"].map((x) => (
-            <button
-              key={x}
-              aria-pressed={filter === x}
-              className="border px-4 py-2 text-sm rounded-full font-bold aria-pressed:bg-foreground aria-pressed:text-background"
-              onClick={() => set(x)}
-            >
-              {x}
-            </button>
-          ))}
-        </div>
-        <Cards
-          stories={stories.filter((x) => !x.stream && (filter === "Todo" || x.kind === filter))}
-          demo={data.demo}
-        />
-        {!stories.some((x) => filter === "Todo" || x.kind === filter) && (
-          <p className="text-muted-foreground">Aún no hay publicaciones en esta sección.</p>
-        )}
-        {s && (
-          <aside className="my-10 bg-secondary p-6 text-center">
-            <p className="text-xs uppercase tracking-widest mb-2">Patrocinio</p>
-            {s.sponsor &&
-            s.commercial &&
-            (!s.since || s.since <= today) &&
-            (!s.until_day || today <= s.until_day) ? (
-              <>
-                Cobertura presentada por{" "}
-                {s.logo && <img className="inline-block max-h-10 max-w-32" src={s.logo} alt="" />}{" "}
-                {s.destination ? (
-                  <a href={s.destination} rel="sponsored noopener" className="font-bold">
-                    {s.sponsor} <ArrowUpRight size={15} className="inline" aria-hidden="true" />
-                  </a>
-                ) : (
-                  s.sponsor
-                )}
-              </>
-            ) : (
-              <a href="/media-kit">Espacio disponible · Consultar Media Kit →</a>
-            )}
-          </aside>
-        )}
-      </main>
+      <Editorial
+        data={data}
+        p={p}
+        s={s}
+        cards={(stories) => <Cards stories={stories} demo={data.demo} />}
+      />
       <SiteFooter />
     </>
   );

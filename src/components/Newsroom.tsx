@@ -1,3 +1,4 @@
+import { BureauPhoto } from "./BureauPhoto";
 import { LivePermissions } from "./LiveDesk";
 import { Creator } from "./Creator";
 import { formatOf } from "@/lib/creator";
@@ -39,9 +40,16 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
         <form
           key={person}
           onSubmit={(e) => {
-            const v = fields(e);
+            const { portraitFile, coverFile, ...v } = fields(e);
             run(async () => {
-              await act({ data: { op: "profile", value: { ...v, visible: !!v.visible } as any } });
+              await act({
+                data: {
+                  op: "profile",
+                  portraitFile,
+                  coverFile,
+                  value: { ...v, visible: !!v.visible } as any,
+                },
+              });
               setPerson(v.slug);
             }, "Perfil guardado");
           }}
@@ -56,29 +64,29 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
               defaultValue={person}
             />
           </label>
-          {(["name", "city", "country", "portrait", "youtube", "instagram", "tiktok"] as const).map(
-            (k, i) => (
-              <label key={k}>
-                {
-                  [
-                    "Firma pública",
-                    "Ciudad",
-                    "País",
-                    "Foto de perfil · URL HTTPS",
-                    "YouTube",
-                    "Instagram",
-                    "TikTok",
-                  ][i]
-                }
-                <input
-                  type={i > 2 ? "url" : "text"}
-                  name={k}
-                  required={i < 3}
-                  defaultValue={who?.[k]}
-                />
-              </label>
-            ),
-          )}
+          {(["name", "city", "country", "youtube", "instagram", "tiktok"] as const).map((k, i) => (
+            <label key={k}>
+              {["Firma pública", "Ciudad", "País", "YouTube", "Instagram", "TikTok"][i]}
+              <input
+                type={i > 2 ? "url" : "text"}
+                name={k}
+                required={i < 3}
+                defaultValue={who?.[k]}
+              />
+            </label>
+          ))}
+          <BureauPhoto
+            key={"portrait" + who?.portrait}
+            name="portrait"
+            title="Retrato profesional"
+            initial={who?.portrait}
+          />
+          <BureauPhoto
+            key={"cover" + who?.cover_url}
+            name="cover_url"
+            title="Portada del corresponsal"
+            initial={who?.cover_url}
+          />
           <label>
             Especialidades deportivas
             <input name="specialties" defaultValue={who?.specialties} />
@@ -91,7 +99,7 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
             <input type="checkbox" name="visible" defaultChecked={who?.visible} /> Mostrar perfil
             público
           </label>
-          <button>Guardar perfil</button>
+          <button data-save>Guardar perfil</button>
         </form>
         {who?.linked && <LivePermissions p={who} run={run} />}
         {who?.linked && (
@@ -129,11 +137,12 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
         <form
           key={series}
           onSubmit={(e) => {
-            const v = fields(e);
+            const { coverFile, ...v } = fields(e);
             run(async () => {
               await act({
                 data: {
                   op: "series",
+                  coverFile,
                   value: {
                     ...v,
                     commercial: !!v.commercial,
@@ -179,6 +188,12 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
             Coberturas separadas por comas
             <textarea name="topics" defaultValue={show?.topics} />
           </label>
+          <BureauPhoto
+            key={"project" + show?.cover_url}
+            name="cover_url"
+            title="Portada del proyecto"
+            initial={show?.cover_url}
+          />
           <label>
             Logotipo del patrocinador
             <input type="url" name="logo" defaultValue={show?.logo} />
@@ -207,7 +222,7 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
             <input type="checkbox" name="visible" defaultChecked={show?.visible} /> Mostrar en el
             perfil público
           </label>
-          <button>Guardar proyecto</button>
+          <button data-save>Guardar proyecto</button>
         </form>
       </details>
       <details>

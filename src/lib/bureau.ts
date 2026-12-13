@@ -20,6 +20,19 @@ const link = (domains?: string[]) =>
         return false;
       }
     }, "Revisa el enlace HTTPS");
+export const bureauImageName =
+  /^(portrait|profile|series)-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.jpg$/;
+export const bureauImagePrefix = "/api/public/bureau-photo/";
+const artwork = z.union([
+  link(),
+  z
+    .string()
+    .refine(
+      (v) =>
+        v.startsWith(bureauImagePrefix) && bureauImageName.test(v.slice(bureauImagePrefix.length)),
+    ),
+]);
+const attachment = z.string().min(8).max(4000000).optional();
 const name = z.string().trim().min(2).max(100);
 export const person = z
   .object({
@@ -29,7 +42,8 @@ export const person = z
     country: name,
     specialties: z.string().max(300).optional(),
     bio: z.string().max(2000),
-    portrait: link(),
+    portrait: artwork,
+    cover_url: artwork.optional(),
     instagram: link(["instagram.com"]),
     tiktok: link(["tiktok.com"]),
     youtube: link(["youtube.com"]),
@@ -42,6 +56,7 @@ export const series = z
     name,
     bureau: slug,
     description: z.string().max(2000),
+    cover_url: artwork.optional(),
     topics: z.string().max(1500).optional(),
     logo: link().optional(),
     commercial: z.boolean().optional(),
@@ -67,8 +82,13 @@ export const actions = z.discriminatedUnion("op", [
   z.object({ op: z.literal("access"), handle: slug, enabled: z.boolean() }),
   z.object({ op: z.literal("invite"), bureau: slug, email: z.string().trim().email().max(254) }),
   z.object({ op: z.literal("cancel"), ticket: z.string().uuid() }),
-  z.object({ op: z.literal("profile"), value: person }),
-  z.object({ op: z.literal("series"), value: series }),
+  z.object({
+    op: z.literal("profile"),
+    value: person,
+    portraitFile: attachment,
+    coverFile: attachment,
+  }),
+  z.object({ op: z.literal("series"), value: series, coverFile: attachment }),
   z.object({
     op: z.literal("review"),
     item: z.string().uuid(),
