@@ -99,78 +99,97 @@ export const quick = createServerFn({ method: "POST" })
       .parse(v),
   )
   .handler(async ({ context, data }) => {
-    const link = data.url ? social(data.url) : null;
-    if (data.url && !link) throw Error("Enlace no compatible");
-    if (data.mode === "direct") await requireAction(context, "submission");
-    if (data.mode === "publish") await requireAction(context, "publish");
-    if (link && data.kind === "Vídeo" && data.mode !== "publish") {
-      const roles = await context.supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", context.userId);
-      if (roles.error) throw Error("No se pudo verificar tu sesión.");
-      if (roles.data.some((r) => String(r.role) === "contributor")) {
-        await requireAction(context, "submission");
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const key = sourceKey(link.url);
-        if (!key) throw Error("Usa En vivo para una transmisión.");
-        const suffix = key.split("/").pop();
-        const { data: prior, error } = await (supabaseAdmin as any)
-          .from("articles")
-          .select("id,video_url,bureau_stories(kind)")
-          .eq("author_id", context.userId)
-          .eq("content_origin", "correspondent")
-          .like("video_url", "%" + (suffix || link.url));
-        if (error) throw Error("No se pudo comprobar el enlace. Inténtalo de nuevo.");
-        if (
-          prior.some(
-            (x: any) =>
-              x.id !== data.item &&
-              x.bureau_stories?.kind !== "Directo" &&
-              sourceKey(x.video_url) === key,
-          )
-        )
-          throw Error("Ya tienes esta publicación en Mi redacción.");
-      }
-    }
-    if (data.kind === "Directo" && data.mode === "direct") {
-      const yt = data.simulcast ? social(data.simulcast) : link?.name === "YouTube" ? link : null;
-      if (data.simulcast && (!yt || yt.name !== "YouTube" || yt.vertical))
-        throw Error("Revisa el enlace simultáneo de YouTube.");
-      if (yt) {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        try {
-          const res = await fetch(
-            "https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(yt.url),
-            { redirect: "error", signal: AbortSignal.timeout(6000) },
-          );
-          if (!res.ok) throw Error();
-          const owner = new URL((await res.json()).author_url);
+    let failure = "";
+    try {
+      const link = data.url ? social(data.url) : null;
+      if (data.url && !link) throw Error("Enlace no compatible");
+      if (data.mode === "direct") await requireAction(context, "submission");
+      if (data.mode === "publish") await requireAction(context, "publish");
+      if (link && data.kind === "Vídeo" && data.mode !== "publish") {
+        const roles = await context.supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", context.userId);
+        if (roles.error) throw Error("No se pudo verificar tu sesión.");
+        if (roles.data.some((r) => String(r.role) === "contributor")) {
+          await requireAction(context, "submission");
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const key = sourceKey(link.url);
+          if (!key) throw Error("Usa En vivo para una transmisión.");
+          const suffix = key.split("/").pop();
+          const { data: prior, error } = await (supabaseAdmin as any)
+            .from("articles")
+            .select("id,video_url,bureau_stories(kind)")
+            .eq("author_id", context.userId)
+            .eq("content_origin", "correspondent")
+            .like("video_url", "%" + (suffix || link.url));
+          if (error) throw Error("No se pudo comprobar el enlace. Inténtalo de nuevo.");
           if (
-            owner.protocol !== "https:" ||
-            !["youtube.com", "www.youtube.com"].includes(owner.hostname)
+            prior.some(
+              (x: any) =>
+                x.id !== data.item &&
+                x.bureau_stories?.kind !== "Directo" &&
+                sourceKey(x.video_url) === key,
+            )
           )
-            throw Error();
-          const channel = "https://www.youtube.com" + owner.pathname.replace(/\/$/, "");
-          const { error } = await (supabaseAdmin as any)
-            .from("live_channels")
-            .upsert({ video: yt.url, channel, checked: new Date().toISOString() });
-          if (error) throw Error();
-        } catch {
-          throw Error(
-            "No se pudo verificar el canal de YouTube. Comprueba la visibilidad o usa solo TikTok LIVE.",
-          );
+            throw Error("Ya tienes esta publicación en Mi redacción.");
         }
-        if (data.simulcast) data.simulcast = yt.url;
       }
+      if (data.kind === "Directo" && data.mode === "direct") {
+        const yt = data.simulcast ? social(data.simulcast) : link?.name === "YouTube" ? link : null;
+        if (data.simulcast && (!yt || yt.name !== "YouTube" || yt.vertical))
+          throw Error("Revisa el enlace simultáneo de YouTube.");
+        if (yt) {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          try {
+            const res = await fetch(
+              "https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(yt.url),
+              { redirect: "error", signal: AbortSignal.timeout(6000) },
+            );
+            if (!res.ok) throw Error();
+            const owner = new URL((await res.json()).author_url);
+            if (
+              owner.protocol !== "https:" ||
+              !["youtube.com", "www.youtube.com"].includes(owner.hostname)
+            )
+              throw Error();
+            const channel = "https://www.youtube.com" + owner.pathname.replace(/\/$/, "");
+            const { error } = await (supabaseAdmin as any)
+              .from("live_channels")
+              .upsert({ video: yt.url, channel, checked: new Date().toISOString() });
+            if (error) throw Error();
+          } catch {
+            throw Error(
+              "No se pudo verificar el canal de YouTube. Comprueba la visibilidad o usa solo TikTok LIVE.",
+            );
+          }
+          if (data.simulcast) data.simulcast = yt.url;
+        }
+      }
+      const r = await (context.supabase as any).rpc("quick_dispatch", {
+        payload: { ...data, url: link?.url || "" },
+      });
+      if (r.error && data.kind === "Directo") {
+        failure = r.error.message;
+        throw Error("Comprueba el canal autorizado y si hay una cobertura activa o suspendida.");
+      }
+      if (r.error) throw Error("Revisa los datos y permisos o actualiza la versión del borrador.");
+      return r.data as string;
+    } catch (err) {
+      if (data.kind === "Directo" && context.userId) {
+        try {
+          const { recordFailure } = await import("./live-failure.server");
+          await recordFailure(
+            context.userId,
+            "Activar",
+            failure || (err instanceof Error ? err.message : ""),
+          );
+        } catch {
+          console.error("[live] registro no disponible");
+        }
+      }
+      throw err;
     }
-    const r = await (context.supabase as any).rpc("quick_dispatch", {
-      payload: { ...data, url: link?.url || "" },
-    });
-    if (r.error && data.kind === "Directo")
-      throw Error("Comprueba el canal autorizado y si hay una cobertura activa o suspendida.");
-    if (r.error) throw Error("Revisa los datos y permisos o actualiza la versión del borrador.");
-    return r.data as string;
   });
 export const changeLive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -184,10 +203,28 @@ export const changeLive = createServerFn({ method: "POST" })
       .parse(v),
   )
   .handler(async ({ context, data }) => {
-    if (!["Finalizada", "Ampliar"].includes(data.state)) await requireAction(context, "publish");
-    const r = await (context.supabase as any).rpc("set_dispatch_stream", data);
-    if (r.error) throw Error("Comprueba la hora y el vencimiento de la transmisión.");
-    return true;
+    let failure = "";
+    try {
+      if (!["Finalizada", "Ampliar"].includes(data.state)) await requireAction(context, "publish");
+      const r = await (context.supabase as any).rpc("set_dispatch_stream", data);
+      if (r.error) failure = r.error.message;
+      if (r.error) throw Error("Comprueba la hora y el vencimiento de la transmisión.");
+      return true;
+    } catch (err) {
+      if (context.userId) {
+        try {
+          const { recordFailure } = await import("./live-failure.server");
+          await recordFailure(
+            context.userId,
+            data.state,
+            failure || (err instanceof Error ? err.message : ""),
+          );
+        } catch {
+          console.error("[live] registro no disponible");
+        }
+      }
+      throw err;
+    }
   });
 
 // Public oEmbed metadata only. Personal imports never access the newsroom's social credentials.

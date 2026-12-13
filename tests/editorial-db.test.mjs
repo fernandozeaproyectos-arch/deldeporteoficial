@@ -263,3 +263,12 @@ test("live timeout logged without a scheduled task and permission revocation pre
  await assert.rejects(db.query("select quick_dispatch($1::jsonb)",[JSON.stringify(payload)]))
  await assert.rejects(db.query("select app_private.quick_dispatch($1::jsonb)",[JSON.stringify(payload)]))
 })
+test("only the backend may record limited live failure codes",async()=>{
+ await db.exec("reset role")
+ await db.exec(sql("20261213000100_live_failure"))
+ const note="select note_live_failure('"+id(1)+"','Activar','Conflicto')"
+ await as(0);await reject(note)
+ await as(1);await reject(note)
+ await as(9);await run(note);await run(note);await run(note.replace("Conflicto","invalid"))
+ assert.deepEqual(await run("select action,bureau from live_log where action like 'Error%'"),[{action:"Error · Activar · Conflicto",bureau:"el-kelbys"}])
+})
