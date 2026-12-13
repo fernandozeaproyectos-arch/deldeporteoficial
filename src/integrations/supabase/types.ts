@@ -389,9 +389,11 @@ export type Database = {
           ends_at: string | null
           feedback: string
           kind: string
+          live_source: string | null
           poster: string | null
           recorded: string | null
           series: string | null
+          simulcast: string | null
           stream: string | null
           topic: string | null
         }
@@ -406,9 +408,11 @@ export type Database = {
           ends_at?: string | null
           feedback?: string
           kind: string
+          live_source?: string | null
           poster?: string | null
           recorded?: string | null
           series?: string | null
+          simulcast?: string | null
           stream?: string | null
           topic?: string | null
         }
@@ -422,9 +426,11 @@ export type Database = {
           ends_at?: string | null
           feedback?: string
           kind?: string
+          live_source?: string | null
           poster?: string | null
           recorded?: string | null
           series?: string | null
+          simulcast?: string | null
           stream?: string | null
           topic?: string | null
         }
@@ -962,6 +968,89 @@ export type Database = {
         }
         Relationships: []
       }
+      live_access: {
+        Row: {
+          account: string
+          channel: string
+          enabled: boolean
+          minutes: number
+          official_tt: boolean
+          official_yt: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          account: string
+          channel?: string
+          enabled?: boolean
+          minutes?: number
+          official_tt?: boolean
+          official_yt?: boolean
+        }
+        Update: {
+          account?: string
+          channel?: string
+          enabled?: boolean
+          minutes?: number
+          official_tt?: boolean
+          official_yt?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_access_account_fkey"
+            columns: ["account"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_channels: {
+        Row: {
+          channel: string
+          checked: string
+          video: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          checked?: string
+          video: string
+        }
+        Update: {
+          channel?: string
+          checked?: string
+          video?: string
+        }
+        Relationships: []
+      }
+      live_history: {
+        Row: {
+          action: string
+          actor: string | null
+          at_time: string
+          bureau: string | null
+          details: NonNullable<Json>
+          item: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor?: string | null
+          at_time?: string
+          bureau?: string | null
+          details?: NonNullable<Json>
+          item?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          at_time?: string
+          bureau?: string | null
+          details?: NonNullable<Json>
+          item?: string | null
+        }
+        Relationships: []
+      }
       match_events: {
         Row: {
           created_at: string
@@ -1165,6 +1254,17 @@ export type Database = {
       }
     }
     Views: {
+      live_log: {
+        Row: {
+          action: string | null
+          actor: string | null
+          at_time: string | null
+          bureau: string | null
+          item: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       sports_api_usage_daily: {
         Row: {
           consultas_actualizacion: number | null
@@ -1221,6 +1321,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      configure_live: {
+        Args: { handle: string; permission: Json }
+        Returns: undefined
+      }
       decode_html_entities: { Args: { txt: string }; Returns: string }
       join_bureau: { Args: { ticket: string }; Returns: undefined }
       my_submissions: {
@@ -1234,6 +1338,10 @@ export type Database = {
           status: Database["public"]["Enums"]["article_status"]
           title: string
         }[]
+      }
+      note_live_failure: {
+        Args: { operation: string; reason: string; who: string }
+        Returns: undefined
       }
       publish_scheduled_articles: {
         Args: Record<PropertyKey, never>
@@ -1289,6 +1397,7 @@ export type Database = {
         Args: { _kind: string; _total_cap?: number; _update_cap?: number }
         Returns: boolean
       }
+      withdraw_dispatch: { Args: { item: string }; Returns: undefined }
       write_dispatch: {
         Args: {
           body: string
