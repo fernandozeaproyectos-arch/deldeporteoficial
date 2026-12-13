@@ -492,6 +492,7 @@ export type Database = {
           instagram: string
           name: string
           portrait: string
+          portrait_y: number | null
           slug: string
           specialties: string
           tiktok: string
@@ -508,6 +509,7 @@ export type Database = {
           instagram?: string
           name: string
           portrait?: string
+          portrait_y?: number | null
           slug: string
           specialties?: string
           tiktok?: string
@@ -523,6 +525,7 @@ export type Database = {
           instagram?: string
           name?: string
           portrait?: string
+          portrait_y?: number | null
           slug?: string
           specialties?: string
           tiktok?: string
