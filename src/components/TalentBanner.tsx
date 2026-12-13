@@ -24,3 +24,9 @@ export function TalentBanner({ origin = "portada" }: { origin?: string }) {
     </aside>
   );
 }
+
+export function TalentLink({origin,children,className}:{origin:string;children:import("react").ReactNode;className?:string}){
+ const [visible,setVisible]=useState(false);
+ useEffect(()=>{getTalentSettings().then(s=>setVisible(s.enabled&&s.placements.some(p=>p===origin))).catch(()=>setVisible(false));},[origin]);
+ return visible?<a className={className} href={"/talento?origen="+encodeURIComponent(origin)}>{children}</a>:null;
+}
