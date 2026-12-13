@@ -1,3 +1,4 @@
+import { TalentBanner } from "@/components/TalentBanner";
 import { BureauHome } from "@/components/Bureau";
 import { RecentPublishedNews } from "@/components/RecentPublishedNews";
 import { hasReadyCover } from "@/lib/cover-delivery";
@@ -312,6 +313,7 @@ function Home() {
               </aside>}
             </section>
 
+            <div className="mx-auto max-w-[1400px] px-4"><TalentBanner origin="portada" /></div>
             {/* F1 */}
             {f1.length > 0 && (
               <SectionBlock title="Fórmula 1" slug="formula-1" subtitle="Pilotos, escuderías y Grandes Premios">
