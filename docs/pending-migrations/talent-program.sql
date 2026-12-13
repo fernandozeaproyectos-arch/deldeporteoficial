@@ -38,4 +38,21 @@ grant select on public.talent_settings to anon, authenticated;
 grant select,insert,update,delete on public.talent_settings, public.talent_applications to service_role;
 create policy talent_settings_public on public.talent_settings for select to anon,authenticated using (true);
 -- All candidate operations go through authenticated server functions or the validated public submission endpoint.
+-- Atomic submission ceiling; prevents unbounded inserts even under concurrent requests.
+create function public.submit_talent_application(payload jsonb) returns boolean
+language plpgsql security invoker set search_path = '' as $
+begin
+ perform pg_advisory_xact_lock(8472027);
+ if not exists(select 1 from public.talent_settings where id=1 and enabled and (closes_on is null or closes_on >= (now() at time zone 'UTC')::date)) then
+   return false;
+ end if;
+ if exists(select 1 from public.talent_applications where lower(email)=lower(payload->>'email')) then return true; end if;
+ if (select count(*) from public.talent_applications where created_at >= now()-interval '1 hour') >= 60 then return false; end if;
+ insert into public.talent_applications(name,email,phone,country,city,university,career,academic,area,sports,availability,modality,portfolio,motivation,origin,consent)
+ select x.name,x.email,x.phone,x.country,x.city,x.university,x.career,x.academic,x.area,x.sports,x.availability,x.modality,x.portfolio,x.motivation,x.origin,x.consent
+ from jsonb_to_record(payload) as x(name text,email text,phone text,country text,city text,university text,career text,academic text,area text,sports text,availability text,modality text,portfolio text,motivation text,origin text,consent boolean);
+ return true;
+end; $;
+revoke all on function public.submit_talent_application(jsonb) from public,anon,authenticated;
+grant execute on function public.submit_talent_application(jsonb) to service_role;
 commit;
