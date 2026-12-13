@@ -1,3 +1,4 @@
+import { TalentForm } from "@/components/TalentForm";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -42,9 +43,7 @@ function TalentPage() {
         </section>
         <section id="participar" className="mt-12 rounded-lg border border-border p-6 sm:p-8">
           <h2 className="font-display text-3xl">Quiero formar parte del equipo</h2>
-          <p className="mt-3">Si te interesa conocer el programa, contacta a nuestra redacción. No envíes documentos sensibles.</p>
-          <a href="mailto:contacto@deldeporte.com?subject=Inter%C3%A9s%20en%20Talento%202027" className="mt-5 inline-flex rounded-md bg-primary px-5 py-3 font-bold text-primary-foreground">Contactar a DelDeporte</a>
-          <p className="mt-4 text-sm text-muted-foreground">Consulta nuestra <a className="underline" href="/politica-de-privacidad">política de privacidad</a>.</p>
+          <TalentForm />
         </section>
       </main>
       <SiteFooter />
