@@ -1,3 +1,4 @@
+import { TalentBanner } from "@/components/TalentBanner";
 import { CoverBoundary } from "@/components/CoverBoundary";
 import { hasReadyCover } from "@/lib/cover-delivery";
 import { articleMedia } from "@/lib/article-video";
@@ -516,6 +517,7 @@ function ArticlePage() {
         )}
 
         <AdSlot id="article-bottom" />
+        <TalentBanner origin="articulo" />
       </article>
 
       {related.length > 0 && (
