@@ -1,48 +1,5 @@
-import { checkMovie } from "./dispatch-check.server";
-
-// Read only box headers and bounded metadata. Skip media payload even for trailing moov.
-export async function inspectMovie(
-  size: number,
-  seconds: number,
-  read: (start: number, endExclusive: number) => Promise<Buffer>,
-  sequential = false,
-) {
-  const bad = () => {
-    throw Error("Contenedor inválido");
-  };
-  let media = false,
-    pos = 0;
-  const parts: Buffer[] = [];
-  let budget = 12 * 1024 * 1024;
-  for (let i = 0; pos < size; i++) {
-    if (i >= 64 || pos + 8 > size) bad();
-    let head = await read(pos, Math.min(size, pos + (sequential ? 8 : 65536)));
-    const n = head.readUInt32BE(0),
-      type = head.toString("ascii", 4, 8);
-    if (n === 1 && head.length < 16) {
-      if (pos + 16 > size) bad();
-      head = Buffer.concat([head, await read(pos + 8, pos + 16)]);
-    }
-    const len = n === 1 ? Number(head.readBigUInt64BE(8)) : n || size - pos;
-    const skip = n === 1 ? 16 : 8;
-    if (len < skip || pos + len > size || (!pos && type !== "ftyp") || type === "moof") bad();
-    if (type === "moov" || type === "ftyp") {
-      if ((budget -= len) < 0 || len <= skip || !n) bad();
-      parts.push(
-        len <= head.length
-          ? head.subarray(0, len)
-          : Buffer.concat([head, await read(pos + head.length, pos + len)]),
-      );
-    }
-    if (type === "mdat" && len - skip > 8) media = true;
-    pos += len;
-  }
-  if (!media) bad();
-  return checkMovie(
-    Buffer.concat([...parts, Buffer.from("000000116d646174000000000000000000", "hex")]),
-    seconds,
-  );
-}
+import { inspectMovie, MovieError } from "./movie-check";
+export { inspectMovie };
 
 export class StorageReadError extends Error {}
 
@@ -165,8 +122,16 @@ export async function confirmMovie(
     }
     if (data) {
       if (data.size !== size) throw new StorageReadError("truncated");
-      const mime = checkMovie(Buffer.from(await data.arrayBuffer()), seconds);
-      if (mime !== meta.mimetype) throw Error("Formato incompatible");
+      const mime = await inspectMovie(
+        size,
+        seconds,
+        async (a, b) => new Uint8Array(await data!.slice(a, b).arrayBuffer()),
+        true,
+      );
+      if (mime !== meta.mimetype)
+        throw new MovieError(
+          "El tipo del archivo no coincide con el video. Exporta una copia MP4 H.264.",
+        );
       return mime;
     }
   }
@@ -216,6 +181,9 @@ export async function confirmMovie(
     if (typeof bucket.download !== "function") throw e;
     mime = await (nativeFirst ? ranged() : streamed());
   }
-  if (mime !== meta.mimetype) throw Error("Formato incompatible");
+  if (mime !== meta.mimetype)
+    throw new MovieError(
+      "El tipo del archivo no coincide con el video. Exporta una copia MP4 H.264.",
+    );
   return mime;
 }

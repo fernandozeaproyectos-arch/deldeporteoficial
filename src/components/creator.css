@@ -654,3 +654,18 @@
   white-space: normal;
   line-height: 1.25;
 }
+
+/* Reserve the area occupied by the site-wide floating chat on phones. */
+@media (max-width: 767px) {
+  .creator .studio-compose .creator-save {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    padding-bottom: 8px;
+  }
+  .creator .studio-compose, .creator .live-form {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .creator .live-form input, .creator .live-form select {
+    min-width: 0;
+    font-size: 16px;
+  }
+}

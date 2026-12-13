@@ -149,7 +149,17 @@ export function LiveForm({ d, run, done }: { d: Desk; run: Run; done: () => void
       : p.live,
     personal = tikLive(p.tiktok);
   const [requestId] = useState(() => crypto.randomUUID());
-  const [src, pick] = useState<Account>(personal ? "tt" : "yt");
+  const [src, pick] = useState<Account>(
+    personal
+      ? "tt"
+      : g?.official_tt
+        ? "tt-team"
+        : p.youtube
+          ? "yt"
+          : g?.official_yt
+            ? "yt-team"
+            : "yt",
+  );
   const choices = d.projects.filter((x) => x.visible && x.bureau === p.slug);
   const [project, choose] = useState(projectFor({ ...d, projects: choices }, p.slug));
   const current = d.stories.find((x) => x.status === "published" && activeLive(x));
@@ -225,9 +235,20 @@ export function LiveForm({ d, run, done }: { d: Desk; run: Run; done: () => void
         </select>
       </label>
       {tt ? (
-        <a className="break-all text-sm underline" target="_blank" rel="noreferrer" href={url}>
-          {url} ↗
-        </a>
+        <div className="rounded-lg border bg-slate-50 p-3 text-slate-900">
+          <a
+            className="block py-2 font-semibold underline"
+            target="_blank"
+            rel="noopener noreferrer"
+            href={url}
+          >
+            Abrir TikTok LIVE · {url.split("/")[3]} ↗
+          </a>
+          <p className="text-sm">
+            Primero inicia el LIVE en TikTok. Después activa aquí la cobertura para que los lectores
+            puedan abrir tu directo en TikTok.
+          </p>
+        </div>
       ) : (
         <>
           <a href={src === "yt" ? p.youtube : g.channel} target="_blank" rel="noreferrer">
@@ -269,18 +290,18 @@ export function LiveForm({ d, run, done }: { d: Desk; run: Run; done: () => void
           </p>
           <label>
             Enlace de la emisión simultánea
-            <input type="url" name="youtube" />
+            <input type="url" key={src} name="youtube" />
           </label>
           {g.official_yt && (
             <label>
-              <input type="checkbox" name="teamMirror" /> Usar el canal oficial de YouTube
+              <input type="checkbox" key={src} name="teamMirror" /> Usar el canal oficial de YouTube
             </label>
           )}
         </details>
       )}
       <p>Duración inicial de {g.minutes} minutos. Podrás ampliarla o terminar antes.</p>
       <label>
-        <input type="checkbox" name="started" required />{" "}
+        <input type="checkbox" key={src} name="started" required />{" "}
         {d.delegated
           ? "Confirmo que el corresponsal ya está transmitiendo en esta cuenta y tengo autorización para mostrar la cobertura. Esto no inicia la emisión externa."
           : "Ya he iniciado la transmisión en la plataforma"}

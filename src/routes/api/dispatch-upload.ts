@@ -1,3 +1,4 @@
+import { MovieError } from "@/lib/movie-check";
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -118,7 +119,12 @@ export const Route = createFileRoute("/api/dispatch-upload")({
               return fail(502);
             }
             if (e instanceof RangeError && e.message === "size") return fail(413);
-            return fail(e instanceof TypeError || e instanceof DOMException ? 502 : 415);
+            if (e instanceof MovieError)
+              return Response.json(
+                { reason: e.message },
+                { status: 415, headers: { "Cache-Control": "no-store" } },
+              );
+            return fail(502);
           }
         } else {
           try {

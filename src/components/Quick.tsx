@@ -1,3 +1,4 @@
+import { inspectLocalMovie, MovieError } from "@/lib/movie-check";
 import { duplicate, formatOf, projectFor, tikLive, type Prefill } from "@/lib/creator";
 import { CloudUpload, Radio, ImagePlus } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
@@ -108,6 +109,31 @@ export function Quick({
   const [link, L] = useState(item?.asset ? "" : item?.video_url || initial?.url || ""),
     [movie, M] = useState<File>(),
     [photo, F] = useState<Blob>();
+  const [inspection, inspect] = useState<{ file: File; error?: string; hevc?: boolean }>();
+  useEffect(() => {
+    if (!movie) {
+      inspect(undefined);
+      return;
+    }
+    let active = true;
+    inspectLocalMovie(movie, d.limits?.seconds || 3600)
+      .then((hevc) => {
+        if (active) inspect({ file: movie, hevc });
+      })
+      .catch((e) => {
+        if (active)
+          inspect({
+            file: movie,
+            error:
+              e instanceof MovieError
+                ? e.message
+                : "No se pudo leer el archivo. Descárgalo al teléfono y vuelve a elegirlo.",
+          });
+      });
+    return () => {
+      active = false;
+    };
+  }, [movie, d.limits?.seconds]);
   const [progress, R] = useState(-2),
     [warning, W] = useState(""),
     [ready, V] = useState(false);
@@ -250,6 +276,9 @@ export function Quick({
       onSubmit={(e) => {
         e.preventDefault();
         if (capturing) return;
+        if (movie && video && (inspection?.file !== movie || inspection.error || !ready)) {
+          return;
+        }
         const f = new FormData(e.currentTarget),
           val = (key: string) => String(f.get(key) || "").trim();
         const mode =
@@ -434,15 +463,29 @@ export function Quick({
             <input
               type="file"
               accept="video/mp4,video/quicktime,.mov,.mp4"
-              onChange={(e) => select(e.target.files?.[0])}
+              onChange={(e) => {
+                select(e.target.files?.[0]);
+                e.target.value = "";
+              }}
             />
           </label>
           <small>
-            MP4 o MOV H.264 · hasta{" "}
+            MP4 o MOV · H.264 recomendado · hasta{" "}
             {limits.bytes === 2000000000 ? "2 GB" : limits.bytes / 1000000 + " MB"} y{" "}
             {limits.seconds / 60} min. Horizontal o vertical. Para reanudar, selecciona el mismo
             archivo en este navegador y repite el envío.
           </small>
+          {movie &&
+            (inspection?.file !== movie ? (
+              <p role="status">Comprobando el video sin subirlo…</p>
+            ) : inspection.error ? (
+              <p role="alert">{inspection.error}</p>
+            ) : inspection.hevc ? (
+              <p role="status">
+                Video HEVC. Algunos dispositivos no podrán reproducirlo. Para mayor compatibilidad
+                usa MP4 H.264.
+              </p>
+            ) : null)}
           {hasPlayer && (
             <>
               <video
@@ -457,6 +500,11 @@ export function Quick({
                 onError={() => {
                   V(false);
                   W("Convierte el vídeo a MP4 H.264 para reproducirlo.");
+                }}
+                onLoadedMetadata={(e) => {
+                  const duration = e.currentTarget.duration;
+                  if (Number.isFinite(duration) && duration > 0 && duration <= limits.seconds)
+                    V(true);
                 }}
                 onLoadedData={(e) => {
                   const el = e.currentTarget;
@@ -783,7 +831,16 @@ export function Quick({
           )}
         </section>
       )}
-      <div className="flex gap-2 flex-wrap creator-save">
+      <fieldset
+        disabled={
+          !!(
+            video &&
+            movie &&
+            (inspection?.file !== movie || inspection.error || !ready || capturing)
+          )
+        }
+        className="min-w-0 flex gap-2 flex-wrap creator-save"
+      >
         {(delegated ? !published : !item || item.status === "draft") && (
           <button value="draft">
             {item?.status === "scheduled" ? "Volver a borrador" : "Guardar borrador"}
@@ -800,7 +857,7 @@ export function Quick({
           <p>Perfil o proyecto privado. Tus borradores no se mostrarán en el portal.</p>
         )}
         {staff && <button value="publish">Aprobar y publicar</button>}
-      </div>
+      </fieldset>
     </form>
   );
 }

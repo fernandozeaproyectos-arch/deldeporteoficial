@@ -49,6 +49,14 @@ export async function mediaCommand(
       await new Promise((resolve) => setTimeout(resolve, 1200));
       return await mediaCommand(body, owner, false);
     }
+    if (res.status === 415) {
+      const body = await res.json().catch(() => null);
+      throw Error(
+        typeof body?.reason === "string" && body.reason.length < 145
+          ? body.reason
+          : "Video incompatible. Exporta una copia en MP4 H.264 y audio AAC.",
+      );
+    }
     if (res.status === 409)
       throw Error("El almacenamiento devolvió un video incompleto. Conserva el original (V4).");
     if (res.status === 424)
