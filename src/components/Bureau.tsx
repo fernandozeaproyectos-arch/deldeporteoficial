@@ -1,3 +1,4 @@
+import { PortraitImage } from "./PortraitImage";
 import { Editorial } from "./Editorial";
 import { LiveCard } from "./LiveCard";
 import { ArticleCard } from "./ArticleCard";
@@ -62,8 +63,9 @@ function Hero({ p, s, compact = false }: { p: Person; s?: Series; compact?: bool
   return (
     <section className="flex items-start gap-4 border-y py-5">
       {p.portrait && bad !== p.portrait ? (
-        <img
-          className="size-16 rounded-full object-cover md:size-24"
+        <PortraitImage
+          position={p.portrait_y}
+          className="size-16 md:size-24"
           alt={p.name}
           onError={() => mark(p.portrait)}
           src={p.portrait}

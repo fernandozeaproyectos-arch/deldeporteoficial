@@ -43,6 +43,7 @@ export const person = z
     specialties: z.string().max(300).optional(),
     bio: z.string().max(2000),
     portrait: artwork,
+    portrait_y: z.number().int().min(0).max(100).nullable().optional(),
     cover_url: artwork.optional(),
     instagram: link(["instagram.com"]),
     tiktok: link(["tiktok.com"]),

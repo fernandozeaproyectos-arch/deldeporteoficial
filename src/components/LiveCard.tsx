@@ -1,3 +1,4 @@
+import { PortraitImage } from "./PortraitImage";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Radio } from "lucide-react";
 import { activeLive, social } from "@/lib/dispatch-media";
@@ -38,11 +39,12 @@ export function LiveCard({ story: x, data }: { story: Story; data: Directory }) 
           </h2>
           <div className="flex gap-3 items-center">
             {p.portrait && p.portrait !== broken ? (
-              <img
+              <PortraitImage
+                position={p.portrait_y}
                 src={p.portrait}
                 alt=""
                 onError={() => mark(p.portrait)}
-                className="size-14 rounded-full object-cover"
+                className="size-14"
               />
             ) : (
               <span className="grid place-items-center size-14 rounded-full bg-emerald-300 text-slate-900 font-black">

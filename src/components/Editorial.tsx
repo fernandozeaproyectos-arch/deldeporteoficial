@@ -1,3 +1,4 @@
+import { PortraitImage } from "./PortraitImage";
 import { useState, type ReactNode } from "react";
 import { ArrowRight, ChevronRight, Globe2, Mail, MapPin } from "lucide-react";
 import type { Directory, Person, Series, Story } from "@/lib/bureau";
@@ -42,7 +43,13 @@ function Portrait({ p }: { p: Person }) {
   return (
     <span className="ed-portrait">
       {src && src !== failed ? (
-        <img src={src} alt={p.name} referrerPolicy="no-referrer" onError={() => mark(src)} />
+        <PortraitImage
+          className="size-full"
+          position={p.portrait_y}
+          src={src}
+          alt={p.name}
+          onError={() => mark(src)}
+        />
       ) : (
         <span aria-hidden>
           {p.name

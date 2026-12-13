@@ -40,14 +40,18 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
         <form
           key={person}
           onSubmit={(e) => {
-            const { portraitFile, coverFile, ...v } = fields(e);
+            const { portraitFile, coverFile, portrait_y, ...v } = fields(e);
             run(async () => {
               await act({
                 data: {
                   op: "profile",
                   portraitFile,
                   coverFile,
-                  value: { ...v, visible: !!v.visible } as any,
+                  value: {
+                    ...v,
+                    portrait_y: portrait_y ? Number(portrait_y) : null,
+                    visible: !!v.visible,
+                  } as any,
                 },
               });
               setPerson(v.slug);
@@ -80,6 +84,7 @@ function Manage({ d, run }: { d: Desk; run: Run }) {
             name="portrait"
             title="Retrato profesional"
             initial={who?.portrait}
+            initialPosition={who?.portrait_y}
           />
           <BureauPhoto
             key={"cover" + who?.cover_url}

@@ -134,3 +134,10 @@ test("las claves opcionales de imágenes e Instagram se limitan a su proceso", (
   expect(jobToken(images, [...shared, { key: images[0], value: "" }])).toBeNull();
   expect(jobToken(rss, [])).toBeNull();
 });
+
+test("el ajuste del retrato admite extremos y conserva perfiles sin encuadre", () => {
+  for (const portrait_y of [undefined, null, 0, 28, 50, 100])
+    expect(person.safeParse({ ...base, portrait_y }).success).toBe(true);
+  for (const portrait_y of [-1, 101, 0.5, "arriba"])
+    expect(person.safeParse({ ...base, portrait_y }).success).toBe(false);
+});

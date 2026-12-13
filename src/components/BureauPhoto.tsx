@@ -1,3 +1,4 @@
+import { PortraitImage } from "./PortraitImage";
 import { useRef, useState } from "react";
 
 async function prepare(file: File, portrait: boolean) {
@@ -36,10 +37,12 @@ export function BureauPhoto({
   name,
   title,
   initial = "",
+  initialPosition,
 }: {
   name: "portrait" | "cover_url";
   title: string;
   initial?: string;
+  initialPosition?: number | null;
 }) {
   const portrait = name === "portrait";
   const [url, setUrl] = useState(initial),
@@ -48,12 +51,18 @@ export function BureauPhoto({
     [error, fail] = useState(""),
     [broken, mark] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const [y, move] = useState<number | null>(initialPosition ?? null);
+  const drag = useRef<{ start: number; position: number; travel: number } | null>(null);
+  const adjust = (n: number) => move(Math.min(100, Math.max(0, Math.round(n))));
+  const [defaultY, setDefaultY] = useState(28);
+  const current = y ?? defaultY;
   const src = preview || url;
   const managed = url.startsWith("/api/public/bureau-photo/") || url.startsWith("data:");
   return (
     <fieldset className="min-w-0 border-b pb-3">
       <legend className="font-semibold text-sm">{title}</legend>
       <input type="hidden" name={name} value={preview ? "" : url} />
+      {portrait && <input type="hidden" name="portrait_y" value={src ? (y ?? "") : ""} />}
       {preview && (
         <input
           type="hidden"
@@ -63,19 +72,70 @@ export function BureauPhoto({
       )}
       {src &&
         src !== broken &&
-        !/^https:\/\/(www\.)?(tiktok|instagram|youtube)\.com\//i.test(src) && (
+        !/^https:\/\/(www\.)?(tiktok|instagram|youtube)\.com\//i.test(src) &&
+        (portrait ? (
+          <div className="my-3 max-w-sm">
+            <div
+              className="mx-auto size-44 cursor-ns-resize touch-none select-none"
+              onLoadCapture={(e) => {
+                const img = e.target;
+                if (img instanceof HTMLImageElement) {
+                  const extra = Math.max(0, img.naturalHeight / img.naturalWidth - 1);
+                  setDefaultY(Math.round(50 - 22 * Math.min(1, extra / 0.32)));
+                }
+              }}
+              onPointerDown={(e) => {
+                const img = e.currentTarget.querySelector("img");
+                if (!img?.naturalWidth) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                drag.current = {
+                  start: e.clientY,
+                  position: current,
+                  travel:
+                    e.currentTarget.clientHeight *
+                    Math.max(0.32, img.naturalHeight / img.naturalWidth - 1),
+                };
+              }}
+              onPointerMove={(e) => {
+                const d = drag.current;
+                if (d && e.currentTarget.hasPointerCapture(e.pointerId))
+                  adjust(d.position + ((d.start - e.clientY) * 100) / d.travel);
+              }}
+              onLostPointerCapture={() => {
+                drag.current = null;
+              }}
+            >
+              <PortraitImage
+                className="size-full"
+                key={src}
+                position={y}
+                src={src}
+                alt={"Vista previa · " + title}
+                onError={() => mark(src)}
+              />
+            </div>
+            <p className="mt-2 text-center text-sm">Arrastra la foto hacia arriba o abajo</p>
+            <div className="flex justify-center gap-2 flex-wrap">
+              <button type="button" disabled={current === 100} onClick={() => adjust(current + 4)}>
+                ↑ Subir
+              </button>
+              <button type="button" onClick={() => adjust(50)}>
+                Centrar
+              </button>
+              <button type="button" disabled={current === 0} onClick={() => adjust(current - 4)}>
+                ↓ Bajar
+              </button>
+            </div>
+          </div>
+        ) : (
           <img
             src={src}
             alt={"Vista previa · " + title}
-            className={
-              portrait
-                ? "my-2 size-28 rounded-full object-cover object-[50%_28%]"
-                : "my-2 aspect-[4/1] w-full object-cover rounded"
-            }
+            className="my-2 aspect-[4/1] w-full object-cover rounded"
             referrerPolicy="no-referrer"
             onError={() => mark(src)}
           />
-        )}
+        ))}
       <input
         hidden
         style={{ display: "none" }}
@@ -96,6 +156,7 @@ export function BureauPhoto({
           save.disabled = true;
           try {
             setPreview(await prepare(file, portrait));
+            move(50);
             mark("");
           } catch (e) {
             fail((e as Error).message);
@@ -115,6 +176,7 @@ export function BureauPhoto({
           disabled={pending}
           type="button"
           onClick={() => {
+            move(initialPosition ?? null);
             if (preview) setPreview("");
             else setUrl("");
             fail("");
@@ -127,7 +189,9 @@ export function BureauPhoto({
         {preview
           ? "Foto lista. Guarda los cambios para aplicarla."
           : portrait
-            ? "Elige una foto con el rostro centrado."
+            ? src && src !== broken
+              ? "Pulsa Guardar perfil para aplicar el encuadre."
+              : "Elige una fotografía."
             : "Elige una imagen panorámica."}
       </p>
       {error && <p role="alert">{error}</p>}
@@ -139,7 +203,10 @@ export function BureauPhoto({
             aria-label={"Enlace de " + title}
             value={url}
             placeholder="https://…"
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              move(50);
+            }}
           />
         </details>
       )}
