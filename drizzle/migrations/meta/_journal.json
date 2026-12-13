@@ -148,6 +148,13 @@
       "when": 1797132435033,
       "tag": "0020_bureau_covers",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797132699532,
+      "tag": "0021_ensure_bureau_cover_columns",
+      "breakpoints": true
     }
   ]
 }

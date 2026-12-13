@@ -1,0 +1,1 @@
+ALTER TABLE public.bureaus ADD COLUMN IF NOT EXISTS cover_url text NOT NULL DEFAULT ''; ALTER TABLE public.bureau_series ADD COLUMN IF NOT EXISTS cover_url text NOT NULL DEFAULT ''; NOTIFY pgrst, 'reload schema';

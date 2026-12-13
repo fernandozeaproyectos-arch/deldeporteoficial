@@ -328,6 +328,7 @@ export type Database = {
         Row: {
           bureau: string
           commercial: boolean
+          cover_url: string
           description: string
           destination: string
           logo: string
@@ -343,6 +344,7 @@ export type Database = {
         Insert: {
           bureau: string
           commercial?: boolean
+          cover_url?: string
           description?: string
           destination?: string
           logo?: string
@@ -357,6 +359,7 @@ export type Database = {
         Update: {
           bureau?: string
           commercial?: boolean
+          cover_url?: string
           description?: string
           destination?: string
           logo?: string
@@ -485,6 +488,7 @@ export type Database = {
           bio: string
           city: string
           country: string
+          cover_url: string
           instagram: string
           name: string
           portrait: string
@@ -500,6 +504,7 @@ export type Database = {
           bio?: string
           city: string
           country: string
+          cover_url?: string
           instagram?: string
           name: string
           portrait?: string
@@ -514,6 +519,7 @@ export type Database = {
           bio?: string
           city?: string
           country?: string
+          cover_url?: string
           instagram?: string
           name?: string
           portrait?: string
