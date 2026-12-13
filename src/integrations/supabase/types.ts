@@ -14,6 +14,117 @@ export type Database = {
   }
   public: {
     Tables: {
+      talent_settings: {
+        Row: {
+          closes_on: string | null
+          enabled: boolean
+          headline: string
+          id: number
+          placements: string[]
+        }
+        Insert: {
+          closes_on?: string | null
+          enabled?: boolean
+          headline?: string
+          id: number
+          placements?: string[]
+        }
+        Update: {
+          closes_on?: string | null
+          enabled?: boolean
+          headline?: string
+          id?: number
+          placements?: string[]
+        }
+        Relationships: []
+      }
+      talent_applications: {
+        Row: {
+          academic: string
+          area: string
+          availability: string
+          career: string
+          city: string
+          consent: boolean
+          country: string
+          created_at: string
+          email: string
+          id: string
+          modality: string
+          motivation: string
+          name: string
+          notes: string
+          origin: string
+          phone: string
+          portfolio: string
+          sports: string
+          status: string
+          university: string
+        }
+        Insert: {
+          academic: string
+          area: string
+          availability: string
+          career: string
+          city: string
+          consent: boolean
+          country: string
+          created_at?: string
+          email: string
+          id?: string
+          modality: string
+          motivation: string
+          name: string
+          notes?: string
+          origin: string
+          phone: string
+          portfolio: string
+          sports: string
+          status?: string
+          university: string
+        }
+        Update: {
+          academic?: string
+          area?: string
+          availability?: string
+          career?: string
+          city?: string
+          consent?: boolean
+          country?: string
+          created_at?: string
+          email?: string
+          id?: string
+          modality?: string
+          motivation?: string
+          name?: string
+          notes?: string
+          origin?: string
+          phone?: string
+          portfolio?: string
+          sports?: string
+          status?: string
+          university?: string
+        }
+        Relationships: []
+      }
+      talent_attempts: {
+        Row: {
+          attempted_at: string
+          client_hash: string
+          proof: string
+        }
+        Insert: {
+          attempted_at?: string
+          client_hash: string
+          proof: string
+        }
+        Update: {
+          attempted_at?: string
+          client_hash?: string
+          proof?: string
+        }
+        Relationships: []
+      }
       api_football_usage: {
         Row: {
           day: string
@@ -1307,6 +1418,7 @@ export type Database = {
       }
     }
     Functions: {
+      submit_talent_application: { Args: { payload: Json }; Returns: boolean }
       acquire_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       acquire_rss_cycle: { Args: Record<PropertyKey, never>; Returns: boolean }
       bureau_membership: {

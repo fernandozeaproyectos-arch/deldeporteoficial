@@ -73,6 +73,7 @@
     "recharts": "^2.15.4",
     "sanitize-html": "^2.18.2",
     "seroval": "1.6.8",
+    "seroval-plugins": "1.6.8",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.1",

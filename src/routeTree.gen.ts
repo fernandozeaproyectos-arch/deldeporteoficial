@@ -40,6 +40,7 @@ import { Route as SitemapArticles3DotxmlRouteImport } from './routes/sitemap-art
 import { Route as SitemapArticles4DotxmlRouteImport } from './routes/sitemap-articles-4[.]xml'
 import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.]xml'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TalentoRouteImport } from './routes/talento'
 import { Route as TerminosDeServicioRouteImport } from './routes/terminos-de-servicio'
 import { Route as VideosRouteImport } from './routes/videos'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
@@ -59,6 +60,7 @@ import { Route as AuthenticatedAdminArticulosRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
 import { Route as AuthenticatedAdminCorresponsalesRouteImport } from './routes/_authenticated/admin.corresponsales'
 import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authenticated/admin.instagram'
+import { Route as AuthenticatedAdminTalentoRouteImport } from './routes/_authenticated/admin.talento'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
 import { Route as ApiPublicArticleImageRouteImport } from './routes/api/public/article-image'
 import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos_.nuevo'
@@ -238,6 +240,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TalentoRoute = TalentoRouteImport.update({
+  id: '/talento',
+  path: '/talento',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TerminosDeServicioRoute = TerminosDeServicioRouteImport.update({
   id: '/terminos-de-servicio',
   path: '/terminos-de-servicio',
@@ -338,6 +345,12 @@ const AuthenticatedAdminInstagramRoute =
   AuthenticatedAdminInstagramRouteImport.update({
     id: '/instagram',
     path: '/instagram',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminTalentoRoute =
+  AuthenticatedAdminTalentoRouteImport.update({
+    id: '/talento',
+    path: '/talento',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminUsuariosRoute =
@@ -507,6 +520,7 @@ export interface FileRoutesByFullPath {
   '/sitemap-articles-4.xml': typeof SitemapArticles4DotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/talento': typeof TalentoRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
@@ -525,6 +539,7 @@ export interface FileRoutesByFullPath {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/admin/talento': typeof AuthenticatedAdminTalentoRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -582,6 +597,7 @@ export interface FileRoutesByTo {
   '/sitemap-articles-4.xml': typeof SitemapArticles4DotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/talento': typeof TalentoRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
@@ -599,6 +615,7 @@ export interface FileRoutesByTo {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/admin/talento': typeof AuthenticatedAdminTalentoRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -658,6 +675,7 @@ export interface FileRoutesById {
   '/sitemap-articles-4.xml': typeof SitemapArticles4DotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/talento': typeof TalentoRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
@@ -676,6 +694,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/_authenticated/admin/talento': typeof AuthenticatedAdminTalentoRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -735,6 +754,7 @@ export interface FileRouteTypes {
     | '/sitemap-articles-4.xml'
     | '/sitemap-pages.xml'
     | '/sitemap.xml'
+    | '/talento'
     | '/terminos-de-servicio'
     | '/videos'
     | '/.mcp/list-tools'
@@ -753,6 +773,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/corresponsales'
     | '/admin/instagram'
+    | '/admin/talento'
     | '/admin/usuarios'
     | '/api/public/article-image'
     | '/admin/'
@@ -810,6 +831,7 @@ export interface FileRouteTypes {
     | '/sitemap-articles-4.xml'
     | '/sitemap-pages.xml'
     | '/sitemap.xml'
+    | '/talento'
     | '/terminos-de-servicio'
     | '/videos'
     | '/.mcp/list-tools'
@@ -827,6 +849,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/corresponsales'
     | '/admin/instagram'
+    | '/admin/talento'
     | '/admin/usuarios'
     | '/api/public/article-image'
     | '/admin'
@@ -885,6 +908,7 @@ export interface FileRouteTypes {
     | '/sitemap-articles-4.xml'
     | '/sitemap-pages.xml'
     | '/sitemap.xml'
+    | '/talento'
     | '/terminos-de-servicio'
     | '/videos'
     | '/.mcp/list-tools'
@@ -903,6 +927,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/corresponsales'
     | '/_authenticated/admin/instagram'
+    | '/_authenticated/admin/talento'
     | '/_authenticated/admin/usuarios'
     | '/api/public/article-image'
     | '/_authenticated/admin/'
@@ -962,6 +987,7 @@ export interface RootRouteChildren {
   SitemapArticles4DotxmlRoute: typeof SitemapArticles4DotxmlRoute
   SitemapPagesDotxmlRoute: typeof SitemapPagesDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TalentoRoute: typeof TalentoRoute
   TerminosDeServicioRoute: typeof TerminosDeServicioRoute
   VideosRoute: typeof VideosRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
@@ -1216,6 +1242,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/talento': {
+      id: '/talento'
+      path: '/talento'
+      fullPath: '/talento'
+      preLoaderRoute: typeof TalentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terminos-de-servicio': {
       id: '/terminos-de-servicio'
       path: '/terminos-de-servicio'
@@ -1347,6 +1380,13 @@ declare module '@tanstack/react-router' {
       path: '/instagram'
       fullPath: '/admin/instagram'
       preLoaderRoute: typeof AuthenticatedAdminInstagramRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/talento': {
+      id: '/_authenticated/admin/talento'
+      path: '/talento'
+      fullPath: '/admin/talento'
+      preLoaderRoute: typeof AuthenticatedAdminTalentoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/usuarios': {
@@ -1525,6 +1565,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminCorresponsalesRoute: typeof AuthenticatedAdminCorresponsalesRoute
   AuthenticatedAdminInstagramRoute: typeof AuthenticatedAdminInstagramRoute
+  AuthenticatedAdminTalentoRoute: typeof AuthenticatedAdminTalentoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminArticulosNuevoRoute: typeof AuthenticatedAdminArticulosNuevoRoute
@@ -1536,6 +1577,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminCorresponsalesRoute: AuthenticatedAdminCorresponsalesRoute,
   AuthenticatedAdminInstagramRoute: AuthenticatedAdminInstagramRoute,
+  AuthenticatedAdminTalentoRoute: AuthenticatedAdminTalentoRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminArticulosNuevoRoute: AuthenticatedAdminArticulosNuevoRoute,
@@ -1591,6 +1633,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapArticles4DotxmlRoute: SitemapArticles4DotxmlRoute,
   SitemapPagesDotxmlRoute: SitemapPagesDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TalentoRoute: TalentoRoute,
   TerminosDeServicioRoute: TerminosDeServicioRoute,
   VideosRoute: VideosRoute,
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,

@@ -169,6 +169,13 @@
       "when": 1797133708610,
       "tag": "0023_ensure_bureau_portrait_position",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797180203966,
+      "tag": "0024_talent_program",
+      "breakpoints": true
     }
   ]
 }
