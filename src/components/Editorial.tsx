@@ -1,6 +1,7 @@
+import { TalentBanner } from "./TalentBanner";
 import { PortraitImage } from "./PortraitImage";
 import { useState, type ReactNode } from "react";
-import { ArrowRight, ChevronRight, Globe2, Mail, MapPin } from "lucide-react";
+import { ArrowRight, ChevronRight, Globe2, MapPin } from "lucide-react";
 import type { Directory, Person, Series, Story } from "@/lib/bureau";
 import { LiveCard } from "./LiveCard";
 import "./editorial.css";
@@ -369,15 +370,7 @@ export function Editorial({
           {cards(shown)}
         </section>
       )}
-      {!p && (
-        <aside className="ed-contact">
-          <Mail size={19} />
-          ¿Quieres ser corresponsal de DelDeporte?{" "}
-          <a href="/talento?origen=corresponsales">
-            Únete al equipo <ArrowRight size={15} />
-          </a>
-        </aside>
-      )}
+      {!p && <TalentBanner origin="corresponsales" />}
       {(cityCredit || stadiumCredit) && (
         <div className="ed-credit">
           Fotografía{cityCredit && stadiumCredit ? "s" : ""} ·{" "}
