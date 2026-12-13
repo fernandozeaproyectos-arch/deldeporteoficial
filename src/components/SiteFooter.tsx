@@ -34,6 +34,7 @@ export function SiteFooter() {
             <li><Link to="/quienes-somos" className="hover:text-primary">Quiénes somos</Link></li>
             <li><Link to="/revista" className="hover:text-primary">Revista digital</Link></li>
             <li><Link to="/mediakit" className="hover:text-primary">Media Kit</Link></li>
+            <li><a href="/talento?origen=footer" className="hover:text-primary">Únete al equipo</a></li>
             <li><Link to="/contacto" className="hover:text-primary">Contacto</Link></li>
             <li><a className="hover:text-primary" href="mailto:contacto@deldeporte.com">contacto@deldeporte.com</a></li>
             <li><a className="hover:text-primary" target="_blank" rel="noreferrer noopener" href="https://www.instagram.com/deldeporte.oficial/">Instagram</a></li>
