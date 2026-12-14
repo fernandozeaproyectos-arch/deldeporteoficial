@@ -638,11 +638,13 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
     const p = scope.people[0];
     return (
       <>
-        <div className="sticky top-0 z-40 flex flex-wrap items-center gap-2 bg-[#102744] text-white px-4 py-3 text-sm shadow">
-          <strong className="flex-1 min-w-44">Gestionando contenido en nombre de: {p.name}</strong>
+        <div className="sticky top-0 z-40 flex flex-wrap items-center gap-2 bg-[#102744] text-white px-3 py-2 text-sm shadow">
+          <strong className="max-sm:w-full sm:flex-1">
+            Gestionando contenido en nombre de: {p.name}
+          </strong>
           <select
             disabled={busy}
-            className="rounded bg-white text-slate-900 max-w-full p-2"
+            className="rounded bg-white text-slate-900 max-w-full p-2 min-w-0 max-sm:flex-1 text-base"
             aria-label="Cambiar corresponsal"
             value={p.slug}
             onChange={(e) => manage(e.target.value)}
@@ -654,7 +656,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
             ))}
           </select>
           <button className="p-2 underline" disabled={busy} onClick={() => manage("")}>
-            Salir de la gestión
+            Salir<span className="hidden sm:inline"> de la gestión</span>
           </button>
         </div>
         <Creator

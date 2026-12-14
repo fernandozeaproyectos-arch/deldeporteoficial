@@ -470,7 +470,7 @@ export function Quick({
       )}
       {video && (
         <div
-          className="rounded border border-dashed p-3 video-drop"
+          className={movie ? "video-drop movie-loaded" : "video-drop"}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
@@ -478,7 +478,18 @@ export function Quick({
           }}
         >
           <label className="creator-file">
-            <CloudUpload size={26} /> {movie ? movie.name : "Seleccionar video"}
+            <CloudUpload size={26} />{" "}
+            {movie ? (
+              <span>
+                {movie.name} ·{" "}
+                {movie.size < 100000
+                  ? Math.ceil(movie.size / 1000) + " kB"
+                  : (movie.size / 1000000).toFixed(1).replace(".", ",") + " MB"}{" "}
+                · Cambiar
+              </span>
+            ) : (
+              "Seleccionar video"
+            )}
             <input
               type="file"
               accept="video/mp4,video/quicktime,.mov,.mp4"
@@ -488,12 +499,16 @@ export function Quick({
               }}
             />
           </label>
-          <small>
-            MP4 o MOV · H.264 recomendado · hasta{" "}
-            {limits.bytes === 2000000000 ? "2 GB" : limits.bytes / 1000000 + " MB"} y{" "}
-            {limits.seconds / 60} min. Horizontal o vertical. Para reanudar, selecciona el mismo
-            archivo en este navegador y repite el envío.
-          </small>
+          {movie ? (
+            <small>Para reanudar, vuelve a elegir este archivo en el mismo navegador.</small>
+          ) : (
+            <small>
+              MP4 o MOV · H.264 recomendado · hasta{" "}
+              {limits.bytes === 2000000000 ? "2 GB" : limits.bytes / 1000000 + " MB"} y{" "}
+              {limits.seconds / 60} min. Horizontal o vertical. Para reanudar, selecciona el mismo
+              archivo en este navegador y repite el envío.
+            </small>
+          )}
           {movie &&
             (inspection?.file !== movie ? (
               <p role="status">Comprobando el video sin subirlo…</p>
@@ -549,12 +564,14 @@ export function Quick({
                   }
                 }}
               />
-              <div className="my-3 grid gap-2">
-                <strong>Miniatura opcional</strong>
+              <div className="frame-panel">
+                <strong>
+                  Miniatura <small>Opcional</small>
+                </strong>
                 {ready && (
                   <>
                     <label>
-                      Fotograma · {position.toFixed(1).replace(".", ",")} s
+                      <span>Fotograma · {position.toFixed(1).replace(".", ",")} s</span>
                       <input
                         type="range"
                         aria-label="Elegir momento del video"
@@ -572,10 +589,8 @@ export function Quick({
                         }}
                       />
                     </label>
-                    <small>
-                      Desliza, ajusta y pulsa «Usar este fotograma» antes de guardar o publicar.
-                    </small>
-                    <div className="flex flex-wrap gap-2">
+                    <small>Desliza la barra y ajusta el momento con − y +.</small>
+                    <div className="frame-controls">
                       <button
                         type="button"
                         aria-label="Retroceder una décima de segundo"
@@ -608,6 +623,7 @@ export function Quick({
           {movie && (
             <button
               type="button"
+              className="remove-video"
               onClick={() => {
                 M(undefined);
                 clearCover();
@@ -863,7 +879,7 @@ export function Quick({
             Firma pública · <strong>{item?.signature || d.people[0].name}</strong> ·{" "}
             {d.people[0].city}, {d.people[0].country}
           </p>
-          <label className="flex gap-2 items-start">
+          <label className="flex gap-2 items-start consent-row">
             <input type="checkbox" required name="authorized" style={{ width: "auto" }} />
             Confirmo que el material es del corresponsal o que tengo autorización para publicarlo en
             su nombre.

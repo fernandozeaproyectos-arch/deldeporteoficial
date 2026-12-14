@@ -669,4 +669,76 @@
     font-size: 16px;
   }
 }
-@media (max-width: 767px) { .creator .studio-compose .creator-save.movie-actions { position: static; } }
+.creator .studio-compose .creator-save.movie-actions {
+  position: static;
+}
+.creator .studio-compose .movie-actions button[value="schedule"],
+.creator .studio-compose .frame-controls button[aria-label] {
+  color: var(--ink);
+  background: #edf2f8;
+}
+.creator .studio-compose .movie-loaded > .creator-file,
+.creator .studio-compose .frame-panel .creator-file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  min-height: 46px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.movie-loaded > .creator-file svg { flex: none; }
+.creator .video-drop video {
+  display: block;
+  margin: 12px auto 0;
+  max-height: min(40svh, 400px);
+  border-radius: 12px;
+}
+.frame-panel {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #dce4ed;
+}
+.frame-panel strong small { font-weight: 400; margin-left: 4px; }
+.creator .studio-compose .frame-panel label:not(.creator-file) {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.frame-controls {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+.frame-controls button:last-child { grid-column: 1/-1; }
+@media (min-width: 540px) {
+  .frame-controls { grid-template-columns: auto auto 1fr; }
+  .frame-controls button:last-child { grid-column: auto; }
+}
+.creator .studio-compose button.remove-video {
+  color: #92372d;
+  background: transparent;
+  font-size: 14px;
+  text-decoration: underline;
+  padding: 0;
+}
+.creator .studio-compose label.consent-row {
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.creator .studio-compose .consent-row input {
+  min-height: 20px;
+  height: 20px;
+  min-width: 20px;
+  accent-color: var(--green);
+}
+@media (max-width: 540px) {
+  .creator .studio-compose .movie-actions {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .creator .studio-compose .movie-actions button:nth-child(3),
+  .creator .studio-compose .movie-actions button:only-child { grid-column: 1/-1; }
+}
