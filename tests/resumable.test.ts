@@ -183,3 +183,18 @@ test("si faltan metadatos al final se detiene la confirmación", async () => {
     "truncated",
   );
 });
+
+test("reutiliza la lectura previa del mismo video y permite reintentar si falla", async () => {
+  const video = new Blob(["demo"]);
+  const slice = video.slice.bind(video);
+  let reads = 0;
+  video.slice = (...args) => {
+    if (++reads === 1) throw Error("interrumpido");
+    return slice(...args);
+  };
+  await expect(fingerprint(video)).rejects.toThrow("interrumpido");
+  const prepared = fingerprint(video);
+  expect(fingerprint(video)).toBe(prepared);
+  expect(await fingerprint(video)).toBe(await fingerprint(new Blob(["demo"])));
+  expect(reads).toBe(2);
+});

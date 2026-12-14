@@ -3,7 +3,19 @@ export const part = 6 * 1024 * 1024;
 type Grant = { endpoint: string; path: string; signature: string };
 type State = { id: string; url?: string; complete?: boolean };
 
-export async function fingerprint(file: Blob) {
+// Reuse only the same immutable Blob, never a name, size or partial hash.
+const pending = new WeakMap<Blob, Promise<string>>();
+export function fingerprint(file: Blob) {
+  const existing = pending.get(file);
+  if (existing) return existing;
+  const result = computeFingerprint(file).catch((error) => {
+    pending.delete(file);
+    throw error;
+  });
+  pending.set(file, result);
+  return result;
+}
+async function computeFingerprint(file: Blob) {
   const digests = new Uint8Array(Math.ceil(file.size / part) * 32);
   for (let p = 0; p < file.size; p += part) {
     const bytes = await file.slice(p, p + part).arrayBuffer();

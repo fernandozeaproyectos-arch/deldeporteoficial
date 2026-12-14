@@ -1,3 +1,4 @@
+import { fingerprint } from "@/lib/resumable";
 import { inspectLocalMovie, MovieError } from "@/lib/movie-check";
 import { duplicate, formatOf, projectFor, tikLive, type Prefill } from "@/lib/creator";
 import { CloudUpload, Radio, ImagePlus } from "lucide-react";
@@ -118,7 +119,9 @@ export function Quick({
     let active = true;
     inspectLocalMovie(movie, d.limits?.seconds || 3600)
       .then((hevc) => {
-        if (active) inspect({ file: movie, hevc });
+        if (!active) return;
+        inspect({ file: movie, hevc });
+        void fingerprint(movie).catch(() => {});
       })
       .catch((e) => {
         if (active)
@@ -152,29 +155,45 @@ export function Quick({
   const choice = useRef(0);
   const [capturing, setCapturing] = useState(false);
   const [frame, setFrame] = useState("");
-  const [seeking, setSeeking] = useState(false);
+
   const hasPlayer = video && !!(preview || item?.preview) && !link;
   function clearCover() {
     choice.current++;
     setFrame("");
-    setSeeking(false);
+
     setCapturing(false);
     F(undefined);
   }
-  function step(delta: number) {
+  const [position, setPosition] = useState(0);
+  const [lengthSeconds, setLengthSeconds] = useState(0);
+  function seekTo(seconds: number) {
     const el = player.current;
     if (!el || !ready) return;
     el.pause();
-    el.currentTime = Math.max(0, Math.min(el.duration - 0.001, el.currentTime + delta));
+    el.currentTime = Math.max(0, Math.min(el.duration - 0.001, seconds));
+    setPosition(el.currentTime);
   }
   async function capture() {
     const el = player.current;
-    if (!el || el.seeking || el.readyState < 2) return;
+    if (!el) return;
     el.pause();
     const t = el.currentTime;
     const token = ++choice.current;
     setCapturing(true);
     try {
+      if (el.seeking || el.readyState < 2) {
+        const deadline = performance.now() + 3000;
+        while (el.seeking || el.readyState < 2) {
+          if (token !== choice.current) return;
+          if (performance.now() > deadline) throw Error();
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+      }
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      if (token !== choice.current) return;
+      if (el.seeking || Math.abs(el.currentTime - t) > 0.05) throw Error();
       const image = await thumbnail(el);
       if (token !== choice.current) return;
       F(image);
@@ -491,8 +510,10 @@ export function Quick({
               <video
                 ref={player}
                 crossOrigin="anonymous"
-                onSeeking={() => setSeeking(true)}
-                onSeeked={() => setSeeking(false)}
+                preload={preview ? "auto" : "metadata"}
+                onTimeUpdate={(e) => {
+                  if (!e.currentTarget.seeking) setPosition(e.currentTarget.currentTime);
+                }}
                 src={preview || item?.preview}
                 playsInline
                 controls
@@ -503,6 +524,8 @@ export function Quick({
                 }}
                 onLoadedMetadata={(e) => {
                   const duration = e.currentTarget.duration;
+                  setPosition(0);
+                  setLengthSeconds(Number.isFinite(duration) ? duration : 0);
                   if (Number.isFinite(duration) && duration > 0 && duration <= limits.seconds)
                     V(true);
                 }}
@@ -530,32 +553,50 @@ export function Quick({
                 <strong>Miniatura opcional</strong>
                 {ready && (
                   <>
+                    <label>
+                      Fotograma · {position.toFixed(1).replace(".", ",")} s
+                      <input
+                        type="range"
+                        aria-label="Elegir momento del video"
+                        min={0}
+                        max={lengthSeconds}
+                        step="0.1"
+                        value={position}
+                        disabled={capturing}
+                        onChange={(e) => seekTo(e.currentTarget.valueAsNumber)}
+                        style={{
+                          width: "100%",
+                          padding: 0,
+                          accentColor: "var(--green)",
+                          height: 44,
+                        }}
+                      />
+                    </label>
                     <small>
-                      Mueve la barra del video hasta el momento que quieres mostrar. Puedes ajustar
-                      la imagen en décimas de segundo.
+                      Desliza, ajusta y pulsa «Usar este fotograma» antes de guardar o publicar.
                     </small>
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         aria-label="Retroceder una décima de segundo"
-                        onClick={() => step(-0.1)}
+                        onClick={() => seekTo(position - 0.1)}
                       >
                         −0,1 s
                       </button>
                       <button
                         type="button"
                         aria-label="Avanzar una décima de segundo"
-                        onClick={() => step(0.1)}
+                        onClick={() => seekTo(position + 0.1)}
                       >
                         +0,1 s
                       </button>
                       <button
                         type="button"
                         className="grow disabled:opacity-50"
-                        disabled={seeking || capturing}
+                        disabled={capturing}
                         onClick={capture}
                       >
-                        Usar este fotograma
+                        {capturing ? "Preparando miniatura…" : "Usar este fotograma"}
                       </button>
                     </div>
                   </>
@@ -808,7 +849,11 @@ export function Quick({
       {progress === -1 && <p role="status">Comprobando archivo para reanudar…</p>}
       {progress > 0 && (
         <>
-          <span role="status">{progress === 99 ? "Verificando vídeo…" : progress + " %"}</span>
+          <span role="status">
+            {progress === 99
+              ? "Verificando vídeo…"
+              : progress + " %" + (movie && progress < 99 ? " · Mantén esta pestaña abierta" : "")}
+          </span>
           <progress className="w-full" aria-label="Carga" value={progress} max="100" />
         </>
       )}
@@ -839,7 +884,7 @@ export function Quick({
             (inspection?.file !== movie || inspection.error || !ready || capturing)
           )
         }
-        className="min-w-0 flex gap-2 flex-wrap creator-save"
+        className={"min-w-0 flex gap-2 flex-wrap creator-save" + (movie ? " movie-actions" : "")}
       >
         {(delegated ? !published : !item || item.status === "draft") && (
           <button value="draft">

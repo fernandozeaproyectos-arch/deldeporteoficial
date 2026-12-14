@@ -669,3 +669,4 @@
     font-size: 16px;
   }
 }
+@media (max-width: 767px) { .creator .studio-compose .creator-save.movie-actions { position: static; } }
