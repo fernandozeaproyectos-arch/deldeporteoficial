@@ -1,3 +1,4 @@
+import { social } from "@/lib/dispatch-media";
 import { TalentBanner } from "./TalentBanner";
 import { PortraitImage } from "./PortraitImage";
 import { useState, type ReactNode } from "react";
@@ -184,7 +185,12 @@ function Sponsor({ s }: { s: Series }) {
     </aside>
   );
 }
+function isVertical(x: Story) {
+  return x.topic === "Short" || !!(x.video_url && social(x.video_url)?.vertical);
+}
+
 function format(x: Story) {
+  if (isVertical(x) && x.topic !== "Entrevista") return "Short";
   return ["Short", "Entrevista"].includes(x.topic || "") ? x.topic : x.kind;
 }
 export function Editorial({
@@ -208,6 +214,8 @@ export function Editorial({
   const owner = (v: Series) => data.people.find((x) => x.slug === v.bureau);
   const activeFilter = regular.some((x) => format(x) === filter) ? filter : "Todo";
   const shown = regular.filter((x) => activeFilter === "Todo" || format(x) === activeFilter);
+  const wide = shown.filter((x) => !isVertical(x));
+  const vertical = shown.filter(isVertical);
   const topics = s?.topics
     ?.split(",")
     .map((x) => x.trim())
@@ -367,7 +375,18 @@ export function Editorial({
                 </button>
               ))}
           </div>
-          {cards(shown)}
+          {!!wide.length && (
+            <div className="ed-standard">
+              {!!vertical.length && <h3 className="ed-format">{wide.every(x => x.video_url) ? "Videos" : "Más publicaciones"}</h3>}
+              {cards(wide)}
+            </div>
+          )}
+          {!!vertical.length && (
+            <div className="ed-vertical">
+              <h3 className="ed-format">Shorts y videos verticales</h3>
+              {cards(vertical)}
+            </div>
+          )}
         </section>
       )}
       {!p && <TalentBanner origin="corresponsales" />}
