@@ -363,7 +363,7 @@ export function Editorial({
               .filter((t) => t === "Todo" || regular.some((x) => format(x) === t))
               .map((t) => (
                 <button key={t} aria-pressed={activeFilter === t} onClick={() => set(t)}>
-                  {t}
+                  {t} · {t==="Todo"?regular.length:regular.filter(x=>format(x)===t).length}
                 </button>
               ))}
           </div>

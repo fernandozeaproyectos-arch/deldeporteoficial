@@ -42,12 +42,14 @@ import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TalentoRouteImport } from './routes/talento'
 import { Route as TerminosDeServicioRouteImport } from './routes/terminos-de-servicio'
+import { Route as VideoSitemapDotxmlRouteImport } from './routes/video-sitemap[.]xml'
 import { Route as VideosRouteImport } from './routes/videos'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedMiRedaccionRouteImport } from './routes/_authenticated/mi-redaccion'
 import { Route as ApiDispatchUploadRouteImport } from './routes/api/dispatch-upload'
+import { Route as ArchivoSitemapPageRouteImport } from './routes/archivo-sitemap.$page'
 import { Route as AutorStevenCudrizRouteImport } from './routes/autor.steven-cudriz'
 import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
 import { Route as CorresponsalesSlugRouteImport } from './routes/corresponsales_.$slug'
@@ -250,6 +252,11 @@ const TerminosDeServicioRoute = TerminosDeServicioRouteImport.update({
   path: '/terminos-de-servicio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VideoSitemapDotxmlRoute = VideoSitemapDotxmlRouteImport.update({
+  id: '/video-sitemap.xml',
+  path: '/video-sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VideosRoute = VideosRouteImport.update({
   id: '/videos',
   path: '/videos',
@@ -281,6 +288,11 @@ const AuthenticatedMiRedaccionRoute =
 const ApiDispatchUploadRoute = ApiDispatchUploadRouteImport.update({
   id: '/api/dispatch-upload',
   path: '/api/dispatch-upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchivoSitemapPageRoute = ArchivoSitemapPageRouteImport.update({
+  id: '/archivo-sitemap/$page',
+  path: '/archivo-sitemap/$page',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AutorStevenCudrizRoute = AutorStevenCudrizRouteImport.update({
@@ -522,12 +534,14 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/talento': typeof TalentoRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
+  '/video-sitemap.xml': typeof VideoSitemapDotxmlRoute
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
+  '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
@@ -599,11 +613,13 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/talento': typeof TalentoRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
+  '/video-sitemap.xml': typeof VideoSitemapDotxmlRoute
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
+  '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
@@ -677,12 +693,14 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/talento': typeof TalentoRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
+  '/video-sitemap.xml': typeof VideoSitemapDotxmlRoute
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
+  '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/corresponsales_/$slug': typeof CorresponsalesSlugRoute
@@ -756,12 +774,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/talento'
     | '/terminos-de-servicio'
+    | '/video-sitemap.xml'
     | '/videos'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/mi-redaccion'
     | '/api/dispatch-upload'
+    | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
     | '/categoria/$slug'
     | '/corresponsales/$slug'
@@ -833,11 +853,13 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/talento'
     | '/terminos-de-servicio'
+    | '/video-sitemap.xml'
     | '/videos'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/mi-redaccion'
     | '/api/dispatch-upload'
+    | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
     | '/categoria/$slug'
     | '/corresponsales/$slug'
@@ -910,12 +932,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/talento'
     | '/terminos-de-servicio'
+    | '/video-sitemap.xml'
     | '/videos'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
     | '/_authenticated/mi-redaccion'
     | '/api/dispatch-upload'
+    | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
     | '/categoria/$slug'
     | '/corresponsales_/$slug'
@@ -989,10 +1013,12 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TalentoRoute: typeof TalentoRoute
   TerminosDeServicioRoute: typeof TerminosDeServicioRoute
+  VideoSitemapDotxmlRoute: typeof VideoSitemapDotxmlRoute
   VideosRoute: typeof VideosRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiDispatchUploadRoute: typeof ApiDispatchUploadRoute
+  ArchivoSitemapPageRoute: typeof ArchivoSitemapPageRoute
   AutorStevenCudrizRoute: typeof AutorStevenCudrizRoute
   CategoriaSlugRoute: typeof CategoriaSlugRoute
   CorresponsalesSlugRoute: typeof CorresponsalesSlugRoute
@@ -1256,6 +1282,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TerminosDeServicioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/video-sitemap.xml': {
+      id: '/video-sitemap.xml'
+      path: '/video-sitemap.xml'
+      fullPath: '/video-sitemap.xml'
+      preLoaderRoute: typeof VideoSitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/videos': {
       id: '/videos'
       path: '/videos'
@@ -1296,6 +1329,13 @@ declare module '@tanstack/react-router' {
       path: '/api/dispatch-upload'
       fullPath: '/api/dispatch-upload'
       preLoaderRoute: typeof ApiDispatchUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/archivo-sitemap/$page': {
+      id: '/archivo-sitemap/$page'
+      path: '/archivo-sitemap/$page'
+      fullPath: '/archivo-sitemap/$page'
+      preLoaderRoute: typeof ArchivoSitemapPageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/autor/steven-cudriz': {
@@ -1635,11 +1675,13 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TalentoRoute: TalentoRoute,
   TerminosDeServicioRoute: TerminosDeServicioRoute,
+  VideoSitemapDotxmlRoute: VideoSitemapDotxmlRoute,
   VideosRoute: VideosRoute,
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiDispatchUploadRoute: ApiDispatchUploadRoute,
+  ArchivoSitemapPageRoute: ArchivoSitemapPageRoute,
   AutorStevenCudrizRoute: AutorStevenCudrizRoute,
   CategoriaSlugRoute: CategoriaSlugRoute,
   CorresponsalesSlugRoute: CorresponsalesSlugRoute,

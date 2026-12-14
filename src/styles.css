@@ -68,7 +68,7 @@
   --ring: oklch(0.55 0.17 145);
 
   --font-display: 'Bebas Neue', 'Archivo Black', system-ui, sans-serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
 
   --gradient-hero: linear-gradient(180deg, oklch(0.18 0.012 145 / 0.15) 0%, oklch(0.13 0.012 145 / 0.92) 100%);
   --gradient-card: linear-gradient(180deg, transparent 0%, oklch(0.13 0.012 145 / 0.9) 100%);

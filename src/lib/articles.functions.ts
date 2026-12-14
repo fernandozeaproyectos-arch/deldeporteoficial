@@ -15,6 +15,7 @@ export interface GalleryImage { url: string; caption?: string; credit?: string }
 export interface LiveUpdate { time: string; title?: string; body: string; important?: boolean }
 
 export interface ArticleRow {
+  automated?:boolean;
   byline?: {slug:string;portrait:string;portrait_y:number|null} | null;
   id: string;
   slug: string;
@@ -64,7 +65,7 @@ export const getPublicContentAvailability = createServerFn({ method: "GET" }).ha
     const { count } = await supabase
       .from("articles")
       .select("id", { count: "exact", head: true })
-      .eq("status", "published")
+      .eq("status", "published").lte("published_at",new Date().toISOString())
       .eq("article_type", type as never);
     return [type, (count ?? 0) > 0] as const;
   }));
@@ -77,7 +78,7 @@ export const listArticles = createServerFn({ method: "GET" })
     let q = supabase
       .from("articles")
       .select(PUBLIC_ARTICLE_FIELDS)
-      .eq("status", "published")
+      .eq("status", "published").lte("published_at",new Date().toISOString())
       .order("published_at", { ascending: false })
       .limit(data.limit ?? 30);
     if (data.category) q = q.eq("category", data.category as never);
@@ -99,13 +100,18 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
       .from("articles")
       .select(PUBLIC_ARTICLE_FIELDS)
       .eq("slug", data.slug)
-      .eq("status", "published")
+      .eq("status", "published").lte("published_at",new Date().toISOString())
       .maybeSingle();
     if (error) {
       console.error("getArticleBySlug error", error);
       throw new Error("No se pudo cargar la noticia.");
     }
     const article = row ? sanitizeRow(row) : null;
+    if (article && !article.is_original && article.source_url) {
+      const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+      const result=await supabaseAdmin.from("articles").select("content_origin").eq("id",article.id).eq("status","published").maybeSingle();
+      article.automated=result.data?.content_origin==="automated";
+    }
     if (article?.is_original) {
       const { publicByline } = await import("./bureau.server");
       article.byline = await publicByline(article.id).catch(() => null);
@@ -122,7 +128,7 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
   // en servidor y navegador (sin desajustes de hidratación).
   const now = new Date().toISOString();
   const query=(category?:CategorySlug)=>{
-    let request=supabase.from("articles").select(CARD_FIELDS).eq("status","published")
+    let request=supabase.from("articles").select(CARD_FIELDS).eq("status","published").lte("published_at",new Date().toISOString())
       .gte("published_at",new Date(Date.now()-14*86_400_000).toISOString())
       .order("published_at",{ascending:false}).limit(category?12:200);
     if(category)request=request.eq("category",category);
@@ -135,22 +141,29 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
 });
 
 /** Listado de categoría: sólo los campos de las tarjetas (sin cuerpo). */
+export const editorArticles = createServerFn({method:"GET"}).handler(async()=>{
+ const {data,error}=await supabase.from("articles").select("slug,title").eq("status","published").eq("is_original",false).ilike("author","Steven Cudriz").lte("published_at",new Date().toISOString()).order("published_at",{ascending:false}).limit(12);
+ return error?[]:data;
+});
+
 export const listArticleCards = createServerFn({ method: "GET" })
-  .inputValidator((d: { category?: CategorySlug; limit?: number }) => d)
+  .inputValidator((d: { category?: CategorySlug; limit?: number; page?:number }) => d)
   .handler(async ({ data }) => {
+    const page=Number.isInteger(data.page)&&data.page!>0&&data.page!<=10000?data.page!:1;
+    const size=Number.isInteger(data.limit)?Math.min(Math.max(data.limit!,1),60):30;
     let q = supabase
       .from("articles")
       .select(CARD_FIELDS)
-      .eq("status", "published")
+      .eq("status", "published").lte("published_at",new Date().toISOString())
       .order("published_at", { ascending: false })
-      .limit(Math.min(data.limit ?? 30, 60));
+      .order("id",{ascending:false}).range((page-1)*size,page*size);
     if (data.category) q = q.eq("category", data.category as never);
     const { data: rows, error } = await q;
     if (error) {
       console.error("listArticleCards error", error);
-      return { articles: [] as ArticleRow[] };
+      throw Error("No se pudo cargar el archivo");
     }
-    return { articles: (rows ?? []).map(sanitizeRow) };
+    return { articles: (rows ?? []).slice(0,size).map(sanitizeRow),hasMore:(rows?.length??0)>size };
   });
 
 export const searchArticles = createServerFn({ method: "GET" })
@@ -163,7 +176,7 @@ export const searchArticles = createServerFn({ method: "GET" })
     const { data: rows, error } = await supabase
       .from("articles")
       .select(PUBLIC_ARTICLE_FIELDS)
-      .eq("status", "published")
+      .eq("status", "published").lte("published_at",new Date().toISOString())
       .or(`title.ilike.${pattern},excerpt.ilike.${pattern}`)
       .order("published_at", { ascending: false })
       .limit(limit);
@@ -181,7 +194,7 @@ export const listByType = createServerFn({ method: "GET" })
       .from("articles")
       .select(PUBLIC_ARTICLE_FIELDS)
       .eq("article_type", data.type as never)
-      .eq("status", "published")
+      .eq("status", "published").lte("published_at",new Date().toISOString())
       .order("published_at", { ascending: false })
       .limit(Math.min(Math.max(data.limit ?? 30, 1), 60));
     if (error) {
@@ -196,7 +209,7 @@ export const listLive = createServerFn({ method: "GET" }).handler(async () => {
     .from("articles")
     .select(PUBLIC_ARTICLE_FIELDS)
     .or("is_live.eq.true,article_type.eq.live")
-    .eq("status", "published")
+    .eq("status", "published").lte("published_at",new Date().toISOString())
     .order("published_at", { ascending: false })
     .limit(30);
   if (error) {

@@ -1,5 +1,5 @@
 import { TalentBanner } from "@/components/TalentBanner";
-import { BureauHome } from "@/components/Bureau";
+import { BureauHome, bureauQuery } from "@/components/Bureau";
 import { RecentPublishedNews } from "@/components/RecentPublishedNews";
 import { hasReadyCover } from "@/lib/cover-delivery";
 import { CoverBoundary } from "@/components/CoverBoundary";
@@ -98,6 +98,7 @@ export const Route = createFileRoute("/")({
     // El ticker se precarga en el servidor; nunca llama a API-Football.
     const [feed] = await Promise.all([
       context.queryClient.ensureQueryData(feedQuery),
+      context.queryClient.prefetchQuery(bureauQuery),
       context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
       context.queryClient.ensureQueryData(fixturesQuery("live")).catch(() => null),
     ]);
@@ -206,7 +207,7 @@ function Home() {
 
         {data.articles.length === 0 ? (
           <section className="mx-auto max-w-[1400px] px-4 pt-8">
-            <EmptyState />
+            <EmptyState /><BureauHome />
           </section>
         ) : (
           <>
@@ -314,6 +315,7 @@ function Home() {
             </section>
 
             <div className="mx-auto max-w-[1400px] px-4"><TalentBanner origin="portada" /></div>
+            <BureauHome />
             {/* F1 */}
             {f1.length > 0 && (
               <SectionBlock title="Fórmula 1" slug="formula-1" subtitle="Pilotos, escuderías y Grandes Premios">
@@ -388,7 +390,7 @@ function Home() {
           </>
         )}
         <RecentPublishedNews articles={data.articles} />
-        <BureauHome />
+
         </main>
       </div>
       <SiteFooter />

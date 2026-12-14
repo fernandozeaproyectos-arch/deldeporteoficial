@@ -1,3 +1,4 @@
+import {getTalentSettings} from "@/lib/talent.functions";
 import { useTalent } from "@/lib/useTalent";
 import { TalentForm } from "@/components/TalentForm";
 import { createFileRoute } from "@tanstack/react-router";
@@ -6,8 +7,10 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { Camera, Mic, PenLine, Video } from "lucide-react";
 
 export const Route = createFileRoute("/talento")({
-  head: () => ({
+  loader:({context})=>context.queryClient.fetchQuery({queryKey:["talent-settings"],queryFn:()=>getTalentSettings()}),
+  head: ({loaderData}) => ({
     meta: [
+      ...(!loaderData?.enabled?[{name:"robots",content:"noindex,follow"}]:[]),
       { title: "Talento periodístico 2027 | DelDeporte" },
       { name: "description", content: "Conoce el programa de talento periodístico de DelDeporte." },
     ],

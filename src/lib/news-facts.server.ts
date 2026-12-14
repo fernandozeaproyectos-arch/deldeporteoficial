@@ -237,7 +237,7 @@ export function composeFromFacts(input: ComposeInput): ComposedArticle | null {
     for (let i = 0; i < out.length; i++) {
       if ((i === 0 || /["“«]/.test(out[i]!) || REPORTED_RE.test(out[i]!)) &&
           !/de acuerdo con/i.test(out[i]!)) {
-        out[i] = `De acuerdo con ${input.sourceName}, ${out[i]}`;
+        out[i] = i % 2 && !/["“«]/.test(out[i]!) ? `Según ${input.sourceName}, ${out[i]}` : `De acuerdo con ${input.sourceName}, ${out[i]}`;
       }
     }
   }

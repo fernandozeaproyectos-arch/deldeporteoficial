@@ -16,6 +16,9 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { SmartCover } from "@/components/SmartCover";
 import { ArticleTypeBadge } from "@/components/ArticleTypeBadge";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
+import {sportsEntities} from "@/lib/sports-entities";
+import {publicImage} from "@/lib/editorial-seo";
+import {articleVideo as parseVideo} from "@/lib/article-video";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { LiveTimeline } from "@/components/LiveTimeline";
@@ -172,15 +175,17 @@ export const Route = createFileRoute("/noticia/$slug")({
         })),
       });
     }
-    if (a.video_url) {
+    const file=a.video_url && /^\/api\/public\/media\/[a-f0-9-]{36}$/.test(a.video_url) && a.is_original ? publicImage(a.video_url):undefined;
+    const embed=a.video_url?parseVideo(a.video_url)?.embedUrl:undefined;
+    if ((file||embed) && publicImage(a.image_url) && a.excerpt) {
       extraSchemas.push({
         "@context": "https://schema.org",
         "@type": "VideoObject",
         name: a.title,
         description: a.excerpt,
-        thumbnailUrl: a.image_url ? [dispatchCover || a.image_url] : undefined,
+        thumbnailUrl: [publicImage(a.image_url)],
         uploadDate: a.published_at,
-        contentUrl: a.video_url,
+        contentUrl:file,embedUrl:embed,url,
       });
     }
     if (t === "podcast" && a.podcast_audio_url) {
@@ -235,16 +240,18 @@ export const Route = createFileRoute("/noticia/$slug")({
             "@context": "https://schema.org",
             "@type": "NewsArticle",
             headline: a.title,
+            citation: a.source_url?.startsWith("https://") ? a.source_url:undefined,
             description: a.excerpt,
             datePublished: a.published_at,
             dateModified: (a as any).content_modified_at ?? a.published_at,
             author: [{
               "@type": !a.author || a.author === "Redacción DelDeporte" ? "Organization" : "Person",
               name: a.author || "Redacción DelDeporte",
-              url: stevenByline(a.author, a.is_original) ? "https://deldeporte.com/autor/steven-cudriz" : undefined,
+              url: a.byline ? "https://deldeporte.com/corresponsales/"+a.byline.slug : stevenByline(a.author, a.is_original) ? "https://deldeporte.com/autor/steven-cudriz" : undefined,
             }],
             publisher: {
               "@type": "NewsMediaOrganization",
+              "@id":"https://deldeporte.com/#editor",
               name: "DelDeporte.com",
               url: "https://deldeporte.com",
               logo: {
@@ -266,7 +273,7 @@ export const Route = createFileRoute("/noticia/$slug")({
                   image: [
                     {
                       "@type": "ImageObject",
-                      url: dispatchCover || a.image_url,
+                      url: publicImage(a.image_url),
                       ...((a as any).image_caption ? { caption: (a as any).image_caption } : {}),
                       ...((a as any).image_credit ? { creditText: (a as any).image_credit } : {}),
                     },
@@ -274,6 +281,7 @@ export const Route = createFileRoute("/noticia/$slug")({
                 }
               : {}),
             articleSection: a.category,
+            mentions:sportsEntities(a.title+" "+a.excerpt),
             inLanguage: "es",
             isAccessibleForFree: true,
           }),
@@ -429,6 +437,9 @@ function ArticlePage() {
           {article.reading_time ? <><span>·</span><span>{article.reading_time} min de lectura</span></> : null}
         </div>
 
+        {article.category==="futbol" && !article.byline && /\bReal Madrid\b/i.test(article.title+" "+article.excerpt) && <a className="my-3 block font-semibold text-primary underline" href="/corresponsales">Más coberturas de fútbol de nuestros corresponsales</a>}
+        {article.automated && <p className="my-3 text-sm text-muted-foreground">Resumen automatizado de información de terceros · <a className="underline" href="/politica-ia">Cómo se prepara</a> · <a className="underline" href="/politica-de-correcciones">Solicitar corrección</a></p>}
+        {article.is_original && article.video_url && <VideoEmbed dispatch poster={article.image_url} url={article.video_url} title={article.title} />}
         {article.article_type !== "video" && hasReadyCover(article) && (
           <CoverBoundary><figure className="my-8">
             <div className="aspect-[16/9] w-full overflow-hidden rounded-md shadow-elegant">
@@ -485,7 +496,7 @@ function ArticlePage() {
         )}
 
 
-        {article.is_original && article.video_url && <VideoEmbed dispatch url={article.video_url} title={article.title} />}
+
         {media.urls.map((url) => <VideoEmbed key={url} url={url} title={article.title} />)}
 
         {sourceLabel && (

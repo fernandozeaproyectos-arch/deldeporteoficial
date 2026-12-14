@@ -44,7 +44,7 @@ function Page() {
         <p className="mt-3">Marcadores, estadísticas, tiempos y récords se toman de las fuentes oficiales del organismo competente (FIFA, UEFA, FIA, NBA, NFL, ATP, WTA, Dorna). Cuando una cifra no es oficial, se indica el origen.</p>
 
         <h2 className="mt-8 font-display text-2xl">Imágenes y video</h2>
-        <p className="mt-3">Registramos la procedencia de cada imagen y mostramos el crédito del medio o agencia de origen. No afirmamos tener licencia verificada cuando la fuente no la especifica; en ese caso usamos una imagen propia o retenemos la nota. Las imágenes generadas por IA se etiquetan como tales.</p>
+        <p className="mt-3">Registramos la procedencia de cada imagen y mostramos el crédito del medio o agencia de origen. El crédito identifica la procedencia de una fotografía. Para acreditar derechos o solicitar una revisión, escribe a contacto@deldeporte.com con el enlace de la nota. Las imágenes generadas por IA se etiquetan como tales.</p>
 
         <h2 className="mt-8 font-display text-2xl">Coberturas en vivo</h2>
         <p className="mt-3">En el marcador en directo trabajamos con feeds oficiales del proveedor del torneo. Los datos se ratifican en cuanto el organismo competente los publica. Si un dato preliminar resulta incorrecto, se actualiza con marca de hora.</p>

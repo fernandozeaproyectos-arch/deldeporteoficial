@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/public/media/$file")({
           .from("articles")
           .select("id,video_url,image_url,gallery_images,article_type")
           .eq("id", f.article)
-          .eq("status", "published")
+          .eq("status", "published").lte("published_at",new Date().toISOString())
           .eq("is_original", true)
           .not("approved_at", "is", null)
           .maybeSingle();

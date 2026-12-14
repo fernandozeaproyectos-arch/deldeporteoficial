@@ -1,3 +1,4 @@
+import {reviewSignals} from "@/lib/editorial-review";
 import { finishRun, reconcileRuns } from "@/lib/rss-log.server";
 import { restoreCoverDeferredArticles } from "@/lib/cover-visibility-repair.server";
 import { loadCoverRegistry, hydrateCoverFingerprints } from "@/lib/cover-registry.server";
@@ -1208,6 +1209,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
     const imageCredit = cover.image_credit;
 
     reasons.push(...articleDetailProblems(source.title, review.clean.content, ctx.sourceText));
+    reasons.unshift(...reviewSignals(review.clean.title,review.clean.content,ctx.sourceText));
     const canPublish = AUTO_PUBLISH && rssBlockingReasons(reasons).length === 0;
     const baseSlug = slugify(review.clean.title || clean.title);
     const slug = source.reviewSlug ?? `${baseSlug}-${Date.now().toString(36).slice(-5)}-${Math.random().toString(36).slice(2, 6)}`;

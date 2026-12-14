@@ -1,3 +1,4 @@
+import {publicImage} from "@/lib/editorial-seo";
 import { PortraitImage } from "./PortraitImage";
 import { Editorial } from "./Editorial";
 import { LiveCard } from "./LiveCard";
@@ -15,7 +16,7 @@ import "./bureau.css";
 
 const profile = (p: Person) => "/corresponsales/" + p.slug;
 const project = (s: Series) => "/proyectos/" + s.slug;
-const query = {
+export const bureauQuery = {
   queryKey: ["corresponsales"],
   queryFn: () => directory(),
   refetchInterval: 10000,
@@ -23,7 +24,7 @@ const query = {
   retry: false,
 };
 export function BureauHome() {
-  const { data } = useQuery(query);
+  const { data } = useQuery(bureauQuery);
   if (!data?.people.length) return null;
   const p = data.people.find((x) => x.slug === "el-kelbys") || data.people[0];
   const s = data.projects.find((x) => x.bureau === p.slug);
@@ -136,7 +137,7 @@ function Cards({
           ) : (
             <>
               {a.video_url && !home ? (
-                <VideoEmbed url={a.video_url} dispatch title={a.title} />
+                <VideoEmbed url={a.video_url} poster={a.image_url} dispatch title={a.title} />
               ) : a.image_url ? (
                 <img
                   src={a.image_url}
@@ -181,14 +182,19 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:url", content: url },
-      ...(p?.portrait ? [{ property: "og:image", content: p.portrait }] : []),
+      ...(publicImage(s?.cover_url||p?.portrait||p?.cover_url) ? [{property:"og:image",content:publicImage(s?.cover_url||p?.portrait||p?.cover_url)!}]:[]),
       ...(data?.demo ? [{ name: "robots", content: "noindex,nofollow" }] : []),
     ],
+    scripts:[{type:"application/ld+json",children:JSON.stringify({
+      "@context":"https://schema.org","@type":s?"CollectionPage":p?"ProfilePage":"CollectionPage",url,name:title,description,
+      publisher:{"@id":"https://deldeporte.com/#editor"},
+      ...(p?{[s?"author":"mainEntity"]:{"@type":"Person","@id":"https://deldeporte.com"+profile(p)+"#persona",url:"https://deldeporte.com"+profile(p),name:p.name,description:p.bio||undefined,image:publicImage(p.portrait),jobTitle:"Corresponsal",sameAs:[p.youtube,p.instagram,p.tiktok].filter(Boolean)}}:{})
+    }).replace(/</g,"\\u003c")}],
     links: [{ rel: "canonical", href: url }],
   };
 }
 export function BureauPage({ data, p, s }: { data: Directory; p?: Person; s?: Series }) {
-  const fresh = useQuery({ ...query, initialData: data });
+  const fresh = useQuery({ ...bureauQuery, initialData: data });
   data = fresh.data;
   return (
     <>

@@ -78,15 +78,15 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
               params={{ slug: a.slug }}
               className="group relative flex min-h-[420px] w-full shrink-0 flex-col justify-end md:min-h-[480px] lg:min-h-[540px]"
             >
-              <SmartCover
+              {(i === index || i === (index + 1) % count || i === (index + count - 1) % count) && <SmartCover
                 src={a.image_url}
                 articleId={a.id}
                 onUnavailable={()=>setUnavailable(previous=>previous.includes(`${a.id}:${a.image_url}`)?previous:[...previous,`${a.id}:${a.image_url}`])}
                 category={a.category}
                 alt={a.title}
-                eager={i === 0}
+                eager={i === index}
                 className="absolute inset-0 transition-transform duration-[1.2s] group-hover:scale-105"
-              />
+              />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
               <div className="relative mt-40 p-5 pb-10 md:mt-52 md:p-7 md:pb-10">
                 <span className="mb-3 inline-flex w-fit items-center gap-2 bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">

@@ -1,35 +1,31 @@
+import { publicImage, xml as esc } from "@/lib/editorial-seo";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const BASE_URL = "https://deldeporte.com";
 export const SITEMAP_PAGE_SIZE = 1000;
 /** Número máximo de sitemaps de artículos publicados. */
-export const SITEMAP_MAX_PAGES = 4;
-
-function esc(s: string) {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
+export const SITEMAP_MAX_PAGES = 49997;
 
 /** Sitemap paginado de artículos publicados (sin borradores ni revisión). */
 export async function articlesSitemapResponse(page: number): Promise<Response> {
   const from = (Math.max(1, page) - 1) * SITEMAP_PAGE_SIZE;
-  const { data } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin
     .from("articles")
     .select("slug, published_at, content_modified_at, image_url, title")
     .eq("status", "published")
+    .lte("published_at", new Date().toISOString())
     .order("published_at", { ascending: false })
+    .order("id", { ascending: false })
     .range(from, from + SITEMAP_PAGE_SIZE - 1);
 
+  if (error) return new Response(null, { status: 503 });
+  if (!data?.length && page > 1) return new Response(null, { status: 404 });
   const urls = (data ?? []).map((a) => {
-    const img = a.image_url
-      ? `\n    <image:image><image:loc>${esc(a.image_url)}</image:loc><image:title>${esc(a.title ?? "")}</image:title></image:image>`
+    const img = publicImage(a.image_url)
+      ? `\n    <image:image><image:loc>${esc(publicImage(a.image_url)!)}</image:loc></image:image>`
       : "";
     return (
-      `  <url>\n    <loc>${BASE_URL}/noticia/${a.slug}</loc>\n` +
+      `  <url>\n    <loc>${BASE_URL}/noticia/${encodeURIComponent(a.slug)}</loc>\n` +
       `    <lastmod>${(a as any).content_modified_at ?? a.published_at}</lastmod>\n` +
       `    <changefreq>daily</changefreq>\n    <priority>0.8</priority>${img}\n  </url>`
     );

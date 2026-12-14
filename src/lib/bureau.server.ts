@@ -49,7 +49,7 @@ export async function loadBureau(
     )
     .eq("content_origin", "correspondent")
     .eq("is_original", true);
-  if (pub) articles = articles.eq("status", "published").not("approved_at", "is", null);
+  if (pub) articles = articles.eq("status", "published").lte("published_at",new Date().toISOString()).not("approved_at", "is", null);
   if (mode === "mine") articles = articles.eq("author_id", actor);
   if (scope && admin && people.length) {
     const owner = people[0].account;

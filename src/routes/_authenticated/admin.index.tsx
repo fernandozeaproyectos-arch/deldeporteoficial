@@ -1,3 +1,4 @@
+import {Growth} from "@/components/Growth";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { allowed } from "@/lib/editorial-access";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -48,6 +49,7 @@ function AdminDashboard() {
         <Stat label="Archivados" value={byStatus.archived} icon={<Archive className="h-4 w-4" />} />
       </div>
 
+      {allowed(roles,"roles") && <Growth/>}
       <NewsAutomation canPublish={allowed(roles, "publish")} />
 
       <SportsApiUsage />

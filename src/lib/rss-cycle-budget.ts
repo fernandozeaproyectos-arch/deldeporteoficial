@@ -3,8 +3,8 @@ export function rssCycleWindow(now: () => number = Date.now) {
   const started = now();
   return {
     discoveryOpen: () => now() - started < 35_000,
-    articleCanStart: () => now() - started < 85_000,
-    maintenanceCanStart: () => now() - started < 95_000,
+    articleCanStart: () => now() - started < 65_000,
+    maintenanceCanStart: () => now() - started < 70_000,
   };
 }
 

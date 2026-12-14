@@ -4,10 +4,12 @@ import { social, localAsset } from "@/lib/dispatch-media";
 export function VideoEmbed({
   url,
   title,
+  poster,
   dispatch = false,
 }: {
   url: string;
   title?: string;
+  poster?:string|null;
   dispatch?: boolean;
 }) {
   if (/^\/assets\/(360x640|640x360)\.mp4$/.test(url) || localAsset(url) || url.startsWith("blob:"))
@@ -15,7 +17,7 @@ export function VideoEmbed({
       <video
         controls
         playsInline
-        preload="none"
+        preload="none" poster={poster||undefined}
         className="my-3 w-full max-h-[75vh] bg-black object-contain"
         src={url}
         aria-label={title}
