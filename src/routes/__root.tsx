@@ -45,6 +45,18 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
+  if (typeof window !== "undefined" && window.location.pathname === "/mi-redaccion") {
+    const moduleFailed = /Failed to fetch dynamically imported module|Loading chunk|Importing a module script failed|Unable to preload CSS/i.test(error?.message);
+    return (
+      <main className="mx-auto max-w-md px-5 py-12 text-center">
+        <h1 className="text-3xl font-bold">Mi redacción</h1>
+        <p role="alert" className="my-5">No pudimos abrir tu panel. Comprueba tu conexión y vuelve a abrirlo.</p>
+        <a href="/mi-redaccion" className="block rounded-xl bg-primary p-4 font-bold text-primary-foreground">Volver a abrir Mi redacción</a>
+        <a href="/" className="block p-4 underline">Ir a la portada</a>
+        <small>Si vuelve a pasar, avisa a tu editor con el código {moduleFailed ? "R1" : "R2"}.</small>
+      </main>
+    );
+  }
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">

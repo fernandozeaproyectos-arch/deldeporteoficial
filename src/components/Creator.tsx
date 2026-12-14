@@ -479,7 +479,7 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                 )}
                 {visible.map((s) => {
                   const picture =
-                    s.thumb || s.photos[0]?.url || (s.status === "published" ? s.image_url : null);
+                    s.thumb || s.photos?.[0]?.url || (s.status === "published" ? s.image_url : null);
                   const Icon = icons[formats.findIndex((k) => k === formatOf(s))] || Newspaper;
                   const state = stage(s),
                     State =

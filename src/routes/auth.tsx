@@ -7,6 +7,10 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { toast } from "sonner";
 import logoVertical from "@/assets/deldeporte-logo-vertical.png.asset.json";
 
+function hasTicket() {
+  try { return !!sessionStorage.getItem("dispatch-ticket"); } catch { return false; }
+}
+
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
     redirect: typeof s.redirect === "string" ? s.redirect : "/",
@@ -24,7 +28,7 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const { redirect: requested } = Route.useSearch();
-  const redirect = requested === "/" && typeof window !== "undefined" && sessionStorage.getItem("dispatch-ticket") ? "/mi-redaccion" : requested;
+  const redirect = requested === "/" && typeof window !== "undefined" && hasTicket() ? "/mi-redaccion" : requested;
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -35,15 +39,22 @@ function AuthPage() {
   const [oauthLoading, setOauthLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: redirect as any, replace: true });
-    });
+    let pending: number | undefined;
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session) {
-        navigate({ to: redirect as any, replace: true });
+      if (!session) {
+        window.clearTimeout(pending);
+        pending = undefined;
+      } else if (pending === undefined && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
+        // Leave the auth callback before the protected route calls getUser().
+        pending = window.setTimeout(() => {
+          void navigate({ to: redirect as any, replace: true });
+        }, 0);
       }
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(pending);
+      sub.subscription.unsubscribe();
+    };
   }, [navigate, redirect]);
 
   async function handleGoogle() {

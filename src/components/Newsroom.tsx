@@ -553,7 +553,9 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
     }
   }
   async function refreshMain() {
-    set(await desk({ data: staff }));
+    const next = await desk({ data: staff });
+    if (!Array.isArray(next?.people) || !Array.isArray(next.stories)) throw new Error("Respuesta incompleta. Vuelve a abrir Mi redacción.");
+    set(next);
   }
   async function refresh() {
     if (scope) selectDesk(await desk({ data: scope.people[0].slug }));
@@ -578,12 +580,13 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
     }
   };
   useEffect(() => {
-    const token = location.hash.slice(1) || sessionStorage.getItem("dispatch-ticket");
-    if (!staff && token) {
+    let token = location.hash.slice(1);
+    try { token ||= sessionStorage.getItem("dispatch-ticket") || ""; } catch { /* Navegación restringida */ }
+    if (!staff && /^[a-f0-9-]{36}$/i.test(token)) {
       invite(token);
       return;
     }
-    refresh().catch(() => tell("Necesitas una invitación activa o permisos editoriales."));
+    refresh().catch(() => tell(staff ? "Necesitas una invitación activa o permisos editoriales." : "No se pudo cargar tu redacción. Comprueba la conexión y que hayas entrado con tu cuenta de corresponsal. (R3)"));
   }, []);
   useEffect(() => {
     if (staff || busy || ticket || !data) return;
@@ -592,7 +595,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
       if (document.visibilityState !== "visible") return;
       try {
         const next = await desk({ data: false });
-        if (active) set(next);
+        if (active && Array.isArray(next?.people) && Array.isArray(next.stories)) set(next);
       } catch {
         if (active)
           tell(
@@ -705,6 +708,9 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
         <p role="status" className="sticky top-3 z-20 bg-amber-100 text-amber-950 p-3 rounded">
           {msg}
         </p>
+      )}
+      {!staff && !ticket && !data && msg && (
+        <a className="block rounded-xl bg-primary p-4 text-center font-bold text-primary-foreground" href="/mi-redaccion">Volver a abrir Mi redacción</a>
       )}
       <fieldset disabled={busy} className="min-w-0">
         {ticket && (
