@@ -14,117 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      talent_settings: {
-        Row: {
-          closes_on: string | null
-          enabled: boolean
-          headline: string
-          id: number
-          placements: string[]
-        }
-        Insert: {
-          closes_on?: string | null
-          enabled?: boolean
-          headline?: string
-          id: number
-          placements?: string[]
-        }
-        Update: {
-          closes_on?: string | null
-          enabled?: boolean
-          headline?: string
-          id?: number
-          placements?: string[]
-        }
-        Relationships: []
-      }
-      talent_applications: {
-        Row: {
-          academic: string
-          area: string
-          availability: string
-          career: string
-          city: string
-          consent: boolean
-          country: string
-          created_at: string
-          email: string
-          id: string
-          modality: string
-          motivation: string
-          name: string
-          notes: string
-          origin: string
-          phone: string
-          portfolio: string
-          sports: string
-          status: string
-          university: string
-        }
-        Insert: {
-          academic: string
-          area: string
-          availability: string
-          career: string
-          city: string
-          consent: boolean
-          country: string
-          created_at?: string
-          email: string
-          id?: string
-          modality: string
-          motivation: string
-          name: string
-          notes?: string
-          origin: string
-          phone: string
-          portfolio: string
-          sports: string
-          status?: string
-          university: string
-        }
-        Update: {
-          academic?: string
-          area?: string
-          availability?: string
-          career?: string
-          city?: string
-          consent?: boolean
-          country?: string
-          created_at?: string
-          email?: string
-          id?: string
-          modality?: string
-          motivation?: string
-          name?: string
-          notes?: string
-          origin?: string
-          phone?: string
-          portfolio?: string
-          sports?: string
-          status?: string
-          university?: string
-        }
-        Relationships: []
-      }
-      talent_attempts: {
-        Row: {
-          attempted_at: string
-          client_hash: string
-          proof: string
-        }
-        Insert: {
-          attempted_at?: string
-          client_hash: string
-          proof: string
-        }
-        Update: {
-          attempted_at?: string
-          client_hash?: string
-          proof?: string
-        }
-        Relationships: []
-      }
       api_football_usage: {
         Row: {
           day: string
@@ -1350,6 +1239,120 @@ export type Database = {
         }
         Relationships: []
       }
+      talent_applications: {
+        Row: {
+          academic: string
+          area: string
+          availability: string
+          career: string
+          city: string
+          consent: boolean
+          country: string
+          created_at: string
+          email: string
+          id: string
+          modality: string
+          motivation: string
+          name: string
+          notes: string
+          origin: string
+          phone: string
+          portfolio: string
+          sports: string
+          status: string
+          university: string
+        }
+        ComputedFields: never
+        Insert: {
+          academic: string
+          area: string
+          availability: string
+          career: string
+          city: string
+          consent: boolean
+          country: string
+          created_at?: string
+          email: string
+          id?: string
+          modality: string
+          motivation: string
+          name: string
+          notes?: string
+          origin: string
+          phone: string
+          portfolio: string
+          sports: string
+          status?: string
+          university: string
+        }
+        Update: {
+          academic?: string
+          area?: string
+          availability?: string
+          career?: string
+          city?: string
+          consent?: boolean
+          country?: string
+          created_at?: string
+          email?: string
+          id?: string
+          modality?: string
+          motivation?: string
+          name?: string
+          notes?: string
+          origin?: string
+          phone?: string
+          portfolio?: string
+          sports?: string
+          status?: string
+          university?: string
+        }
+        Relationships: []
+      }
+      talent_attempts: {
+        Row: {
+          attempted_at: string
+          client_hash: string
+          proof: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_at?: string
+          client_hash: string
+          proof: string
+        }
+        Update: {
+          attempted_at?: string
+          client_hash?: string
+          proof?: string
+        }
+        Relationships: []
+      }
+      talent_settings: {
+        Row: {
+          closes_on: string | null
+          enabled: boolean
+          headline: string
+          id: number
+          placements: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          closes_on?: string | null
+          enabled?: boolean
+          headline?: string
+          id: number
+          placements?: string[]
+        }
+        Update: {
+          closes_on?: string | null
+          enabled?: boolean
+          headline?: string
+          id?: number
+          placements?: string[]
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -1418,7 +1421,6 @@ export type Database = {
       }
     }
     Functions: {
-      submit_talent_application: { Args: { payload: Json }; Returns: boolean }
       acquire_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       acquire_rss_cycle: { Args: Record<PropertyKey, never>; Returns: boolean }
       bureau_membership: {
@@ -1518,6 +1520,7 @@ export type Database = {
         Args: { _kind: string; _total_cap?: number; _update_cap?: number }
         Returns: boolean
       }
+      submit_talent_application: { Args: { payload: Json }; Returns: boolean }
       withdraw_dispatch: { Args: { item: string }; Returns: undefined }
       write_dispatch: {
         Args: {
