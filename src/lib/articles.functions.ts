@@ -3,10 +3,13 @@ import { mergeHomeFeed } from "./home-feed";
 import { createServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { CategorySlug } from "./categories";
-import { sanitizeArticleImageUrl } from "./news-images.server";
-import { cleanEditorialField } from "./content-quality";
+import {
+  ARTICLE_CARD_FIELDS,
+  PUBLIC_ARTICLE_FIELDS,
+  sanitizeArticleRow,
+} from "./article-projection";
 
-export const PUBLIC_ARTICLE_FIELDS = "id,slug,title,excerpt,content,category,image_url,image_status,author,featured,published_at,updated_at,source,source_url,cover_fit,article_type,gallery_images,video_url,video_provider,podcast_audio_url,podcast_duration,is_live,live_updates,reading_time,is_archive_recovery,archive_event_date,source_published_at,content_modified_at,image_credit,image_caption,seo_title,seo_description,og_image,status,is_original";
+export { PUBLIC_ARTICLE_FIELDS } from "./article-projection";
 export type ArticleType =
   | "noticia" | "breaking" | "live" | "cronica" | "analisis" | "entrevista" | "reportaje" | "opinion"
   | "resultado" | "galeria" | "video" | "podcast" | "columna";
@@ -50,14 +53,7 @@ export interface ArticleRow {
   source_published_at?: string | null;
 }
 
-function sanitizeRow(row: any): ArticleRow {
-  return {
-    ...row,
-    title: cleanEditorialField(row.title ?? ""),
-    excerpt: cleanEditorialField(row.excerpt ?? ""),
-    image_url: sanitizeArticleImageUrl(row.image_url),
-  } as ArticleRow;
-}
+const sanitizeRow = (row: any): ArticleRow => sanitizeArticleRow(row) as ArticleRow;
 
 export const getPublicContentAvailability = createServerFn({ method: "GET" }).handler(async () => {
   const types = ["galeria", "video", "podcast"] as const;
@@ -120,8 +116,7 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
   });
 
 /** Sólo los campos que usan las tarjetas: la portada no descarga cuerpos. */
-const CARD_FIELDS =
-  "id, slug, title, excerpt, category, image_url, image_status, updated_at, author, published_at, article_type, cover_fit, featured, is_archive_recovery, archive_event_date";
+const CARD_FIELDS = ARTICLE_CARD_FIELDS;
 
 export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () => {
   // `now` se envía al cliente para que la selección por antigüedad sea idéntica

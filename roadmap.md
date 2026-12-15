@@ -1,3 +1,7 @@
+# API pública para la app DelDeporte
+- [x] Definir rutas GET con CORS para documentación, noticias, búsqueda, detalle, partidos, posiciones y lectura del chat.
+- [x] Verificar 17 pruebas relacionadas, respuestas reales con CORS, exclusión de campos privados y rechazo 405 de escritura; portada y detalle existentes cargan.
+
 ## Cierre de permisos diferido (pendiente del deploy del dueño)
 
 - [ ] Tras publicar 8f06ff8, aplicar con la herramienta de migraciones, en este orden, las tres sentencias marcadas `DIFERIDO` en `drizzle/migrations/0012_editorial_security.sql` (REVOKE ALL y GRANT de columnas sobre `public.articles`) y en `0014_public_cover_status.sql` (GRANT de `image_status`).
