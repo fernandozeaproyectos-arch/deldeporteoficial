@@ -58,3 +58,30 @@ test("señala apertura calcada o fecha truncada sin inventar una corrección", (
     reviewSignals(title, "El estadio fue inaugurado el sábado con un partido.", ""),
   ).toHaveLength(0);
 });
+
+import { archiveLinks, legacyCategory, relevantStories } from "../src/lib/archive-links";
+import { sitemapImage } from "../src/lib/editorial-seo";
+
+test("las dos imágenes de Search Console se emiten con dominio y XML válido", () => {
+  for (const id of ["b827215c-25af-4317-8b19-4fa1158e2aec","3ebb9726-80a7-4cea-b9a6-f067da7d386e"]) {
+    expect(sitemapImage("/api/public/media/"+id)).toContain("<image:loc>https://deldeporte.com/api/public/media/"+id+"</image:loc>");
+  }
+  expect(sitemapImage("/imagen?a=1&b=2")).toContain("&amp;");
+  for (const src of ["//host/image","/sign/x","/img?token=private","foo","http://host/x"]) expect(sitemapImage(src)).toBe("");
+});
+test("solo redirige secciones equivalentes", () => {
+  expect(legacyCategory("/category/futbol/page/3/")).toBe("/categoria/futbol?pagina=3");
+  expect(legacyCategory("/category/nfl/")).toBe("/categoria/nfl");
+  for(const path of ["/category/mundial-2026/","/category/padel/feed/","/admin","/category/nfl/page/3"]) expect(legacyCategory(path)).toBeUndefined();
+});
+test("archivo sin páginas fantasma y enlaces a páginas profundas", () => {
+  expect(archiveLinks(1,2)).toEqual([1,2]);
+  expect(archiveLinks(1,32)).toEqual([1,2,5,10,15,20,25,30,32]);
+  expect(archiveLinks(32,32)).toContain(31);
+});
+test("prioriza coincidencias deportivas y evita repetir el titular", () => {
+  const item = {title:"Entrena el Real Madrid"};
+  const other = {title:"Noticias de tenis"};
+  const match = {title:"Convocatoria del Real Madrid"};
+  expect(relevantStories(item,[other,item,match,match])).toEqual([match,other]);
+});

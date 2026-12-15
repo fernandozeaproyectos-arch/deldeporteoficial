@@ -1,3 +1,4 @@
+import { legacyCategory } from "./lib/archive-links";
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -59,6 +60,11 @@ function withSecurityHeaders(response: Response,path:string): Response {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const path = new URL(request.url).pathname;
+      const target = legacyCategory(path);
+      if (target && (request.method === "GET" || request.method === "HEAD")) {
+        return withSecurityHeaders(new Response(null, {status: 301, headers: { Location: target }}), path);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response),new URL(request.url).pathname);

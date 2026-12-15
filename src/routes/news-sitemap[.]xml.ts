@@ -1,4 +1,4 @@
-import { publicImage, xml as esc } from "@/lib/editorial-seo";
+import { sitemapImage, xml as esc } from "@/lib/editorial-seo";
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -35,11 +35,7 @@ export const Route = createFileRoute("/news-sitemap.xml")({
       </news:publication>
       <news:publication_date>${new Date(a.published_at).toISOString()}</news:publication_date>
       <news:title>${esc(a.title)}</news:title>
-    </news:news>${
-      publicImage(a.image_url)
-        ? `\n    <image:image><image:loc>${esc(publicImage(a.image_url)!)}</image:loc></image:image>`
-        : ""
-    }
+    </news:news>${sitemapImage(a.image_url)}
   </url>`;
           })
           .join("\n");

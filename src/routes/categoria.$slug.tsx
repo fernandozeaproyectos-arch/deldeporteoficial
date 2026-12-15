@@ -1,3 +1,4 @@
+import { archiveLinks } from "@/lib/archive-links";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { listArticleCards } from "@/lib/articles.functions";
@@ -128,11 +129,20 @@ function CategoryPage() {
             </div>
           </>
         )}
-        {(page>1||data.hasMore)&&<nav aria-label="Archivo de la sección" className="my-8 flex justify-between gap-4 text-primary">
-        {page>1&&<a rel="prev" href={"/categoria/"+slug+(page===2?"":"?pagina="+(page-1))}>Más recientes</a>}
-        <span>Página {page}</span>
-        {data.hasMore&&<a rel="next" href={"/categoria/"+slug+"?pagina="+(page+1)}>Anteriores</a>}
-        </nav>}
+        {(page > 1 || data.hasMore) && (
+          <nav aria-label="Archivo de la sección" className="my-8 flex flex-wrap items-center justify-center gap-2 text-primary">
+            {archiveLinks(page, data.pages ?? (page + Number(data.hasMore))).map(n =>
+              n === page ? (
+                <span key={n} aria-current="page" className="rounded bg-primary p-3 text-primary-foreground">Página {n}</span>
+              ) : (
+                <a key={n} href={"/categoria/" + slug + (n === 1 ? "" : "?pagina=" + n)}
+                  rel={n === page - 1 ? "prev" : n === page + 1 ? "next" : undefined}
+                  aria-label={"Página " + n + " de " + cat.name}
+                  className="min-w-11 rounded border p-3 text-center hover:bg-secondary">{n}</a>
+              )
+            )}
+          </nav>
+        )}
       </main>
       <SiteFooter />
     </div>

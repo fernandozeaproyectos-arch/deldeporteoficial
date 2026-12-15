@@ -153,17 +153,17 @@ export const listArticleCards = createServerFn({ method: "GET" })
     const size=Number.isInteger(data.limit)?Math.min(Math.max(data.limit!,1),60):30;
     let q = supabase
       .from("articles")
-      .select(CARD_FIELDS)
+      .select(CARD_FIELDS, data.category && data.page ? {count:"exact"} : {})
       .eq("status", "published").lte("published_at",new Date().toISOString())
       .order("published_at", { ascending: false })
       .order("id",{ascending:false}).range((page-1)*size,page*size);
     if (data.category) q = q.eq("category", data.category as never);
-    const { data: rows, error } = await q;
+    const { data: rows, error, count } = await q;
     if (error) {
       console.error("listArticleCards error", error);
       throw Error("No se pudo cargar el archivo");
     }
-    return { articles: (rows ?? []).slice(0,size).map(sanitizeRow),hasMore:(rows?.length??0)>size };
+    return { pages: count == null ? null : Math.ceil(count/size), articles: (rows ?? []).slice(0,size).map(sanitizeRow),hasMore:(rows?.length??0)>size };
   });
 
 export const searchArticles = createServerFn({ method: "GET" })

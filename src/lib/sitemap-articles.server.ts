@@ -1,4 +1,4 @@
-import { publicImage, xml as esc } from "@/lib/editorial-seo";
+import { sitemapImage } from "@/lib/editorial-seo";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const BASE_URL = "https://deldeporte.com";
@@ -21,9 +21,7 @@ export async function articlesSitemapResponse(page: number): Promise<Response> {
   if (error) return new Response(null, { status: 503 });
   if (!data?.length && page > 1) return new Response(null, { status: 404 });
   const urls = (data ?? []).map((a) => {
-    const img = publicImage(a.image_url)
-      ? `\n    <image:image><image:loc>${esc(publicImage(a.image_url)!)}</image:loc></image:image>`
-      : "";
+    const img = sitemapImage(a.image_url);
     return (
       `  <url>\n    <loc>${BASE_URL}/noticia/${encodeURIComponent(a.slug)}</loc>\n` +
       `    <lastmod>${(a as any).content_modified_at ?? a.published_at}</lastmod>\n` +

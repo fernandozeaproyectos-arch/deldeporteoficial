@@ -64,3 +64,11 @@ export function privateRoute(path: string) {
 export function archivePath(page: number) {
   return page <= 4 ? "/sitemap-articles-" + page + ".xml" : "/archivo-sitemap/" + page + ".xml";
 }
+
+// Article and News sitemaps must always emit absolute public image URLs.
+export function sitemapImage(path?: string | null) {
+  if (!path || !/^(?:https:\/\/|\/(?!\/))/i.test(path)) return "";
+  const src = publicImage(path);
+  if (!src || src.length >= 2048) return "";
+  return `\n    <image:image><image:loc>${xml(src)}</image:loc></image:image>`;
+}

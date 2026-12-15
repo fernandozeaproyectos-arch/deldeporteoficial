@@ -1,3 +1,4 @@
+import { relevantStories } from "@/lib/archive-links";
 import { PortraitImage } from "@/components/PortraitImage";
 import { TalentBanner } from "@/components/TalentBanner";
 import { CoverBoundary } from "@/components/CoverBoundary";
@@ -363,7 +364,7 @@ function ArticlePage() {
   const relatedFresh = relatedPool.filter(
     (a) => Date.now() - Date.parse(a.published_at) <= 72 * 3_600_000,
   );
-  const related = (relatedFresh.length >= 3 ? relatedFresh : relatedPool).slice(0, 4);
+  const related = relevantStories(article, relatedFresh.length >= 3 ? relatedFresh : relatedPool);
   const cat = CATEGORY_MAP[article.category];
   const date = formatArticleDate(article.published_at);
   // Fecha visible de actualización: sólo cambios editoriales reales.
