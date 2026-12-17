@@ -8,3 +8,4 @@
 - Keep ambient chat language and context validation in a pure helper used by the existing scheduled hook; this allows testing sporting facts without inserting messages or calling AI.
 - Store observed fixture scores in existing ambient-message metadata and compare before goal reactions; this avoids new tables and invented goals on first observation.
 - Keep external app APIs read-only under `/api/public`, using `public-api.server.ts` with the publishable client and shared article projections; this prevents anonymous writes and accidental exposure of editorial fields.
+- Keep correspondent statistics server-only: web views go through the `count_story_view` service-only function (published correspondent pieces only) via `trackView`, and Instagram metrics are cached in `social_stats` for 10 minutes; this avoids anonymous table writes and per-visit calls to Meta.

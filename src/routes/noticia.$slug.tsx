@@ -9,6 +9,8 @@ import { sanitizeArticleHtml } from "@/lib/article-html";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
+import { trackView } from "@/lib/stats.functions";
+import { useEffect } from "react";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
 import { isDisplayable } from "@/lib/display-quality";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -356,6 +358,18 @@ function ArticlePage() {
   const { slug } = Route.useParams();
   const { data } = useSuspenseQuery(articleQuery(slug));
   const article = data.article!;
+  // Contador anónimo de vistas de piezas de corresponsal: una por pestaña y pieza.
+  useEffect(() => {
+    if (!article.is_original) return;
+    const key = "dd-view:" + article.id;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* Navegación privada: se cuenta igualmente. */
+    }
+    trackView({ data: article.id }).catch(() => {});
+  }, [article.id, article.is_original]);
   // Recomendaciones: misma categoría, primero 72 h y respaldo hasta 14 días.
   // El filtro editorial impide usar titulares defectuosos como relleno.
   const relatedPool = useSuspenseQuery(relatedQuery(article.category)).data.articles

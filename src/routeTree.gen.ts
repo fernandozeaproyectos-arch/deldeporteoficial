@@ -48,6 +48,7 @@ import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedMiRedaccionRouteImport } from './routes/_authenticated/mi-redaccion'
+import { Route as AuthenticatedMisEstadisticasRouteImport } from './routes/_authenticated/mis-estadisticas'
 import { Route as ApiDispatchUploadRouteImport } from './routes/api/dispatch-upload'
 import { Route as ArchivoSitemapPageRouteImport } from './routes/archivo-sitemap.$page'
 import { Route as AutorStevenCudrizRouteImport } from './routes/autor.steven-cudriz'
@@ -289,6 +290,12 @@ const AuthenticatedMiRedaccionRoute =
   AuthenticatedMiRedaccionRouteImport.update({
     id: '/mi-redaccion',
     path: '/mi-redaccion',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMisEstadisticasRoute =
+  AuthenticatedMisEstadisticasRouteImport.update({
+    id: '/mis-estadisticas',
+    path: '/mis-estadisticas',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiDispatchUploadRoute = ApiDispatchUploadRouteImport.update({
@@ -578,6 +585,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
+  '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
@@ -662,6 +670,7 @@ export interface FileRoutesByTo {
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
+  '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
@@ -749,6 +758,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
+  '/_authenticated/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
@@ -836,6 +846,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/mi-redaccion'
+    | '/mis-estadisticas'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
@@ -920,6 +931,7 @@ export interface FileRouteTypes {
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/mi-redaccion'
+    | '/mis-estadisticas'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
@@ -1006,6 +1018,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
     | '/_authenticated/mi-redaccion'
+    | '/_authenticated/mis-estadisticas'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
@@ -1404,6 +1417,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMiRedaccionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/mis-estadisticas': {
+      id: '/_authenticated/mis-estadisticas'
+      path: '/mis-estadisticas'
+      fullPath: '/mis-estadisticas'
+      preLoaderRoute: typeof AuthenticatedMisEstadisticasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/dispatch-upload': {
       id: '/api/dispatch-upload'
       path: '/api/dispatch-upload'
@@ -1753,11 +1773,13 @@ const AuthenticatedAdminRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedMiRedaccionRoute: typeof AuthenticatedMiRedaccionRoute
+  AuthenticatedMisEstadisticasRoute: typeof AuthenticatedMisEstadisticasRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedMiRedaccionRoute: AuthenticatedMiRedaccionRoute,
+  AuthenticatedMisEstadisticasRoute: AuthenticatedMisEstadisticasRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
