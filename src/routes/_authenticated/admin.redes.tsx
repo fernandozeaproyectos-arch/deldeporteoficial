@@ -72,9 +72,14 @@ const when = (iso?: string | null) =>
 function AdminRedes() {
   const [tab, setTab] = useState("publicar");
   const status = useServerFn(socialStatus);
-  const { data: state, refetch } = useQuery({
+  const {
+    data: state,
+    refetch,
+    error: statusError,
+  } = useQuery({
     queryKey: ["social-status"],
     queryFn: () => status(),
+    retry: 1,
   });
 
   // Resultado de la vuelta de OAuth (?conexion=...&resultado=...).
@@ -101,6 +106,18 @@ function AdminRedes() {
           y sigue sus estadísticas.
         </p>
       </header>
+      {statusError && (
+        <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <p className="font-semibold">No se pudo cargar el centro de redes.</p>
+            <p>{(statusError as Error).message}</p>
+            <button onClick={() => refetch()} className="mt-2 rounded border px-2 py-1 text-xs">
+              Reintentar
+            </button>
+          </div>
+        </div>
+      )}
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="publicar">Publicar</TabsTrigger>

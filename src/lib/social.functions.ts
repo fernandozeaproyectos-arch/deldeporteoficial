@@ -33,7 +33,20 @@ export const socialStatus = createServerFn({ method: "POST" })
         .select("status")
         .gte("created_at", new Date(Date.now() - 30 * 86400_000).toISOString()),
     ]);
-    if (accounts.error || queue.error) throw Error("No se pudo leer el estado de las redes");
+    const failed = accounts.error ?? queue.error;
+    if (failed) {
+      // Tabla inexistente: la migración del centro de redes no se ha aplicado.
+      if (
+        ["42P01", "PGRST205"].includes(failed.code) ||
+        /does not exist|schema cache/i.test(failed.message ?? "")
+      )
+        throw Error(
+          "Falta aplicar en Supabase la migración supabase/migrations/20261218000100_social_hub.sql",
+        );
+      throw Error(
+        "No se pudo leer el estado de las redes: " + (failed.message ?? "error desconocido"),
+      );
+    }
     const counts: Record<string, number> = {};
     for (const r of queue.data ?? []) counts[r.status] = (counts[r.status] ?? 0) + 1;
     const { getIgAccessToken } = await import("./ig-token.server");
