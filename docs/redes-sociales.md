@@ -19,7 +19,11 @@ Aplicar la migración `supabase/migrations/20261218000100_social_hub.sql`, que c
 - `social_accounts`, `social_oauth_states`, `social_posts` y `social_media_stats`, accesibles solo desde el servidor.
 - El bucket privado `social-media`, de hasta 2 GB por archivo.
 
-## 2. Secretos del proyecto (Lovable → Cloud → Secrets)
+## 2. Datos de las apps
+
+Lo más sencillo: en /admin/redes → Cuentas, pulsa **Añadir** en cada red y escribe el identificador y la clave secreta de la app. Solo administración puede hacerlo. Se guardan en `app_secrets`, que solo lee el servidor, y la clave secreta no vuelve a mostrarse. También pueden ponerse como secretos del proyecto (Lovable → Cloud → Secrets); los del panel tienen prioridad.
+
+### Secretos del proyecto (opcional)
 
 | Secreto | De dónde sale |
 |---|---|

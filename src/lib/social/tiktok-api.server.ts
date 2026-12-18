@@ -23,12 +23,10 @@ export class TikTokError extends Error {
   }
 }
 
-function credentials() {
-  const key = process.env.TIKTOK_CLIENT_KEY,
-    secret = process.env.TIKTOK_CLIENT_SECRET;
-  if (!key || !secret)
-    throw Error("Faltan TIKTOK_CLIENT_KEY o TIKTOK_CLIENT_SECRET en los secretos del proyecto");
-  return { key, secret };
+async function credentials() {
+  const { requireCredentials } = await import("./credentials.server");
+  const c = await requireCredentials("tiktok");
+  return { key: c.id, secret: c.secret };
 }
 
 async function parse(res: Response) {
@@ -67,8 +65,8 @@ async function call(path: string, token: string, body?: unknown) {
 
 // ── OAuth ────────────────────────────────────────────────────────────────────
 
-export function tiktokAuthorizeUrl(state: string, redirectUri: string) {
-  const { key } = credentials();
+export async function tiktokAuthorizeUrl(state: string, redirectUri: string) {
+  const { key } = await credentials();
   const qs = new URLSearchParams({
     client_key: key,
     scope: TIKTOK_SCOPES.join(","),
@@ -81,7 +79,7 @@ export function tiktokAuthorizeUrl(state: string, redirectUri: string) {
 }
 
 async function tokenRequest(fields: Record<string, string>) {
-  const { key, secret } = credentials();
+  const { key, secret } = await credentials();
   const res = await fetch(`${API}/oauth/token/`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded", "Cache-Control": "no-cache" },
@@ -116,7 +114,7 @@ export const tiktokRefresh = (refresh: string) =>
   tokenRequest({ grant_type: "refresh_token", refresh_token: refresh });
 
 export async function tiktokRevoke(token: string) {
-  const { key, secret } = credentials();
+  const { key, secret } = await credentials();
   await fetch(`${API}/oauth/revoke/`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },

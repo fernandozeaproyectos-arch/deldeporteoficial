@@ -79,9 +79,9 @@ export async function igPost(path: string, token: string, body: Record<string, u
 
 // ── OAuth ────────────────────────────────────────────────────────────────────
 
-export function igAuthorizeUrl(state: string, redirectUri: string) {
-  const appId = process.env.INSTAGRAM_APP_ID;
-  if (!appId) throw Error("Falta INSTAGRAM_APP_ID en los secretos del proyecto");
+export async function igAuthorizeUrl(state: string, redirectUri: string) {
+  const { requireCredentials } = await import("./credentials.server");
+  const appId = (await requireCredentials("instagram")).id;
   const qs = new URLSearchParams({
     enable_fb_login: "0",
     force_authentication: "1",
@@ -96,9 +96,8 @@ export function igAuthorizeUrl(state: string, redirectUri: string) {
 
 /** Cambia el código por un token de 60 días y devuelve el perfil. */
 export async function igExchangeCode(code: string, redirectUri: string) {
-  const appId = process.env.INSTAGRAM_APP_ID,
-    secret = process.env.INSTAGRAM_APP_SECRET;
-  if (!appId || !secret) throw Error("Faltan INSTAGRAM_APP_ID o INSTAGRAM_APP_SECRET");
+  const { requireCredentials } = await import("./credentials.server");
+  const { id: appId, secret } = await requireCredentials("instagram");
   const form = new FormData();
   form.set("client_id", appId);
   form.set("client_secret", secret);

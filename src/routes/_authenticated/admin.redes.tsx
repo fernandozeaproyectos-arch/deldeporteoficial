@@ -37,6 +37,8 @@ import {
   socialStatus,
   socialUploadGrant,
   startSocialConnect,
+  saveSocialApp,
+  clearSocialApp,
   tiktokCreator,
   tiktokInsights,
   type LibraryItem,
@@ -250,20 +252,7 @@ function Accounts({ state, onChange }: { state: Status; onChange: () => void }) 
                 estadísticas completas y la renovación automática.
               </p>
             )}
-            {!state.config[p] && (
-              <div className="rounded border border-amber-500/40 bg-amber-500/5 p-3 text-xs">
-                <p className="font-semibold">Falta configurar la app de desarrollador.</p>
-                <p className="mt-1">
-                  Añade en los secretos del proyecto{" "}
-                  <code>
-                    {p === "instagram"
-                      ? "INSTAGRAM_APP_ID y INSTAGRAM_APP_SECRET"
-                      : "TIKTOK_CLIENT_KEY y TIKTOK_CLIENT_SECRET"}
-                  </code>
-                  .
-                </p>
-              </div>
-            )}
+            <AppCredentials platform={p} state={state} onChange={onChange} />
             <div className="rounded bg-secondary/50 p-3 text-xs">
               <div className="font-semibold">
                 Dirección de retorno que debes registrar en la app de {name}:
@@ -304,6 +293,157 @@ function Accounts({ state, onChange }: { state: Status; onChange: () => void }) 
           </section>
         );
       })}
+    </div>
+  );
+}
+
+const APP_FIELDS = {
+  instagram: {
+    id: "ID de la app de Instagram",
+    secret: "Clave secreta de la app de Instagram",
+    where:
+      "Meta for Developers → tu app → Instagram → Configuración de la API con inicio de sesión de Instagram",
+  },
+  tiktok: {
+    id: "Client key",
+    secret: "Client secret",
+    where: "TikTok for Developers → Manage apps → tu app → Credentials",
+  },
+} as const;
+
+/** Formulario para guardar los datos de la app de desarrollador (solo administración). */
+function AppCredentials({
+  platform,
+  state,
+  onChange,
+}: {
+  platform: "instagram" | "tiktok";
+  state: NonNullable<Status>;
+  onChange: () => void;
+}) {
+  const save = useServerFn(saveSocialApp);
+  const clear = useServerFn(clearSocialApp);
+  const app = (state as any).apps?.[platform] as
+    | { id: string; hasSecret: boolean; source: "panel" | "env" | null }
+    | undefined;
+  const configured = state.config[platform];
+  const [open, setOpen] = useState(!configured);
+  const [id, setId] = useState("");
+  const [secret, setSecret] = useState("");
+  const [busy, setBusy] = useState(false);
+  const f = APP_FIELDS[platform];
+
+  async function submit() {
+    setBusy(true);
+    try {
+      await save({
+        data: {
+          platform,
+          ...(id.trim() ? { id: id.trim() } : {}),
+          ...(secret.trim() ? { secret: secret.trim() } : {}),
+        },
+      });
+      toast.success("Datos de la app guardados");
+      setId("");
+      setSecret("");
+      setOpen(false);
+      onChange();
+    } catch (e) {
+      const msg = (e as Error).message;
+      toast.error(msg.includes("[") ? "Revisa el formato de los datos" : msg);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove() {
+    if (!confirm("¿Borrar los datos de la app guardados en el panel?")) return;
+    setBusy(true);
+    try {
+      await clear({ data: { platform } });
+      toast.success("Datos borrados");
+      onChange();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div
+      className={`rounded border p-3 text-xs ${configured ? "" : "border-amber-500/40 bg-amber-500/5"}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <p className="font-semibold">Datos de la app de desarrollador</p>
+          <p className="text-muted-foreground">
+            {configured
+              ? `Configurada${app?.id ? ` (${app.id})` : ""}${app?.source === "env" ? " desde los secretos del proyecto" : ""}.`
+              : "Falta configurarla para poder conectar la cuenta."}
+          </p>
+        </div>
+        {state.isAdmin && (
+          <button
+            onClick={() => setOpen((o) => !o)}
+            className="shrink-0 rounded border px-2 py-1 font-semibold"
+          >
+            {open ? "Cerrar" : configured ? "Cambiar" : "Añadir"}
+          </button>
+        )}
+      </div>
+      {open && state.isAdmin && (
+        <div className="mt-3 space-y-2">
+          <p className="text-muted-foreground">Dónde encontrarlos: {f.where}.</p>
+          <label className="block">
+            <span className="text-muted-foreground">{f.id}</span>
+            <input
+              value={id}
+              onChange={(e) => setId(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={app?.id ? `Actual: ${app.id} (déjalo vacío para conservarlo)` : ""}
+              className="mt-1 w-full rounded border bg-background px-2 py-1 font-mono"
+            />
+          </label>
+          <label className="block">
+            <span className="text-muted-foreground">{f.secret}</span>
+            <input
+              type="password"
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+              autoComplete="new-password"
+              spellCheck={false}
+              placeholder={app?.hasSecret ? "Guardada (déjalo vacío para conservarla)" : ""}
+              className="mt-1 w-full rounded border bg-background px-2 py-1 font-mono"
+            />
+          </label>
+          <p className="text-muted-foreground">
+            La clave secreta se guarda solo en el servidor y no vuelve a mostrarse.
+          </p>
+          <div className="flex gap-2">
+            <button
+              onClick={submit}
+              disabled={
+                busy ||
+                (!id.trim() && !secret.trim()) ||
+                (!configured && (!id.trim() || !secret.trim()))
+              }
+              className="rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              Guardar
+            </button>
+            {app?.source === "panel" && (
+              <button
+                onClick={remove}
+                disabled={busy}
+                className="rounded-md border px-3 py-1.5 font-semibold text-destructive"
+              >
+                Borrar
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

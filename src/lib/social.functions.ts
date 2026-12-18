@@ -50,15 +50,18 @@ export const socialStatus = createServerFn({ method: "POST" })
     const counts: Record<string, number> = {};
     for (const r of queue.data ?? []) counts[r.status] = (counts[r.status] ?? 0) + 1;
     const { getIgAccessToken } = await import("./ig-token.server");
+    const { appCredentials, maskId } = await import("./social/credentials.server");
+    const [ig, tt] = await Promise.all([appCredentials("instagram"), appCredentials("tiktok")]);
     return {
       isAdmin: roles.includes("admin"),
       accounts: accounts.data ?? [],
       legacyInstagram:
         !(accounts.data ?? []).some((a: any) => a.platform === "instagram") &&
         !!(await getIgAccessToken()),
-      config: {
-        instagram: !!process.env.INSTAGRAM_APP_ID && !!process.env.INSTAGRAM_APP_SECRET,
-        tiktok: !!process.env.TIKTOK_CLIENT_KEY && !!process.env.TIKTOK_CLIENT_SECRET,
+      config: { instagram: !!ig.id && !!ig.secret, tiktok: !!tt.id && !!tt.secret },
+      apps: {
+        instagram: { id: maskId(ig.id), hasSecret: !!ig.secret, source: ig.source },
+        tiktok: { id: maskId(tt.id), hasSecret: !!tt.secret, source: tt.source },
       },
       queue: counts,
     };
@@ -89,10 +92,10 @@ export const startSocialConnect = createServerFn({ method: "POST" })
     if (saved.error) throw Error("No se pudo iniciar la conexión");
     if (data.platform === "instagram") {
       const { igAuthorizeUrl } = await import("./social/instagram-api.server");
-      return { url: igAuthorizeUrl(state, redirectUri), redirectUri };
+      return { url: await igAuthorizeUrl(state, redirectUri), redirectUri };
     }
     const { tiktokAuthorizeUrl } = await import("./social/tiktok-api.server");
-    return { url: tiktokAuthorizeUrl(state, redirectUri), redirectUri };
+    return { url: await tiktokAuthorizeUrl(state, redirectUri), redirectUri };
   });
 
 export const disconnectSocial = createServerFn({ method: "POST" })
@@ -431,4 +434,46 @@ export const tiktokInsights = createServerFn({ method: "POST" })
     await requireAction(context as any, "instagram");
     const { tiktokOverview, safely } = await import("./social/insights.server");
     return safely(() => tiktokOverview());
+  });
+
+/** Guarda el identificador y la clave secreta de la app de Meta o TikTok (solo administración). */
+export const saveSocialApp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) =>
+    z
+      .object({
+        platform,
+        id: z
+          .string()
+          .trim()
+          .regex(
+            /^[A-Za-z0-9_-]{4,100}$/,
+            "El identificador solo admite letras, números, guiones y guiones bajos",
+          )
+          .optional(),
+        secret: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z0-9_-]{8,200}$/, "La clave secreta no tiene un formato válido")
+          .optional(),
+      })
+      .strict()
+      .parse(v),
+  )
+  .handler(async ({ context, data }) => {
+    await requireAction(context as any, "roles");
+    if (!data.id && !data.secret) throw Error("Escribe al menos un dato");
+    const { saveCredentials } = await import("./social/credentials.server");
+    await saveCredentials(data.platform, data.id, data.secret);
+    return { ok: true };
+  });
+
+export const clearSocialApp = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) => z.object({ platform }).strict().parse(v))
+  .handler(async ({ context, data }) => {
+    await requireAction(context as any, "roles");
+    const { clearCredentials } = await import("./social/credentials.server");
+    await clearCredentials(data.platform);
+    return { ok: true };
   });
