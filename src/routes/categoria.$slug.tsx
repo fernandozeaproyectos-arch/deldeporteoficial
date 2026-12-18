@@ -1,3 +1,4 @@
+import { archiveLinks } from "@/lib/archive-links";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { listArticleCards } from "@/lib/articles.functions";
@@ -12,29 +13,40 @@ const LIVE_TABS: Record<string, "futbol" | "formula-1"> = {
   "formula-1": "formula-1",
 };
 
-const VALID = ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias"] as const;
+const VALID = ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias", "otros-deportes"] as const;
 
-const catQuery = (slug: CategorySlug) =>
+const catQuery = (slug: CategorySlug, page:number) =>
   queryOptions({
-    queryKey: ["category", slug],
-    queryFn: () => listArticleCards({ data: { category: slug, limit: 60 } }),
+    queryKey: ["category", slug,page],
+    queryFn: () => listArticleCards({ data: { category: slug, limit: 60,page } }),
   });
 
 export const Route = createFileRoute("/categoria/$slug")({
   beforeLoad: ({ params }) => {
     if (!VALID.includes(params.slug as CategorySlug)) throw notFound();
   },
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug)),
-  head: ({ params }) => {
+  validateSearch:(search:Record<string,unknown>):{pagina?:number}=>{
+    const n=Number(search.pagina);
+    return Number.isInteger(n)&&n>1&&n<=10000?{pagina:n}:{};
+  },
+  loaderDeps:({search})=>({page:search.pagina||1}),
+  loader:async({context,params,deps})=>{
+    const result=await context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug,deps.page));
+    if(deps.page>1&&!result.articles.length)throw notFound();
+    return {page:deps.page,empty:!result.articles.length};
+  },
+  head: ({ params, loaderData }) => {
     const c = CATEGORY_MAP[params.slug as CategorySlug];
-    const url = `https://deldeporte.com/categoria/${params.slug}`;
+    const page=loaderData?.page||1;
+    const suffix=page>1?" · Página "+page:"";
+    const url = `https://deldeporte.com/categoria/${params.slug}`+(page>1?"?pagina="+page:"");
     return {
       meta: [
-        { title: `${c?.name ?? "Categoría"} — DelDeporte.com` },
-        { name: "description", content: c?.description ?? "Noticias deportivas" },
-        { property: "og:title", content: `${c?.name} — DelDeporte.com` },
-        { property: "og:description", content: c?.description ?? "" },
+        ...(!loaderData||loaderData.empty?[{name:"robots",content:"noindex,follow"}]:[]),
+        { title: `${c?.name ?? "Categoría"}${suffix} — DelDeporte.com` },
+        { name: "description", content: (c?.description ?? "Noticias deportivas")+suffix },
+        { property: "og:title", content: `${c?.name}${suffix} — DelDeporte.com` },
+        { property: "og:description", content: (c?.description ?? "")+suffix },
         { property: "og:url", content: url },
       ],
       links: [{ rel: "canonical", href: url }],
@@ -76,7 +88,8 @@ export const Route = createFileRoute("/categoria/$slug")({
 function CategoryPage() {
   const { slug } = Route.useParams();
   const cat = CATEGORY_MAP[slug as CategorySlug];
-  const { data } = useSuspenseQuery(catQuery(slug as CategorySlug));
+  const {page}=Route.useLoaderData();
+  const { data } = useSuspenseQuery(catQuery(slug as CategorySlug,page));
   const articles = data.articles;
   const featured = articles[0];
   const rest = articles.slice(1);
@@ -92,7 +105,7 @@ function CategoryPage() {
           <p className="mt-2 max-w-2xl text-muted-foreground">{cat?.description}</p>
         </header>
 
-        {liveTab && (
+        {page===1 && liveTab && (
           <div className="mt-8">
             <LiveScores variant="full" tabs={[liveTab]} defaultTab={liveTab} />
           </div>
@@ -115,6 +128,20 @@ function CategoryPage() {
               ))}
             </div>
           </>
+        )}
+        {(page > 1 || data.hasMore) && (
+          <nav aria-label="Archivo de la sección" className="my-8 flex flex-wrap items-center justify-center gap-2 text-primary">
+            {archiveLinks(page, data.pages ?? (page + Number(data.hasMore))).map(n =>
+              n === page ? (
+                <span key={n} aria-current="page" className="rounded bg-primary p-3 text-primary-foreground">Página {n}</span>
+              ) : (
+                <a key={n} href={"/categoria/" + slug + (n === 1 ? "" : "?pagina=" + n)}
+                  rel={n === page - 1 ? "prev" : n === page + 1 ? "next" : undefined}
+                  aria-label={"Página " + n + " de " + cat.name}
+                  className="min-w-11 rounded border p-3 text-center hover:bg-secondary">{n}</a>
+              )
+            )}
+          </nav>
         )}
       </main>
       <SiteFooter />

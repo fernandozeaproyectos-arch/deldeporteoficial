@@ -1,3 +1,4 @@
+import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 // ─────────────────────────────────────────────────────────────────────────────
 // Reprocesado del HISTÓRICO con el motor de hechos.
 //
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/api/public/hooks/reprocess-articles")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
         const url = new URL(request.url);
         const limit = Math.max(1, Math.min(50, Number(url.searchParams.get("limit") ?? "10")));
         const includeArchived = url.searchParams.get("archived") === "1";

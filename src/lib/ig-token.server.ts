@@ -18,7 +18,7 @@ export async function getIgAccessToken(): Promise<string | null> {
     const stored = (data as { value?: string } | null)?.value;
     if (stored && stored.length > 20) return stored;
   } catch (e) {
-    console.error("[ig-token] read failed", e);
+    console.error("[ig-token] read failed");
   }
   return process.env.IG_ACCESS_TOKEN ?? null;
 }
@@ -42,8 +42,8 @@ export async function refreshIgToken(currentToken: string): Promise<{ token: str
   const url = `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(currentToken)}`;
   const res = await fetch(url);
   const body = await res.text();
-  if (!res.ok) throw new Error(`IG refresh ${res.status}: ${body.slice(0, 400)}`);
+  if (!res.ok) throw new Error(`IG refresh ${res.status}`);
   const json = JSON.parse(body) as { access_token: string; expires_in: number };
-  if (!json.access_token) throw new Error(`IG refresh: missing access_token in ${body.slice(0, 200)}`);
+  if (!json.access_token) throw new Error(`IG refresh: missing access_token`);
   return { token: json.access_token, expiresIn: json.expires_in };
 }

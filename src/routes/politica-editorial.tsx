@@ -54,7 +54,7 @@ function Page() {
         <p className="mt-3">Los errores se corrigen de manera transparente. Ver <Link to="/politica-de-correcciones" className="text-primary underline">política de correcciones</Link>.</p>
 
         <h2 className="mt-8 font-display text-2xl">7. Inteligencia artificial</h2>
-        <p className="mt-3">Usamos herramientas de IA para asistir tareas concretas (resúmenes, redacción de borradores a partir de hechos ya publicados por medios identificados). Las notas automáticas pasan por controles de calidad deterministas antes de publicarse y por la revisión posterior del editor; las que no superan un control quedan retenidas y no se publican. Ver <Link to="/politica-ia" className="text-primary underline">política de IA</Link>.</p>
+        <p className="mt-3">La generación de textos e imágenes con IA está desactivada. Nuestro motor RSS organiza información de fuentes identificadas mediante reglas editoriales locales y controles de actualidad, atribución, originalidad y duplicados. Priorizamos la UEFA Champions League, América, Chivas, Real Madrid y Barcelona, con cobertura de fútbol femenil y otras disciplinas. Publicamos de forma continua, sin cuotas diarias ni cupos por ciclo, siempre que exista información nueva y verificable. Mantenemos un tono profesional, respetuoso y constructivo, también al informar derrotas, lesiones y errores. Ver <Link to="/politica-ia" className="text-primary underline">política de automatización</Link>.</p>
       </article>
       <SiteFooter />
     </div>

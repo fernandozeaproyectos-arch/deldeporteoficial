@@ -1,3 +1,4 @@
+import {privateRoute} from "@/lib/editorial-seo";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -20,16 +21,16 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Página no encontrada</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          Esta página no existe o cambió de dirección.
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            Volver a portada
           </Link>
         </div>
       </div>
@@ -44,6 +45,18 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
+  if (typeof window !== "undefined" && window.location.pathname === "/mi-redaccion") {
+    const moduleFailed = /Failed to fetch dynamically imported module|Loading chunk|Importing a module script failed|Unable to preload CSS/i.test(error?.message);
+    return (
+      <main className="mx-auto max-w-md px-5 py-12 text-center">
+        <h1 className="text-3xl font-bold">Mi redacción</h1>
+        <p role="alert" className="my-5">No pudimos abrir tu panel. Comprueba tu conexión y vuelve a abrirlo.</p>
+        <a href="/mi-redaccion" className="block rounded-xl bg-primary p-4 font-bold text-primary-foreground">Volver a abrir Mi redacción</a>
+        <a href="/" className="block p-4 underline">Ir a la portada</a>
+        <small>Si vuelve a pasar, avisa a tu editor con el código {moduleFailed ? "R1" : "R2"}.</small>
+      </main>
+    );
+  }
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -67,7 +80,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            Volver a portada
           </a>
         </div>
       </div>
@@ -81,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     bingToken: process.env.BING_SITE_VERIFICATION ?? "",
     gaId: process.env.GA_MEASUREMENT_ID ?? "",
   }),
-  head: ({ loaderData }) => {
+  head: ({ loaderData,matches }) => {
     const gscToken = loaderData?.gscToken || undefined;
     const bingToken = loaderData?.bingToken || undefined;
     const gaId = loaderData?.gaId || undefined;
@@ -90,9 +103,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "author", content: "DelDeporte.com" },
-      { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
-      { name: "googlebot", content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
-      { name: "googlebot-news", content: "index, follow" },
+      { name: "robots", content: matches.some(m=>privateRoute(m.pathname))?"noindex,follow":"index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
+
       { property: "og:site_name", content: "DelDeporte.com" },
       { property: "og:type", content: "website" },
       { property: "og:locale", content: "es_ES" },
@@ -121,6 +133,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "NewsMediaOrganization",
+          "@id":"https://deldeporte.com/#editor",
           name: "DelDeporte.com",
           alternateName: "DelDeporte",
           url: "https://deldeporte.com",

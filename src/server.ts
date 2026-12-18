@@ -1,3 +1,4 @@
+import { legacyCategory } from "./lib/archive-links";
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -38,10 +39,13 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
 }
 
 /** Cabeceras de seguridad aplicadas a todas las respuestas HTML. */
-function withSecurityHeaders(response: Response): Response {
+import {privateRoute} from "./lib/editorial-seo";
+function withSecurityHeaders(response: Response,path:string): Response {
   const type = response.headers.get("content-type") ?? "";
   if (!type.includes("text/html")) return response;
   const headers = new Headers(response.headers);
+  if(privateRoute(path)||response.status>=400) headers.set("X-Robots-Tag","noindex, noarchive");
+  if(privateRoute(path)) headers.set("Cache-Control","private, no-store");
   if (!headers.has("X-Content-Type-Options")) headers.set("X-Content-Type-Options", "nosniff");
   if (!headers.has("Referrer-Policy")) headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   if (!headers.has("Permissions-Policy")) {
@@ -56,9 +60,14 @@ function withSecurityHeaders(response: Response): Response {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const path = new URL(request.url).pathname;
+      const target = legacyCategory(path);
+      if (target && (request.method === "GET" || request.method === "HEAD")) {
+        return withSecurityHeaders(new Response(null, {status: 301, headers: { Location: target }}), path);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response));
+      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response),new URL(request.url).pathname);
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

@@ -15,7 +15,7 @@ type Standing = { league_id: number; league_name: string; league_logo: string | 
 const standingsQuery = queryOptions({
   queryKey: ["standings"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("football_standings").select("*");
+    const { data, error } = await supabase.from("football_standings").select("league_id,league_name,league_logo,season,rows,updated_at");
     if (error) throw new Error(error.message);
     return ((data ?? []) as unknown as Standing[]).sort((a, b) => ORDER.indexOf(a.league_id) - ORDER.indexOf(b.league_id));
   },

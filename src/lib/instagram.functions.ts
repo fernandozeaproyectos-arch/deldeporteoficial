@@ -1,13 +1,7 @@
+import { requireAction } from "@/lib/editorial-access";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-
-async function assertStaff(ctx: { supabase: any; userId: string }) {
-  const { data } = await ctx.supabase.from("user_roles").select("role").eq("user_id", ctx.userId);
-  const roles = (data ?? []).map((r: any) => String(r.role));
-  if (roles.length === 0) throw new Error("Forbidden");
-  return roles;
-}
 
 export interface IgQueueItem {
   article_id: string;
@@ -28,7 +22,7 @@ export const listInstagramQueue = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { limit?: number } | undefined) => d ?? {})
   .handler(async ({ data, context }) => {
-    await assertStaff(context);
+    await requireAction(context, "instagram");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { writeInstagramPost } = await import("@/lib/ig-post-writer.server");
 
@@ -90,7 +84,7 @@ export const regenerateIgCaption = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { articleId: string }) => z.object({ articleId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertStaff(context);
+    await requireAction(context, "instagram");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { writeInstagramPost } = await import("@/lib/ig-post-writer.server");
     const { data: row, error } = await supabaseAdmin
@@ -124,7 +118,7 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertStaff(context);
+    await requireAction(context, "instagram");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getIgAccessToken } = await import("@/lib/ig-token.server");
     const { publishToInstagram } = await import("@/lib/instagram.server");
@@ -136,6 +130,7 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
     const { data: row } = await supabaseAdmin
       .from("articles")
       .select("slug, title, image_url")
+      .eq("status", "published")
       .eq("id", data.articleId)
       .maybeSingle();
     if (!row?.image_url) throw new Error("La noticia no tiene portada; Instagram requiere imagen.");
@@ -198,7 +193,7 @@ export const setIgSkip = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertStaff(context);
+    await requireAction(context, "instagram");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (!data.skip) {
       await supabaseAdmin
@@ -227,7 +222,7 @@ export const saveIgCaption = createServerFn({ method: "POST" })
     z.object({ articleId: z.string().uuid(), caption: z.string().min(10).max(2200) }).parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertStaff(context);
+    await requireAction(context, "instagram");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: existing } = await supabaseAdmin
       .from("ig_posts" as never)
@@ -252,7 +247,7 @@ export const autoPublishArticleToInstagram = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { articleId: string }) => z.object({ articleId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertStaff(context);
+    await requireAction(context, "instagram");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { writeInstagramPost } = await import("@/lib/ig-post-writer.server");
     const { getIgAccessToken } = await import("@/lib/ig-token.server");
@@ -262,6 +257,7 @@ export const autoPublishArticleToInstagram = createServerFn({ method: "POST" })
     const { data: row } = await supabaseAdmin
       .from("articles")
       .select("id, slug, title, excerpt, content, category, image_url, status")
+      .eq("is_original", false)
       .eq("id", data.articleId)
       .maybeSingle();
     if (!row) throw new Error("Artículo no encontrado");

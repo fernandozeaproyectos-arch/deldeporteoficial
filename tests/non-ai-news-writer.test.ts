@@ -1,6 +1,7 @@
 // Pruebas del motor sin IA: fidelidad al material real y cero muletillas.
 // Ejecutar con: bun test tests/non-ai-news-writer.test.ts
 import { describe, expect, test } from "bun:test";
+import { varyEditorialLanguage } from "../src/lib/editorial-glossary";
 import {
   writeSourceArticleWithoutAi,
   writeLiveMatchArticleWithoutAi,
@@ -95,6 +96,11 @@ describe("motor sin IA — cero muletillas", () => {
   test("conserva los nombres y cifras verificables sin inventar hechos", () => {
     for (const f of FIXTURES) {
       const a = build(f);
+      const sourceCorpus = `${f.description} ${f.paragraphs.join(" ")}`.split(/(?<=[.!?])\s+/).map((sentence) => varyEditorialLanguage(sentence, f.title)).join(" ").toLowerCase();
+      for (const p of a.paragraphs) {
+        const head = p.replace(/^De acuerdo con [^,]+, /, "").slice(0, 45).toLowerCase().replace(/\s+/g, " ").trim();
+        expect(sourceCorpus.includes(head), `párrafo inventado: "${head}"`).toBe(true);
+      }
       const sourceNumbers = new Set(`${f.description} ${f.paragraphs.join(" ")}`.match(/\d+/g) ?? []);
       const outputNumbers = a.content.match(/\d+/g) ?? [];
       expect(outputNumbers.length).toBeGreaterThan(0);

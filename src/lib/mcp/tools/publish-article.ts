@@ -1,3 +1,4 @@
+import { requireAction } from "@/lib/editorial-access";
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser } from "../supabase";
@@ -41,6 +42,7 @@ export default defineTool({
   handler: async (input, ctx) => {
     if (!ctx.isAuthenticated()) throw new ToolError("No autenticado");
     const supabase = supabaseForUser(ctx);
+    await requireAction({ supabase, userId: ctx.getUserId() }, (input.status ?? "published") === "published" ? "publish" : "writeMcp");
     const status = input.status ?? "published";
     const now = new Date().toISOString();
 

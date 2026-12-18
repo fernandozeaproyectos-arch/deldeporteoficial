@@ -1,3 +1,5 @@
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { allowed } from "@/lib/editorial-access";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,6 +16,7 @@ const STATUSES = ["all", "draft", "review", "scheduled", "published", "archived"
 
 function AdminArticles() {
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("all");
+  const { roles, user, isEditor } = useCurrentUser();
   const fetchArticles = useServerFn(listAdminArticles);
   const delFn = useServerFn(deleteArticle);
   const qc = useQueryClient();
@@ -42,9 +45,9 @@ function AdminArticles() {
           <h1 className="text-2xl font-bold">Artículos</h1>
           <p className="text-sm text-muted-foreground">{articles.length} resultados</p>
         </div>
-        <Link to="/admin/articulos/nuevo" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+        {allowed(roles, "save") && <Link to="/admin/articulos/nuevo" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
           + Nueva noticia
-        </Link>
+        </Link>}
       </header>
 
       <div className="flex flex-wrap gap-2">
@@ -81,18 +84,18 @@ function AdminArticles() {
             {articles.map((a: any) => (
               <tr key={a.id} className="hover:bg-secondary/30">
                 <td className="px-3 py-2">
-                  <Link to="/admin/articulos/$id/editar" params={{ id: a.id }} className="font-medium hover:text-primary">
+                  {isEditor || (allowed(roles, "save") && a.author_id === user?.id && ["draft", "review"].includes(a.status)) ? <Link to="/admin/articulos/$id/editar" params={{ id: a.id }} className="font-medium hover:text-primary">
                     {a.title}
-                  </Link>
+                  </Link> : a.title}
                 </td>
                 <td className="px-3 py-2 text-xs uppercase">{a.category}</td>
                 <td className="px-3 py-2 text-xs uppercase">{a.article_type}</td>
                 <td className="px-3 py-2"><span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${statusColor(a.status)}`}>{a.status}</span></td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">{new Date(a.updated_at).toLocaleString()}</td>
                 <td className="px-3 py-2 text-right">
-                  <button onClick={() => handleDelete(a.id)} className="rounded p-1.5 text-red-600 hover:bg-red-50" aria-label="Borrar">
+                  {isEditor && <button onClick={() => handleDelete(a.id)} className="rounded p-1.5 text-red-600 hover:bg-red-50" aria-label="Borrar">
                     <Trash2 className="h-4 w-4" />
-                  </button>
+                  </button>}
                 </td>
               </tr>
             ))}

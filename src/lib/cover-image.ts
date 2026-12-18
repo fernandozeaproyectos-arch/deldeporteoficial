@@ -8,6 +8,28 @@
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|ocid|cmpid|ref|ref_src|_ga)$/i;
 const BAD_IMAGE_TEXT =
   /(logo|icon|avatar|sprite|placeholder|default[-_]?image|blank|favicon|author|autor|perfil|profile|badge|banner-ad|publicidad|advert|thumb(nail)?s?\/|\/thumb[-_]|pixel|spacer)/i;
+const PROMO_IMAGE_TEXT =
+  /(images\.vix\.com\/prd\/videos\/|vix\s*micro|arrepentimiento\s+tras\s+el\s+divorcio)/i;
+
+/** Rechaza promociones y recursos de interfaz aunque lleguen codificados dentro
+ * de otra URL (por ejemplo, el proxy de imágenes de TUDN). */
+export function imageCandidateProblem(url: string): string | null {
+  let fingerprint = url;
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const decoded = decodeURIComponent(fingerprint);
+      if (decoded === fingerprint) break;
+      fingerprint = decoded;
+    } catch {
+      break;
+    }
+  }
+  if (PROMO_IMAGE_TEXT.test(fingerprint))
+    return "La imagen pertenece a una promoción de video y no acredita relación con la noticia.";
+  if (BAD_IMAGE_TEXT.test(fingerprint))
+    return "La imagen es un recurso de interfaz, no una fotografía editorial.";
+  return null;
+}
 
 /** &amp; / &#38; / &#038; → &, rutas relativas, espacios y seguimiento. */
 export function normalizeImageUrl(raw: string | null | undefined, base?: string): string | null {
@@ -44,8 +66,10 @@ function jsonLdImages(html: string): string[] {
     if (Array.isArray(node)) return node.forEach(visit);
     const type = [].concat(node["@type"] ?? []).join(" ");
     if (/(NewsArticle|Article|ReportageNewsArticle|BlogPosting)/.test(type)) {
-      const u = pick(node.image);
-      if (u) out.push(u);
+      for (const entry of Array.isArray(node.image) ? node.image : [node.image]) {
+        const u = pick(entry);
+        if (u) out.push(u);
+      }
     }
     if (node["@graph"]) visit(node["@graph"]);
   };
@@ -68,18 +92,19 @@ function meta(html: string, attr: "property" | "name", key: string): string | nu
 }
 
 /** Primera imagen DENTRO de la figura principal del <article> (nunca relacionadas/pies). */
-function mainFigureImage(html: string): string | null {
+function mainFigureImages(html: string): string[] {
   const article = /<article[\s\S]*?<\/article>/i.exec(html)?.[0];
-  if (!article) return null;
-  const figure = /<figure[\s\S]*?<\/figure>/i.exec(article)?.[0];
-  if (!figure) return null;
-  const img = /<img[^>]+(?:data-src|src)=["']([^"']+)["']/i.exec(figure);
-  return img?.[1] ?? null;
+  if (!article) return [];
+  const body = article.replace(/<(aside|nav|footer)\b[\s\S]*?<\/\1>/gi, "");
+  return [...body.matchAll(/<figure[\s\S]*?<\/figure>/gi)].flatMap(figure => {
+    if (/related|relacionad|advert|sponsor/i.test(figure[0])) return [];
+    return [...figure[0].matchAll(/<img[^>]+(?:data-src|src)=["']([^"']+)["']/gi)].map(image => image[1]!);
+  });
 }
 
 export interface ImageCandidate {
   url: string;
-  origin: "json-ld" | "og:image" | "twitter:image" | "figure";
+  origin: "json-ld" | "og:image" | "twitter:image" | "figure" | "feed";
 }
 
 /** Candidatas ordenadas por prioridad, ya normalizadas y sin logotipos. */
@@ -88,13 +113,13 @@ export function extractMainImageCandidates(html: string, pageUrl: string): Image
     ...jsonLdImages(html).map((u) => [u, "json-ld"] as [string, ImageCandidate["origin"]]),
     [meta(html, "property", "og:image:secure_url") ?? meta(html, "property", "og:image"), "og:image"],
     [meta(html, "name", "twitter:image") ?? meta(html, "name", "twitter:image:src"), "twitter:image"],
-    [mainFigureImage(html), "figure"],
+    ...mainFigureImages(html).map(url => [url, "figure"] as [string, ImageCandidate["origin"]]),
   ];
   const seen = new Set<string>();
   const out: ImageCandidate[] = [];
   for (const [u, origin] of raw) {
     const n = normalizeImageUrl(u, pageUrl);
-    if (!n || seen.has(n) || BAD_IMAGE_TEXT.test(n)) continue;
+    if (!n || seen.has(n) || imageCandidateProblem(n)) continue;
     seen.add(n);
     out.push({ url: n, origin });
   }

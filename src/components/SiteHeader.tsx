@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CATEGORIES } from "@/lib/categories";
 import { searchArticles } from "@/lib/articles.functions";
+import { allowed } from "@/lib/editorial-access";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
@@ -20,7 +21,8 @@ export function SiteHeader() {
   const authWrapRef = useRef<HTMLDivElement>(null);
   const search = useServerFn(searchArticles);
   const fetchAvailability = useServerFn(getPublicContentAvailability);
-  const { user, isStaff } = useCurrentUser();
+  const { user, isStaff, roles } = useCurrentUser();
+  const contributor = user && allowed(roles, "submission");
   const [authOpen, setAuthOpen] = useState(false);
   const { data: availability } = useQuery({
     queryKey: ["public-content-availability"],
@@ -144,7 +146,7 @@ export function SiteHeader() {
                     )}
                     <div className="min-w-0">
                       <div className="text-[10px] font-bold uppercase tracking-widest text-primary">{a.category}</div>
-                      <div className="text-sm font-semibold leading-snug line-clamp-2">{a.title}</div>
+                      <div className="text-sm font-semibold leading-snug break-words">{a.title}</div>
                     </div>
                   </Link>
                 ))}
@@ -195,6 +197,9 @@ export function SiteHeader() {
                 <div className="px-3 py-2 text-xs text-muted-foreground border-b border-border mb-1">
                   {user.email}
                 </div>
+                {contributor && (
+                  <a href="/mi-redaccion" className="block rounded p-3 font-bold text-primary">Mi redacción</a>
+                )}
                 {isStaff && (
                   <Link
                     to="/admin"
@@ -223,6 +228,11 @@ export function SiteHeader() {
         </div>
       </div>
 
+      {contributor && (
+        <a href="/mi-redaccion" className="flex min-h-12 items-center justify-center gap-2 bg-primary px-3 text-base font-bold text-primary-foreground">
+          <LayoutDashboard className="size-5" aria-hidden="true" /> Mi redacción
+        </a>
+      )}
       {/* Mobile category nav */}
       <div className="lg:hidden border-b border-border">
         <div className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
@@ -248,6 +258,7 @@ export function SiteHeader() {
           <Link to="/resultados" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Resultados</Link>
           <Link to="/calendario" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Calendario</Link>
           <Link to="/posiciones" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Posiciones</Link>
+          <a href="/corresponsales" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-primary">Corresponsales</a>
           {availability?.galeria && <Link to="/galerias" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Galerías</Link>}
           {availability?.video && <Link to="/videos" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Videos</Link>}
           {availability?.podcast && <Link to="/podcasts" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Podcasts</Link>}

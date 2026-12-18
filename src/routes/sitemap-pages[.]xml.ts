@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { loadBureau } from "@/lib/bureau.server";
+import { getTalentSettings } from "@/lib/talent.functions";
 import { CATEGORIES } from "@/lib/categories";
 
 const BASE_URL = "https://deldeporte.com";
@@ -9,12 +11,14 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const { data: latest } = await supabaseAdmin
+        const { data: latest, error } = await supabaseAdmin
           .from("articles")
-          .select("published_at, category")
+          .select("published_at, category, article_type")
           .eq("status", "published")
           .order("published_at", { ascending: false })
+          .lte("published_at", new Date().toISOString())
           .limit(500);
+        if (error) return new Response(null, { status: 503 });
 
         const latestOverall = latest?.[0]?.published_at as string | undefined;
         const latestByCategory = new Map<string, string>();
@@ -33,6 +37,15 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
           );
         };
 
+        const [directory, config] = await Promise.all([loadBureau("public"), getTalentSettings()]);
+        if ("demo" in directory && !directory.demo && directory.people.length) {
+          push("/corresponsales");
+          for (const p of directory.people) push("/corresponsales/" + encodeURIComponent(p.slug));
+          for (const p of directory.projects) push("/proyectos/" + encodeURIComponent(p.slug));
+        }
+        if (config.enabled) push("/talento");
+        if(latest?.some(row=>row.article_type==="video"))push("/videos");
+        push("/posiciones");
         push("/", latestOverall, "hourly", "1.0");
         for (const p of [
           "/quienes-somos",
@@ -63,7 +76,7 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
         return new Response(xml, {
           headers: {
             "Content-Type": "application/xml; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
+            "Cache-Control": "public, max-age=60",
           },
         });
       },

@@ -1,3 +1,4 @@
+import { hasReadyCover } from "@/lib/cover-delivery";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -26,7 +27,8 @@ function formatDate(iso: string) {
 export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleRow[]; intervalMs?: number }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const slides = articles.slice(0, 6);
+  const [unavailable,setUnavailable]=useState<string[]>([]);
+  const slides = articles.filter(article=>hasReadyCover(article)&&!unavailable.includes(`${article.id}:${article.image_url}`)).slice(0,6);
   const count = slides.length;
   const touchStartX = useRef<number | null>(null);
   const touchDeltaX = useRef(0);
@@ -37,6 +39,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
     return () => clearInterval(t);
   }, [paused, count, intervalMs]);
 
+  useEffect(()=>{if(count&&index>=count)setIndex(0);},[count,index]);
   if (count === 0) return null;
   const go = (i: number) => setIndex(((i % count) + count) % count);
 
@@ -63,7 +66,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
       }}
     >
       <div
-        className="flex h-full transition-transform duration-700 ease-out"
+        className="flex items-stretch transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${index * 100}%)` }}
       >
         {slides.map((a, i) => {
@@ -73,17 +76,19 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
               key={a.id}
               to="/noticia/$slug"
               params={{ slug: a.slug }}
-              className="group relative block h-full w-full shrink-0"
+              className="group relative flex min-h-[420px] w-full shrink-0 flex-col justify-end md:min-h-[480px] lg:min-h-[540px]"
             >
-              <SmartCover
+              {(i === index || i === (index + 1) % count || i === (index + count - 1) % count) && <SmartCover
                 src={a.image_url}
+                articleId={a.id}
+                onUnavailable={()=>setUnavailable(previous=>previous.includes(`${a.id}:${a.image_url}`)?previous:[...previous,`${a.id}:${a.image_url}`])}
                 category={a.category}
                 alt={a.title}
-                eager={i === 0}
+                eager={i === index}
                 className="absolute inset-0 transition-transform duration-[1.2s] group-hover:scale-105"
-              />
+              />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5 md:p-7">
+              <div className="relative mt-40 p-5 pb-10 md:mt-52 md:p-7 md:pb-10">
                 <span className="mb-3 inline-flex w-fit items-center gap-2 bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
@@ -91,7 +96,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
                   </span>
                   {cat?.name ?? a.category}
                 </span>
-                <h2 className="font-display text-xl md:text-2xl lg:text-3xl text-white text-balance line-clamp-3 max-w-3xl">
+                <h2 className="font-display text-xl md:text-2xl lg:text-3xl text-white text-balance break-words max-w-3xl">
                   {a.title}
                 </h2>
                 <div className="mt-2 text-[11px] uppercase tracking-widest text-white/70">

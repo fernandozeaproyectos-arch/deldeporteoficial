@@ -8,9 +8,9 @@ export const Route = createFileRoute("/politica-ia")({
   head: () => ({
     meta: [
       { title: "Uso de inteligencia artificial — DelDeporte.com" },
-      { name: "description", content: "Cómo usa DelDeporte.com la inteligencia artificial en su trabajo periodístico: límites, supervisión humana y transparencia." },
+      { name: "description", content: "Motor RSS sin inteligencia artificial: fuentes, verificación, tono constructivo y responsabilidad editorial." },
       { property: "og:title", content: "Uso de inteligencia artificial — DelDeporte.com" },
-      { property: "og:description", content: "Nuestra declaración pública sobre el uso responsable de IA en redacción y publicación." },
+      { property: "og:description", content: "Nuestra política de automatización editorial sin inteligencia artificial." },
       { property: "og:url", content: URL },
     ],
     links: [{ rel: "canonical", href: URL }],
@@ -23,32 +23,16 @@ function Page() {
     <div className="min-h-screen">
       <SiteHeader />
       <article className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="font-display text-4xl md:text-5xl">Uso de inteligencia artificial</h1>
-        <p className="mt-4 text-lg text-muted-foreground">
-          En DelDeporte.com la IA es una herramienta de apoyo, no un sustituto del periodista. Esta política es pública y vinculante para toda la redacción.
-        </p>
-
-        <h2 className="mt-10 font-display text-2xl">Para qué usamos IA</h2>
-        <ul className="mt-3 list-disc pl-5">
-          <li>Generar borradores iniciales de noticias breves a partir de hechos verificados (resultados, eventos en vivo).</li>
-          <li>Transcribir audio y video de ruedas de prensa.</li>
-          <li>Sugerir titulares, subtítulos y resúmenes que un editor revisa antes de publicar.</li>
-          <li>Asistir tareas técnicas: corrección ortográfica, traducción, etiquetado de imágenes, generación de metadatos SEO.</li>
-          <li>Cobertura automatizada de partidos a partir de eventos oficiales detectados en tiempo real (goles, tarjetas, VAR).</li>
-        </ul>
-
-        <h2 className="mt-8 font-display text-2xl">Para qué NO usamos IA</h2>
-        <ul className="mt-3 list-disc pl-5">
-          <li>No publicamos opinión, columnas ni análisis firmados como obra exclusiva de un modelo de IA.</li>
-          <li>No inventamos declaraciones, citas, datos ni cifras.</li>
-          <li>No publicamos imágenes generadas por IA como si fueran fotografías reales. Si una imagen es generada, se etiqueta como tal.</li>
-        </ul>
-
-        <h2 className="mt-8 font-display text-2xl">Supervisión humana</h2>
-        <p className="mt-3">Todo contenido asistido por IA pasa por un editor humano antes de su publicación, con responsabilidad editorial completa. Los errores generados por la herramienta son tratados igual que cualquier otro error y corregidos según nuestra política de correcciones.</p>
-
-        <h2 className="mt-8 font-display text-2xl">Transparencia</h2>
-        <p className="mt-3">Cuando un artículo es producido principalmente con asistencia automatizada (por ejemplo, los flashes de eventos en vivo), se indica claramente en el cuerpo del texto. Los proveedores de modelos que utilizamos pueden actualizarse con el tiempo.</p>
+        <h1 className="font-display text-4xl md:text-5xl">Automatización editorial sin IA</h1>
+        <p className="mt-4 text-lg text-muted-foreground">La inteligencia artificial está desactivada para la generación de noticias, titulares, resúmenes e imágenes de DelDeporte.com.</p>
+        <h2 className="mt-10 font-display text-2xl">Noticias a partir de fuentes identificadas</h2>
+        <p className="mt-3">El motor RSS recopila material reciente, identifica información factual y organiza noticias mediante reglas locales. Cada nota conserva la atribución y el enlace a su fuente. Un glosario contextual permite variar expresiones sin modificar resultados, cifras, nombres o declaraciones literales.</p>
+        <h2 className="mt-8 font-display text-2xl">Actualidad y verificación</h2>
+        <p className="mt-3">Trabajamos con información de las últimas 24 horas. No inventamos declaraciones, estadísticas, acontecimientos ni análisis tácticos. Si el material es insuficiente, la nota no se publica. Los contenidos que no superan los controles quedan retenidos o se descartan.</p>
+        <h2 className="mt-8 font-display text-2xl">Tono y responsabilidad editorial</h2>
+        <p className="mt-3">Informamos con respeto y enfoque constructivo. Las derrotas, lesiones, sanciones y errores se describen con precisión. El tono positivo no modifica los hechos ni oculta información relevante. Las opiniones se distinguen del análisis factual.</p>
+        <h2 className="mt-8 font-display text-2xl">Fotografías y correcciones</h2>
+        <p className="mt-3">Conservamos las fotografías originales y su crédito. No ampliamos ni generamos imágenes con IA. La redacción puede revisar y corregir el contenido automatizado conforme a nuestra política de correcciones.</p>
       </article>
       <SiteFooter />
     </div>

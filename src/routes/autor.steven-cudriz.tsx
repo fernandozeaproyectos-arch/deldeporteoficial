@@ -1,3 +1,4 @@
+import {editorArticles} from "@/lib/articles.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -7,6 +8,7 @@ const URL = "https://deldeporte.com/autor/steven-cudriz";
 const AVATAR = new globalThis.URL(isotipo.url, "https://deldeporte.com").href;
 
 export const Route = createFileRoute("/autor/steven-cudriz")({
+  loader:()=>editorArticles(),
   head: () => ({
     meta: [
       { title: "Steven Cudriz — Editor y redactor jefe · DelDeporte.com" },
@@ -61,6 +63,7 @@ export const Route = createFileRoute("/autor/steven-cudriz")({
 });
 
 function AuthorPage() {
+  const posts=Route.useLoaderData();
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -103,6 +106,7 @@ function AuthorPage() {
           <li>NBA, NFL, tenis y motociclismo</li>
         </ul>
 
+        {!!posts.length && <section><h2 className="mt-10 font-display text-2xl">Últimas publicaciones firmadas</h2><ul className="mt-3 grid gap-3">{posts.map(a=><li key={a.slug}><Link to="/noticia/$slug" params={{slug:a.slug}} className="text-primary underline">{a.title}</Link></li>)}</ul></section>}
         <h2 className="mt-10 font-display text-2xl">Contacto</h2>
         <p className="mt-3 text-base leading-relaxed text-foreground/90">
           Escríbele a <a className="text-primary underline" href="mailto:contacto@deldeporte.com">contacto@deldeporte.com</a>

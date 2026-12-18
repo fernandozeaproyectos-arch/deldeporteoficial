@@ -1,0 +1,1 @@
+ALTER POLICY private_media_read ON storage.objects USING (bucket_id='editorial-private' AND (split_part(name,'/',1)=auth.uid()::text OR app_private.editorial_access('{admin,editor}')) AND EXISTS (SELECT 1 FROM public.editorial_photos p WHERE objects.name=p.owner_id::text||'/'||p.id::text||'.jpg'));

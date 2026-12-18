@@ -3,3 +3,9 @@ Allow: /
 
 Sitemap: https://deldeporte.com/sitemap.xml
 Sitemap: https://deldeporte.com/news-sitemap.xml
+
+User-agent: GPTBot
+User-agent: Google-Extended
+User-agent: ClaudeBot
+User-agent: CCBot
+Disallow: /

@@ -1,3 +1,4 @@
+import { splitArticleSentences } from "./article-sentences";
 // ─────────────────────────────────────────────────────────────────────────────
 // REPARACIÓN DETERMINISTA DE LA ENTRADILLA (sin IA, sin cortes a ciegas).
 //
@@ -22,14 +23,7 @@ export const EXCERPT_MAX = EXCERPT_ALLOWED_RANGE.max;
 const TRUNCATION_RX = /(\.\.\.|…)\s*$/;
 
 /** Divide en oraciones completas conservando su puntuación final. */
-export function sentencesOf(text: string): string[] {
-  return String(text ?? "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
+export const sentencesOf = splitArticleSentences;
 
 function isComplete(sentence: string): boolean {
   if (!sentence) return false;
@@ -105,6 +99,6 @@ export function repairExcerpt(rawExcerpt: string, body = ""): ExcerptRepair {
     ok: false,
     excerpt,
     method: "sin-reparar",
-    reason: "entradilla irreparable sin una nueva llamada de IA",
+    reason: "entradilla irreparable con el material disponible",
   };
 }

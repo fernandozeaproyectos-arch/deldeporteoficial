@@ -108,14 +108,14 @@ describe("mezcla de deportes", () => {
 describe("registro individual del lote", () => {
   it("los tres elementos terminan con un estado final", () => {
     const ledger = new CandidateLedger();
-    for (const t of ["A", "B", "C"]) ledger.record(t, "sent_to_ai");
+    for (const t of ["A", "B", "C"]) ledger.record(t, "drafted");
     ledger.update("A", "published");
-    ledger.update("B", "pending_post_ai", ["entradilla fuera de 90–260 caracteres"]);
+    ledger.update("B", "pending_review", ["entradilla fuera de 90–260 caracteres"]);
     ledger.update("C", "parse_error", ["la IA no devolvió esta nota en la respuesta del lote"]);
     const counts = ledger.counts();
-    expect(counts.sent_to_ai).toBe(0);
+    expect(counts.drafted).toBe(0);
     expect(counts.published).toBe(1);
-    expect(counts.pending_post_ai).toBe(1);
+    expect(counts.pending_review).toBe(1);
     expect(counts.parse_error).toBe(1);
   });
 });

@@ -21,6 +21,7 @@ function decodeEntities(value: string) {
 }
 
 export function sanitizeArticleImageUrl(url: string | null | undefined): string | null {
+  if (url && /^\/api\/public\/(?:dispatch|media)\/[a-f0-9-]{36}$/.test(url)) return url;
   if (!url) return null;
 
   try {
@@ -103,12 +104,13 @@ export function unwrapSourceLink(raw: string): string {
 
 async function fetchRssItems(
   url: string,
+  signal?: AbortSignal,
 ): Promise<Array<{ title: string; link: string; description: string; publishedAt?: string }>> {
   try {
     const res = await fetch(url, {
       redirect: "follow",
       headers: { "User-Agent": BROWSER_UA, "Accept-Language": "es-ES,es;q=0.9,en;q=0.8" },
-      signal: AbortSignal.timeout(8000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000),
     });
     if (!res.ok) return [];
     const xml = await res.text();
@@ -146,15 +148,16 @@ async function fetchRssItems(
 
 async function bingNewsRaw(
   query: string,
+  signal?: AbortSignal,
 ): Promise<Array<{ title: string; link: string; description: string; publishedAt?: string }>> {
   const bing = await fetchRssItems(
-    `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=es`,
+    `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=es`, signal,
   );
-  if (bing.length > 0) return bing;
+  if (bing.length > 0 || signal?.aborted) return bing;
   // Fallback: Google News RSS (links son redirects a la fuente real,
   // extractOgImage los sigue con redirect: 'follow').
   return fetchRssItems(
-    `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=es-419&gl=MX&ceid=MX:es-419`,
+    `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=es-419&gl=MX&ceid=MX:es-419`, signal,
   );
 }
 
@@ -168,6 +171,7 @@ async function bingNewsLinks(query: string): Promise<string[]> {
  */
 export async function fetchArticleMeta(
   articleUrl: string,
+  signal?: AbortSignal,
 ): Promise<{ finalUrl: string; image: string | null } | null> {
   try {
     const res = await fetch(articleUrl, {
@@ -177,7 +181,7 @@ export async function fetchArticleMeta(
         Accept: "text/html,application/xhtml+xml",
         "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
       },
-      signal: AbortSignal.timeout(8000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000),
     });
 
     if (!res.ok) return null;
@@ -245,6 +249,11 @@ export async function findRealNewsImage(query: string): Promise<string | null> {
 }
 
 export interface RealNewsItem {
+  /** Original feed body only; an empty string disables fallback for saved reviews. */
+  feedDescription?: string;
+  reviewId?: string;
+  reviewSlug?: string;
+  reviewUpdatedAt?: string | null;
   title: string;
   description: string;
   link: string;
@@ -319,15 +328,15 @@ function isOfficialSource(host: string): boolean {
 export async function fetchRealNewsItems(
   query: string,
   max = 5,
-  opts: { officialOnly?: boolean } = {},
+  opts: { officialOnly?: boolean; signal?: AbortSignal } = {},
 ): Promise<RealNewsItem[]> {
-  const items = await bingNewsRaw(query);
+  const items = await bingNewsRaw(query, opts.signal);
   const out: RealNewsItem[] = [];
   for (const item of items.slice(0, 18)) {
-    if (out.length >= max) break;
+    if (out.length >= max || opts.signal?.aborted) break;
     // La URL final del medio: si el feed entregó un envoltorio de buscador,
     // se resuelve siguiendo la redirección antes de seguir gastando trabajo.
-    const meta = await fetchArticleMeta(item.link);
+    const meta = await fetchArticleMeta(item.link, opts.signal);
     if (!meta) continue;
     const link = meta.finalUrl;
     if (isSearchEngineHost(link)) continue;

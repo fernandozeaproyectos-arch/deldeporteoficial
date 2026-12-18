@@ -1,0 +1,211 @@
+import {publicImage} from "@/lib/editorial-seo";
+import { PortraitImage } from "./PortraitImage";
+import { Editorial } from "./Editorial";
+import { LiveCard } from "./LiveCard";
+import { ArticleCard } from "./ArticleCard";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Globe2, ArrowUpRight } from "lucide-react";
+import { SiteHeader } from "./SiteHeader";
+import { SiteFooter } from "./SiteFooter";
+import { VideoEmbed } from "./VideoEmbed";
+import { directory } from "@/lib/bureau.functions";
+import type { Person, Series, Directory, Story } from "@/lib/bureau";
+import { notFound } from "@tanstack/react-router";
+import "./bureau.css";
+
+const profile = (p: Person) => "/corresponsales/" + p.slug;
+const project = (s: Series) => "/proyectos/" + s.slug;
+export const bureauQuery = {
+  queryKey: ["corresponsales"],
+  queryFn: () => directory(),
+  refetchInterval: 10000,
+  staleTime: 5000,
+  retry: false,
+};
+export function BureauHome() {
+  const { data } = useQuery(bureauQuery);
+  if (!data?.people.length) return null;
+  const p = data.people.find((x) => x.slug === "el-kelbys") || data.people[0];
+  const s = data.projects.find((x) => x.bureau === p.slug);
+  return (
+    <section className="bureau mx-auto mt-10 max-w-[1400px] px-4">
+      <a
+        className="mb-4 flex items-center gap-2 text-2xl font-display uppercase"
+        href="/corresponsales"
+      >
+        <Globe2 />
+        Corresponsales <ArrowUpRight />
+      </a>
+      {data.demo && <Demo />}
+      {data.stories
+        .filter((x) => x.stream === "En vivo")
+        .map((x) => (
+          <LiveCard key={x.id} story={x} data={data} />
+        ))}
+      <Hero p={p} s={s} compact />
+      <Cards
+        home
+        stories={data.stories.filter((item) => item.bureau === p.slug && !item.stream).slice(0, 3)}
+        demo={data.demo}
+      />
+    </section>
+  );
+}
+function Demo() {
+  return (
+    <p className="bg-secondary text-muted-foreground font-bold text-xs px-4 py-2">
+      DEMOSTRACIÓN LOCAL · Textos e imágenes de ejemplo · Sin publicar
+    </p>
+  );
+}
+function Hero({ p, s, compact = false }: { p: Person; s?: Series; compact?: boolean }) {
+  const [bad, mark] = useState("");
+  return (
+    <section className="flex items-start gap-4 border-y py-5">
+      {p.portrait && bad !== p.portrait ? (
+        <PortraitImage
+          position={p.portrait_y}
+          className="size-16 md:size-24"
+          alt={p.name}
+          onError={() => mark(p.portrait)}
+          src={p.portrait}
+        />
+      ) : (
+        <Globe2 className="size-12 text-primary" />
+      )}
+      <div className="min-w-0">
+        <p className="text-xs uppercase tracking-widest font-bold text-primary">
+          {p.city} · {p.country}
+        </p>
+        <h2 className="font-display text-2xl md:text-3xl leading-tight">
+          <a href={s ? project(s) : profile(p)}>{s?.name || p.name}</a>
+        </h2>
+        <p className="text-sm">{s ? s.description : "Corresponsal desde " + p.city}</p>
+        {s && (
+          <a className="font-bold text-primary text-sm" href={profile(p)}>
+            {p.name}
+          </a>
+        )}
+        {!compact && (
+          <>
+            <p className="text-sm text-muted-foreground">{s?.topics || p.specialties}</p>
+            {!s && <p className="mt-2">{p.bio}</p>}
+            <div className="flex gap-4 flex-wrap mt-2 text-sm text-primary font-bold">
+              {Object.entries({ YouTube: p.youtube, TikTok: p.tiktok, Instagram: p.instagram }).map(
+                ([k, v]) =>
+                  v && (
+                    <a key={k} href={v} target="_blank" rel="noopener noreferrer">
+                      {k}
+                    </a>
+                  ),
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+function Cards({
+  stories,
+  demo,
+  home = false,
+}: {
+  stories: Story[];
+  demo: boolean;
+  home?: boolean;
+}) {
+  return (
+    <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {stories.map((a) => (
+        <article key={a.id} className="min-w-0">
+          <p className="text-xs font-bold text-primary">
+            <a href={"/corresponsales/" + a.bureau}>{a.signature}</a> · {a.kind}{" "}
+            {a.topic && " · " + a.topic}
+          </p>
+          {a.stream && (
+            <small>
+              {a.stream === "En vivo" ? "Directo" : a.stream} ·{" "}
+              {new Date(a.begins!).toLocaleString("es-ES", { timeZone: "Europe/Madrid" })} Madrid
+            </small>
+          )}
+          {!demo && (!a.video_url || home) ? (
+            <ArticleCard
+              article={{ ...a, article_type: a.video_url ? "video" : "noticia" } as any}
+            />
+          ) : (
+            <>
+              {a.video_url && !home ? (
+                <VideoEmbed url={a.video_url} poster={a.image_url} dispatch title={a.title} />
+              ) : a.image_url ? (
+                <img
+                  src={a.image_url}
+                  className="w-full aspect-video rounded object-cover"
+                  alt=""
+                  loading="lazy"
+                />
+              ) : null}
+              <h3 className="font-display text-xl mt-2">
+                {a.slug ? <a href={"/noticia/" + a.slug}>{a.title}</a> : a.title}
+              </h3>
+              <p className="text-sm text-muted-foreground">{a.excerpt}</p>
+            </>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}
+export async function loadPage(slug?: string, isSeries = false) {
+  const data = await directory();
+  const s = isSeries ? data.projects.find((x) => x.slug === slug) : undefined;
+  const p = slug ? data.people.find((x) => x.slug === (isSeries ? s?.bureau : slug)) : undefined;
+  if (slug && !p) throw notFound();
+  return { data, p, s };
+}
+export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
+  const { p, s, data } = page || {};
+  const title =
+    (s?.name || (p ? p.name + " · Corresponsal desde " + p.city : "Corresponsales")) +
+    " | DelDeporte";
+  const description = (
+    s?.description ||
+    p?.bio ||
+    "Crónicas, vídeos y coberturas de la red de corresponsales de DelDeporte."
+  ).slice(0, 160);
+  const url = "https://deldeporte.com" + (s ? project(s) : p ? profile(p) : "/corresponsales");
+  return {
+    meta: [
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+      { property: "og:url", content: url },
+      ...(publicImage(s?.cover_url||p?.portrait||p?.cover_url) ? [{property:"og:image",content:publicImage(s?.cover_url||p?.portrait||p?.cover_url)!}]:[]),
+      ...(data?.demo ? [{ name: "robots", content: "noindex,nofollow" }] : []),
+    ],
+    scripts:[{type:"application/ld+json",children:JSON.stringify({
+      "@context":"https://schema.org","@type":s?"CollectionPage":p?"ProfilePage":"CollectionPage",url,name:title,description,
+      publisher:{"@id":"https://deldeporte.com/#editor"},
+      ...(p?{[s?"author":"mainEntity"]:{"@type":"Person","@id":"https://deldeporte.com"+profile(p)+"#persona",url:"https://deldeporte.com"+profile(p),name:p.name,description:p.bio||undefined,image:publicImage(p.portrait),jobTitle:"Corresponsal",sameAs:[p.youtube,p.instagram,p.tiktok].filter(Boolean)}}:{})
+    }).replace(/</g,"\\u003c")}],
+    links: [{ rel: "canonical", href: url }],
+  };
+}
+export function BureauPage({ data, p, s }: { data: Directory; p?: Person; s?: Series }) {
+  const fresh = useQuery({ ...bureauQuery, initialData: data });
+  data = fresh.data;
+  return (
+    <>
+      <SiteHeader />
+      <Editorial
+        data={data}
+        p={p}
+        s={s}
+        cards={(stories) => <Cards stories={stories} demo={data.demo} />}
+      />
+      <SiteFooter />
+    </>
+  );
+}

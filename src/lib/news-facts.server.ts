@@ -1,3 +1,7 @@
+import { splitArticleSentences } from "./article-sentences";
+import { isArticleDetail, expandArticleDetail } from "./article-details";
+import { redactFactualSentence } from "./factual-redaction";
+import { varyEditorialLanguage } from "./editorial-glossary";
 // =====================================================================
 // CAPA DE HECHOS — DelDeporte
 //
@@ -60,12 +64,13 @@ const NUMBER_WORD_RE =
 const SPORT_TERM_RE =
   /\b(gol|goles|minuto|marcador|lesi[oó]n|lesionad[oa]|contrato|temporada|jornada|final|semifinal|torneo|liga|campeonato|t[íi]tulo|puntos|partido|carrera|circuito|equipo|club|pilotos?|entrenador|t[eé]cnico|fichaje|traspaso|ranking|set|cuartos)\b/i;
 
-const PAST_ACTION_RE = /\b[a-záéíóúñ]{3,}(?:[óú]|aron|ieron|ió)\b/;
+const PAST_ACTION_RE = /(?<!\p{L})[\p{L}]{3,}(?:[óú]|aron|ieron|ió)(?!\p{L})/u;
 
 const PROPER_NOUN_RE = /\s[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,}/;
 
 function isFactual(sentence: string): boolean {
   return (
+    isArticleDetail(sentence) ||
     /\d/.test(sentence) ||
     PAST_ACTION_RE.test(sentence) ||
     SPORT_TERM_RE.test(sentence) ||
@@ -98,17 +103,13 @@ function norm(s: string): string {
     .trim();
 }
 
-function splitSentences(text: string): string[] {
-  return text
-    .replace(/\s+/g, " ")
-    .split(/(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¡¿"“])/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
+const splitSentences = splitArticleSentences;
 
 /** Reescribe una oración con sintaxis propia sin alterar el hecho. */
 function restructure(sentence: string): string {
-  let s = sentence.replace(SOURCE_TAG_RE, "").replace(OPENER_RE, "").trim();
+  let s = sentence.replace(OPENER_RE, "").trim();
+  const redacted = redactFactualSentence(s);
+  if (redacted) return redacted;
 
   // Mueve la cláusula temporal/causal inicial al final: cambia la estructura
   // narrativa respecto del original sin tocar el dato.
@@ -122,7 +123,7 @@ function restructure(sentence: string): string {
   s = s
     .replace(/\s+/g, " ")
     .replace(/\s+([.,;:])/g, "$1")
-    .replace(/^[\-–—•·"“”']+\s*/, "")
+    .replace(/^[\-–—•·]+\s*/, "")
     .trim();
 
   if (!s) return "";
@@ -138,7 +139,7 @@ export interface FactSet {
   needsAttribution: boolean;
 }
 
-export function extractFacts(paragraphs: string[], title: string, description: string): FactSet {
+export function extractFacts(paragraphs: string[], title: string, description: string, complete = false): FactSet {
   const seen = new Set<string>();
   const lead: string[] = [];
   const body: string[] = [];
@@ -151,16 +152,16 @@ export function extractFacts(paragraphs: string[], title: string, description: s
 
   for (const para of pool) {
     for (const raw of splitSentences(para)) {
-      if (raw.length < 45 || raw.length > 700) continue;
+      if (raw.length < (complete && isArticleDetail(raw) ? 3 : complete ? 20 : 45) || (!complete && raw.length > 700)) continue;
       if (QUESTION_RE.test(raw)) continue;
-      if (OPINION_RE.test(raw)) continue; // opinión de la fuente: fuera
+      if (OPINION_RE.test(raw) && !/["“«]/.test(raw)) continue; // opinión de la fuente: fuera
       if (!isFactual(raw)) continue; // sin dato verificable: fuera
 
-      const sentence = restructure(raw);
-      if (!sentence || sentence.length < 45) continue;
+      const sentence = varyEditorialLanguage(restructure(expandArticleDetail(raw)), title);
+      if (!sentence || sentence.length < (complete && isArticleDetail(sentence) ? 3 : complete ? 20 : 45)) continue;
       if (hasBannedPhrases(sentence)) continue;
 
-      const key = norm(sentence).slice(0, 90);
+      const key = complete ? norm(sentence) : norm(sentence).slice(0, 90);
       if (!key || seen.has(key)) continue;
       seen.add(key);
 
@@ -184,6 +185,7 @@ function joinParagraph(sentences: string[]): string {
 }
 
 export interface ComposeInput {
+  complete?: boolean;
   title: string;
   description: string;
   paragraphs: string[];
@@ -201,7 +203,7 @@ export interface ComposedArticle {
  * Devuelve null si no hay hechos suficientes (nunca rellena).
  */
 export function composeFromFacts(input: ComposeInput): ComposedArticle | null {
-  const facts = extractFacts(input.paragraphs, input.title, input.description);
+  const facts = extractFacts(input.paragraphs, input.title, input.description, input.complete);
   const all = [...facts.lead, ...facts.body];
   if (facts.lead.length === 0 && all.length < 3) return null;
 
@@ -212,45 +214,53 @@ export function composeFromFacts(input: ComposeInput): ComposedArticle | null {
   out.push(joinParagraph(entrada.slice(0, 2)));
 
   // DESARROLLO: hechos principales en bloques de 2 oraciones.
-  const usedKeys = new Set(entrada.map((s) => norm(s).slice(0, 90)));
-  const rest = all.filter((s) => !usedKeys.has(norm(s).slice(0, 90)));
-  for (let i = 0; i < rest.length && out.length < 7; i += 2) {
+  const factKey = (s: string) => input.complete ? norm(s) : norm(s).slice(0, 90);
+  const usedKeys = new Set(entrada.map(factKey));
+  const rest = all.filter((s) => !usedKeys.has(factKey(s)));
+  for (let i = 0; i < rest.length && (input.complete || out.length < 7); i += 2) {
     const chunk = joinParagraph(rest.slice(i, i + 2));
-    if (chunk.length >= 90) out.push(chunk);
+    if (chunk.length >= (input.complete ? 20 : 90)) out.push(chunk);
   }
 
-  // CONTEXTO: sólo si aporta.
-  if (facts.context.length) {
-    const ctx = joinParagraph(facts.context.slice(0, 2));
-    if (ctx.length >= 90) out.push(ctx);
-  }
-
-  // QUÉ SIGUE: sólo cuando existe información real.
-  if (facts.next.length) {
-    const nxt = joinParagraph(facts.next.slice(0, 2));
-    if (nxt.length >= 60) out.push(nxt);
-  }
-
-  // Atribución explícita cuando el dato depende de otro medio.
-  if (facts.needsAttribution && input.sourceName) {
-    const idx = out.findIndex((p) => REPORTED_RE.test(p));
-    if (idx >= 0 && !/de acuerdo con/i.test(out[idx]!)) {
-      const p = out[idx]!;
-      out[idx] = `De acuerdo con ${input.sourceName}, ${p.charAt(0).toLowerCase()}${p.slice(1)}`;
+  // Contexto y próximos pasos: conservar todos los hechos útiles, en su orden.
+  for (const section of [facts.context, facts.next]) {
+    const selected = input.complete ? section : section.slice(0, 2);
+    for (let i = 0; i < selected.length; i += 2) {
+      const paragraph = joinParagraph(selected.slice(i, i + 2));
+      if (paragraph.length >= (input.complete ? 20 : 60)) out.push(paragraph);
     }
   }
 
-  const paragraphs = out.filter((p) => p.length >= 60);
+  // Attribute every paragraph containing a statement or dependent reporting,
+  // as well as the lead. A source credit elsewhere does not identify a quote.
+  if (input.sourceName) {
+    for (let i = 0; i < out.length; i++) {
+      if ((i === 0 || /["“«]/.test(out[i]!) || REPORTED_RE.test(out[i]!)) &&
+          !/de acuerdo con/i.test(out[i]!)) {
+        out[i] = i % 2 && !/["“«]/.test(out[i]!) ? `Según ${input.sourceName}, ${out[i]}` : `De acuerdo con ${input.sourceName}, ${out[i]}`;
+      }
+    }
+  }
+
+  const paragraphs: string[] = [];
+  for (const paragraph of out) {
+    if (input.complete && paragraph.length < 60 && paragraphs.length) {
+      paragraphs[paragraphs.length - 1] += ` ${paragraph}`;
+    } else if (paragraph.length >= (input.complete ? 20 : 60)) {
+      paragraphs.push(paragraph);
+    }
+  }
   if (paragraphs.length < 3) return null;
 
-  const headline = buildHeadline(input.title, entrada[0] ?? paragraphs[0]!);
+  const headline = buildHeadline(input.title, entrada[0] ?? paragraphs[0]!, input.complete);
   const excerpt = buildExcerpt(paragraphs[0]!);
 
   return { headline, excerpt, paragraphs };
 }
 
 /** Titular propio: nunca la copia literal del titular de la fuente. */
-export function buildHeadline(sourceTitle: string, leadSentence: string): string {
+export function buildHeadline(sourceTitle: string, leadSentence: string, complete = false): string {
+  if (complete && sourceTitle.trim().length >= 25) return polishHeadline(sourceTitle, Number.MAX_SAFE_INTEGER);
   const clean = polishHeadline(sourceTitle || "", 150);
   const fromLead = polishHeadline(leadSentence.replace(/\.$/, ""), 150);
 
@@ -271,5 +281,5 @@ function buildExcerpt(firstParagraph: string): string {
     if ((out + " " + s).trim().length > 220) break;
     out = `${out} ${s}`.trim();
   }
-  return (out || firstParagraph.slice(0, 200)).trim();
+  return (out || sentences[0] || firstParagraph).trim();
 }

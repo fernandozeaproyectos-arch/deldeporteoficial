@@ -1,46 +1,110 @@
-function ytId(url: string): string | null {
-  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/))([\w-]{6,})/);
-  return m?.[1] ?? null;
-}
-function vimeoId(url: string): string | null {
-  const m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-  return m?.[1] ?? null;
-}
+import { articleVideo } from "@/lib/article-video";
 
-export function VideoEmbed({ url, title }: { url: string; title?: string }) {
-  const yt = ytId(url);
-  if (yt) {
+import { social, localAsset } from "@/lib/dispatch-media";
+export function VideoEmbed({
+  url,
+  title,
+  poster,
+  dispatch = false,
+}: {
+  url: string;
+  title?: string;
+  poster?:string|null;
+  dispatch?: boolean;
+}) {
+  if (/^\/assets\/(360x640|640x360)\.mp4$/.test(url) || localAsset(url) || url.startsWith("blob:"))
     return (
-      <div className="my-8 aspect-video w-full overflow-hidden rounded-md shadow-elegant">
-        <iframe
-          src={`https://www.youtube.com/embed/${yt}?rel=0`}
-          title={title ?? "Video"}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-          loading="lazy"
-          className="h-full w-full"
-        />
-      </div>
+      <video
+        controls
+        playsInline
+        preload="none" poster={poster||undefined}
+        className="my-3 w-full max-h-[75vh] bg-black object-contain"
+        src={url}
+        aria-label={title}
+      />
+    );
+  const source = social(url);
+  if (source && (dispatch || source.name !== "YouTube" || source.vertical))
+    return (
+      <figure className="my-3">
+        {source.embed && (
+          <iframe
+            title={title || source.name}
+            loading="lazy"
+            src={source.embed}
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            className={
+              "mx-auto w-full border-0 " +
+              (source.vertical ? "aspect-[9/16] max-w-[360px]" : "aspect-video")
+            }
+          />
+        )}
+        <a
+          className="mt-2 inline-flex rounded bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={source.url}
+        >
+          Abrir en {source.name}
+        </a>
+      </figure>
+    );
+  const video = articleVideo(url);
+  if (!video) return null;
+  if (video.embedUrl) {
+    return (
+      <figure className="my-8">
+        <div className="aspect-video w-full overflow-hidden rounded-md shadow-elegant">
+          <iframe
+            src={video.embedUrl}
+            title={title ?? "Video de la noticia"}
+            allow="encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            allowFullScreen
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="h-full w-full"
+          />
+        </div>
+        <figcaption className="mt-2 text-sm">
+          <a
+            className="text-primary underline"
+            href={video.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ver el video en su fuente original
+          </a>
+        </figcaption>
+      </figure>
     );
   }
-  const vm = vimeoId(url);
-  if (vm) {
+  if (video.provider === "file") {
     return (
-      <div className="my-8 aspect-video w-full overflow-hidden rounded-md shadow-elegant">
-        <iframe
-          src={`https://player.vimeo.com/video/${vm}`}
-          title={title ?? "Video"}
-          allow="autoplay; fullscreen; picture-in-picture"
-          allowFullScreen
-          loading="lazy"
-          className="h-full w-full"
-        />
-      </div>
+      <video
+        controls
+        preload="metadata"
+        className="my-8 w-full rounded-md shadow-elegant"
+        aria-label={title ?? "Video de la noticia"}
+      >
+        <source src={video.url} />
+        <a href={video.url} target="_blank" rel="noopener noreferrer">
+          Ver el video original
+        </a>
+      </video>
     );
   }
   return (
-    <video controls preload="metadata" className="my-8 w-full rounded-md shadow-elegant">
-      <source src={url} />
-    </video>
+    <p className="my-6">
+      <a
+        href={video.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-primary underline"
+      >
+        Ver el video en el sitio de origen
+      </a>
+    </p>
   );
 }

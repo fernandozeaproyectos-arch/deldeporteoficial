@@ -1,3 +1,4 @@
+import { allowed } from "@/lib/editorial-access";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -31,10 +32,8 @@ export function useCurrentUser() {
     user,
     ready,
     roles: rolesQuery.data?.roles ?? [],
-    isStaff: (rolesQuery.data?.roles ?? []).length > 0,
-    isAdmin: (rolesQuery.data?.roles ?? []).includes("admin" as any),
-    isEditor:
-      (rolesQuery.data?.roles ?? []).includes("admin" as any) ||
-      (rolesQuery.data?.roles ?? []).includes("editor" as any),
+    isStaff: allowed(rolesQuery.data?.roles ?? [], "cms"),
+    isAdmin: allowed(rolesQuery.data?.roles ?? [], "roles"),
+    isEditor: allowed(rolesQuery.data?.roles ?? [], "publish"),
   };
 }

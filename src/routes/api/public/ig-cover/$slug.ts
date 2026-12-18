@@ -13,6 +13,7 @@ export const Route = createFileRoute("/api/public/ig-cover/$slug")({
         const { data } = await supabaseAdmin
           .from("articles")
           .select("image_url, title, category")
+          .eq("status", "published")
           .eq("slug", slug)
           .maybeSingle();
 

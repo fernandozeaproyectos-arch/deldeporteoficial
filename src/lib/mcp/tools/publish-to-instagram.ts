@@ -1,3 +1,4 @@
+import { requireAction } from "@/lib/editorial-access";
 import { defineTool, ToolError } from "@lovable.dev/mcp-js";
 import { z } from "zod";
 import { supabaseForUser, runtimeEnv } from "../supabase";
@@ -42,6 +43,7 @@ export default defineTool({
   handler: async (input, ctx) => {
     if (!ctx.isAuthenticated()) throw new ToolError("No autenticado");
     const supabase = supabaseForUser(ctx);
+    await requireAction({ supabase, userId: ctx.getUserId() }, "instagram");
     const token = await getToken();
 
     // Puerta de calidad del caption: sin HTML sin decodificar, sin frases
@@ -50,10 +52,11 @@ export default defineTool({
     let referenceTitle = "";
     if (input.article_slug || input.article_id) {
       const { data: art } = await (input.article_id
-        ? supabase.from("articles").select("title").eq("id", input.article_id)
-        : supabase.from("articles").select("title").eq("slug", input.article_slug!)
+        ? supabase.from("articles").select("title").eq("status", "published").eq("id", input.article_id)
+        : supabase.from("articles").select("title").eq("status", "published").eq("slug", input.article_slug!)
       ).maybeSingle();
-      referenceTitle = String(art?.title ?? "");
+      if (!art) throw new ToolError("Artículo no publicado");
+      referenceTitle = String(art.title);
     }
     const captionCheck = reviewCaptionQuality(input.caption, referenceTitle);
     if (!captionCheck.ok) {
@@ -93,7 +96,7 @@ export default defineTool({
         });
       } catch (e) {
         storyId = null;
-        console.error("[mcp] historia falló", e);
+        console.error("[mcp] historia falló");
       }
     }
 

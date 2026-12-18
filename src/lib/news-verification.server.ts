@@ -41,8 +41,8 @@ const RUMOR_RX =
   /\b(rumor(?:es)?|se rumorea|suena para|estar[ií]a interesado|interesado en|podr[ií]a fichar|podr[ií]a llegar|sonar[ií]a|no confirmad[oa]|sin confirmar|presuntamente|al parecer|trascendi[oó]|versiones apuntan|seg[uú]n versiones|especulaci[oó]n)\b/i;
 
 const HALF_RX = /\b(medio\s*tiempo|entretiempo|descanso|primer\s*tiempo|al\s*medio\s*tiempo)\b/i;
-const LIVE_RX = /\b(en\s*vivo|en\s*directo|minuto\s*\d{1,3}|parcial|va\s*ganando|se\s*juega)\b/i;
-const FINAL_RX = /\b(marcador\s*final|resultado\s*final|final del partido|termin[oó]\s*el\s*partido|venci[oó]|gan[oó]|derrot[oó]|se\s*impuso)\b/i;
+const LIVE_RX = /\b(en\s*vivo|en\s*directo|minuto\s*\d{1,3}|marcador\s*parcial|parcial\s+(?:de\s+)?\d+|va\s*ganando|se\s*juega)\b/i;
+const FINAL_RX = /(?<!\p{L})(marcador\s*final|resultado\s*final|final del partido|termin[oó]\s*el\s*partido|venci[oó]|gan[oó]|derrot[oó]|se\s*impuso)(?!\p{L})/iu;
 
 function normalize(text: string): string {
   return text
@@ -112,9 +112,10 @@ async function searchHeadlines(query: string): Promise<Headline[]> {
 }
 
 export function detectResultStage(text: string): VerificationResult["resultStage"] {
+  if (/\b(en\s*vivo|en\s*directo|va\s*ganando|se\s*juega)\b/i.test(text)) return "preliminar";
+  if (FINAL_RX.test(text)) return "final";
   if (HALF_RX.test(text)) return "medio tiempo";
   if (LIVE_RX.test(text)) return "preliminar";
-  if (FINAL_RX.test(text)) return "final";
   return null;
 }
 

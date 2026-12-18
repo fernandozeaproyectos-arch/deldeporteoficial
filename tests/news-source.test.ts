@@ -4,8 +4,7 @@ import {
   normalizeCanonical,
   evaluateCandidate,
   normalizeCategory,
-  validateAiDraft,
-  canUseAiCall,
+  validateNewsDraft,
   CandidateLedger,
 } from "@/lib/news-source";
 
@@ -162,7 +161,7 @@ describe("validación posterior a la IA", () => {
     "El conjunto azulgrana sumó tres puntos en el Sánchez-Pizjuán y se mantiene en la pelea por el liderato de la competición española tras un duelo exigente.";
 
   test("un titular generado en inglés se rechaza", () => {
-    const reasons = validateAiDraft({
+    const reasons = validateNewsDraft({
       title: "Alexander Zverev defeats Khachanov in straight sets at the tournament",
       excerpt: goodExcerpt,
       content: LONG_BODY,
@@ -176,38 +175,23 @@ describe("validación posterior a la IA", () => {
       null,
       { title: "Chivas presenta su parte médico antes del siguiente compromiso de Liga MX", excerpt: goodExcerpt, content: LONG_BODY },
     ];
-    const results = batch.map((d) => validateAiDraft(d as any));
+    const results = batch.map((d) => validateNewsDraft(d as any));
     expect(results[1]!.length).toBeGreaterThan(0);
     expect(results[0]).toEqual([]);
     expect(results[2]).toEqual([]);
   });
 });
 
-describe("control de llamadas de IA", () => {
-  test("las llamadas 7 y 8 quedan reservadas a temas prioritarios", () => {
-    expect(canUseAiCall(5, false).allowed).toBe(true);
-    expect(canUseAiCall(6, false).allowed).toBe(false);
-    expect(canUseAiCall(6, false).reason).toBe("skipped_reserved_call");
-    expect(canUseAiCall(6, true).allowed).toBe(true);
-    expect(canUseAiCall(7, true).allowed).toBe(true);
-  });
-
-  test("se respeta el tope diario", () => {
-    expect(canUseAiCall(8, true).allowed).toBe(false);
-    expect(canUseAiCall(8, true).reason).toBe("skipped_daily_cap");
-  });
-});
-
 describe("bitácora de candidatos", () => {
   test("registra el destino de todos los candidatos del lote", () => {
     const ledger = new CandidateLedger();
-    ledger.record("Nota A", "sent_to_ai");
-    ledger.record("Nota B", "rejected_pre_ai", ["titular truncado"]);
+    ledger.record("Nota A", "drafted");
+    ledger.record("Nota B", "rejected_source", ["titular truncado"]);
     ledger.record("Nota C", "duplicate", ["duplicado por URL canónica"]);
     ledger.update("Nota A", "published");
     const counts = ledger.counts();
     expect(counts.published).toBe(1);
-    expect(counts.rejected_pre_ai).toBe(1);
+    expect(counts.rejected_source).toBe(1);
     expect(counts.duplicate).toBe(1);
     expect(ledger.entries).toHaveLength(3);
     expect(JSON.parse(ledger.summary()).candidates).toHaveLength(3);

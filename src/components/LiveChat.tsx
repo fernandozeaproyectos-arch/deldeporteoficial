@@ -533,7 +533,7 @@ export function LiveChat({
         {topic && (
           <div className="border-t border-background/10 bg-foreground/95 px-3 py-2 text-[11px] leading-snug">
             <span className="font-bold uppercase tracking-widest text-accent">Tema del momento</span>
-            <div className="line-clamp-2 text-sm font-semibold text-background">{topic.title}</div>
+            <div className="break-words text-sm font-semibold text-background">{topic.title}</div>
             <div className="text-[11px] text-background/70">{topic.subtitle}</div>
           </div>
         )}

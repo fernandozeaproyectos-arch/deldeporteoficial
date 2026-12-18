@@ -1,0 +1,1 @@
+DO $$ BEGIN IF position('_total_cap' in pg_get_functiondef('public.sports_api_reserve(text,integer,integer)'::regprocedure)) = 0 THEN RAISE EXCEPTION 'sports_api_reserve signature missing'; END IF; END $$; COMMENT ON FUNCTION public.sports_api_reserve(text,integer,integer) IS 'Atomic request metering without internal quotas; external provider limits remain applicable.';

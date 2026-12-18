@@ -1,7 +1,10 @@
+import {Growth} from "@/components/Growth";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { allowed } from "@/lib/editorial-access";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { listAdminArticles, getSportsApiUsage, getNewsAutomationStatus } from "@/lib/admin.functions";
+import { listAdminArticles, getSportsApiUsage, getNewsAutomationStatus, publishRssNow } from "@/lib/admin.functions";
 import { FileText, Clock, CheckCircle2, Archive, Pencil } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -9,6 +12,7 @@ export const Route = createFileRoute("/_authenticated/admin/")({
 });
 
 function AdminDashboard() {
+  const { roles, user, isEditor } = useCurrentUser();
   const fetchArticles = useServerFn(listAdminArticles);
   const { data } = useQuery({
     queryKey: ["admin-articles", "all"],
@@ -31,9 +35,10 @@ function AdminDashboard() {
           <h1 className="text-2xl font-bold">Panel editorial</h1>
           <p className="text-sm text-muted-foreground">Resumen del estado de la redacción.</p>
         </div>
-        <Link to="/admin/articulos/nuevo" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+        {allowed(roles,"roles") && <a className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" href="/admin/corresponsales#gestion">Gestionar contenido de corresponsales</a>}
+        {allowed(roles, "save") && <Link to="/admin/articulos/nuevo" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
           + Nueva noticia
-        </Link>
+        </Link>}
       </header>
 
       <div className="grid gap-3 md:grid-cols-5">
@@ -44,7 +49,8 @@ function AdminDashboard() {
         <Stat label="Archivados" value={byStatus.archived} icon={<Archive className="h-4 w-4" />} />
       </div>
 
-      <NewsAutomation />
+      {allowed(roles,"roles") && <Growth/>}
+      <NewsAutomation canPublish={allowed(roles, "publish")} />
 
       <SportsApiUsage />
 
@@ -54,9 +60,9 @@ function AdminDashboard() {
           {recent.map((a: any) => (
             <li key={a.id} className="flex items-center gap-3 px-4 py-3">
               <span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${statusColor(a.status)}`}>{a.status}</span>
-              <Link to="/admin/articulos/$id/editar" params={{ id: a.id }} className="flex-1 truncate text-sm font-medium hover:text-primary">
+              {isEditor || (allowed(roles, "save") && a.author_id === user?.id && ["draft", "review"].includes(a.status)) ? <Link to="/admin/articulos/$id/editar" params={{ id: a.id }} className="flex-1 truncate text-sm font-medium hover:text-primary">
                 {a.title}
-              </Link>
+              </Link> : a.title}
               <span className="hidden sm:block text-xs text-muted-foreground">{new Date(a.updated_at).toLocaleString()}</span>
             </li>
           ))}
@@ -88,7 +94,7 @@ function statusColor(s: string) {
   }
 }
 
-/** Consumo diario de la API deportiva (tope 100 consultas). */
+/** Consumo observado, sin cupo interno de consultas. */
 function SportsApiUsage() {
   const fetchUsage = useServerFn(getSportsApiUsage);
   const { data } = useQuery({
@@ -102,8 +108,8 @@ function SportsApiUsage() {
     <section className="rounded-lg border bg-background">
       <header className="border-b px-4 py-3 text-sm font-semibold">Marcadores · consumo de hoy</header>
       <dl className="grid gap-3 p-4 text-sm sm:grid-cols-5">
-        <div><dt className="text-xs text-muted-foreground">Consultas usadas</dt><dd className="font-semibold">{data.used} / 100</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Disponibles</dt><dd className="font-semibold">{data.available}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Consultas usadas</dt><dd className="font-semibold">{data.used} · sin límite interno</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Restantes del proveedor</dt><dd className="font-semibold">{data.available ?? "No informado"}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Última actualización</dt><dd>{fmt(data.lastUpdate)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Último resultado</dt><dd className="truncate">{data.lastResult ?? "—"}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Próximo ciclo</dt><dd>{fmt(data.nextAllowedAt)}</dd></div>
@@ -113,8 +119,19 @@ function SportsApiUsage() {
 }
 
 /** Estado del ciclo automático de noticias. */
-function NewsAutomation() {
+function NewsAutomation({ canPublish }: { canPublish: boolean }) {
   const fetchStatus = useServerFn(getNewsAutomationStatus);
+  const runNow = useServerFn(publishRssNow);
+  const queryClient = useQueryClient();
+  const publication = useMutation({
+    mutationFn: () => runNow({}),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: ["news-automation"]}),
+        queryClient.invalidateQueries({queryKey: ["admin-articles"]}),
+      ]);
+    },
+  });
   const { data } = useQuery({
     queryKey: ["news-automation"],
     queryFn: () => fetchStatus({}),
@@ -124,7 +141,21 @@ function NewsAutomation() {
   const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
   return (
     <section className="rounded-lg border bg-background">
-      <header className="border-b px-4 py-3 text-sm font-semibold">Publicación automática de noticias</header>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 text-sm font-semibold">
+        <span>Publicación automática de noticias</span>
+        {canPublish && <button type="button" onClick={() => publication.mutate()} disabled={publication.isPending}
+          className="rounded-md bg-primary px-3 py-2 text-primary-foreground disabled:opacity-50">
+          {publication.isPending ? "Buscando y publicando…" : "Publicar noticias RSS ahora"}
+        </button>}
+      </header>
+      {publication.isError && <p role="alert" className="border-b px-4 py-3 text-sm text-red-700">{publication.error.message}</p>}
+      {publication.data && <div role="status" className="border-b px-4 py-3 text-sm">
+        <p>{publication.data.articles.length ? `${publication.data.articles.length} noticias publicadas y verificadas.` : publication.data.outcome}</p>
+        {publication.data.warning && <p className="mt-1 text-amber-800">El ciclo publicó estas noticias y luego se interrumpió: {publication.data.warning}</p>}
+        {publication.data.articles.map((article) => <p key={article.slug}>
+          <Link to="/noticia/$slug" params={{slug: article.slug}} className="text-primary underline">{article.title}</Link>
+        </p>)}
+      </div>}
       {data.alertLevel === "roja" && (
         <p className="border-b bg-red-50 px-4 py-2 text-xs font-semibold text-red-800">
           Alerta roja: sin publicaciones después de las 10:00 o más de 6 horas sin una noticia nueva
@@ -150,28 +181,20 @@ function NewsAutomation() {
           <dd className="font-semibold tabular-nums">
             {data.publishedToday}
             <span className="ml-1 text-xs font-normal text-muted-foreground">
-              (meta {data.dailyTargetMin}–{data.dailyTargetMax})
+              (sin límite)
             </span>
           </dd>
         </div>
         <div><dt className="text-xs text-muted-foreground">Próxima ejecución</dt><dd>{fmt(data.nextRunAt)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Candidatos válidos</dt><dd className="font-semibold tabular-nums">{data.candidates}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Candidatos prioritarios</dt><dd className="font-semibold tabular-nums">{data.priorityCandidates}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Enviados a IA</dt><dd className="font-semibold tabular-nums">{data.sentToAi}</dd></div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Llamadas de IA hoy</dt>
-          <dd className="font-semibold tabular-nums">
-            {data.aiCallsToday} / {data.aiCallsLimit}
-            <span className="ml-1 text-xs font-normal text-muted-foreground">
-              ({data.aiCallsAvailable} disponibles)
-            </span>
-          </dd>
-        </div>
-        <div><dt className="text-xs text-muted-foreground">Pendientes</dt><dd className="font-semibold tabular-nums">{data.pending}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Motor editorial</dt><dd className="font-semibold">RSS · sin IA</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Programación</dt><dd className="font-semibold">Cada 30 minutos · sin límite de publicaciones</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Pendientes de revisión (24 h)</dt><dd className="font-semibold tabular-nums">{data.pending}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Duplicadas</dt><dd className="font-semibold tabular-nums">{data.duplicates}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Bloqueadas hoy (causas graves)</dt><dd className="font-semibold tabular-nums">{data.blockedToday}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Descartes registrados hoy</dt><dd className="font-semibold tabular-nums">{data.blockedToday}</dd></div>
         <div><dt className="text-xs text-muted-foreground">Reparadas automáticamente</dt><dd className="font-semibold tabular-nums">{data.repairedToday}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Notas por llamada</dt><dd className="font-semibold tabular-nums">{data.notesPerCall}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Notas por ciclo</dt><dd className="font-semibold tabular-nums">{data.notesPerCall}</dd></div>
         <div className="sm:col-span-2">
           <dt className="text-xs text-muted-foreground">Última publicación</dt>
           <dd className="truncate">{data.lastArticle ? `${data.lastArticle.title} · ${fmt(data.lastArticle.publishedAt)}` : "—"}</dd>
@@ -182,13 +205,25 @@ function NewsAutomation() {
         </div>
         <div className="sm:col-span-2">
           <dt className="text-xs text-muted-foreground">Motivos principales de rechazo</dt>
-          <dd className="truncate">{data.topReasons.length ? data.topReasons.join(" · ") : "—"}</dd>
+          <dd className="whitespace-normal break-words">{data.topReasons.length ? data.topReasons.join(" · ") : "No hay motivos de rechazo registrados."}</dd>
         </div>
         <div className="sm:col-span-4">
           <dt className="text-xs text-muted-foreground">Error más reciente</dt>
           <dd className="truncate">{data.lastError ?? "Sin errores"}</dd>
         </div>
       </dl>
+
+      {data.pendingReviews.length > 0 && <section className="border-t px-4 py-3">
+        <h3 className="font-semibold">Noticias pendientes: motivos concretos</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Las pendientes se vuelven a extraer y corregir antes de publicarse. El ciclo continúa con las demás noticias.</p>
+        <ul className="mt-3 space-y-3 text-sm">
+          {data.pendingReviews.map((article) => <li key={article.id}>
+            <Link to="/admin/articulos/$id/editar" params={{id:article.id}} className="font-medium text-primary underline">{article.title}</Link>
+            <p className="mt-1 whitespace-normal break-words text-muted-foreground">{article.review_reason || "Pendiente de revisión editorial."}</p>
+          </li>)}
+        </ul>
+      </section>}
+      {data.detailIncomplete && <p className="border-t px-4 py-2 text-xs text-muted-foreground">El registro anterior estaba incompleto; se muestran los motivos guardados en cada borrador.</p>}
 
       {data.sourceAlerts?.length ? (
         <div className="border-t px-4 py-3 text-sm text-destructive">

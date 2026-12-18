@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// NORMALIZACIÓN DE LOS BORRADORES DEVUELTOS POR LA IA.
+// NORMALIZACIÓN DE LOS BORRADORES EDITORIALES.
 //
 // Se ejecuta ANTES de cualquier validación: limpia espacios, puntos
 // suspensivos y cortes, repara la entradilla con oraciones completas del
@@ -59,7 +59,7 @@ function wordCount(text: string): number {
 }
 
 /**
- * Limpia y repara un borrador de la IA. La validación posterior debe usar
+ * Limpia y repara un borrador editorial. La validación posterior debe usar
  * SIEMPRE el resultado de esta función, nunca la respuesta original.
  */
 export function normalizeGeneratedDraft(draft: Partial<RawDraft> | null | undefined): NormalizedDraft {

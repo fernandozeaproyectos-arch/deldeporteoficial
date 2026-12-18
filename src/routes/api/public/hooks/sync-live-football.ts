@@ -14,18 +14,14 @@ import { ALLOWED_LEAGUE_IDS, FINISHED_STATUSES, LIVE_STATUSES, TOP_LEAGUE_IDS } 
  *     o pendiente de confirmarse como finalizado. Una única consulta agrupada
  *     para todos ellos (nunca una por partido o por liga).
  *   - Intervalos: 5 min con ligas prioritarias, 10 min con ligas secundarias,
- *     15 min cuando quedan menos de 10 consultas.
+ *     sin cupos diarios internos.
  *   - Sin reintentos inmediatos: si falla, se espera al siguiente ciclo.
  *
- * Presupuesto: 100 consultas diarias como tope duro, 90 para actualizar
- * marcadores y 10 reservadas para agenda, pruebas y sincronizaciones manuales.
- * El contador se reinicia con el día UTC.
+ * El consumo se registra por día UTC sin limitar el número de consultas.
+ * Los errores y cuotas del proveedor se respetan sin reintentos inmediatos.
  */
 
 const API = "https://v3.football.api-sports.io";
-const TOTAL_CAP = 100;
-const UPDATE_CAP = 90;
-const LOW_BUDGET = 10;
 const OPERATIONAL_TZ = "America/Mexico_City";
 
 function operationalDay(offsetDays = 0): string {
@@ -67,12 +63,12 @@ async function getUsage(): Promise<Usage> {
   };
 }
 
-/** Reserva atómica de una consulta. Devuelve false si se alcanzó el tope. */
+/** Registra atómicamente una consulta antes de llamar al proveedor. */
 async function reserve(kind: "update" | "calendar"): Promise<boolean> {
   const { data, error } = await (supabaseAdmin as any).rpc("sports_api_reserve", {
     _kind: kind,
-    _total_cap: TOTAL_CAP,
-    _update_cap: UPDATE_CAP,
+    _total_cap: null,
+    _update_cap: null,
   });
   if (error) return false;
   return data === true;
@@ -204,8 +200,7 @@ async function relevance(): Promise<Relevance> {
   return { relevant, top };
 }
 
-function intervalMinutes(top: boolean, updatesLeft: number): number {
-  if (updatesLeft < LOW_BUDGET) return 15;
+function intervalMinutes(top: boolean): number {
   return top ? 5 : 10;
 }
 
@@ -223,14 +218,6 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
 
         const usage = await getUsage();
         const actions: string[] = [];
-        const totalLeft = TOTAL_CAP - usage.requests;
-        const updatesLeft = UPDATE_CAP - (usage.update_requests ?? 0);
-
-        if (totalLeft <= 0) {
-          await record({ result: "tope_diario_alcanzado" });
-          return Response.json({ ok: true, skipped: "daily_cap_reached", requests: usage.requests });
-        }
-
         // 1) Agenda: hoy y los dos días siguientes (hora de México), una vez por día local.
         const calendarDone =
           usage.last_calendar_sync &&
@@ -268,24 +255,14 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
           return Response.json({ ok: true, actions, skipped: "no_relevant_fixtures" });
         }
 
-        const wait = intervalMinutes(top, updatesLeft);
+        const wait = intervalMinutes(top);
         const nextAllowed = usage.next_allowed_at ? new Date(usage.next_allowed_at).getTime() : 0;
         if (!force && Date.now() < nextAllowed) {
           return Response.json({ ok: true, actions, skipped: "waiting_next_cycle", nextAllowedAt: usage.next_allowed_at });
         }
-        if (updatesLeft <= 0) {
-          await record({ result: "tope_actualizaciones_alcanzado" });
-          return Response.json({ ok: true, actions, skipped: "update_cap_reached" });
-        }
-        // Con poco presupuesto solo se actualizan ciclos con ligas prioritarias.
-        if (updatesLeft < LOW_BUDGET && !top && !force) {
-          await record({ result: "presupuesto_bajo_solo_ligas_prioritarias" });
-          return Response.json({ ok: true, actions, skipped: "low_budget_secondary_leagues" });
-        }
-
         if (!(await reserve("update"))) {
-          await record({ result: "tope_diario_alcanzado" });
-          return Response.json({ ok: true, actions, skipped: "daily_cap_reached" });
+          await record({ result: "error_registro_consulta" });
+          return Response.json({ ok: true, actions, skipped: "usage_record_failed" });
         }
 
         const nextAt = new Date(Date.now() + wait * 60_000).toISOString();

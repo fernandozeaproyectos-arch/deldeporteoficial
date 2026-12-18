@@ -12,10 +12,11 @@ const q = queryOptions({
 
 export const Route = createFileRoute("/videos")({
   loader: ({ context }) => context.queryClient.ensureQueryData(q),
-  head: () => {
+  head: ({loaderData}) => {
     const url = "https://deldeporte.com/videos";
     return {
       meta: [
+        ...(!loaderData?.articles.length?[{name:"robots",content:"noindex,follow"}]:[]),
         { title: "Videos deportivos | DelDeporte.com" },
         { name: "description", content: "Highlights, goles, jugadas y entrevistas en video." },
         { property: "og:title", content: "Videos — DelDeporte.com" },

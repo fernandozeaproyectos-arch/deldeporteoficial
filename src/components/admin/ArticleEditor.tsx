@@ -11,7 +11,7 @@ import { Upload, Save } from "lucide-react";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { reviewPublication } from "@/lib/content-quality";
 
-const TYPES = ["noticia","breaking","live","cronica","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
+const TYPES = ["noticia","breaking","live","cronica","analisis","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
 
 function slugify(s: string) {
@@ -222,6 +222,10 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="space-y-4">
+        {initial?.status === "review" && initial?.review_reason && <section role="status" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <h2 className="font-semibold">Motivo de revisión del motor RSS</h2>
+          <p className="mt-1 whitespace-pre-wrap break-words">{initial.review_reason}</p>
+        </section>}
         <div>
           <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Titular</label>
           <input
@@ -318,7 +322,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         <div className="rounded-md border bg-background p-4 space-y-3">
           <Field label="Estado">
             <select value={form.status} onChange={(e) => set("status", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
-              {STATUSES.map(s => <option key={s} value={s} disabled={!isEditor && (s === "published" || s === "scheduled")}>{s}</option>)}
+              {STATUSES.map(s => <option key={s} value={s} disabled={!isEditor && (s === "published" || s === "scheduled" || s === "archived")}>{s}</option>)}
             </select>
             {!isEditor && <p className="mt-1 text-[11px] text-muted-foreground">Los redactores solo pueden enviar a revisión; un editor publicará.</p>}
           </Field>

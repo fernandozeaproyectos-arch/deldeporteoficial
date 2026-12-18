@@ -1,3 +1,4 @@
+import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { getIgAccessToken, refreshIgToken, saveIgAccessToken } from "@/lib/ig-token.server";
 
@@ -21,7 +22,7 @@ async function runRefresh() {
     console.log("[refresh-ig-token] rotated, expires_at", expiresAt);
     return { ok: true, expires_in_days: Math.round(expiresIn / 86400), expires_at: expiresAt };
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : "unknown";
+    const message = "Fallo al renovar Instagram";
     console.error("[refresh-ig-token] failed", message);
     return { ok: false, error: message };
   }
@@ -30,8 +31,14 @@ async function runRefresh() {
 export const Route = createFileRoute("/api/public/hooks/refresh-ig-token")({
   server: {
     handlers: {
-      GET: async () => Response.json(await runRefresh()),
-      POST: async () => Response.json(await runRefresh()),
+      GET: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
+        return Response.json(await runRefresh());
+      },
+      POST: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
+        return Response.json(await runRefresh());
+      },
     },
   },
 });

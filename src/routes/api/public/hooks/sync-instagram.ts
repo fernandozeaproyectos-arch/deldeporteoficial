@@ -1,7 +1,7 @@
+import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { CategorySlug } from "@/lib/categories";
-import { outpaintToHorizontal } from "@/lib/outpaint-cover.server";
 import { getIgAccessToken, refreshIgToken, saveIgAccessToken } from "@/lib/ig-token.server";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -30,6 +30,7 @@ interface IGMediaItem {
 }
 
 const CATEGORY_KEYWORDS: Record<CategorySlug, string[]> = {
+  "otros-deportes": ["boxeo", "canelo", "ufc", "mma", "mlb", "béisbol", "beisbol", "atletismo", "natación", "ciclismo", "golf", "olímpicos"],
   "futbol": [
     "fútbol", "futbol", "laliga", "la liga", "premier", "champions",
     "uefa", "serie a", "bundesliga", "messi", "cristiano", "ronaldo",
@@ -71,9 +72,7 @@ async function fetchLatestPosts(token: string, igUserId: string, limit: number):
   const url = `${IG_GRAPH}/${igUserId}/media?fields=${encodeURIComponent(fields)}&limit=${limit}&access_token=${encodeURIComponent(token)}`;
   const res = await fetch(url);
   if (!res.ok) {
-    const body = await res.text();
-    console.error("[sync-instagram] Graph API error", res.status, body);
-    throw new Error(`Instagram Graph API ${res.status}: ${body.slice(0, 500)}`);
+    throw new Error(`Instagram Graph API ${res.status}`);
   }
   const json = (await res.json()) as { data?: IGMediaItem[] };
   return json.data ?? [];
@@ -221,10 +220,8 @@ async function runSync(limit: number) {
     }
 
     const category = classifyCategory(caption);
-    // Outpaint vertical/square IG covers into a true horizontal 16:9 image
-    // via OpenAI gpt-image-2. Falls back to the original URL on failure.
-    const outpainted = await outpaintToHorizontal(cover, `posts/${post.id}`);
-    const finalCover = outpainted.url;
+    // Conservar la fotografía original, sin generación ni ampliación.
+    const finalCover = cover;
     const cover_fit = "cover";
 
     const article = await rewriteFromCaption(category, caption);
@@ -237,6 +234,7 @@ async function runSync(limit: number) {
     const slug = `${baseSlug}-${post.id.slice(-6)}`;
 
     const { error } = await supabaseAdmin.from("articles").insert({
+      content_origin: "automated",
       slug,
       title: article.title.slice(0, 180),
       excerpt: article.excerpt.slice(0, 280),
@@ -264,6 +262,7 @@ export const Route = createFileRoute("/api/public/hooks/sync-instagram")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
         const url = new URL(request.url);
         const limit = Math.max(1, Math.min(25, Number(url.searchParams.get("limit") ?? "10")));
         try {
@@ -275,6 +274,7 @@ export const Route = createFileRoute("/api/public/hooks/sync-instagram")({
         }
       },
       POST: async ({ request }) => {
+        if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
         let limit = 10;
         try {
           const body = (await request.json()) as { limit?: number };

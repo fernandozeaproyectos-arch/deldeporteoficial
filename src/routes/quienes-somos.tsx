@@ -1,3 +1,4 @@
+import { TalentBanner } from "@/components/TalentBanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -47,7 +48,8 @@ function Page() {
         <h2 className="mt-10 font-display text-2xl">Equipo editorial</h2>
         <ul className="mt-3 space-y-3 text-base text-foreground/90">
           <li><Link to="/autor/steven-cudriz" className="text-primary underline"><strong>Steven Cudriz</strong></Link> — Editor y redactor jefe. Define la línea informativa, coordina la mesa de tiempo real y firma la cobertura de fútbol internacional y F1.</li>
-          <li><strong>Proceso de verificación</strong> — Antes de publicar, cada nota pasa por un filtro automático que exige la fuente original enlazada, contrasta el hecho con al menos dos medios y bloquea los textos incompletos o sin protagonista claro. Lo que no cumple queda pendiente de revisión hasta que el editor lo corrige. Usamos herramientas automáticas para reunir y ordenar la información; la responsabilidad editorial es siempre de una persona identificada.</li>
+          <li><a href="/corresponsales" className="text-primary underline">Red de corresponsales</a> · Firmas, ciudades y proyectos de cobertura propia.</li>
+          <li><strong>Verificación y automatización.</strong> Buscamos contrastar los hechos con otra fuente. Cuando la información procede de un solo medio, lo identificamos y enlazamos. Los resúmenes automatizados de terceros se distinguen de las coberturas propias. Consulta nuestra <a className="underline" href="/politica-de-verificacion">política de verificación</a> o <a className="underline" href="/politica-de-correcciones">solicita una corrección</a>.</li>
         </ul>
 
         <h2 className="mt-10 font-display text-2xl">Contacto</h2>
@@ -64,6 +66,7 @@ function Page() {
           <li><Link to="/politica-de-privacidad" className="text-primary underline">Política de privacidad</Link></li>
           <li><Link to="/terminos-de-servicio" className="text-primary underline">Términos de servicio</Link></li>
         </ul>
+        <TalentBanner origin="quienes-somos" />
       </article>
       <SiteFooter />
     </div>

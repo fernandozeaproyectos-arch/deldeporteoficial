@@ -140,6 +140,11 @@ function PoliticaDePrivacidad() {
               <strong>Sitio web:</strong> <Link to="/" className="text-primary hover:underline">deldeporte.com</Link>
             </p>
           </section>
+          <section id="talento">
+            <h2 className="font-display text-2xl mb-3">11. Talento periodístico</h2>
+            <p>Si tienes al menos 18 años, con tu consentimiento tratamos los datos de contacto, estudios, intereses, disponibilidad y portafolio que envías para evaluar tu candidatura y contactarte. Solo accede el equipo administrador autorizado. Evita incluir datos sensibles. Conservamos la solicitud y las notas hasta 180 días desde el envío. Puedes solicitar acceso, corrección, eliminación o retirar tu consentimiento en privacidad@deldeporte.com.</p>
+            <p>Al enviar, usamos una cookie de seguridad de una hora y registros seudónimos para limitar solicitudes automatizadas. Se depuran en el siguiente envío una vez transcurrida una hora.</p>
+          </section>
         </div>
       </main>
       <SiteFooter />

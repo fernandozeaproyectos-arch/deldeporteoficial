@@ -8,6 +8,7 @@ const MAP: Record<ArticleType, { label: string; cls: string; Icon: React.Compone
   cronica:    { label: "Crónica",     cls: "bg-amber-600 text-white",               Icon: BookOpen },
   entrevista: { label: "Entrevista",  cls: "bg-blue-600 text-white",                Icon: MessageSquare },
   reportaje:  { label: "Reportaje",   cls: "bg-purple-600 text-white",              Icon: FileText },
+  analisis:   { label: "Análisis", cls: "bg-slate-700 text-white", Icon: BookOpen },
   opinion:    { label: "Opinión",     cls: "bg-slate-700 text-white",               Icon: Quote },
   resultado:  { label: "Resultado",   cls: "bg-indigo-600 text-white",              Icon: Trophy },
   galeria:    { label: "Galería",     cls: "bg-pink-600 text-white",                Icon: ImageIcon },

@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import {
   excludedTopicReason,
   isPriorityContext,
-  selectBatchForCall,
   sportContext,
   unsupportedCategoryReason,
 } from "@/lib/editorial-context";
@@ -11,9 +10,9 @@ import { extraVerificationReason } from "@/lib/news-verification.server";
 import { excerptProblem } from "@/lib/content-quality";
 import { normalizeGeneratedDraft } from "@/lib/draft-normalizer";
 import { evaluateCandidate, normalizeCategory, CandidateLedger } from "@/lib/news-source";
-import { isReservedPriority } from "@/lib/ai-call-budget";
 import {
   extractMainImageCandidates,
+  imageCandidateProblem,
   imageDimensions,
   normalizeImageUrl,
   validateImageBytes,
@@ -27,13 +26,13 @@ const LONG =
   "El conjunto azulgrana se impuso con autoridad y sumó tres puntos que lo mantienen en la pelea por el liderato. El técnico destacó el trabajo defensivo del equipo durante la segunda parte y confirmó que no hay bajas.";
 
 describe("flujo: exclusiones y prioridad con contexto", () => {
-  test("Barça Femenil–Paris FC queda excluido antes de IA", async () => {
-    expect(excludedTopicReason("Barça Femenil arrolla al Paris FC en la Champions femenina")).toContain("femenil");
+  test("Barça Femenil–Paris FC se admite con prioridad media-alta", async () => {
+    expect(excludedTopicReason("Barça Femenil arrolla al Paris FC en la Champions femenina")).toBeNull();
     const r = await evaluateCandidate(
       { title: "Barça Femenil golea al Paris FC en el estreno europeo de la temporada", description: LONG, link: "https://www.fcbarcelona.com/es/noticias/femenino-paris", publishedAt: new Date().toISOString(), declaredCategory: "futbol" },
       { fetchImpl: noRedirect },
     );
-    expect(r.eligible).toBe(false);
+    expect(r.eligible).toBe(true);
     expect(isPriorityContext("Barça Femenil golea al Paris FC")).toBe(false);
   });
   test("Castilla–Sant Andreu y Barça Atlètic no son prioritarios", () => {
@@ -47,7 +46,6 @@ describe("flujo: exclusiones y prioridad con contexto", () => {
     expect(isPriorityContext(t)).toBe(false);
     expect(sportContext(t)).toBe("baloncesto-internacional");
     expect(unsupportedCategoryReason(t)).toBe("unsupported_category");
-    expect(isReservedPriority(t)).toBe(false);
   });
   test("primer equipo y jugadores sí son prioritarios", () => {
     expect(isPriorityContext("El Real Madrid prepara el partido de LaLiga ante el Villarreal")).toBe(true);
@@ -57,9 +55,9 @@ describe("flujo: exclusiones y prioridad con contexto", () => {
     expect(isPriorityContext("Mbappé marca doblete en el Bernabéu")).toBe(true);
     expect(isPriorityContext("Martín Palermo participará en el Olé Summit")).toBe(false);
   });
-  test("categorías del menú son prioritarias; exclusión gana siempre", () => {
+  test("la categoría del menú no sustituye al ranking explícito", () => {
     for (const category of ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias"]) {
-      expect(isPriorityContext("Nota general de la jornada", { category })).toBe(true);
+      expect(isPriorityContext("Nota general de la jornada", { category })).toBe(false);
     }
     expect(isPriorityContext("Barça Femenil golea al Paris FC", { category: "futbol" })).toBe(false);
   });
@@ -71,19 +69,7 @@ describe("flujo: exclusiones y prioridad con contexto", () => {
     expect(champions.score).toBeGreaterThanOrEqual(40);
     expect(editorialScore({ title: "La jornada de Premier League dejó sorpresas" }).priority).toBe(true);
   });
-  test("lotes 7 y 8 sólo con prioritarios; nunca se completan", () => {
-    const pool = [
-      { t: "Barça Femenil golea al Paris FC", p: false },
-      { t: "Castilla empata con Sant Andreu", p: false },
-      { t: "Real Madrid gana en la Euroliga de baloncesto", p: false },
-      { t: "Mbappé marca en LaLiga", p: true },
-      { t: "Nota normal de natación municipal", p: false },
-    ].map((x) => ({ ...x, p: isPriorityContext(x.t) }));
-    const batch = selectBatchForCall(pool, { usedToday: 6, generalCalls: 6, max: 3, isPriority: (c) => c.p });
-    expect(batch.map((b) => b.t)).toEqual(["Mbappé marca en LaLiga"]);
-    expect(selectBatchForCall(pool.filter((x) => !x.p), { usedToday: 7, generalCalls: 6, max: 3, isPriority: (c) => c.p })).toEqual([]);
-    expect(selectBatchForCall(pool, { usedToday: 2, generalCalls: 6, max: 3, isPriority: (c) => c.p })).toHaveLength(3);
-  });
+
 });
 
 describe("flujo: verificación y categoría", () => {
@@ -119,9 +105,9 @@ describe("flujo: entradilla única y registro", () => {
   });
   test("todos los borradores terminan con estado", () => {
     const l = new CandidateLedger();
-    for (const t of ["A", "B", "C"]) l.record(t, "sent_to_ai");
-    l.update("A", "published"); l.update("B", "pending_post_ai", ["x"]); l.update("C", "parse_error", ["y"]);
-    expect(l.entries.every((e) => e.outcome !== "sent_to_ai")).toBe(true);
+    for (const t of ["A", "B", "C"]) l.record(t, "drafted");
+    l.update("A", "published"); l.update("B", "pending_review", ["x"]); l.update("C", "parse_error", ["y"]);
+    expect(l.entries.every((e) => e.outcome !== "drafted")).toBe(true);
   });
 });
 
@@ -144,6 +130,13 @@ describe("imágenes", () => {
     expect(c.map((x) => x.url)).toEqual(["https://m.com/ld.jpg", "https://m.com/og.jpg", "https://m.com/tw.jpg"]);
     expect(extractMainImageCandidates(`<meta property="og:image" content="https://m.com/logo-site.png">`, "https://m.com").length).toBe(0);
   });
+  test("rechaza promociones de ViX aunque TUDN las entregue como imagen principal", () => {
+    const promo = "https://www.tudn.com/_next/image?url=https%3A%2F%2Fimages.vix.com%2Fprd%2Fvideos%2Fvideo%3Amcp%3A4978723%2F2f14d9d274dae135bd467dab8d316e50&w=1280&q=75";
+    expect(imageCandidateProblem(promo)).toContain("promoción");
+    expect(imageCandidateProblem("https://www.tudn.com/_next/image?url=https%3A%2F%2Fimages.vix.com%2Fprd%2Fimages%2Fchivas.jpg&w=1280&q=75")).toBeNull();
+    const candidates = extractMainImageCandidates(`<meta property="og:image" content="${promo.replace(/&/g, "&amp;")}"><article><figure><img src="https://cdn.tudn.com/chivas.jpg"></figure></article>`, "https://www.tudn.com/nota");
+    expect(candidates.map((candidate) => candidate.url)).toEqual(["https://cdn.tudn.com/chivas.jpg"]);
+  });
   test("rechaza miniaturas, verticales, vacías y no-imágenes", () => {
     expect(imageDimensions(jpeg(1200, 675))).toEqual({ width: 1200, height: 675, type: "jpeg" });
     expect(validateImageBytes(jpeg(1200, 675), "image/jpeg").ok).toBe(true);
@@ -152,7 +145,7 @@ describe("imágenes", () => {
     expect(validateImageBytes(new Uint8Array(), "image/jpeg").ok).toBe(false);
     expect(validateImageBytes(jpeg(1200, 675), "text/html").ok).toBe(false);
   });
-  test("respaldo neutral, créditos y pie; nunca futbol.jpg ni logotipo", () => {
+  test("los recursos históricos no se reutilizan como portada cuando falla una foto", () => {
     expect(fallbackCoverPath("futbol")).toBe("/respaldo/futbol-neutral.jpg");
     expect(fallbackCoverUrl("futbol")).not.toContain("/respaldo/futbol.jpg");
     expect(fallbackAlt("futbol")).toBe("Imagen institucional de Fútbol de DelDeporte");
@@ -160,7 +153,7 @@ describe("imágenes", () => {
     expect(FALLBACK_CAPTION).toBe("Imagen institucional de DelDeporte");
     const smart = readFileSync("src/components/SmartCover.tsx", "utf8");
     expect(/logo-horizontal|fallbackLogo/.test(smart)).toBe(false);
-    expect(smart.includes("fallbackCoverPath")).toBe(true);
+    expect(smart.includes("fallbackCoverPath")).toBe(false);
     const gen = readFileSync("src/routes/api/public/hooks/generate-news.ts", "utf8");
     expect(gen.includes("respaldo/futbol.jpg")).toBe(false);
   });

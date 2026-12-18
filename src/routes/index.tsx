@@ -1,3 +1,8 @@
+import { TalentBanner } from "@/components/TalentBanner";
+import { BureauHome, bureauQuery } from "@/components/Bureau";
+import { RecentPublishedNews } from "@/components/RecentPublishedNews";
+import { hasReadyCover } from "@/lib/cover-delivery";
+import { CoverBoundary } from "@/components/CoverBoundary";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
@@ -14,6 +19,9 @@ import { fixturesQuery } from "@/components/FootballFixtures";
 import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
 import { editorialScore } from "@/lib/news-priority";
 import { isDisplayable } from "@/lib/display-quality";
+import socialShareImage from "@/assets/deldeporte-social-1200x630.jpg.asset.json";
+
+const socialImageUrl = new URL(socialShareImage.url, "https://deldeporte.com").href;
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -74,7 +82,15 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:url", content: "https://deldeporte.com/" },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: socialImageUrl },
+      { property: "og:image:secure_url", content: socialImageUrl },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "DelDeporte.com — Tu portal deportivo" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: socialImageUrl },
+      { name: "twitter:image:alt", content: "DelDeporte.com — Tu portal deportivo" },
     ],
     links: [{ rel: "canonical", href: "https://deldeporte.com/" }],
   }),
@@ -82,6 +98,7 @@ export const Route = createFileRoute("/")({
     // El ticker se precarga en el servidor; nunca llama a API-Football.
     const [feed] = await Promise.all([
       context.queryClient.ensureQueryData(feedQuery),
+      context.queryClient.prefetchQuery(bureauQuery),
       context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
       context.queryClient.ensureQueryData(fixturesQuery("live")).catch(() => null),
     ]);
@@ -111,7 +128,7 @@ function Home() {
     const featuredBonus = a.featured && age <= 48 ? 15 : 0;
     return { a, age, score: ed.score + featuredBonus, priority: ed.priority };
   });
-  const byScore = [...scored].sort((x, y) => y.score - x.score);
+  const byScore = scored.filter(({ a }) => hasReadyCover(a)).sort((x, y) => y.score - x.score);
   const within = (h: number) => byScore.filter((s) => s.age <= h);
 
   // Hero + primeras seis: menos de 24 h; sólo se completa con 48 h si faltan.
@@ -173,6 +190,7 @@ function Home() {
   const tenis = categoryItems("tenis", 4);
   const motogp = categoryItems("motogp", 4);
   const historias = categoryItems("historias", 4);
+  const otrosDeportes = categoryItems("otros-deportes", 4);
   // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua.
   const sidebar = scored
     .filter((s) => s.age <= 24 && !prominentIds.has(s.a.id))
@@ -187,17 +205,17 @@ function Home() {
       <div className="mx-auto flex max-w-[1600px] gap-6 px-2 xl:px-4">
         <main className="min-w-0 flex-1 pb-12">
 
-        {articles.length === 0 ? (
+        {data.articles.length === 0 ? (
           <section className="mx-auto max-w-[1400px] px-4 pt-8">
-            <EmptyState />
+            <EmptyState /><BureauHome />
           </section>
         ) : (
           <>
             {/* HERO: slider (left) + related news (right) — equal height */}
             {sliderArticles.length > 0 && <section className="mx-auto max-w-[1400px] px-4 pt-6">
-              <div className="grid gap-5 lg:grid-cols-12">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className={related.length > 0 ? "lg:col-span-8" : "lg:col-span-12"}>
-                  <div className="h-[420px] md:h-[480px] lg:h-[540px]">
+                  <div className="min-h-[420px] md:min-h-[480px] lg:min-h-[540px]">
                     <HeroSlider articles={sliderArticles} />
                   </div>
                 </div>
@@ -208,7 +226,7 @@ function Home() {
                     </h3>
                     <div className="flex-1 overflow-y-auto">
                       {leadStory && (
-                        <Link
+                        <CoverBoundary><Link
                           to="/noticia/$slug"
                           params={{ slug: leadStory.slug }}
                           className="block border-b border-border p-3 hover:bg-secondary/60 transition"
@@ -219,17 +237,17 @@ function Home() {
                           <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
                             {CATEGORY_MAP[leadStory.category]?.short ?? leadStory.category}
                           </div>
-                          <h4 className="mt-1 font-display text-base leading-snug line-clamp-3 hover:text-primary">
+                          <h4 className="mt-1 font-display text-base leading-snug break-words hover:text-primary">
                             {leadStory.title}
                           </h4>
                           <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
                             {formatHomeDate(leadStory.published_at)}
                           </div>
-                        </Link>
+                        </Link></CoverBoundary>
                       )}
                       <ol className="divide-y divide-border">
                         {secondaryStories.map((a) => (
-                          <li key={a.id}>
+                          <CoverBoundary key={a.id}><li key={a.id}>
                             <Link
                               to="/noticia/$slug"
                               params={{ slug: a.slug }}
@@ -240,7 +258,7 @@ function Home() {
                                 <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
                                   {CATEGORY_MAP[a.category]?.short ?? a.category}
                                 </div>
-                                <h4 className="mt-0.5 text-sm font-semibold leading-snug line-clamp-3 hover:text-primary">
+                                <h4 className="mt-0.5 text-sm font-semibold leading-snug break-words hover:text-primary">
                                   {a.title}
                                 </h4>
                                  <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -248,7 +266,7 @@ function Home() {
                                  </div>
                               </div>
                             </Link>
-                          </li>
+                          </li></CoverBoundary>
                         ))}
                       </ol>
                     </div>
@@ -296,6 +314,8 @@ function Home() {
               </aside>}
             </section>
 
+            <div className="mx-auto max-w-[1400px] px-4"><TalentBanner origin="portada" /></div>
+            <BureauHome />
             {/* F1 */}
             {f1.length > 0 && (
               <SectionBlock title="Fórmula 1" slug="formula-1" subtitle="Pilotos, escuderías y Grandes Premios">
@@ -349,6 +369,14 @@ function Home() {
               </SectionBlock>
             )}
 
+            {otrosDeportes.length > 0 && (
+              <SectionBlock title="Más deportes" slug="otros-deportes" subtitle="Boxeo, UFC, béisbol, golf y otras disciplinas">
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                  {otrosDeportes.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
+                </div>
+              </SectionBlock>
+            )}
+
             {/* Historias */}
             {historias.length > 0 && (
               <SectionBlock title="Historias" slug="historias" subtitle="Crónicas y perfiles">
@@ -361,6 +389,8 @@ function Home() {
             )}
           </>
         )}
+        <RecentPublishedNews articles={data.articles} />
+
         </main>
       </div>
       <SiteFooter />
@@ -390,7 +420,7 @@ function SectionTitle({ title, slug, subtitle }: { title: string; slug?: string;
 }
 
 function ArticleCardImage({ article }: { article: (typeof Route.types.loaderData)["articles"][number] }) {
-  return <SmartCover src={article.image_url} alt={article.title} fit={article.cover_fit} category={article.category} className="h-full w-full" />;
+  return <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} className="h-full w-full" />;
 }
 
 function SectionBlock({

@@ -1,6 +1,16 @@
+import { relevantStories } from "@/lib/archive-links";
+import { PortraitImage } from "@/components/PortraitImage";
+import { TalentBanner } from "@/components/TalentBanner";
+import { CoverBoundary } from "@/components/CoverBoundary";
+import { hasReadyCover } from "@/lib/cover-delivery";
+import { articleMedia } from "@/lib/article-video";
+import { stevenByline } from "@/lib/editorial-access";
+import { sanitizeArticleHtml } from "@/lib/article-html";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
+import { trackView } from "@/lib/stats.functions";
+import { useEffect } from "react";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
 import { isDisplayable } from "@/lib/display-quality";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -9,6 +19,9 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { SmartCover } from "@/components/SmartCover";
 import { ArticleTypeBadge } from "@/components/ArticleTypeBadge";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
+import {sportsEntities} from "@/lib/sports-entities";
+import {publicImage} from "@/lib/editorial-seo";
+import {articleVideo as parseVideo} from "@/lib/article-video";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { LiveTimeline } from "@/components/LiveTimeline";
@@ -44,15 +57,7 @@ function formatArticleDate(iso: string) {
 
 // El editor visual guarda HTML; las notas automáticas guardan texto plano.
 function isHtmlContent(content: string): boolean {
-  return /<(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a|br)\b[^>]*>/i.test(content);
-}
-
-// Saneado defensivo: elimina scripts, iframes, estilos y handlers inline.
-function sanitizeArticleHtml(html: string): string {
-  return html
-    .replace(/<\/?(script|style|iframe|object|embed|form|input|link|meta)\b[^>]*>/gi, "")
-    .replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/\s(href|src)\s*=\s*(?:"\s*javascript:[^"]*"|'\s*javascript:[^']*')/gi, "");
+  return /<(p|h[1-6]|ul|ol|li|blockquote|strong|em|img|a|br|table|figure|video)\b[^>]*>/i.test(content);
 }
 
 function htmlToText(html: string): string {
@@ -152,7 +157,8 @@ export const Route = createFileRoute("/noticia/$slug")({
       };
 
     const url = `https://deldeporte.com/noticia/${params.slug}`;
-    const ogImage = `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
+    const dispatchCover = a.image_url?.match(/^\/api\/public\/(dispatch|media)\//) ? "https://deldeporte.com"+a.image_url : undefined;
+    const ogImage = dispatchCover || `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
     const catName = a.category.replace(/-/g, " ");
     const t = a.article_type;
     const extraSchemas: any[] = [];
@@ -172,15 +178,17 @@ export const Route = createFileRoute("/noticia/$slug")({
         })),
       });
     }
-    if (t === "video" && a.video_url) {
+    const file=a.video_url && /^\/api\/public\/media\/[a-f0-9-]{36}$/.test(a.video_url) && a.is_original ? publicImage(a.video_url):undefined;
+    const embed=a.video_url?parseVideo(a.video_url)?.embedUrl:undefined;
+    if ((file||embed) && publicImage(a.image_url) && a.excerpt) {
       extraSchemas.push({
         "@context": "https://schema.org",
         "@type": "VideoObject",
         name: a.title,
         description: a.excerpt,
-        thumbnailUrl: a.image_url ? [a.image_url] : undefined,
+        thumbnailUrl: [publicImage(a.image_url)],
         uploadDate: a.published_at,
-        contentUrl: a.video_url,
+        contentUrl:file,embedUrl:embed,url,
       });
     }
     if (t === "podcast" && a.podcast_audio_url) {
@@ -219,8 +227,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "og:image", content: ogImage },
         { property: "og:image:secure_url", content: ogImage },
         { property: "og:image:type", content: "image/jpeg" },
-        { property: "og:image:width", content: "1200" },
-        { property: "og:image:height", content: "630" },
+        ...(dispatchCover ? [] : [{ property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" }]),
         { property: "og:image:alt", content: a.title },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: a.title },
@@ -232,23 +239,22 @@ export const Route = createFileRoute("/noticia/$slug")({
       scripts: [
         {
           type: "application/ld+json",
-          children: JSON.stringify({
+          children: jsonLd({
             "@context": "https://schema.org",
             "@type": "NewsArticle",
             headline: a.title,
+            citation: a.source_url?.startsWith("https://") ? a.source_url:undefined,
             description: a.excerpt,
             datePublished: a.published_at,
             dateModified: (a as any).content_modified_at ?? a.published_at,
             author: [{
-              "@type": "Person",
-              name: a.author || "Steven Cudriz",
-              url: (a.author || "Steven Cudriz").toLowerCase().includes("steven cudriz")
-                ? "https://deldeporte.com/autor/steven-cudriz"
-                : "https://deldeporte.com/quienes-somos",
-              jobTitle: "Editor y redactor jefe",
+              "@type": !a.author || a.author === "Redacción DelDeporte" ? "Organization" : "Person",
+              name: a.author || "Redacción DelDeporte",
+              url: a.byline ? "https://deldeporte.com/corresponsales/"+a.byline.slug : stevenByline(a.author, a.is_original) ? "https://deldeporte.com/autor/steven-cudriz" : undefined,
             }],
             publisher: {
               "@type": "NewsMediaOrganization",
+              "@id":"https://deldeporte.com/#editor",
               name: "DelDeporte.com",
               url: "https://deldeporte.com",
               logo: {
@@ -270,7 +276,7 @@ export const Route = createFileRoute("/noticia/$slug")({
                   image: [
                     {
                       "@type": "ImageObject",
-                      url: a.image_url,
+                      url: publicImage(a.image_url),
                       ...((a as any).image_caption ? { caption: (a as any).image_caption } : {}),
                       ...((a as any).image_credit ? { creditText: (a as any).image_credit } : {}),
                     },
@@ -278,13 +284,14 @@ export const Route = createFileRoute("/noticia/$slug")({
                 }
               : {}),
             articleSection: a.category,
+            mentions:sportsEntities(a.title+" "+a.excerpt),
             inLanguage: "es",
             isAccessibleForFree: true,
           }),
         },
         {
           type: "application/ld+json",
-          children: JSON.stringify({
+          children: jsonLd({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
@@ -294,7 +301,7 @@ export const Route = createFileRoute("/noticia/$slug")({
             ],
           }),
         },
-        ...extraSchemas.map((s) => ({ type: "application/ld+json", children: JSON.stringify(s) })),
+        ...extraSchemas.map((s) => ({ type: "application/ld+json", children: jsonLd(s) })),
       ],
     };
   },
@@ -351,6 +358,18 @@ function ArticlePage() {
   const { slug } = Route.useParams();
   const { data } = useSuspenseQuery(articleQuery(slug));
   const article = data.article!;
+  // Contador anónimo de vistas de piezas de corresponsal: una por pestaña y pieza.
+  useEffect(() => {
+    if (!article.is_original) return;
+    const key = "dd-view:" + article.id;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* Navegación privada: se cuenta igualmente. */
+    }
+    trackView({ data: article.id }).catch(() => {});
+  }, [article.id, article.is_original]);
   // Recomendaciones: misma categoría, primero 72 h y respaldo hasta 14 días.
   // El filtro editorial impide usar titulares defectuosos como relleno.
   const relatedPool = useSuspenseQuery(relatedQuery(article.category)).data.articles
@@ -359,7 +378,7 @@ function ArticlePage() {
   const relatedFresh = relatedPool.filter(
     (a) => Date.now() - Date.parse(a.published_at) <= 72 * 3_600_000,
   );
-  const related = (relatedFresh.length >= 3 ? relatedFresh : relatedPool).slice(0, 4);
+  const related = relevantStories(article, relatedFresh.length >= 3 ? relatedFresh : relatedPool);
   const cat = CATEGORY_MAP[article.category];
   const date = formatArticleDate(article.published_at);
   // Fecha visible de actualización: sólo cambios editoriales reales.
@@ -369,7 +388,8 @@ function ArticlePage() {
     new Date(contentModified).getTime() - new Date(article.published_at).getTime() > 5 * 60_000
       ? formatArticleDate(contentModified)
       : null;
-  const claves = extractClaves(article.content);
+  const media = articleMedia(article.content, article.is_original?null:article.video_url);
+  const claves = extractClaves(media.content);
   const sourceLabel = formatSourceLabel(article.source, article.source_url);
   const imageCaption = String((article as any).image_caption ?? "").trim();
   const imageCredit = String((article as any).image_credit ?? "").trim();
@@ -395,7 +415,7 @@ function ArticlePage() {
             {cat?.name}
           </Link>
           <span className="mx-2">/</span>
-          <span className="text-foreground line-clamp-1 inline-block max-w-[60ch] align-bottom">{article.title}</span>
+          <span className="text-foreground inline-block max-w-[60ch] align-bottom break-words">{article.title}</span>
         </nav>
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">
@@ -415,9 +435,12 @@ function ArticlePage() {
         </h1>
         <p className="mt-4 text-lg md:text-xl text-muted-foreground text-balance">{article.excerpt}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-border py-3 text-xs uppercase tracking-widest text-muted-foreground">
-          <Link to="/autor/steven-cudriz" className="font-semibold text-foreground hover:underline">
+          {article.byline ? <a href={"/corresponsales/"+article.byline.slug} className="inline-flex items-center gap-2 font-semibold text-foreground hover:underline">
+            {article.byline.portrait && <PortraitImage src={article.byline.portrait} className="size-10" alt="" position={article.byline.portrait_y} onError={()=>{}} />}
             {article.author}
-          </Link>
+          </a> : stevenByline(article.author, article.is_original) ? <Link to="/autor/steven-cudriz" className="font-semibold text-foreground hover:underline">
+            {article.author}
+          </Link> : <span className="font-semibold">{article.author || "Redacción DelDeporte"}</span>}
           <span>·</span>
           <time dateTime={article.published_at}>{date}</time>
           {updatedLabel && (
@@ -429,10 +452,13 @@ function ArticlePage() {
           {article.reading_time ? <><span>·</span><span>{article.reading_time} min de lectura</span></> : null}
         </div>
 
-        {article.article_type !== "video" && (
-          <figure className="my-8">
+        {article.category==="futbol" && !article.byline && /\bReal Madrid\b/i.test(article.title+" "+article.excerpt) && <a className="my-3 block font-semibold text-primary underline" href="/corresponsales">Más coberturas de fútbol de nuestros corresponsales</a>}
+        {article.automated && <p className="my-3 text-sm text-muted-foreground">Resumen automatizado de información de terceros · <a className="underline" href="/politica-ia">Cómo se prepara</a> · <a className="underline" href="/politica-de-correcciones">Solicitar corrección</a></p>}
+        {article.is_original && article.video_url && <VideoEmbed dispatch poster={article.image_url} url={article.video_url} title={article.title} />}
+        {article.article_type !== "video" && hasReadyCover(article) && (
+          <CoverBoundary><figure className="my-8">
             <div className="aspect-[16/9] w-full overflow-hidden rounded-md shadow-elegant">
-              <SmartCover src={article.image_url} alt={imageCaption || article.title} fit={article.cover_fit} category={article.category} eager />
+              <SmartCover src={article.image_url} articleId={article.id} alt={imageCaption || article.title} fit={article.cover_fit} category={article.category} eager />
             </div>
             {(imageCaption || imageCredit) && (
               <figcaption className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -445,12 +471,9 @@ function ArticlePage() {
                 )}
               </figcaption>
             )}
-          </figure>
+          </figure></CoverBoundary>
         )}
 
-        {article.article_type === "video" && article.video_url && (
-          <VideoEmbed url={article.video_url} title={article.title} />
-        )}
         {article.article_type === "podcast" && article.podcast_audio_url && (
           <PodcastPlayer url={article.podcast_audio_url} duration={article.podcast_duration} title={article.title} />
         )}
@@ -472,14 +495,14 @@ function ArticlePage() {
           </aside>
         )}
 
-        {isHtmlContent(article.content) ? (
+        {isHtmlContent(media.content) ? (
           <div
-            className="max-w-none text-lg leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:my-5 [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-5 [&_img]:w-full [&_img]:rounded [&_li]:mb-2 [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-5 [&_strong]:font-bold [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6"
-            dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content) }}
+            className="article-body max-w-none text-lg leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:my-5 [&_blockquote]:border-l-4 [&_blockquote]:border-primary [&_blockquote]:pl-4 [&_blockquote]:italic [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-extrabold [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-bold [&_img]:my-5 [&_img]:w-full [&_img]:rounded [&_li]:mb-2 [&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mb-5 [&_strong]:font-bold [&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6"
+            dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(media.content) }}
           />
         ) : (
           <div className="prose max-w-none">
-            {article.content.split(/\n\n+/).map((p, i) => (
+            {media.content.split(/\n\n+/).map((p, i) => (
               <p key={i} className="mb-5 text-lg leading-relaxed text-foreground/90">
                 {p}
               </p>
@@ -487,6 +510,9 @@ function ArticlePage() {
           </div>
         )}
 
+
+
+        {media.urls.map((url) => <VideoEmbed key={url} url={url} title={article.title} />)}
 
         {sourceLabel && (
           <p className="mt-8 rounded border border-border bg-card p-3 text-xs text-muted-foreground">
@@ -521,6 +547,7 @@ function ArticlePage() {
         )}
 
         <AdSlot id="article-bottom" />
+        <TalentBanner origin="articulo" />
       </article>
 
       {related.length > 0 && (
@@ -539,4 +566,8 @@ function ArticlePage() {
       <SiteFooter />
     </div>
   );
+}
+
+function jsonLd(data: unknown) {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }

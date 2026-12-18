@@ -89,7 +89,9 @@ export function parseRssItems(xml: string, cfg: OfficialSourceConfig): OfficialI
   const out: OfficialItem[] = [];
   for (const block of blocks) {
     const title = tag(block, "title");
-    const link = tag(block, "link") || block.match(/<link[^>]*href=["']([^"']+)["']/i)?.[1] || "";
+    const atomLinks = [...block.matchAll(/<link\b([^>]*)>/gi)];
+    const alternate = atomLinks.find((m) => !/rel=["'](?:self|enclosure)["']/i.test(m[1]!));
+    const link = tag(block, "link") || decode(alternate?.[1]?.match(/href=["']([^"']+)["']/i)?.[1] ?? "");
     if (!title || !/^https?:\/\//i.test(link)) continue;
     if (isNonArticleUrl(link)) continue;
     if (cfg.excludePattern?.test(link)) continue;
@@ -174,6 +176,7 @@ export function parseArticleMeta(html: string, link: string, cfg: OfficialSource
 
 export interface OfficialFetchOptions {
   fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
   /** Artículos leídos como máximo por fuente de tipo índice. */
   maxArticles?: number;
   now?: number;
@@ -187,6 +190,7 @@ async function get(
   url: string,
   doFetch: typeof fetch,
   conditional?: { etag?: string; lastModified?: string },
+  signal?: AbortSignal,
 ): Promise<{ body: string | null; notModified: boolean; etag?: string; lastModified?: string; error?: string }> {
   try {
     const headers: Record<string, string> = {
@@ -194,7 +198,7 @@ async function get(
     };
     if (conditional?.etag) headers["if-none-match"] = conditional.etag;
     if (conditional?.lastModified) headers["if-modified-since"] = conditional.lastModified;
-    const res = await doFetch(url, { headers, signal: AbortSignal.timeout(12_000) });
+    const res = await doFetch(url, { headers, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000) });
     if (res.status === 304) return { body: null, notModified: true };
     if (!res.ok) return { body: null, notModified: false, error: `HTTP ${res.status}` };
     return {
@@ -251,7 +255,7 @@ export async function fetchOfficialSource(
   const max = opts.maxArticles ?? 4;
   let items: OfficialItem[] = [];
 
-  const res = await get(cfg.url, doFetch, { etag: hit?.etag, lastModified: hit?.lastModified });
+  const res = await get(cfg.url, doFetch, { etag: hit?.etag, lastModified: hit?.lastModified }, opts.signal);
   if (res.notModified && hit) {
     cache.set(cfg.id, { ...hit, at: now });
     officialSourceStatus.set(cfg.id, "sin cambios");
@@ -289,12 +293,12 @@ export async function fetchOfficialSource(
     const links = parseIndexLinks(res.body, cfg)
       .filter((l) => !opts.skipUrls?.has(l))
       .slice(0, max);
-    for (const link of links) {
-      const page = await get(link, doFetch);
-      if (!page.body) continue;
-      const item = parseArticleMeta(page.body, link, cfg);
-      if (item) items.push(item);
-    }
+    const pages = await Promise.all(links.map(async (link) => {
+      if (opts.signal?.aborted) return null;
+      const page = await get(link, doFetch, undefined, opts.signal);
+      return page.body ? parseArticleMeta(page.body, link, cfg) : null;
+    }));
+    items.push(...pages.filter((item): item is OfficialItem => item !== null));
   }
 
   // Sin fecha original verificable el candidato no es elegible para IA.

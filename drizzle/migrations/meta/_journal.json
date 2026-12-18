@@ -29,6 +29,153 @@
       "when": 1794013763521,
       "tag": "0003_rss_engine_cycle_lease",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794066531786,
+      "tag": "0004_rss_editorial_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794068366945,
+      "tag": "0005_rss_editorial_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794068412332,
+      "tag": "0006_rss_editorial_slots_service_grant",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794069779997,
+      "tag": "0007_rss_unlimited_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794071872245,
+      "tag": "0008_verify_rss_unlimited_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794075000000,
+      "tag": "0009_sports_queries_without_internal_cap",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794078150572,
+      "tag": "0010_verify_sports_queries_without_internal_cap",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797092887410,
+      "tag": "0011_contributor_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797093101985,
+      "tag": "0012_editorial_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797093129984,
+      "tag": "0013_editorial_photo_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797093143987,
+      "tag": "0014_public_cover_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797093158628,
+      "tag": "0015_correspondents",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797093175201,
+      "tag": "0016_quick_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797093200532,
+      "tag": "0017_long_video",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797094058957,
+      "tag": "0018_private_media_read_owner_binding",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797094347880,
+      "tag": "0019_articles_deferred_permission_close",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797132435033,
+      "tag": "0020_bureau_covers",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797132699532,
+      "tag": "0021_ensure_bureau_cover_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797133361003,
+      "tag": "0022_portrait_position",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797133708610,
+      "tag": "0023_ensure_bureau_portrait_position",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797180203966,
+      "tag": "0024_talent_program",
+      "breakpoints": true
     }
   ]
 }
