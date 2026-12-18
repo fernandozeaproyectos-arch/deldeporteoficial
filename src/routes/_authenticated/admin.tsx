@@ -3,14 +3,14 @@ import { allowed } from "@/lib/editorial-access";
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
-import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare } from "lucide-react";
+import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ location }) => {
     const { roles } = await getMyRoles();
     const path = location.pathname.replace(/\/+$/, "");
     const action = (path.startsWith("/admin/chat") || path.startsWith("/admin/corresponsales")) ? "publish"
-      : path.startsWith("/admin/instagram") ? "instagram"
+      : (path.startsWith("/admin/instagram") || path.startsWith("/admin/redes")) ? "instagram"
       : (path.startsWith("/admin/usuarios") || path.startsWith("/admin/talento")) ? "roles"
       : path.endsWith("/nuevo") || path.endsWith("/editar") ? "save" : "cms";
     if (!allowed(roles, action)) throw redirect({ to: "/" });
@@ -59,6 +59,7 @@ function AdminLayout() {
           <NavItem to="/admin/articulos" icon={<FileText className="h-4 w-4" />}>Artículos</NavItem>
           {allowed(roles, "save") && <NavItem to="/admin/articulos/nuevo" icon={<Newspaper className="h-4 w-4" />}>Nueva noticia</NavItem>}
           {allowed(roles, "instagram") && <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>}
+          {allowed(roles, "instagram") && <NavItem to="/admin/redes" icon={<Share2 className="h-4 w-4" />}>Redes sociales</NavItem>}
           {allowed(roles, "publish") && <NavItem to="/admin/corresponsales" icon={<Users className="h-4 w-4" />}>Corresponsales</NavItem>}
           {allowed(roles, "publish") && <NavItem to="/admin/chat" icon={<MessageSquare className="h-4 w-4" />}>Chat y moderación</NavItem>}
 
@@ -81,6 +82,7 @@ function AdminLayout() {
           {allowed(roles, "save") && <Link to="/admin/articulos/nuevo" className="rounded bg-primary px-3 py-1.5 font-semibold text-primary-foreground">+ Nuevo</Link>}
           {allowed(roles, "publish") && <a href="/admin/corresponsales" className="rounded bg-background px-3 py-1.5 font-semibold">Corresponsales</a>}
           {allowed(roles, "instagram") && <Link to="/admin/instagram" className="rounded bg-background px-3 py-1.5 font-semibold">Instagram</Link>}
+          {allowed(roles, "instagram") && <Link to="/admin/redes" className="rounded bg-background px-3 py-1.5 font-semibold">Redes</Link>}
           {isAdmin && <a href="/admin/talento" className="rounded bg-background px-3 py-1.5 font-semibold">Talento</a>}
           {isAdmin && <Link to="/admin/usuarios" className="rounded bg-background px-3 py-1.5 font-semibold">Usuarios</Link>}
         </div>

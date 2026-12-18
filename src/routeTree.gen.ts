@@ -63,10 +63,13 @@ import { Route as AuthenticatedAdminArticulosRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
 import { Route as AuthenticatedAdminCorresponsalesRouteImport } from './routes/_authenticated/admin.corresponsales'
 import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authenticated/admin.instagram'
+import { Route as AuthenticatedAdminRedesRouteImport } from './routes/_authenticated/admin.redes'
 import { Route as AuthenticatedAdminTalentoRouteImport } from './routes/_authenticated/admin.talento'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
 import { Route as ApiPublicIndexRouteImport } from './routes/api/public.index'
 import { Route as ApiPublicArticleImageRouteImport } from './routes/api/public/article-image'
+import { Route as ApiSocialInstagramCallbackRouteImport } from './routes/api/social/instagram-callback'
+import { Route as ApiSocialTiktokCallbackRouteImport } from './routes/api/social/tiktok-callback'
 import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos_.nuevo'
 import { Route as ApiPublicArticlesIndexRouteImport } from './routes/api/public/articles.index'
 import { Route as ApiPublicArticlesSlugRouteImport } from './routes/api/public/articles.$slug'
@@ -84,6 +87,7 @@ import { Route as ApiPublicHooksRefreshIgTokenRouteImport } from './routes/api/p
 import { Route as ApiPublicHooksRefreshImagesRouteImport } from './routes/api/public/hooks/refresh-images'
 import { Route as ApiPublicHooksReprocessArticlesRouteImport } from './routes/api/public/hooks/reprocess-articles'
 import { Route as ApiPublicHooksReprocessIgCoversRouteImport } from './routes/api/public/hooks/reprocess-ig-covers'
+import { Route as ApiPublicHooksSocialPublishRouteImport } from './routes/api/public/hooks/social-publish'
 import { Route as ApiPublicHooksSyncInstagramRouteImport } from './routes/api/public/hooks/sync-instagram'
 import { Route as ApiPublicHooksSyncLiveFootballRouteImport } from './routes/api/public/hooks/sync-live-football'
 import { Route as ApiPublicIgCoverSlugRouteImport } from './routes/api/public/ig-cover/$slug'
@@ -93,6 +97,7 @@ import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/l
 import { Route as ApiPublicLiveFootballEventsRouteImport } from './routes/api/public/live/football-events'
 import { Route as ApiPublicMediaFileRouteImport } from './routes/api/public/media/$file'
 import { Route as ApiPublicOgSlugRouteImport } from './routes/api/public/og/$slug'
+import { Route as ApiPublicSocialFileTokenRouteImport } from './routes/api/public/social-file/$token'
 import { Route as AuthenticatedAdminArticulosIdEditarRouteImport } from './routes/_authenticated/admin.articulos_.$id.editar'
 
 const IndexRoute = IndexRouteImport.update({
@@ -372,6 +377,11 @@ const AuthenticatedAdminInstagramRoute =
     path: '/instagram',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminRedesRoute = AuthenticatedAdminRedesRouteImport.update({
+  id: '/redes',
+  path: '/redes',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminTalentoRoute =
   AuthenticatedAdminTalentoRouteImport.update({
     id: '/talento',
@@ -392,6 +402,17 @@ const ApiPublicIndexRoute = ApiPublicIndexRouteImport.update({
 const ApiPublicArticleImageRoute = ApiPublicArticleImageRouteImport.update({
   id: '/api/public/article-image',
   path: '/api/public/article-image',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSocialInstagramCallbackRoute =
+  ApiSocialInstagramCallbackRouteImport.update({
+    id: '/api/social/instagram-callback',
+    path: '/api/social/instagram-callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiSocialTiktokCallbackRoute = ApiSocialTiktokCallbackRouteImport.update({
+  id: '/api/social/tiktok-callback',
+  path: '/api/social/tiktok-callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminArticulosNuevoRoute =
@@ -491,6 +512,12 @@ const ApiPublicHooksReprocessIgCoversRoute =
     path: '/api/public/hooks/reprocess-ig-covers',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksSocialPublishRoute =
+  ApiPublicHooksSocialPublishRouteImport.update({
+    id: '/api/public/hooks/social-publish',
+    path: '/api/public/hooks/social-publish',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksSyncInstagramRoute =
   ApiPublicHooksSyncInstagramRouteImport.update({
     id: '/api/public/hooks/sync-instagram',
@@ -539,6 +566,12 @@ const ApiPublicOgSlugRoute = ApiPublicOgSlugRouteImport.update({
   path: '/api/public/og/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSocialFileTokenRoute =
+  ApiPublicSocialFileTokenRouteImport.update({
+    id: '/api/public/social-file/$token',
+    path: '/api/public/social-file/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedAdminArticulosIdEditarRoute =
   AuthenticatedAdminArticulosIdEditarRouteImport.update({
     id: '/articulos_/$id/editar',
@@ -599,9 +632,12 @@ export interface FileRoutesByFullPath {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/admin/talento': typeof AuthenticatedAdminTalentoRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
+  '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
+  '/api/social/tiktok-callback': typeof ApiSocialTiktokCallbackRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/': typeof ApiPublicIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
@@ -620,6 +656,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-articles': typeof ApiPublicHooksReprocessArticlesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
+  '/api/public/hooks/social-publish': typeof ApiPublicHooksSocialPublishRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/hooks/sync-live-football': typeof ApiPublicHooksSyncLiveFootballRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
@@ -629,6 +666,7 @@ export interface FileRoutesByFullPath {
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
   '/api/public/media/$file': typeof ApiPublicMediaFileRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
+  '/api/public/social-file/$token': typeof ApiPublicSocialFileTokenRoute
   '/api/public/articles/': typeof ApiPublicArticlesIndexRoute
   '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
@@ -684,9 +722,12 @@ export interface FileRoutesByTo {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/admin/talento': typeof AuthenticatedAdminTalentoRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
+  '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
+  '/api/social/tiktok-callback': typeof ApiSocialTiktokCallbackRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public': typeof ApiPublicIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
@@ -705,6 +746,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-articles': typeof ApiPublicHooksReprocessArticlesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
+  '/api/public/hooks/social-publish': typeof ApiPublicHooksSocialPublishRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/hooks/sync-live-football': typeof ApiPublicHooksSyncLiveFootballRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
@@ -714,6 +756,7 @@ export interface FileRoutesByTo {
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
   '/api/public/media/$file': typeof ApiPublicMediaFileRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
+  '/api/public/social-file/$token': typeof ApiPublicSocialFileTokenRoute
   '/api/public/articles': typeof ApiPublicArticlesIndexRoute
   '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
@@ -772,9 +815,12 @@ export interface FileRoutesById {
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/_authenticated/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/_authenticated/admin/talento': typeof AuthenticatedAdminTalentoRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
+  '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
+  '/api/social/tiktok-callback': typeof ApiSocialTiktokCallbackRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/': typeof ApiPublicIndexRoute
   '/_authenticated/admin/articulos_/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
@@ -793,6 +839,7 @@ export interface FileRoutesById {
   '/api/public/hooks/refresh-images': typeof ApiPublicHooksRefreshImagesRoute
   '/api/public/hooks/reprocess-articles': typeof ApiPublicHooksReprocessArticlesRoute
   '/api/public/hooks/reprocess-ig-covers': typeof ApiPublicHooksReprocessIgCoversRoute
+  '/api/public/hooks/social-publish': typeof ApiPublicHooksSocialPublishRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/hooks/sync-live-football': typeof ApiPublicHooksSyncLiveFootballRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
@@ -802,6 +849,7 @@ export interface FileRoutesById {
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
   '/api/public/media/$file': typeof ApiPublicMediaFileRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
+  '/api/public/social-file/$token': typeof ApiPublicSocialFileTokenRoute
   '/api/public/articles/': typeof ApiPublicArticlesIndexRoute
   '/_authenticated/admin/articulos_/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
 }
@@ -860,9 +908,12 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/corresponsales'
     | '/admin/instagram'
+    | '/admin/redes'
     | '/admin/talento'
     | '/admin/usuarios'
     | '/api/public/article-image'
+    | '/api/social/instagram-callback'
+    | '/api/social/tiktok-callback'
     | '/admin/'
     | '/api/public/'
     | '/admin/articulos/nuevo'
@@ -881,6 +932,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-articles'
     | '/api/public/hooks/reprocess-ig-covers'
+    | '/api/public/hooks/social-publish'
     | '/api/public/hooks/sync-instagram'
     | '/api/public/hooks/sync-live-football'
     | '/api/public/ig-cover/$slug'
@@ -890,6 +942,7 @@ export interface FileRouteTypes {
     | '/api/public/live/football-events'
     | '/api/public/media/$file'
     | '/api/public/og/$slug'
+    | '/api/public/social-file/$token'
     | '/api/public/articles/'
     | '/admin/articulos/$id/editar'
   fileRoutesByTo: FileRoutesByTo
@@ -945,9 +998,12 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/corresponsales'
     | '/admin/instagram'
+    | '/admin/redes'
     | '/admin/talento'
     | '/admin/usuarios'
     | '/api/public/article-image'
+    | '/api/social/instagram-callback'
+    | '/api/social/tiktok-callback'
     | '/admin'
     | '/api/public'
     | '/admin/articulos/nuevo'
@@ -966,6 +1022,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-articles'
     | '/api/public/hooks/reprocess-ig-covers'
+    | '/api/public/hooks/social-publish'
     | '/api/public/hooks/sync-instagram'
     | '/api/public/hooks/sync-live-football'
     | '/api/public/ig-cover/$slug'
@@ -975,6 +1032,7 @@ export interface FileRouteTypes {
     | '/api/public/live/football-events'
     | '/api/public/media/$file'
     | '/api/public/og/$slug'
+    | '/api/public/social-file/$token'
     | '/api/public/articles'
     | '/admin/articulos/$id/editar'
   id:
@@ -1032,9 +1090,12 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/corresponsales'
     | '/_authenticated/admin/instagram'
+    | '/_authenticated/admin/redes'
     | '/_authenticated/admin/talento'
     | '/_authenticated/admin/usuarios'
     | '/api/public/article-image'
+    | '/api/social/instagram-callback'
+    | '/api/social/tiktok-callback'
     | '/_authenticated/admin/'
     | '/api/public/'
     | '/_authenticated/admin/articulos_/nuevo'
@@ -1053,6 +1114,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/refresh-images'
     | '/api/public/hooks/reprocess-articles'
     | '/api/public/hooks/reprocess-ig-covers'
+    | '/api/public/hooks/social-publish'
     | '/api/public/hooks/sync-instagram'
     | '/api/public/hooks/sync-live-football'
     | '/api/public/ig-cover/$slug'
@@ -1062,6 +1124,7 @@ export interface FileRouteTypes {
     | '/api/public/live/football-events'
     | '/api/public/media/$file'
     | '/api/public/og/$slug'
+    | '/api/public/social-file/$token'
     | '/api/public/articles/'
     | '/_authenticated/admin/articulos_/$id/editar'
   fileRoutesById: FileRoutesById
@@ -1114,6 +1177,8 @@ export interface RootRouteChildren {
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   ApiPublicArticleImageRoute: typeof ApiPublicArticleImageRoute
+  ApiSocialInstagramCallbackRoute: typeof ApiSocialInstagramCallbackRoute
+  ApiSocialTiktokCallbackRoute: typeof ApiSocialTiktokCallbackRoute
   ApiPublicIndexRoute: typeof ApiPublicIndexRoute
   ApiPublicArticlesSlugRoute: typeof ApiPublicArticlesSlugRoute
   ApiPublicBureauPhotoFileRoute: typeof ApiPublicBureauPhotoFileRoute
@@ -1130,6 +1195,7 @@ export interface RootRouteChildren {
   ApiPublicHooksRefreshImagesRoute: typeof ApiPublicHooksRefreshImagesRoute
   ApiPublicHooksReprocessArticlesRoute: typeof ApiPublicHooksReprocessArticlesRoute
   ApiPublicHooksReprocessIgCoversRoute: typeof ApiPublicHooksReprocessIgCoversRoute
+  ApiPublicHooksSocialPublishRoute: typeof ApiPublicHooksSocialPublishRoute
   ApiPublicHooksSyncInstagramRoute: typeof ApiPublicHooksSyncInstagramRoute
   ApiPublicHooksSyncLiveFootballRoute: typeof ApiPublicHooksSyncLiveFootballRoute
   ApiPublicIgCoverSlugRoute: typeof ApiPublicIgCoverSlugRoute
@@ -1139,6 +1205,7 @@ export interface RootRouteChildren {
   ApiPublicLiveFootballEventsRoute: typeof ApiPublicLiveFootballEventsRoute
   ApiPublicMediaFileRoute: typeof ApiPublicMediaFileRoute
   ApiPublicOgSlugRoute: typeof ApiPublicOgSlugRoute
+  ApiPublicSocialFileTokenRoute: typeof ApiPublicSocialFileTokenRoute
   ApiPublicArticlesIndexRoute: typeof ApiPublicArticlesIndexRoute
 }
 
@@ -1522,6 +1589,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminInstagramRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/redes': {
+      id: '/_authenticated/admin/redes'
+      path: '/redes'
+      fullPath: '/admin/redes'
+      preLoaderRoute: typeof AuthenticatedAdminRedesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/talento': {
       id: '/_authenticated/admin/talento'
       path: '/talento'
@@ -1548,6 +1622,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/article-image'
       fullPath: '/api/public/article-image'
       preLoaderRoute: typeof ApiPublicArticleImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/social/instagram-callback': {
+      id: '/api/social/instagram-callback'
+      path: '/api/social/instagram-callback'
+      fullPath: '/api/social/instagram-callback'
+      preLoaderRoute: typeof ApiSocialInstagramCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/social/tiktok-callback': {
+      id: '/api/social/tiktok-callback'
+      path: '/api/social/tiktok-callback'
+      fullPath: '/api/social/tiktok-callback'
+      preLoaderRoute: typeof ApiSocialTiktokCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/articulos_/nuevo': {
@@ -1669,6 +1757,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksReprocessIgCoversRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/social-publish': {
+      id: '/api/public/hooks/social-publish'
+      path: '/api/public/hooks/social-publish'
+      fullPath: '/api/public/hooks/social-publish'
+      preLoaderRoute: typeof ApiPublicHooksSocialPublishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/sync-instagram': {
       id: '/api/public/hooks/sync-instagram'
       path: '/api/public/hooks/sync-instagram'
@@ -1732,6 +1827,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOgSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/social-file/$token': {
+      id: '/api/public/social-file/$token'
+      path: '/api/public/social-file/$token'
+      fullPath: '/api/public/social-file/$token'
+      preLoaderRoute: typeof ApiPublicSocialFileTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/articulos_/$id/editar': {
       id: '/_authenticated/admin/articulos_/$id/editar'
       path: '/articulos/$id/editar'
@@ -1747,6 +1849,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminCorresponsalesRoute: typeof AuthenticatedAdminCorresponsalesRoute
   AuthenticatedAdminInstagramRoute: typeof AuthenticatedAdminInstagramRoute
+  AuthenticatedAdminRedesRoute: typeof AuthenticatedAdminRedesRoute
   AuthenticatedAdminTalentoRoute: typeof AuthenticatedAdminTalentoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -1759,6 +1862,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminCorresponsalesRoute: AuthenticatedAdminCorresponsalesRoute,
   AuthenticatedAdminInstagramRoute: AuthenticatedAdminInstagramRoute,
+  AuthenticatedAdminRedesRoute: AuthenticatedAdminRedesRoute,
   AuthenticatedAdminTalentoRoute: AuthenticatedAdminTalentoRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
@@ -1834,6 +1938,8 @@ const rootRouteChildren: RootRouteChildren = {
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   ApiPublicArticleImageRoute: ApiPublicArticleImageRoute,
+  ApiSocialInstagramCallbackRoute: ApiSocialInstagramCallbackRoute,
+  ApiSocialTiktokCallbackRoute: ApiSocialTiktokCallbackRoute,
   ApiPublicIndexRoute: ApiPublicIndexRoute,
   ApiPublicArticlesSlugRoute: ApiPublicArticlesSlugRoute,
   ApiPublicBureauPhotoFileRoute: ApiPublicBureauPhotoFileRoute,
@@ -1850,6 +1956,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksRefreshImagesRoute: ApiPublicHooksRefreshImagesRoute,
   ApiPublicHooksReprocessArticlesRoute: ApiPublicHooksReprocessArticlesRoute,
   ApiPublicHooksReprocessIgCoversRoute: ApiPublicHooksReprocessIgCoversRoute,
+  ApiPublicHooksSocialPublishRoute: ApiPublicHooksSocialPublishRoute,
   ApiPublicHooksSyncInstagramRoute: ApiPublicHooksSyncInstagramRoute,
   ApiPublicHooksSyncLiveFootballRoute: ApiPublicHooksSyncLiveFootballRoute,
   ApiPublicIgCoverSlugRoute: ApiPublicIgCoverSlugRoute,
@@ -1859,6 +1966,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLiveFootballEventsRoute: ApiPublicLiveFootballEventsRoute,
   ApiPublicMediaFileRoute: ApiPublicMediaFileRoute,
   ApiPublicOgSlugRoute: ApiPublicOgSlugRoute,
+  ApiPublicSocialFileTokenRoute: ApiPublicSocialFileTokenRoute,
   ApiPublicArticlesIndexRoute: ApiPublicArticlesIndexRoute,
 }
 export const routeTree = rootRouteImport

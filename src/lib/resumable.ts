@@ -32,11 +32,13 @@ export async function transfer(
   grant: () => Promise<Grant>,
   save: () => void,
   progress: (n: number) => void,
+  target: { bucket: string; type?: string } = { bucket: "dispatch-media" },
 ) {
   let auth = await grant();
-  const mime = (await file.slice(8, 12).text()) === "qt  " ? "video/quicktime" : "video/mp4";
+  const mime =
+    target.type ?? ((await file.slice(8, 12).text()) === "qt  " ? "video/quicktime" : "video/mp4");
   const metadata = Object.entries({
-    bucketName: "dispatch-media",
+    bucketName: target.bucket,
     objectName: auth.path,
     contentType: mime,
     cacheControl: "0",
