@@ -6,6 +6,14 @@ export const Route = createFileRoute("/api/public/social-file/$token")({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
+        // Archivo de verificación de TikTok para el prefijo /api/public/social-file/.
+        if (params.token === "tiktokG6wXSi5rpZlZuQXNfEzAXU9bOXvkWo2o.txt")
+          return new Response(
+            "tiktok-developers-site-verification=G6wXSi5rpZlZuQXNfEzAXU9bOXvkWo2o",
+            {
+              headers: { "Content-Type": "text/plain; charset=utf-8" },
+            },
+          );
         const { readFileToken, signedUrl } = await import("@/lib/social/media.server");
         const ref = await readFileToken(params.token);
         if (!ref) return new Response(null, { status: 404 });
