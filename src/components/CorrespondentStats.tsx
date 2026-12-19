@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { correspondentStats } from "@/lib/stats.functions";
 import { compact, type StatItem, type StatsReport } from "@/lib/stats";
+import { SocialVideos } from "./SocialVideos";
 
 const REFRESH_MS = 60_000;
 
@@ -69,6 +70,7 @@ export function CorrespondentStats({ initial }: { initial?: string }) {
         </p>
       )}
       {!data && !error && <p>Cargando estadísticas…</p>}
+      {data && <SocialVideos bureau={data.options ? data.bureau.slug : undefined} />}
       {data && <Report d={data} />}
     </main>
   );
@@ -101,7 +103,11 @@ function Report({ d }: { d: StatsReport }) {
         </dl>
         <figure className="rounded-lg border p-4">
           <figcaption className="mb-3 text-sm">Vistas por día · últimas 2 semanas</figcaption>
-          <div className="flex h-32 items-end gap-1" role="img" aria-label="Vistas diarias en la web">
+          <div
+            className="flex h-32 items-end gap-1"
+            role="img"
+            aria-label="Vistas diarias en la web"
+          >
             {d.daily.map((x) => (
               <div key={x.day} className="flex flex-1 flex-col items-center justify-end h-full">
                 <div
@@ -136,11 +142,10 @@ function Report({ d }: { d: StatsReport }) {
 
       <section aria-labelledby="own-h" className="grid gap-2 rounded-lg border p-4 text-sm">
         <h2 id="own-h" className="text-lg font-bold">
-          Tus redes y TikTok
+          Tus perfiles
         </h2>
         <p>
-          Las cifras de TikTok y de tus cuentas propias se mostrarán aquí cuando conectemos sus
-          API oficiales. Mientras tanto puedes abrir tus perfiles:
+          Las cifras de tus cuentas personales aún no están conectadas. Puedes abrir tus perfiles:
         </p>
         <p className="flex flex-wrap gap-3">
           {[
@@ -150,7 +155,13 @@ function Report({ d }: { d: StatsReport }) {
           ]
             .filter(([, url]) => url)
             .map(([name, url]) => (
-              <a key={name} className="underline" href={url} target="_blank" rel="noopener noreferrer">
+              <a
+                key={name}
+                className="underline"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {name}
               </a>
             ))}
@@ -211,7 +222,12 @@ function Row({ i }: { i: StatItem }) {
           {ig?.permalink && (
             <>
               {" · "}
-              <a className="underline" href={ig.permalink} target="_blank" rel="noopener noreferrer">
+              <a
+                className="underline"
+                href={ig.permalink}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Ver en Instagram
               </a>
             </>

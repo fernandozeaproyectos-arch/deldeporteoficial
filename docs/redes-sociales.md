@@ -96,3 +96,10 @@ select cron.schedule(
 - Responder comentarios desde el panel: el permiso ya se pide, pero la pantalla no está hecha.
 - Instagram por API no publica stickers, encuestas ni enlaces en historias.
 - Los datos de API de Meta y TikTok de este módulo se tomaron de una implementación de código abierto en producción (Postiz). Desde aquí no se pudieron consultar las webs de desarrolladores, así que conviene **probar cada formato con la cuenta real** antes de usarlo a diario.
+
+## Vídeos de corresponsales
+
+- Al publicar, elige el corresponsal en "Corresponsal del vídeo". Si el archivo viene de su redacción, se asigna solo.
+- Para un vídeo ya publicado, cambia el desplegable de su fila en la pestaña Cola.
+- El corresponsal lo ve en `/mis-estadisticas` (sección "Tus vídeos en Instagram y TikTok"); un admin ve el de cualquier corresponsal con el desplegable de arriba.
+- El cron `social-publish` toma una lectura cada 15 minutos de los vídeos asignados de los últimos 30 días (tabla `social_metric_snapshots`). Migración: `20261220000100_social_bureau_stats.sql`.

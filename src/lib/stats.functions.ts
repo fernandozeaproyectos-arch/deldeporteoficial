@@ -31,14 +31,22 @@ export const correspondentStats = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((v: unknown) =>
     z
-      .object({ bureau: z.string().regex(/^[a-z0-9][a-z0-9-]{1,79}$/).optional() })
+      .object({
+        bureau: z
+          .string()
+          .regex(/^[a-z0-9][a-z0-9-]{1,79}$/)
+          .optional(),
+      })
       .strict()
       .parse(v ?? {}),
   )
   .handler(async ({ context, data }): Promise<StatsReport> => {
     if (!context.userId) throw Error("Forbidden");
     const ctx = context as any;
-    const roles = await ctx.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    const roles = await ctx.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
     const list: string[] = (roles.data ?? []).map((r: { role: string }) => r.role);
     if (roles.error) throw Error("Forbidden");
     const admin = allowed(list, "roles"),
@@ -48,13 +56,21 @@ export const correspondentStats = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     let q = db.from("bureaus").select("slug,name,account,instagram,tiktok,youtube");
-    q = contributor ? q.eq("account", context.userId) : data.bureau ? q.eq("slug", data.bureau) : q.order("name");
+    q = contributor
+      ? q.eq("account", context.userId)
+      : data.bureau
+        ? q.eq("slug", data.bureau)
+        : q.order("name");
     const people = await q.limit(1);
     if (people.error) throw Error("No se pudo consultar el perfil");
     const person = people.data?.[0];
     if (!person) throw Error("Falta vincular tu perfil de corresponsal");
 
-    const tagged = await db.from("bureau_stories").select("article").eq("bureau", person.slug).limit(500);
+    const tagged = await db
+      .from("bureau_stories")
+      .select("article")
+      .eq("bureau", person.slug)
+      .limit(500);
     if (tagged.error) throw Error("No se pudieron consultar tus piezas");
     const ids: string[] = tagged.data.map((r: { article: string }) => r.article);
     const owner = [
@@ -67,7 +83,13 @@ export const correspondentStats = createServerFn({ method: "POST" })
       : undefined;
     const empty = {
       options,
-      bureau: { slug: person.slug, name: person.name, instagram: person.instagram, tiktok: person.tiktok, youtube: person.youtube },
+      bureau: {
+        slug: person.slug,
+        name: person.name,
+        instagram: person.instagram,
+        tiktok: person.tiktok,
+        youtube: person.youtube,
+      },
       at: new Date(now).toISOString(),
     };
     if (!owner.length)
@@ -121,4 +143,50 @@ export const correspondentStats = createServerFn({ method: "POST" })
       ),
       items,
     };
+  });
+
+/**
+ * Vídeos del corresponsal publicados en el Instagram y el TikTok de DelDeporte,
+ * con la evolución de sus vistas. Un administrador puede consultar cualquier firma.
+ */
+export const correspondentVideos = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) =>
+    z
+      .object({
+        bureau: z
+          .string()
+          .regex(/^[a-z0-9][a-z0-9-]{1,79}$/)
+          .optional(),
+        force: z.boolean().optional(),
+      })
+      .strict()
+      .parse(v ?? {}),
+  )
+  .handler(async ({ context, data }) => {
+    if (!context.userId) throw Error("Forbidden");
+    const ctx = context as any;
+    const roles = await ctx.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+    if (roles.error) throw Error("Forbidden");
+    const list: string[] = (roles.data ?? []).map((r: { role: string }) => r.role);
+    const admin = allowed(list, "roles") || allowed(list, "instagram"),
+      contributor = allowed(list, "submission");
+    if (!admin && !contributor) throw Error("Forbidden");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    let q = db.from("bureaus").select("slug");
+    q =
+      contributor && !admin
+        ? q.eq("account", context.userId)
+        : data.bureau
+          ? q.eq("slug", data.bureau)
+          : q.order("name");
+    const people = await q.limit(1);
+    const slug = people.data?.[0]?.slug;
+    if (!slug) throw Error("Falta vincular tu perfil de corresponsal");
+    const { bureauVideoReport } = await import("./social/bureau-stats.server");
+    return { bureau: slug as string, ...(await bureauVideoReport(slug, !!data.force)) };
   });

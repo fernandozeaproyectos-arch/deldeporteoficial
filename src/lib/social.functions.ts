@@ -265,6 +265,10 @@ export const createSocialPosts = createServerFn({ method: "POST" })
           .max(2),
         scheduledAt: z.string().datetime().optional(),
         articleId: z.string().regex(uuid).optional(),
+        bureau: z
+          .string()
+          .regex(/^[a-z0-9][a-z0-9-]{1,79}$/)
+          .optional(),
       })
       .strict()
       .parse(v),
@@ -289,6 +293,17 @@ export const createSocialPosts = createServerFn({ method: "POST" })
           .maybeSingle();
         if (!f.data) throw Error("Archivo de corresponsal no encontrado");
       }
+    }
+    // Corresponsal del vídeo: el elegido o, si no, el dueño del archivo subido desde su redacción.
+    let bureau: string | null = data.bureau ?? null;
+    const owner = data.media.find((m) => m.bucket === "dispatch-media")?.path.split("/")[0];
+    if (!bureau && owner) {
+      const b = await db.from("bureaus").select("slug").eq("account", owner).maybeSingle();
+      bureau = b.data?.slug ?? null;
+    }
+    if (bureau) {
+      const b = await db.from("bureaus").select("slug").eq("slug", bureau).maybeSingle();
+      if (!b.data) throw Error("Corresponsal no encontrado");
     }
     const when = data.scheduledAt ? new Date(data.scheduledAt) : new Date();
     if (when.getTime() > Date.now() + 75 * 86400_000)
@@ -322,6 +337,7 @@ export const createSocialPosts = createServerFn({ method: "POST" })
         status: "scheduled",
         scheduled_at: when.toISOString(),
         article_id: data.articleId ?? null,
+        bureau,
         created_by: context.userId,
       };
     });
@@ -344,7 +360,7 @@ export const listSocialPosts = createServerFn({ method: "POST" })
     const { data: rows, error } = await db
       .from("social_posts")
       .select(
-        "id,platform,kind,caption,media,options,status,scheduled_at,progress,permalink,error,attempts,created_at,published_at",
+        "id,platform,kind,caption,media,options,status,scheduled_at,progress,permalink,error,attempts,created_at,published_at,bureau",
       )
       .order("created_at", { ascending: false })
       .limit(data.limit);
@@ -531,4 +547,41 @@ export const saveInstagramToken = createServerFn({ method: "POST" })
       context.userId ?? undefined,
     );
     return { username: profile.username };
+  });
+
+/** Corresponsales a los que se puede asignar un vídeo. */
+export const socialBureaus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAction(context as any, "instagram");
+    const db = await admin();
+    const { data, error } = await db.from("bureaus").select("slug,name").order("name");
+    if (error) throw Error("No se pudieron leer los corresponsales");
+    return (data ?? []) as { slug: string; name: string }[];
+  });
+
+/** Asigna (o quita) el corresponsal de una publicación para que vea sus cifras. */
+export const assignSocialPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) =>
+    z
+      .object({
+        id: z.string().regex(uuid),
+        bureau: z
+          .string()
+          .regex(/^[a-z0-9][a-z0-9-]{1,79}$/)
+          .nullable(),
+      })
+      .strict()
+      .parse(v),
+  )
+  .handler(async ({ context, data }) => {
+    await requireAction(context as any, "instagram");
+    const db = await admin();
+    const { error } = await db
+      .from("social_posts")
+      .update({ bureau: data.bureau })
+      .eq("id", data.id);
+    if (error) throw Error("No se pudo asignar el corresponsal");
+    return { ok: true };
   });

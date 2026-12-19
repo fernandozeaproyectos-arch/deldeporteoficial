@@ -31,6 +31,8 @@ import {
   instagramInsights,
   listSocialPosts,
   retrySocialPost,
+  socialBureaus,
+  assignSocialPost,
   runSocialQueue,
   socialLibrary,
   socialPreview,
@@ -558,6 +560,13 @@ function Composer({ state, onDone }: { state: Status; onDone: () => void }) {
   });
   const [commercial, setCommercial] = useState(false);
   const [schedule, setSchedule] = useState("");
+  const [bureau, setBureau] = useState("");
+  const bureausFn = useServerFn(socialBureaus);
+  const bureaus = useQuery({
+    queryKey: ["social-bureaus"],
+    queryFn: () => bureausFn(),
+    staleTime: 300_000,
+  });
   const [showLibrary, setShowLibrary] = useState(false);
   const [sending, setSending] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -739,6 +748,7 @@ function Composer({ state, onDone }: { state: Status; onDone: () => void }) {
           media,
           targets,
           ...(schedule ? { scheduledAt: new Date(schedule).toISOString() } : {}),
+          ...(bureau ? { bureau } : {}),
         },
       });
       toast.success(schedule ? "Publicación programada" : "Enviando a las redes…");
@@ -1145,6 +1155,23 @@ function Composer({ state, onDone }: { state: Status; onDone: () => void }) {
         {/* Programación y envío */}
         <section className="space-y-3 rounded-lg border bg-background p-4 text-sm">
           <label className="block">
+            <span className="text-xs text-muted-foreground">
+              Corresponsal del vídeo (verá sus cifras en su panel)
+            </span>
+            <select
+              value={bureau}
+              onChange={(e) => setBureau(e.target.value)}
+              className="mt-1 w-full rounded border bg-background px-2 py-1"
+            >
+              <option value="">Ninguno · o el autor del archivo</option>
+              {(bureaus.data ?? []).map((b) => (
+                <option key={b.slug} value={b.slug}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <CalendarClock className="h-3.5 w-3.5" /> Programar (vacío = ahora)
             </span>
@@ -1194,6 +1221,13 @@ function Queue({ active }: { active: boolean }) {
   const runFn = useServerFn(runSocialQueue);
   const cancelFn = useServerFn(cancelSocialPost);
   const retryFn = useServerFn(retrySocialPost);
+  const assignFn = useServerFn(assignSocialPost);
+  const bureausFn = useServerFn(socialBureaus);
+  const bureaus = useQuery({
+    queryKey: ["social-bureaus"],
+    queryFn: () => bureausFn(),
+    staleTime: 300_000,
+  });
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["social-posts"],
@@ -1277,7 +1311,26 @@ function Queue({ active }: { active: boolean }) {
                   </p>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Corresponsal"
+                  title="Corresponsal que verá las cifras de este vídeo"
+                  value={r.bureau ?? ""}
+                  onChange={(e) =>
+                    act(
+                      () => assignFn({ data: { id: r.id, bureau: e.target.value || null } }),
+                      e.target.value ? "Asignado al corresponsal" : "Asignación quitada",
+                    )
+                  }
+                  className="max-w-40 rounded border bg-background px-1 py-1 text-xs"
+                >
+                  <option value="">Sin corresponsal</option>
+                  {(bureaus.data ?? []).map((b) => (
+                    <option key={b.slug} value={b.slug}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
                 {r.permalink && (
                   <a
                     href={r.permalink}

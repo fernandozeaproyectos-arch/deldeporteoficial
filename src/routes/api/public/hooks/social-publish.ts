@@ -7,7 +7,11 @@ import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 async function run() {
   const { processQueue } = await import("@/lib/social/publisher.server");
   try {
-    return Response.json(await processQueue({ max: 5 }), {
+    const queue = await processQueue({ max: 5 });
+    // Lecturas periódicas de los vídeos de corresponsales (evolución de vistas).
+    const { snapshotAssigned } = await import("@/lib/social/bureau-stats.server");
+    await snapshotAssigned().catch(() => console.error("[social-publish] snapshots failed"));
+    return Response.json(queue, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch {

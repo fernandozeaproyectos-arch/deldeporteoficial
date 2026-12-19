@@ -166,6 +166,15 @@ export async function tiktokVideos(token: string, cursor?: number, max = 20) {
   };
 }
 
+/** Cifras actuales de vídeos concretos (máximo 20 por llamada). */
+export async function tiktokQueryVideos(token: string, ids: string[]) {
+  if (!ids.length) return [] as any[];
+  const { json } = await call(`/video/query/?fields=${VIDEO_FIELDS}`, token, {
+    filters: { video_ids: ids.slice(0, 20) },
+  });
+  return (json?.data?.videos ?? []) as any[];
+}
+
 // ── Publicación ──────────────────────────────────────────────────────────────
 
 export type CreatorInfo = {
