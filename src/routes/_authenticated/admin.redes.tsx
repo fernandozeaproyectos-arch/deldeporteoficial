@@ -38,6 +38,7 @@ import {
   socialUploadGrant,
   startSocialConnect,
   saveSocialApp,
+  saveInstagramToken,
   clearSocialApp,
   tiktokCreator,
   tiktokInsights,
@@ -253,6 +254,7 @@ function Accounts({ state, onChange }: { state: Status; onChange: () => void }) 
               </p>
             )}
             <AppCredentials platform={p} state={state} onChange={onChange} />
+            {p === "instagram" && state.isAdmin && <InstagramTokenForm onChange={onChange} />}
             <div className="rounded bg-secondary/50 p-3 text-xs">
               <div className="font-semibold">
                 Dirección de retorno que debes registrar en la app de {name}:
@@ -310,6 +312,70 @@ const APP_FIELDS = {
     where: "TikTok for Developers → Manage apps → tu app → Credentials",
   },
 } as const;
+
+/** Pegar a mano un token de Instagram generado en Meta (alternativa a "Conectar"). */
+function InstagramTokenForm({ onChange }: { onChange: () => void }) {
+  const save = useServerFn(saveInstagramToken);
+  const [open, setOpen] = useState(false);
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    setBusy(true);
+    try {
+      const r = await save({ data: { token: token.trim() } });
+      toast.success(`Token guardado para @${r.username}`);
+      setToken("");
+      setOpen(false);
+      onChange();
+    } catch (e) {
+      const msg = (e as Error).message;
+      toast.error(msg.includes("[") ? "El token debe empezar por IG y estar completo" : msg);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="rounded border p-3 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <p className="font-semibold">Pegar token de acceso</p>
+          <p className="text-muted-foreground">
+            Si ya generaste un token (IGAA…) en Meta, pégalo aquí en vez de usar «Conectar».
+          </p>
+        </div>
+        <button
+          onClick={() => setOpen((o) => !o)}
+          className="shrink-0 rounded border px-2 py-1 font-semibold"
+        >
+          {open ? "Cerrar" : "Pegar"}
+        </button>
+      </div>
+      {open && (
+        <div className="mt-3 space-y-2">
+          <input
+            type="password"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="IGAA…"
+            className="w-full rounded border bg-background px-2 py-1 font-mono"
+          />
+          <p className="text-muted-foreground">
+            Se comprueba con Instagram, se guarda solo en el servidor y se renueva solo.
+          </p>
+          <button
+            onClick={submit}
+            disabled={busy || token.trim().length < 40}
+            className="rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground disabled:opacity-50"
+          >
+            {busy ? "Comprobando…" : "Guardar token"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Formulario para guardar los datos de la app de desarrollador (solo administración). */
 function AppCredentials({

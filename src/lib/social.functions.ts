@@ -477,3 +477,58 @@ export const clearSocialApp = createServerFn({ method: "POST" })
     await clearCredentials(data.platform);
     return { ok: true };
   });
+
+/**
+ * Guarda a mano un token de Instagram (IGAA…) generado en Meta. Se comprueba
+ * contra Instagram antes de guardarlo y nunca vuelve al navegador.
+ */
+export const saveInstagramToken = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) =>
+    z
+      .object({
+        token: z
+          .string()
+          .trim()
+          .regex(/^IG[A-Za-z0-9_-]{40,600}$/, "El token debe empezar por IG"),
+      })
+      .strict()
+      .parse(v),
+  )
+  .handler(async ({ context, data }) => {
+    await requireAction(context as any, "roles");
+    const { igProfile, igRefreshToken } = await import("./social/instagram-api.server");
+    let profile;
+    try {
+      profile = await igProfile(data.token);
+    } catch {
+      throw Error("Instagram no aceptó el token: comprueba que esté completo y vigente");
+    }
+    // Si se puede, se renueva para saber cuándo caduca (vale 60 días).
+    let token = data.token,
+      expiresIn = 60 * 86400;
+    try {
+      const fresh = await igRefreshToken(data.token);
+      token = fresh.token;
+      expiresIn = fresh.expiresIn;
+    } catch {
+      /* un token recién creado (menos de 24 h) no se puede renovar todavía */
+    }
+    const { saveAccount } = await import("./social/accounts.server");
+    await saveAccount(
+      {
+        platform: "instagram",
+        account_id: profile.id,
+        username: profile.username,
+        display_name: profile.name,
+        avatar_url: profile.avatar,
+        access_token: token,
+        refresh_token: null,
+        expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
+        refresh_expires_at: null,
+        scopes: [],
+      },
+      context.userId ?? undefined,
+    );
+    return { username: profile.username };
+  });
