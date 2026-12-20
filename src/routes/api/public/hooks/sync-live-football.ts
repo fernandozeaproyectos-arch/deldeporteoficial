@@ -3,6 +3,7 @@ import process from "node:process";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { ALLOWED_LEAGUE_IDS, FINISHED_STATUSES, LIVE_STATUSES, TOP_LEAGUE_IDS } from "@/lib/football";
 import { nextScheduledSyncAt } from "@/lib/football-refresh-policy";
+import { reconcileEspnFixtures, type FallbackFixture } from "@/lib/football-espn-fallback";
 import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 
 /**
@@ -235,6 +236,18 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
         if (Date.now() < nextAllowed) {
           return Response.json({ ok: true, actions, skipped: "waiting_next_cycle", nextAllowedAt: usage.next_allowed_at });
         }
+        const fallback = async (reason: string, retryAt: string) => {
+          try {
+            const count = await syncEspnFallback();
+            actions.push(`fallback_espn:${count}`);
+            await record({ result: `fallback_espn:${count};primary:${reason}`, nextAllowedAt: retryAt, remaining: remainingHeader, live: count > 0 });
+            return count;
+          } catch (err) {
+            actions.push("fallback_espn_error");
+            console.error("[sync-live-football] backup failed", err);
+            return 0;
+          }
+        };
         const addStandings = async () => {
           try { actions.push(...(await syncStandings(key))); }
           catch { actions.push("standings_error"); }
@@ -251,11 +264,13 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
             if (!(await reserve("calendar"))) { failed = true; break; }
             const json = await apiGet(`/fixtures?date=${operationalDay(off)}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`, key);
             if (json?.__error) {
-              await record({ result: `agenda_error:${json.__error}`, remaining: remainingHeader, nextAllowedAt: new Date(nextScheduledSyncAt(startedAt, 5, Date.now(), json.__retryAfter ?? null)).toISOString() });
+              const retryAt = new Date(nextScheduledSyncAt(startedAt, 5, Date.now(), json.__retryAfter ?? null)).toISOString();
+              await record({ result: `agenda_error:${json.__error}`, remaining: remainingHeader, nextAllowedAt: retryAt });
               actions.push(`calendar_error:${json.__error}`);
-              // The provider already rejected this request; do not make additional requests in the same cycle.
+              // No more API-Football requests in this cycle; use an independent source.
+              const recovered = await fallback(json.__error, retryAt);
               await addStandings();
-              return Response.json({ ok: false, actions, error: json.__error });
+              return Response.json({ ok: recovered > 0, actions, primaryError: json.__error, recovered, nextAllowedAt: retryAt });
             }
             const rows = (json.response ?? []).filter(allowed).map(mapFixture);
             await upsertFixtures(rows);
@@ -291,8 +306,9 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
         if (json?.__error) {
           const retryAt = new Date(nextScheduledSyncAt(startedAt, wait, Date.now(), json.__retryAfter ?? null)).toISOString();
           await record({ result: `error:${json.__error}`, nextAllowedAt: retryAt, remaining: remainingHeader });
+          const recovered = await fallback(json.__error, retryAt);
           await addStandings();
-          return Response.json({ ok: false, actions, error: json.__error, nextAllowedAt: retryAt });
+          return Response.json({ ok: recovered > 0, actions, primaryError: json.__error, recovered, nextAllowedAt: retryAt });
         }
 
         const rows = (json.response ?? []).filter(allowed).map(mapFixture);
@@ -352,6 +368,50 @@ const ESPN_NAME: Record<number, string> = {
   71: "Brasileirão",
   242: "Primera A (Colombia)",
 };
+
+/**
+ * One ESPN query per relevant supported league, only while the primary provider fails.
+ * Do not create rows or change team IDs: both teams, league and kickoff must match.
+ */
+async function syncEspnFallback(): Promise<number> {
+  const now = Date.now();
+  const { data, error } = await supabaseAdmin
+    .from("football_fixtures")
+    .select("fixture_id, league_id, kickoff_at, home_team_name, away_team_name, status_short, elapsed, updated_at")
+    .in("status_short", ["NS", ...LIVE_STATUSES])
+    .gte("kickoff_at", new Date(now - 6 * 3600_000).toISOString())
+    .lte("kickoff_at", new Date(now + 60_000).toISOString());
+  if (error) throw new Error(error.message);
+  const fixtures = (data ?? []) as FallbackFixture[];
+  const leagues = [...new Set(fixtures.map(f => f.league_id))].filter(id => ALLOWED_LEAGUE_IDS.includes(id) && ESPN_SLUG[id]);
+  const results = await Promise.all(leagues.map(async (id) => {
+    try {
+      const response = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${ESPN_SLUG[id]}/scoreboard`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (!response.ok) return [];
+      const json = await response.json();
+      if (!Array.isArray(json?.events)) return [];
+      return reconcileEspnFixtures(fixtures.filter(f => f.league_id === id), json.events, Date.now());
+    } catch { return []; }
+  }));
+  const writes = await Promise.all(results.flat().map(async ({ fixture, patch }) => {
+    // Compare-and-update to avoid overwriting a fresher primary provider result.
+    const { data: updated, error: updateError } = await supabaseAdmin.from("football_fixtures")
+      .update(patch)
+      .eq("fixture_id", fixture.fixture_id)
+      .eq("updated_at", fixture.updated_at)
+      .eq("status_short", fixture.status_short)
+      .select("fixture_id");
+    if (updateError) {
+      console.error("[sync-live-football] backup update", updateError.message);
+      return 0;
+    }
+    return updated?.length ?? 0;
+  }));
+  return writes.reduce((total, count) => total + count, 0);
+}
 
 // Jornada activa: partido en juego o terminado hace menos de 3 h (ESPN, gratis).
 async function leagueActive(slug: string): Promise<boolean> {
