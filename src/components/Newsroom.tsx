@@ -4,7 +4,7 @@ import { Creator } from "./Creator";
 import { formatOf } from "@/lib/creator";
 import { Quick, StreamControl, VideoLimits } from "./Quick";
 import { useState, useEffect, type FormEvent } from "react";
-import { desk, act } from "@/lib/bureau.functions";
+import { desk, act, recoverThumbnails } from "@/lib/bureau.functions";
 import { uploadPrivatePhoto, removePrivatePhoto } from "@/lib/photos.functions";
 import type { Desk, Person, Series } from "@/lib/bureau";
 import { VideoEmbed } from "./VideoEmbed";
@@ -552,6 +552,20 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
       lock(false);
     }
   }
+  async function recoverCovers() {
+    if (busy) return;
+    lock(true);
+    tell("");
+    try {
+      const result = await recoverThumbnails();
+      await refresh();
+      tell(`Miniaturas: ${result.stored} recuperadas de ${result.checked} revisadas; ${result.unavailable + result.failed} pendientes.`);
+    } catch {
+      tell("No se pudieron recuperar las miniaturas. Intenta de nuevo.");
+    } finally {
+      lock(false);
+    }
+  }
   async function refreshMain() {
     const next = await desk({ data: staff });
     if (!Array.isArray(next?.people) || !Array.isArray(next.stories)) throw new Error("Respuesta incompleta. Vuelve a abrir Mi redacción.");
@@ -740,6 +754,11 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
         {data && (
           <>
             <button onClick={() => choose("quick")}>Publicación rápida</button>
+            {data.admin && (
+              <button type="button" onClick={recoverCovers}>
+                Recuperar miniaturas de YouTube faltantes
+              </button>
+            )}
             {data.admin && <VideoLimits d={data} run={run} />}
             {data.admin && <Manage d={data} run={run} manage={manage} />}
             {data.admin && (

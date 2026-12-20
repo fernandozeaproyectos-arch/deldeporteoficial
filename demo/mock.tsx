@@ -223,3 +223,5 @@ if (
     });
 }
 export const resolveTikTok = async () => null;
+
+export const recoverThumbnails = async () => ({ checked: 0, stored: 0, unavailable: 0, skipped: 0, failed: 0 });

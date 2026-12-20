@@ -202,6 +202,16 @@ export const quick = createServerFn({ method: "POST" })
         throw Error("Comprueba el canal autorizado y si hay una cobertura activa o suspendida.");
       }
       if (r.error) throw Error("Revisa los datos y permisos o actualiza la versión del borrador.");
+      if (data.kind === "Vídeo" && link?.name === "YouTube" && r.data) {
+        // A missing remote image must not roll back a successful publication.
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { storeCorrespondentThumbnail } = await import("./correspondent-thumbnail.server");
+          await storeCorrespondentThumbnail(supabaseAdmin, r.data as string);
+        } catch {
+          console.warn("[correspondents] Thumbnail deferred; the video was saved.");
+        }
+      }
       return r.data as string;
     } catch (err) {
       if (data.kind === "Directo" && context.userId) {
@@ -295,4 +305,14 @@ export const resolveTikTok = createServerFn({ method: "POST" })
     await requireAction(context, "socialImport");
     const { expandTikTok } = await import("./tiktok-link");
     return expandTikTok(data);
+  });
+
+// Administrative recovery of already published videos; no public write endpoint.
+export const recoverThumbnails = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAction(context, "roles");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { recoverCorrespondentThumbnails } = await import("./correspondent-thumbnail.server");
+    return recoverCorrespondentThumbnails(supabaseAdmin);
   });

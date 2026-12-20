@@ -62,3 +62,11 @@ La opción global de 2 GB por archivo no garantiza cuota ni transferencia gratui
 - Revisar navegación y resultados en móvil y escritorio. Cargar un vídeo real privado, revisar autoría y permisos desde ambos paneles y comprobar que el borrador queda oculto al público.
 - Verificar el siguiente envío social en la cuenta y cotejar su identificador único con el artículo. Vigilar 24 horas, incluidos los cuatro turnos sociales y la actualización de imágenes. Investigar todo turno sin registro y todo 429 o 5xx.
 - Detener el avance ante pérdida de servicio, ciclo sin cierre pasado su plazo, fallo social, denegación inesperada o duplicado. Aplicar la reversión anterior si hay regresión. Ante exposición de contenido privado, cerrar el acceso afectado de inmediato y mantener las protecciones durante la reversión.
+
+## Miniaturas de videos de YouTube
+
+Aplicar `20261219000100_correspondent_thumbnails.sql` en la réplica y luego en producción según el procedimiento de corte. La función solo puede ejecutarla `service_role`: no otorga permisos de escritura a corresponsales o usuarios anónimos. La publicación rápida guarda la miniatura oficial (HD o alternativa) en el bucket privado `dispatch-media` si no hay portada. Las portadas cargadas manualmente tienen prioridad. Un fallo del proveedor no revierte una publicación.
+
+En /admin/corresponsales, «Recuperar miniaturas de YouTube faltantes» revisa hasta seis publicaciones por ejecución, informa el resultado y no modifica títulos, autoría, fechas de publicación, videos ni portadas existentes. El cron privado de refresh-images con missing=1 hace la misma recuperación de forma periódica; también admite POST con correspondents=1 para ejecutar solo esta tarea. No cambiar horarios, claves ni destinos del cron. Una miniatura no disponible se vuelve a intentar después de 24 horas. TikTok e Instagram conservan el flujo de portada manual.
+
+Verificar primero una miniatura existente, una faltante, un video no disponible y un Short; confirmar que el enlace de medios de un borrador devuelve 404 y que la función deniega anon/authenticated. Tras la instalación, comprobar en la API pública y en el Home el Short de EL KELBYS, y mantener intactas las portadas de los otros videos.
