@@ -8,6 +8,16 @@ import {
   titleToImageQuery,
 } from "@/lib/news-images.server";
 
+async function recoverVideos() {
+  const { recoverCorrespondentThumbnails } = await import("@/lib/correspondent-thumbnail.server");
+  try {
+    return await recoverCorrespondentThumbnails(supabaseAdmin);
+  } catch {
+    console.warn("[correspondents] Thumbnail recovery deferred.");
+    return { error: "No se pudieron recuperar miniaturas" };
+  }
+}
+
 async function refreshAll(onlyMissing: boolean) {
   const { data: rows, error } = await supabaseAdmin
     .from("articles")
@@ -82,9 +92,12 @@ export const Route = createFileRoute("/api/public/hooks/refresh-images")({
       POST: async ({ request }) => {
         if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
         const params = new URL(request.url).searchParams;
+        if (params.get("correspondents") === "1" && !params.has("prune"))
+          return Response.json(await recoverVideos());
         if (params.get("missing") !== "1" || params.has("prune"))
           return new Response(null, { status: 400 });
-        return Response.json(await refreshAll(true));
+        const correspondents = await recoverVideos();
+        return Response.json({ ...(await refreshAll(true)), correspondents });
       },
       GET: async ({ request }) => {
         if (!(await authorizedRssRequest(request))) return new Response(null, { status: 401 });
@@ -97,8 +110,9 @@ export const Route = createFileRoute("/api/public/hooks/refresh-images")({
           return Response.json(result);
         }
 
+        const correspondents = onlyMissing ? await recoverVideos() : undefined;
         const result = await refreshAll(onlyMissing);
-        return Response.json(result);
+        return Response.json({ ...result, correspondents });
       },
     },
   },

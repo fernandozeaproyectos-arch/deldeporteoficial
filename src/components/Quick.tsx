@@ -771,6 +771,11 @@ export function Quick({
           <details className="creator-cover" open={!!poster}>
             <summary>Portada opcional</summary>
             {coverPicker}
+            {video && social(link)?.name === "YouTube" && !poster && !item?.poster && (
+              <p className="text-sm text-muted-foreground">
+                Si no eliges una portada, se intentará guardar la miniatura original de YouTube.
+              </p>
+            )}
           </details>
         )}
         {!live && (
