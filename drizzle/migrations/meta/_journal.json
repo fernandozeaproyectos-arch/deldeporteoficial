@@ -211,6 +211,13 @@
       "when": 1797742000000,
       "tag": "0029_story_theme_service_role_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797761015393,
+      "tag": "0030_apply_authorized_pending_migrations",
+      "breakpoints": true
     }
   ]
 }
