@@ -20,7 +20,7 @@ function TikTokIcon() {
 export function SiteFooter() {
   return (
     <footer className="mt-12 border-t border-border bg-card">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-6 px-4 py-6 lg:py-5 md:grid-cols-[1.3fr_1.4fr_0.9fr_1fr] lg:grid-cols-[1.25fr_1.25fr_1fr_1fr] lg:gap-x-10">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-6 px-4 py-6 lg:py-5 md:grid-cols-[1.3fr_1.4fr_1fr] lg:gap-x-10">
         <div className="col-span-2 min-w-0 md:col-span-1">
           <img src={logo.url} alt="DelDeporte.com" className="h-11 w-auto max-w-full object-contain" />
           <p className="mt-2 text-sm text-muted-foreground">
@@ -61,7 +61,7 @@ export function SiteFooter() {
             ))}
           </ul>
         </nav>
-        <nav aria-label="El medio" className="min-w-0">
+        <nav aria-label="El medio" className="col-span-2 min-w-0 md:col-span-1">
           <h4 className={heading}>El medio</h4>
           <ul className="text-sm">
             <li><Link to="/quienes-somos" className={item}>Quiénes somos</Link></li>
@@ -69,15 +69,7 @@ export function SiteFooter() {
             <li><Link to="/mediakit" className={item}>Media Kit</Link></li>
             <li><TalentLink origin="footer" className={item}>Únete al equipo</TalentLink></li>
             <li><Link to="/contacto" className={item}>Contacto</Link></li>
-          </ul>
-        </nav>
-        <nav aria-label="Compromiso editorial" className="min-w-0">
-          <h4 className={heading}>Compromiso editorial</h4>
-          <ul className="text-sm">
-            <li><Link to="/politica-editorial" className={item}>Política editorial</Link></li>
-            <li><Link to="/politica-de-verificacion" className={item}>Verificación de información</Link></li>
-            <li><Link to="/politica-de-correcciones" className={item}>Correcciones</Link></li>
-            <li><Link to="/politica-ia" className={item}>Uso de IA</Link></li>
+            <li><Link to="/estandares-editoriales" className={item}>Estándares editoriales</Link></li>
           </ul>
         </nav>
       </div>

@@ -51,6 +51,7 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
           "/quienes-somos",
           "/contacto",
           "/autor/steven-cudriz",
+          "/estandares-editoriales",
           "/politica-editorial",
           "/politica-de-verificacion",
           "/politica-de-correcciones",

@@ -18,6 +18,7 @@ import { Route as ChatRouteImport } from './routes/chat'
 import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as CorresponsalesRouteImport } from './routes/corresponsales'
 import { Route as EnVivoRouteImport } from './routes/en-vivo'
+import { Route as EstandaresEditorialesRouteImport } from './routes/estandares-editoriales'
 import { Route as GaleriasRouteImport } from './routes/galerias'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MediaKitRouteImport } from './routes/media-kit'
@@ -143,6 +144,11 @@ const CorresponsalesRoute = CorresponsalesRouteImport.update({
 const EnVivoRoute = EnVivoRouteImport.update({
   id: '/en-vivo',
   path: '/en-vivo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EstandaresEditorialesRoute = EstandaresEditorialesRouteImport.update({
+  id: '/estandares-editoriales',
+  path: '/estandares-editoriales',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GaleriasRoute = GaleriasRouteImport.update({
@@ -594,6 +600,7 @@ export interface FileRoutesByFullPath {
   '/contacto': typeof ContactoRoute
   '/corresponsales': typeof CorresponsalesRoute
   '/en-vivo': typeof EnVivoRoute
+  '/estandares-editoriales': typeof EstandaresEditorialesRoute
   '/galerias': typeof GaleriasRoute
   '/mcp': typeof McpRoute
   '/media-kit': typeof MediaKitRoute
@@ -686,6 +693,7 @@ export interface FileRoutesByTo {
   '/contacto': typeof ContactoRoute
   '/corresponsales': typeof CorresponsalesRoute
   '/en-vivo': typeof EnVivoRoute
+  '/estandares-editoriales': typeof EstandaresEditorialesRoute
   '/galerias': typeof GaleriasRoute
   '/mcp': typeof McpRoute
   '/media-kit': typeof MediaKitRoute
@@ -779,6 +787,7 @@ export interface FileRoutesById {
   '/contacto': typeof ContactoRoute
   '/corresponsales': typeof CorresponsalesRoute
   '/en-vivo': typeof EnVivoRoute
+  '/estandares-editoriales': typeof EstandaresEditorialesRoute
   '/galerias': typeof GaleriasRoute
   '/mcp': typeof McpRoute
   '/media-kit': typeof MediaKitRoute
@@ -873,6 +882,7 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/corresponsales'
     | '/en-vivo'
+    | '/estandares-editoriales'
     | '/galerias'
     | '/mcp'
     | '/media-kit'
@@ -965,6 +975,7 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/corresponsales'
     | '/en-vivo'
+    | '/estandares-editoriales'
     | '/galerias'
     | '/mcp'
     | '/media-kit'
@@ -1057,6 +1068,7 @@ export interface FileRouteTypes {
     | '/contacto'
     | '/corresponsales'
     | '/en-vivo'
+    | '/estandares-editoriales'
     | '/galerias'
     | '/mcp'
     | '/media-kit'
@@ -1151,6 +1163,7 @@ export interface RootRouteChildren {
   ContactoRoute: typeof ContactoRoute
   CorresponsalesRoute: typeof CorresponsalesRoute
   EnVivoRoute: typeof EnVivoRoute
+  EstandaresEditorialesRoute: typeof EstandaresEditorialesRoute
   GaleriasRoute: typeof GaleriasRoute
   McpRoute: typeof McpRoute
   MediaKitRoute: typeof MediaKitRoute
@@ -1285,6 +1298,13 @@ declare module '@tanstack/react-router' {
       path: '/en-vivo'
       fullPath: '/en-vivo'
       preLoaderRoute: typeof EnVivoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/estandares-editoriales': {
+      id: '/estandares-editoriales'
+      path: '/estandares-editoriales'
+      fullPath: '/estandares-editoriales'
+      preLoaderRoute: typeof EstandaresEditorialesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/galerias': {
@@ -1919,6 +1939,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactoRoute: ContactoRoute,
   CorresponsalesRoute: CorresponsalesRoute,
   EnVivoRoute: EnVivoRoute,
+  EstandaresEditorialesRoute: EstandaresEditorialesRoute,
   GaleriasRoute: GaleriasRoute,
   McpRoute: McpRoute,
   MediaKitRoute: MediaKitRoute,
