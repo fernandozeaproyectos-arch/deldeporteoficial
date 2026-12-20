@@ -17,7 +17,7 @@ export interface CategoryMeta {
 }
 
 export const CATEGORIES: CategoryMeta[] = [
-  { slug: "otros-deportes", name: "Más deportes", short: "Más deportes", description: "Boxeo, UFC, béisbol, Juegos Olímpicos y otras disciplinas.", accent: "gold" },
+  { slug: "otros-deportes", name: "Más deportes", short: "Más deportes", description: "Boxeo, UFC, béisbol, motociclismo, Juegos Olímpicos y otras disciplinas.", accent: "gold" },
   {
     slug: "futbol",
     name: "Fútbol",

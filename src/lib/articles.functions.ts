@@ -3,6 +3,7 @@ import { mergeHomeFeed } from "./home-feed";
 import { createServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { CategorySlug } from "./categories";
+import { sectionCategories } from "./public-sections";
 import {
   ARTICLE_CARD_FIELDS,
   PUBLIC_ARTICLE_FIELDS,
@@ -79,7 +80,7 @@ export const listArticles = createServerFn({ method: "GET" })
       .eq("status", "published").lte("published_at",new Date().toISOString())
       .order("published_at", { ascending: false })
       .limit(data.limit ?? 30);
-    if (data.category) q = q.eq("category", data.category as never);
+    if (data.category) q = q.in("category", sectionCategories(data.category) as never);
     if (data.maxAgeDays) {
       q = q.gte("published_at", new Date(Date.now() - data.maxAgeDays * 86_400_000).toISOString());
     }
@@ -162,7 +163,7 @@ export const listArticleCards = createServerFn({ method: "GET" })
       .eq("status", "published").lte("published_at",new Date().toISOString())
       .order("published_at", { ascending: false })
       .order("id",{ascending:false}).range((page-1)*size,page*size);
-    if (data.category) q = q.eq("category", data.category as never);
+    if (data.category) q = q.in("category", sectionCategories(data.category) as never);
     const { data: rows, error, count } = await q;
     if (error) {
       console.error("listArticleCards error", error);

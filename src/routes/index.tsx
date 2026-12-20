@@ -18,7 +18,8 @@ import { SmartCover } from "@/components/SmartCover";
 import { fixturesQuery } from "@/components/FootballFixtures";
 
 
-import { CATEGORIES, CATEGORY_MAP } from "@/lib/categories";
+import { CATEGORY_MAP } from "@/lib/categories";
+import { PUBLIC_CATEGORIES, sectionCategories } from "@/lib/public-sections";
 import { editorialScore } from "@/lib/news-priority";
 import { isDisplayable } from "@/lib/display-quality";
 import socialShareImage from "@/assets/deldeporte-social-1200x630.jpg.asset.json";
@@ -171,15 +172,15 @@ function Home() {
   const secondaryStories = related.slice(1, 4);
   const prominentIds = new Set([...sliderArticles, ...related].map((a) => a.id));
   // Completa cada sección con noticias elegibles de la misma categoría.
-  const categoryItems = (category: string, limit = 4) =>
+  const categoryItems = (category: string | readonly string[], limit = 4) =>
     pickHomeCategory(displayable, category, nowMs, prominentIds, failedCovers, limit);
   const futbol = categoryItems("futbol");
   const f1 = categoryItems("formula-1", 4);
   const nfl = categoryItems("nfl", 4);
   const nba = categoryItems("nba", 4);
   const tenis = categoryItems("tenis", 4);
-  const motogp = categoryItems("motogp", 4);
-  const otrosDeportes = categoryItems("otros-deportes", 4);
+  // Más deportes reúne también el motociclismo en un único bloque.
+  const otrosDeportes = categoryItems(sectionCategories("otros-deportes"), 4);
   const paired = pairHomeCategories(nba.length, tenis.length);
   // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua.
   const sidebar = scored
@@ -190,7 +191,7 @@ function Home() {
   // Historias: selección editorial con su fecha real, aparte de la actualidad.
   // Sólo aparece con al menos tres piezas que ningún módulo anterior mostró.
   const beforeStories = new Set(
-    [...sliderArticles, ...related, ...sidebar, ...futbol, ...f1, ...nfl, ...nba, ...tenis, ...motogp, ...otrosDeportes]
+    [...sliderArticles, ...related, ...sidebar, ...futbol, ...f1, ...nfl, ...nba, ...tenis, ...otrosDeportes]
       .map((a) => a.id),
   );
   const historias = pickHomeStories(data.stories ?? [], beforeStories, failedCovers, nowMs);
@@ -343,14 +344,8 @@ function Home() {
               </section>
             )}
 
-            {motogp.length > 0 && (
-              <SectionBlock title="MotoGP" slug="motogp" subtitle="Pilotos, equipos y Grandes Premios">
-                <CategoryMosaic articles={motogp} onCoverUnavailable={markFailedCover} />
-              </SectionBlock>
-            )}
-
             {otrosDeportes.length > 0 && (
-              <SectionBlock title="Más deportes" slug="otros-deportes" subtitle="Boxeo, UFC, béisbol, golf y otras disciplinas">
+              <SectionBlock title="Más deportes" slug="otros-deportes" subtitle="Boxeo, UFC, béisbol, motociclismo, golf y otras disciplinas">
                 <CategoryMosaic articles={otrosDeportes} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
@@ -440,7 +435,7 @@ function EmptyState() {
         Estamos generando las primeras noticias del día. Vuelve en unos minutos o recarga la página.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
-        {CATEGORIES.map((c) => (
+        {PUBLIC_CATEGORIES.map((c) => (
           <Link
             key={c.slug}
             to="/categoria/$slug"

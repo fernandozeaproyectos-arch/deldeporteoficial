@@ -1,9 +1,10 @@
 import { archiveLinks } from "@/lib/archive-links";
-import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { listArticleCards, listStories } from "@/lib/articles.functions";
 import { StoriesHub } from "@/components/StoriesHub";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
+import { publicSection } from "@/lib/public-sections";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -27,6 +28,12 @@ const storiesQuery = (page: number) =>
 export const Route = createFileRoute("/categoria/$slug")({
   beforeLoad: ({ params }) => {
     if (!VALID.includes(params.slug as CategorySlug)) throw notFound();
+    // Secciones integradas en otra (MotoGP → Más deportes): redirección
+    // permanente a la primera página, porque el listado combinado es distinto.
+    const section = publicSection(params.slug as CategorySlug);
+    if (section !== params.slug) {
+      throw redirect({ to: "/categoria/$slug", params: { slug: section }, search: {}, statusCode: 301 });
+    }
   },
   validateSearch:(search:Record<string,unknown>):{pagina?:number}=>{
     const n=Number(search["pagina"]);

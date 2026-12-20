@@ -8,6 +8,8 @@ import {
 import { LEAGUE_ORDER } from "./football-leagues";
 import type { articleQuerySchema, fixturesQuerySchema } from "./public-api";
 import type { z } from "zod";
+import type { CategorySlug } from "./categories";
+import { sectionCategories } from "./public-sections";
 
 const FIXTURE_FIELDS =
   "fixture_id, league_id, league_name, league_logo, country, season, round, kickoff_at, status_short, status_long, elapsed, home_team_name, home_team_logo, away_team_name, away_team_logo, home_score, away_score, venue, updated_at, finished_at";
@@ -48,7 +50,9 @@ export async function listPublicArticles(input: z.infer<typeof articleQuerySchem
 
   // «historias» es una selección editorial transversal, no una disciplina.
   if (input.category === "historias") query = query.not("story_theme", "is", null);
-  else if (input.category) query = query.eq("category", input.category as never);
+  // Una sección devuelve también las disciplinas integradas en ella (MotoGP en
+  // Más deportes); «motogp» sigue funcionando como filtro propio.
+  else if (input.category) query = query.in("category", sectionCategories(input.category as CategorySlug) as never);
   const term = (input.q ?? "").replace(/[%_,()]/g, "").trim();
   if (input.q && term) {
     const pattern = `%${term}%`;

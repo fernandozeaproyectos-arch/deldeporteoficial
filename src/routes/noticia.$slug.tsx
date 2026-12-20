@@ -12,6 +12,7 @@ import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
 import { trackView } from "@/lib/stats.functions";
 import { useEffect } from "react";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
+import { publicSection, publicSectionMeta } from "@/lib/public-sections";
 import { isStoryTheme } from "@/lib/stories";
 import { isDisplayable } from "@/lib/display-quality";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -160,7 +161,6 @@ export const Route = createFileRoute("/noticia/$slug")({
     const url = `https://deldeporte.com/noticia/${params.slug}`;
     const dispatchCover = a.image_url?.match(/^\/api\/public\/(dispatch|media)\//) ? "https://deldeporte.com"+a.image_url : undefined;
     const ogImage = dispatchCover || `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
-    const catName = a.category.replace(/-/g, " ");
     const t = a.article_type;
     const extraSchemas: any[] = [];
     if ((t === "live" || a.is_live) && Array.isArray(a.live_updates)) {
@@ -297,7 +297,7 @@ export const Route = createFileRoute("/noticia/$slug")({
             "@type": "BreadcrumbList",
             itemListElement: [
               { "@type": "ListItem", position: 1, name: "Inicio", item: "https://deldeporte.com/" },
-              { "@type": "ListItem", position: 2, name: catName, item: `https://deldeporte.com/categoria/${a.category}` },
+              { "@type": "ListItem", position: 2, name: publicSection(a.category).replace(/-/g, " "), item: `https://deldeporte.com/categoria/${publicSection(a.category)}` },
               { "@type": "ListItem", position: 3, name: a.title, item: url },
             ],
           }),
@@ -412,15 +412,15 @@ function ArticlePage() {
         <nav aria-label="Ruta" className="mb-4 text-xs uppercase tracking-widest text-muted-foreground">
           <Link to="/" className="hover:text-foreground">Inicio</Link>
           <span className="mx-2">/</span>
-          <Link to="/categoria/$slug" params={{ slug: article.category }} className="hover:text-foreground">
-            {cat?.name}
+          <Link to="/categoria/$slug" params={{ slug: publicSection(article.category) }} className="hover:text-foreground">
+            {publicSectionMeta(article.category)?.name}
           </Link>
           <span className="mx-2">/</span>
           <span className="text-foreground inline-block max-w-[60ch] align-bottom break-words">{article.title}</span>
         </nav>
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">
-            <Link to="/categoria/$slug" params={{ slug: article.category }}>
+            <Link to="/categoria/$slug" params={{ slug: publicSection(article.category) }}>
               {cat?.name}
             </Link>
           </div>

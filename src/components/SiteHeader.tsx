@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { Search, X, LayoutDashboard, LogOut, User } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CATEGORIES } from "@/lib/categories";
+import { PUBLIC_CATEGORIES } from "@/lib/public-sections";
 import { searchArticles } from "@/lib/articles.functions";
 import { allowed } from "@/lib/editorial-access";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -83,7 +83,7 @@ export function SiteHeader() {
           </Link>
 
           <nav className="hidden lg:flex items-center gap-0.5 flex-1 justify-center">
-            {CATEGORIES.map((c) => (
+            {PUBLIC_CATEGORIES.map((c) => (
               <Link
                 key={c.slug}
                 to="/categoria/$slug"
@@ -236,7 +236,7 @@ export function SiteHeader() {
       {/* Mobile category nav */}
       <div className="lg:hidden border-b border-border">
         <div className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
-          {CATEGORIES.map((c) => (
+          {PUBLIC_CATEGORIES.map((c) => (
             <Link
               key={c.slug}
               to="/categoria/$slug"

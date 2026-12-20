@@ -3,7 +3,8 @@ import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { loadBureau } from "@/lib/bureau.server";
 import { getTalentSettings } from "@/lib/talent.functions";
-import { CATEGORIES } from "@/lib/categories";
+import { PUBLIC_CATEGORIES, publicSection } from "@/lib/public-sections";
+import type { CategorySlug } from "@/lib/categories";
 
 const BASE_URL = "https://deldeporte.com";
 
@@ -23,8 +24,10 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
         const latestOverall = latest?.[0]?.published_at as string | undefined;
         const latestByCategory = new Map<string, string>();
         for (const a of latest ?? []) {
-          if (a.category && !latestByCategory.has(a.category)) {
-            latestByCategory.set(a.category, a.published_at);
+          // Cada nota cuenta para su sección pública (MotoGP → Más deportes).
+          const section = a.category && publicSection(a.category as CategorySlug);
+          if (section && !latestByCategory.has(section)) {
+            latestByCategory.set(section, a.published_at);
           }
         }
 
@@ -64,7 +67,7 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
         for (const p of ["/en-vivo", "/resultados", "/calendario"]) {
           push(p, latestOverall, "hourly", "0.85");
         }
-        for (const c of CATEGORIES) {
+        for (const c of PUBLIC_CATEGORIES) {
           push(`/categoria/${c.slug}`, latestByCategory.get(c.slug), "hourly", "0.9");
         }
 

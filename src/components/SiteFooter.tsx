@@ -1,7 +1,7 @@
 import { TalentLink } from "./TalentBanner";
 import { Link } from "@tanstack/react-router";
 import { Instagram, Mail, Rss } from "lucide-react";
-import { CATEGORIES } from "@/lib/categories";
+import { PUBLIC_CATEGORIES } from "@/lib/public-sections";
 import logo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
 
 const heading = "mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground";
@@ -52,7 +52,7 @@ export function SiteFooter() {
         <nav aria-label="Deportes" className="col-span-2 min-w-0 md:col-span-1">
           <h4 className={heading}>Deportes</h4>
           <ul className="grid grid-cols-2 gap-x-4 text-sm">
-            {CATEGORIES.map((c) => (
+            {PUBLIC_CATEGORIES.map((c) => (
               <li key={c.slug}>
                 <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>
                   {c.name}

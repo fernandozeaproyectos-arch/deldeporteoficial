@@ -35,16 +35,17 @@ export function mosaicCoverKey(article: MosaicArticle) {
  */
 export function pickHomeCategory<T extends MosaicArticle>(
   articles: readonly T[],
-  category: string,
+  category: string | readonly string[],
   nowMs: number,
   prominentIds: ReadonlySet<string>,
   failedCovers: ReadonlySet<string>,
   limit = 4,
 ): T[] {
+  const categories = typeof category === "string" ? [category] : category;
   const sorted = articles
     .filter((article) => {
       const age = nowMs - Date.parse(article.published_at);
-      return article.category === category &&
+      return categories.includes(article.category) &&
         Number.isFinite(age) && age >= 0 && age <= 14 * 86_400_000 &&
         hasReadyCover(article) && !prominentIds.has(article.id) &&
         !failedCovers.has(mosaicCoverKey(article));
