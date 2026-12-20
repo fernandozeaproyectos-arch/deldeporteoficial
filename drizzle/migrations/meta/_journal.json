@@ -197,6 +197,13 @@
       "when": 1797740000000,
       "tag": "0027_correspondent_tiktok_thumbnails",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797741000000,
+      "tag": "0028_admin_only_correspondent_stats",
+      "breakpoints": true
     }
   ]
 }

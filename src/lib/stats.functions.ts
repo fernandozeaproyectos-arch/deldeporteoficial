@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { allowed } from "./editorial-access";
+import { requireAction } from "./editorial-access";
 import {
   dailySeries,
   madridDay,
@@ -24,8 +24,7 @@ export const trackView = createServerFn({ method: "POST" })
   });
 
 /**
- * Estadísticas de un corresponsal. El corresponsal solo ve las suyas; un
- * administrador puede consultar cualquier firma indicando su identificador.
+ * Estadísticas privadas de corresponsales. Solo un administrador puede consultar las firmas.
  */
 export const correspondentStats = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -41,26 +40,11 @@ export const correspondentStats = createServerFn({ method: "POST" })
       .parse(v ?? {}),
   )
   .handler(async ({ context, data }): Promise<StatsReport> => {
-    if (!context.userId) throw Error("Forbidden");
-    const ctx = context as any;
-    const roles = await ctx.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId);
-    const list: string[] = (roles.data ?? []).map((r: { role: string }) => r.role);
-    if (roles.error) throw Error("Forbidden");
-    const admin = allowed(list, "roles"),
-      contributor = allowed(list, "submission");
-    if (!admin && !contributor) throw Error("Forbidden");
-
+    await requireAction(context, "correspondentStats");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     let q = db.from("bureaus").select("slug,name,account,instagram,tiktok,youtube");
-    q = contributor
-      ? q.eq("account", context.userId)
-      : data.bureau
-        ? q.eq("slug", data.bureau)
-        : q.order("name");
+    q = data.bureau ? q.eq("slug", data.bureau) : q.order("name");
     const people = await q.limit(1);
     if (people.error) throw Error("No se pudo consultar el perfil");
     const person = people.data?.[0];
@@ -78,9 +62,7 @@ export const correspondentStats = createServerFn({ method: "POST" })
       ids.length ? "id.in.(" + ids.join(",") + ")" : "",
     ].filter(Boolean);
     const now = Date.now();
-    const options = admin
-      ? ((await db.from("bureaus").select("slug,name").order("name")).data ?? [])
-      : undefined;
+    const options = (await db.from("bureaus").select("slug,name").order("name")).data ?? [];
     const empty = {
       options,
       bureau: {
@@ -164,26 +146,11 @@ export const correspondentVideos = createServerFn({ method: "POST" })
       .parse(v ?? {}),
   )
   .handler(async ({ context, data }) => {
-    if (!context.userId) throw Error("Forbidden");
-    const ctx = context as any;
-    const roles = await ctx.supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", context.userId);
-    if (roles.error) throw Error("Forbidden");
-    const list: string[] = (roles.data ?? []).map((r: { role: string }) => r.role);
-    const admin = allowed(list, "roles") || allowed(list, "instagram"),
-      contributor = allowed(list, "submission");
-    if (!admin && !contributor) throw Error("Forbidden");
+    await requireAction(context, "correspondentStats");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     let q = db.from("bureaus").select("slug");
-    q =
-      contributor && !admin
-        ? q.eq("account", context.userId)
-        : data.bureau
-          ? q.eq("slug", data.bureau)
-          : q.order("name");
+    q = data.bureau ? q.eq("slug", data.bureau) : q.order("name");
     const people = await q.limit(1);
     const slug = people.data?.[0]?.slug;
     if (!slug) throw Error("Falta vincular tu perfil de corresponsal");

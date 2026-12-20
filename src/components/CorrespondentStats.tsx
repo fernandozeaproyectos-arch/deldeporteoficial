@@ -23,7 +23,7 @@ export function CorrespondentStats({ initial }: { initial?: string }) {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Estadísticas</p>
-          <h1 className="text-3xl font-black">{data ? data.bureau.name : "Mis estadísticas"}</h1>
+          <h1 className="text-3xl font-black">{data ? data.bureau.name : "Estadísticas de corresponsales"}</h1>
           <p className="text-sm text-muted-foreground" role="status">
             {isFetching
               ? "Actualizando…"
@@ -57,8 +57,8 @@ export function CorrespondentStats({ initial }: { initial?: string }) {
           >
             Actualizar
           </button>
-          <a className="rounded border px-3 py-1 text-sm" href="/mi-redaccion">
-            Mi redacción
+          <a className="rounded border px-3 py-1 text-sm" href="/admin/corresponsales">
+            Volver a colaboradores
           </a>
         </div>
       </header>
@@ -66,7 +66,7 @@ export function CorrespondentStats({ initial }: { initial?: string }) {
         <p role="alert" className="rounded bg-secondary p-4">
           {error instanceof Error && error.message.length < 120 && error.message !== "Forbidden"
             ? error.message
-            : "No se pudieron cargar las estadísticas. Comprueba que has entrado con tu cuenta de corresponsal."}
+            : "No se pudieron cargar las estadísticas. Comprueba que has entrado con tu cuenta de administrador."}
         </p>
       )}
       {!data && !error && <p>Cargando estadísticas…</p>}
@@ -135,7 +135,7 @@ function Report({ d }: { d: StatsReport }) {
           </dl>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Aún no hay piezas tuyas publicadas en el Instagram de DelDeporte.
+            Aún no hay piezas del corresponsal publicadas en el Instagram de DelDeporte.
           </p>
         )}
       </section>
@@ -145,7 +145,7 @@ function Report({ d }: { d: StatsReport }) {
           Tus perfiles
         </h2>
         <p>
-          Las cifras de tus cuentas personales aún no están conectadas. Puedes abrir tus perfiles:
+          Las cifras de las cuentas personales aún no están conectadas. Puedes abrir sus perfiles:
         </p>
         <p className="flex flex-wrap gap-3">
           {[

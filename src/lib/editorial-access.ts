@@ -3,7 +3,7 @@ const publishers = ["admin", "editor"];
 const permissions = {
   socialImport:["admin","contributor"],
   privatePhoto: ["fotografo", "contributor"], photoAssignments: ["fotografo"],
-  cms: staff, images: staff, instagram: publishers,
+  cms: staff, images: staff, instagram: publishers, correspondentStats: ["admin"],
   save: [...publishers, "redactor"], publish: publishers, roles: ["admin"],
   writeMcp: [...publishers, "redactor"], submission: ["contributor"],
 };

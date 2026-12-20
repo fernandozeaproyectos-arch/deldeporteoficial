@@ -866,7 +866,7 @@ export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; lo
             <div className="grid md:grid-cols-[15rem_minmax(0,1fr)] gap-5">
               <aside>
                 {!staff && <button onClick={() => choose("")}>+ Nuevo contenido</button>}
-                {(!staff || data.admin) && (
+                {staff && data.admin && (
                   <a className="block" href={"/mis-estadisticas"}>
                     Ver estadísticas
                   </a>
