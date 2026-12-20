@@ -84,16 +84,16 @@ export function GlobalLiveChat() {
 
   return (
     <>
-      {/* Floating launcher */}
+      {/* En posiciones móvil, el acceso queda en el flujo junto al pie, sin tapar estadísticas. */}
       {!open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir chat en vivo"
-          className="fixed bottom-4 right-4 z-50 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90"
+          className={`${pathname === "/posiciones" ? "mx-4 my-4 lg:fixed lg:bottom-4 lg:right-4 lg:m-0" : "fixed bottom-4 right-4"} z-50 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90`}
         >
           <MessageCircle className="h-5 w-5" />
-          <span className="hidden sm:inline">Chat en vivo</span>
+          <span className={pathname === "/posiciones" ? "inline" : "hidden sm:inline"}>Chat en vivo</span>
           <span className="ml-1 inline-flex h-2 w-2 rounded-full bg-white animate-pulse" />
         </button>
       )}
