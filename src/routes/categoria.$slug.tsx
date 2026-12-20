@@ -8,11 +8,6 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 
-const LIVE_TABS: Record<string, "futbol" | "formula-1"> = {
-  futbol: "futbol",
-  "formula-1": "formula-1",
-};
-
 const VALID = ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias", "otros-deportes"] as const;
 
 const catQuery = (slug: CategorySlug, page:number) =>
@@ -93,7 +88,6 @@ function CategoryPage() {
   const articles = data.articles;
   const featured = articles[0];
   const rest = articles.slice(1);
-  const liveTab = LIVE_TABS[slug];
 
   return (
     <div className="min-h-screen">
@@ -105,9 +99,9 @@ function CategoryPage() {
           <p className="mt-2 max-w-2xl text-muted-foreground">{cat?.description}</p>
         </header>
 
-        {page===1 && liveTab && (
+        {page === 1 && slug === "futbol" && (
           <div className="mt-8">
-            <LiveScores variant="full" tabs={[liveTab]} defaultTab={liveTab} />
+            <LiveScores variant="full" tabs={["futbol"]} defaultTab="futbol" />
           </div>
         )}
 
