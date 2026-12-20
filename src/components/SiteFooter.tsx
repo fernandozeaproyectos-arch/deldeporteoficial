@@ -51,7 +51,7 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Deportes" className="col-span-2 min-w-0 md:col-span-1">
           <h4 className={heading}>Deportes</h4>
-          <ul className="grid grid-cols-2 gap-x-6 text-sm">
+          <ul className="grid grid-cols-2 gap-x-4 text-sm">
             {CATEGORIES.map((c) => (
               <li key={c.slug}>
                 <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>
