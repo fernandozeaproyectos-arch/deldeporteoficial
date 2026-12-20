@@ -28,9 +28,11 @@ test("Attachment RPC only allows trusted server, binds video and owner, preserve
       create trigger guard before update on public.articles for each row execute function public.guard_original();
     `);
     await db.exec(readFileSync("supabase/migrations/20261219000100_correspondent_thumbnails.sql","utf8"));
-    for (let n=1;n<=4;n++) {
+    await db.exec(readFileSync("supabase/migrations/20261220000300_correspondent_tiktok_thumbnails.sql","utf8"));
+    const tik = "https://www.tiktok.com/@other/video/123456789";
+    for (let n=1;n<=5;n++) {
       await db.query("insert into articles(id,author_id,author,status,is_original,content_origin,article_type,video_url,image_url) values($1,$2,'Kelbys',$3,true,'correspondent','video',$4,$5)",
-        [id(n),id(10),n===4?"archived":"published",video,n===2?"manual":null]);
+        [id(n),id(10),n===4?"archived":"published",n===5?tik:video,n===2?"manual":null]);
       await db.query("insert into bureau_stories(article,kind) values($1,'Vídeo')",[id(n)]);
     }
     for (const role of ["anon","authenticated"]) {
@@ -46,11 +48,14 @@ test("Attachment RPC only allows trusted server, binds video and owner, preserve
     assert.equal(await call(id(1),id(20)),true);
     assert.equal(await call(id(1),id(21)),false);
     assert.equal(await call(id(3),null,id(10),video,null),false);
+    assert.equal(await call(id(5),id(22),id(10),tik,"https://p16.tiktokcdn.com/cover.jpg"),false);
+    assert.equal(await call(id(5),id(22),id(10),tik,tik),true);
     await db.exec("reset role");
     assert.deepEqual((await db.query("select image_url,image_status,author,status from articles where id=$1",[id(1)])).rows,
       [{image_url:"/api/public/media/"+id(20),image_status:"stored",author:"Kelbys",status:"published"}]);
     assert.equal((await db.query("select poster from bureau_stories where article=$1",[id(1)])).rows[0].poster,id(20));
-    assert.equal((await db.query("select count(*)::int as n from dispatch_files")).rows[0].n,1);
+    assert.equal((await db.query("select count(*)::int as n from dispatch_files")).rows[0].n,2);
+    assert.deepEqual((await db.query("select image_original_url,image_source_url,image_credit from articles where id=$1",[id(5)])).rows,[{image_original_url:"/api/public/media/"+id(22),image_source_url:tik,image_credit:"Kelbys / TikTok"}]);
     assert.equal((await db.query("select image_url from articles where id=$1",[id(2)])).rows[0].image_url,"manual");
     assert.ok((await db.query("select image_checked_at from articles where id=$1",[id(3)])).rows[0].image_checked_at);
   } finally { await db.close(); }

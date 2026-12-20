@@ -14,9 +14,8 @@ export function youtubeThumbnailSources(raw: string): string[] {
   return ["maxresdefault", "hqdefault"].map((size) => `https://i.ytimg.com/vi/${id}/${size}.jpg`);
 }
 
-async function boundedJpeg(response: Response): Promise<Uint8Array | null> {
-  if (!response.ok || !/^image\/jpeg(?:;|$)/i.test(response.headers.get("content-type") ?? "") ||
-      Number(response.headers.get("content-length")) > PHOTO_LIMIT || !response.body) return null;
+async function boundedBody(response: Response, limit: number): Promise<Buffer | null> {
+  if (!response.ok || Number(response.headers.get("content-length")) > limit || !response.body) return null;
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -25,17 +24,23 @@ async function boundedJpeg(response: Response): Promise<Uint8Array | null> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > PHOTO_LIMIT) return null;
+      if (size > limit) return null;
       chunks.push(value);
     }
   } finally {
     await reader.cancel().catch(() => {});
     reader.releaseLock();
   }
-  const bytes = Buffer.concat(chunks, size);
+  return Buffer.concat(chunks, size);
+}
+
+async function boundedJpeg(response: Response, vertical = false): Promise<Uint8Array | null> {
+  if (!/^image\/jpeg(?:;|$)/i.test(response.headers.get("content-type") ?? "")) return null;
+  const bytes = await boundedBody(response, PHOTO_LIMIT);
+  if (!bytes) return null;
   const dim = imageDimensions(bytes);
   // YouTube returns a tiny generic placeholder when a resolution is unavailable.
-  if (!dim || dim.type !== "jpeg" || dim.width < 320 || dim.height < 180) return null;
+  if (!dim || dim.type !== "jpeg" || (vertical ? Math.min(dim.width, dim.height) < 180 || Math.max(dim.width, dim.height) < 320 : dim.width < 320 || dim.height < 180)) return null;
   return cleanPhoto(bytes.toString("base64"));
 }
 
@@ -60,6 +65,46 @@ export async function downloadYoutubeThumbnail(
   return null;
 }
 
+/** Only an official TikTok CDN host returned by the official oEmbed endpoint.
+ * Do not follow redirects or accept URLs from the contributor. */
+export function tiktokThumbnailUrl(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 4096) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port ||
+        !/^(?:[a-z0-9-]+\.)+(?:tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com)$/i.test(url.hostname)) return null;
+    return url.href;
+  } catch { return null; }
+}
+
+export async function downloadTikTokThumbnail(
+  raw: string,
+  doFetch: typeof fetch = fetch,
+): Promise<Thumbnail | null> {
+  const media = social(raw);
+  if (media?.name !== "TikTok" || media.url !== raw) return null;
+  try {
+    const metaUrl = "https://www.tiktok.com/oembed?url=" + encodeURIComponent(media.url);
+    const response = await doFetch(metaUrl, {
+      headers: { accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(3500),
+    });
+    if (!/^application\/json(?:;|$)/i.test(response.headers.get("content-type") ?? "")) return null;
+    const body = await boundedBody(response, 64 * 1024);
+    if (!body) return null;
+    const meta = JSON.parse(body.toString("utf8"));
+    if (meta?.provider_name !== "TikTok" || meta?.type !== "video") return null;
+    const source = tiktokThumbnailUrl(meta.thumbnail_url);
+    if (!source) return null;
+    const picture = await doFetch(source, {
+      headers: { accept: "image/jpeg" }, redirect: "error", signal: AbortSignal.timeout(3500),
+    });
+    const bytes = await boundedJpeg(picture, true);
+    // The CDN URL may expire or contain a signed query; store only verified pixels
+    // and provenance of the exact canonical TikTok video, never the signed URL.
+    return bytes ? { bytes, source: media.url } : null;
+  } catch { return null; }
+}
+
 /** Use the existing private dispatch bucket. The service-only RPC attaches the
  * file atomically only if the article still has the same video and no cover. */
 export async function storeCorrespondentThumbnail(
@@ -82,7 +127,11 @@ export async function storeCorrespondentThumbnail(
   if (!row || row.image_url || !owner || !story || story.poster || story.stream ||
       !["Vídeo", "Short"].includes(story.kind) || !row.video_url) return "skipped";
 
-  const thumbnail = await downloadYoutubeThumbnail(row.video_url, doFetch);
+  const provider = social(row.video_url);
+  if (!provider || !["YouTube", "TikTok"].includes(provider.name)) return "skipped";
+  const thumbnail = provider.name === "TikTok"
+    ? await downloadTikTokThumbnail(row.video_url, doFetch)
+    : await downloadYoutubeThumbnail(row.video_url, doFetch);
   if (!thumbnail) {
     const checked = await db.rpc("attach_correspondent_thumbnail", {
       p_article: articleId, p_video: row.video_url, p_file: null, p_owner: owner, p_source: null,
@@ -129,8 +178,7 @@ export async function recoverCorrespondentThumbnails(db: any, doFetch: typeof fe
     .is("bureau_stories.poster", null)
     .is("bureau_stories.stream", null)
     .in("bureau_stories.kind", ["Vídeo", "Short"])
-    .like("video_url", "https://www.youtube.com/%")
-    .or("image_checked_at.is.null,image_checked_at.lt." + new Date(Date.now() - 24 * 3600_000).toISOString())
+    .or("and(or(video_url.like.https://www.youtube.com/%,video_url.like.https://www.tiktok.com/@%/video/%),or(image_checked_at.is.null,image_checked_at.lt." + new Date(Date.now() - 24 * 3600_000).toISOString() + "))")
     .order("image_checked_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true })
     .limit(6);

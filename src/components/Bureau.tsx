@@ -133,6 +133,14 @@ function Cards({
           {!demo && (!a.video_url || home) ? (
             <ArticleCard
               article={{ ...a, article_type: a.video_url ? "video" : "noticia" } as any}
+              coverFallback={a.video_url ? (
+                <>
+                  <VideoEmbed url={a.video_url} dispatch title={a.title} />
+                  <h3 className="mt-3 font-display text-lg leading-tight break-words">
+                    <a className="hover:text-primary" href={"/noticia/" + a.slug}>{a.title}</a>
+                  </h3>
+                </>
+              ) : undefined}
             />
           ) : (
             <>

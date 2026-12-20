@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { encode, decode } from "jpeg-js";
-import { downloadYoutubeThumbnail, youtubeThumbnailSources, storeCorrespondentThumbnail } from "../src/lib/correspondent-thumbnail.server";
+import { downloadTikTokThumbnail, tiktokThumbnailUrl, downloadYoutubeThumbnail, youtubeThumbnailSources, storeCorrespondentThumbnail } from "../src/lib/correspondent-thumbnail.server";
 
 const short = "https://www.youtube.com/shorts/mu-tIi_fzHs";
 const watch = "https://www.youtube.com/watch?v=mu-tIi_fzHs";
@@ -92,4 +92,41 @@ test("Atomic attachment receives the specific video and private object, and clea
     expect(f.rpcCalls[0].p_video).toBe(short);
     expect(f.rpcCalls[0].p_owner).toBe("owner");
   }
+});
+
+const tik = "https://www.tiktok.com/@corresponsal/video/123456789";
+const cdn = "https://p16-sign.tiktokcdn-us.com/cover.jpeg?signature=test";
+const metadata = (value: unknown) => new Response(JSON.stringify(value), {headers: {"content-type": "application/json"}});
+const tiktokMeta = (thumbnail_url: unknown) => ({provider_name:"TikTok",type:"video",thumbnail_url});
+test("TikTok official metadata is verified and portrait thumbnail is stored with stable provenance", async () => {
+  const requests: string[] = [];
+  const fetcher = (async (url, init) => {
+    expect(init?.redirect).toBe("error");
+    requests.push(String(url));
+    return requests.length === 1 ? metadata(tiktokMeta(cdn)) : image(jpeg(240, 426));
+  }) as typeof fetch;
+  const f = fixture({video_url: tik});
+  expect(await storeCorrespondentThumbnail(f.db,"story",fetcher)).toBe("stored");
+  expect(requests).toEqual(["https://www.tiktok.com/oembed?url="+encodeURIComponent(tik),cdn]);
+  expect(f.rpcCalls[0].p_source).toBe(tik);
+  expect(f.events).toEqual(["upload","attach"]);
+});
+test("TikTok metadata with no thumbnail, unofficial URL, or non-video never downloads an image", async () => {
+  for (const value of [tiktokMeta(undefined),tiktokMeta("https://tiktokcdn.com.evil.invalid/a.jpg"),
+    tiktokMeta("https://user@p16.tiktokcdn.com/a.jpg"),tiktokMeta("http://p16.tiktokcdn.com/a.jpg"),
+    tiktokMeta("https://127.0.0.1/a.jpg"),{...tiktokMeta(cdn),type:"rich"}]) {
+    let calls=0;
+    expect(await downloadTikTokThumbnail(tik,(async () => {calls++;return metadata(value);}) as typeof fetch)).toBeNull();
+    expect(calls).toBe(1);
+  }
+  expect(tiktokThumbnailUrl(cdn)).toBe(cdn);
+  const f=fixture({video_url:tik});
+  expect(await storeCorrespondentThumbnail(f.db,"story",(async()=>metadata(tiktokMeta(undefined))) as typeof fetch)).toBe("unavailable");
+  expect(f.rpcCalls[0].p_file).toBeNull();
+  expect(f.events).toEqual(["attach"]);
+});
+test("TikTok invalid JPEG and live URLs are not stored", async () => {
+  let calls=0;
+  expect(await downloadTikTokThumbnail(tik,(async()=>++calls===1?metadata(tiktokMeta(cdn)):image(new Uint8Array([1,2,3]))) as typeof fetch)).toBeNull();
+  expect(await downloadTikTokThumbnail("https://www.tiktok.com/@corresponsal/live",(async()=>{throw Error("must not fetch");}) as typeof fetch)).toBeNull();
 });

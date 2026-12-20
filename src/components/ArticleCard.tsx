@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CoverBoundary } from "./CoverBoundary";
 import { hasReadyCover } from "@/lib/cover-delivery";
 import { Link } from "@tanstack/react-router";
@@ -26,6 +27,7 @@ interface Props {
   size?: "sm" | "md" | "lg" | "hero";
   /** Optional mosaic replacement; other lists retain their text-card fallback. */
   onCoverUnavailable?: () => void;
+  coverFallback?: ReactNode;
 }
 
 const ArchiveTag = () => (
@@ -35,11 +37,11 @@ const ArchiveTag = () => (
 );
 
 export function ArticleCard(props: Props) {
-  if (!hasReadyCover(props.article)) return <ArticleTextCard {...props} />;
+  if (!hasReadyCover(props.article)) return props.coverFallback ?? <ArticleTextCard {...props} />;
   return (
     <CoverBoundary
       key={`${props.article.id}:${props.article.image_url}`}
-      fallback={props.onCoverUnavailable ? null : <ArticleTextCard {...props} />}
+      fallback={props.onCoverUnavailable ? null : (props.coverFallback ?? <ArticleTextCard {...props} />)}
       onUnavailable={props.onCoverUnavailable}
     >
       <ArticleCardContent {...props} />

@@ -771,9 +771,11 @@ export function Quick({
           <details className="creator-cover" open={!!poster}>
             <summary>Portada opcional</summary>
             {coverPicker}
-            {video && social(link)?.name === "YouTube" && !poster && !item?.poster && (
+            {video && ["YouTube", "TikTok", "Instagram"].includes(social(link)?.name ?? "") && !poster && !item?.poster && (
               <p className="text-sm text-muted-foreground">
-                Si no eliges una portada, se intentará guardar la miniatura original de YouTube.
+                {social(link)?.name === "Instagram"
+                  ? "Recomendamos subir una portada del Reel. Sin ella se mostrará el reproductor original."
+                  : "Si no eliges una portada, se intentará guardar la miniatura original de la plataforma. Si no está disponible, se mostrará el reproductor del vídeo."}
               </p>
             )}
           </details>

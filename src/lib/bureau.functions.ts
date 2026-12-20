@@ -202,7 +202,7 @@ export const quick = createServerFn({ method: "POST" })
         throw Error("Comprueba el canal autorizado y si hay una cobertura activa o suspendida.");
       }
       if (r.error) throw Error("Revisa los datos y permisos o actualiza la versión del borrador.");
-      if (data.kind === "Vídeo" && link?.name === "YouTube" && r.data) {
+      if (data.kind === "Vídeo" && (link?.name === "YouTube" || link?.name === "TikTok") && r.data) {
         // A missing remote image must not roll back a successful publication.
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
