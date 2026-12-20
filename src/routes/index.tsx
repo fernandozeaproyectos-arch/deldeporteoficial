@@ -6,7 +6,8 @@ import { CoverBoundary } from "@/components/CoverBoundary";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { getHomeFeed } from "@/lib/articles.functions";
+import { getHomeFeed, type ArticleRow } from "@/lib/articles.functions";
+import { mosaicCoverKey, mosaicColumns, pairHomeCategories, pickHomeCategory } from "@/lib/home-feed";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -109,6 +110,11 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { data } = useSuspenseQuery(feedQuery);
+  const [failedCovers, setFailedCovers] = useState<ReadonlySet<string>>(() => new Set());
+  function markFailedCover(article: ArticleRow) {
+    const key = mosaicCoverKey(article);
+    setFailedCovers((previous) => previous.has(key) ? previous : new Set([...previous, key]));
+  }
   // Filtro editorial determinista: los titulares defectuosos no se usan como
   // contenido visible (siguen accesibles por su URL, archivo y categoría).
   const displayable = data.articles.filter((a) => isDisplayable(a as any));
@@ -116,7 +122,6 @@ function Home() {
   // fuera del hero, de "Ahora" y de "Lo más importante"; sólo pueden aparecer
   // al final de su sección deportiva, siempre con su fecha real.
   const articles = displayable.filter((a) => !(a as any).is_archive_recovery);
-  const archiveArticles = displayable.filter((a) => (a as any).is_archive_recovery);
   // Referencia temporal calculada en el servidor: misma selección en ambos lados.
   const nowMs = Date.parse((data as any).now ?? new Date().toISOString());
 
@@ -164,25 +169,9 @@ function Home() {
   const leadStory = related[0];
   const secondaryStories = related.slice(1, 4);
   const prominentIds = new Set([...sliderArticles, ...related].map((a) => a.id));
-  // Secciones: primero 72 h; si hay menos de tres, respaldo hasta 14 días.
-  // Las noticias principales sólo se repiten cuando no hay otra alternativa.
-  const categoryItems = (category: string, limit = 4) => {
-    const inCategory = scored
-      .filter((s) => s.a.category === category && s.age <= 14 * 24)
-      .sort((x, y) => x.age - y.age);
-    const unique = <T extends { a: { id: string } }>(items: T[]) => {
-      const ids = new Set<string>();
-      return items.filter((item) => !ids.has(item.a.id) && Boolean(ids.add(item.a.id)));
-    };
-    const fresh = inCategory.filter((s) => s.age <= 72 && !prominentIds.has(s.a.id));
-    const backup = inCategory.filter((s) => s.age > 72 && !prominentIds.has(s.a.id));
-    const repeated = inCategory.filter((s) => prominentIds.has(s.a.id));
-    const target = Math.min(limit, Math.max(1, fresh.length >= 3 ? fresh.length : 3));
-    const archive = archiveArticles
-      .filter((a) => a.category === category)
-      .map((a) => ({ a, age: ageH(a.published_at) }));
-    return unique([...fresh, ...backup, ...repeated, ...archive]).slice(0, target).map((s) => s.a);
-  };
+  // Completa cada sección con noticias elegibles de la misma categoría.
+  const categoryItems = (category: string, limit = 4) =>
+    pickHomeCategory(displayable, category, nowMs, prominentIds, failedCovers, limit);
   const futbol = categoryItems("futbol");
   const f1 = categoryItems("formula-1", 4);
   const nfl = categoryItems("nfl", 4);
@@ -191,6 +180,7 @@ function Home() {
   const motogp = categoryItems("motogp", 4);
   const historias = categoryItems("historias", 4);
   const otrosDeportes = categoryItems("otros-deportes", 4);
+  const paired = pairHomeCategories(nba.length, tenis.length);
   // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua.
   const sidebar = scored
     .filter((s) => s.age <= 24 && !prominentIds.has(s.a.id))
@@ -279,11 +269,7 @@ function Home() {
             {futbol.length > 0 && (
               <section className="mx-auto max-w-[1400px] px-4 mt-12">
                     <SectionTitle title="Fútbol" slug="futbol" />
-                    <div className="mt-5 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                      {futbol.map((a) => (
-                        <ArticleCard key={a.id} article={a} size="md" />
-                      ))}
-                    </div>
+                    <CategoryMosaic articles={futbol} onCoverUnavailable={markFailedCover} className="mt-5" />
               </section>
             )}
 
@@ -319,43 +305,29 @@ function Home() {
             {/* F1 */}
             {f1.length > 0 && (
               <SectionBlock title="Fórmula 1" slug="formula-1" subtitle="Pilotos, escuderías y Grandes Premios">
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                  {f1.map((a) => (
-                    <ArticleCard key={a.id} article={a} size="md" />
-                  ))}
-                </div>
+                <CategoryMosaic articles={f1} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
 
             {nfl.length > 0 && (
               <SectionBlock title="NFL" slug="nfl">
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                  {nfl.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
-                </div>
+                <CategoryMosaic articles={nfl} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
 
             {/* NBA + Tenis side-by-side */}
             {(nba.length > 0 || tenis.length > 0) && (
-              <section className="mx-auto max-w-[1400px] px-4 mt-12 grid gap-10 md:grid-cols-2">
+              <section className={`mx-auto max-w-[1400px] px-4 mt-12 grid gap-10 ${paired ? "md:grid-cols-2" : "grid-cols-1"}`}>
                 {nba.length > 0 && (
                   <div>
                     <SectionTitle title="NBA" slug="nba" />
-                    <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                      {nba.slice(0, 4).map((a) => (
-                        <ArticleCard key={a.id} article={a} size="md" />
-                      ))}
-                    </div>
+                    <CategoryMosaic articles={nba} onCoverUnavailable={markFailedCover} compact={paired} className="mt-5" />
                   </div>
                 )}
                 {tenis.length > 0 && (
                   <div>
                     <SectionTitle title="Tenis" slug="tenis" />
-                    <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                      {tenis.map((a) => (
-                        <ArticleCard key={a.id} article={a} size="md" />
-                      ))}
-                    </div>
+                    <CategoryMosaic articles={tenis} onCoverUnavailable={markFailedCover} compact={paired} className="mt-5" />
                   </div>
                 )}
               </section>
@@ -363,28 +335,20 @@ function Home() {
 
             {motogp.length > 0 && (
               <SectionBlock title="MotoGP" slug="motogp" subtitle="Pilotos, equipos y Grandes Premios">
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                  {motogp.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
-                </div>
+                <CategoryMosaic articles={motogp} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
 
             {otrosDeportes.length > 0 && (
               <SectionBlock title="Más deportes" slug="otros-deportes" subtitle="Boxeo, UFC, béisbol, golf y otras disciplinas">
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                  {otrosDeportes.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
-                </div>
+                <CategoryMosaic articles={otrosDeportes} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
 
             {/* Historias */}
             {historias.length > 0 && (
               <SectionBlock title="Historias" slug="historias" subtitle="Crónicas y perfiles">
-                <div className="grid gap-6 md:grid-cols-2">
-                  {historias.map((a) => (
-                    <ArticleCard key={a.id} article={a} size="md" />
-                  ))}
-                </div>
+                <CategoryMosaic articles={historias} onCoverUnavailable={markFailedCover} compact />
               </SectionBlock>
             )}
           </>
@@ -398,6 +362,22 @@ function Home() {
   );
 }
 
+
+function CategoryMosaic({ articles, onCoverUnavailable, compact = false, className = "" }: {
+  articles: ArticleRow[];
+  onCoverUnavailable: (article: ArticleRow) => void;
+  compact?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`grid gap-6 ${mosaicColumns(articles.length, compact)} ${className}`}>
+      {articles.map((article) => (
+        <ArticleCard key={mosaicCoverKey(article)} article={article} size="md"
+          onCoverUnavailable={() => onCoverUnavailable(article)} />
+      ))}
+    </div>
+  );
+}
 
 function SectionTitle({ title, slug, subtitle }: { title: string; slug?: string; subtitle?: string }) {
   return (

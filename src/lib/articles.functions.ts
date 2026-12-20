@@ -123,10 +123,13 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
   // en servidor y navegador (sin desajustes de hidratación).
   const now = new Date().toISOString();
   const query=(category?:CategorySlug)=>{
-    let request=supabase.from("articles").select(CARD_FIELDS).eq("status","published").lte("published_at",new Date().toISOString())
-      .gte("published_at",new Date(Date.now()-14*86_400_000).toISOString())
-      .order("published_at",{ascending:false}).limit(category?12:200);
-    if(category)request=request.eq("category",category);
+    let request=supabase.from("articles").select(CARD_FIELDS).eq("status","published").lte("published_at",now)
+      .gte("published_at",new Date(Date.parse(now)-14*86_400_000).toISOString())
+      .order("published_at",{ascending:false}).order("id",{ascending:false}).limit(category?24:200);
+    // Keep a bounded pool of actual cover candidates for each sports mosaic.
+    // The global feed remains unchanged for Ahora, recent news and the hero.
+    if(category)request=request.eq("category",category).not("image_url","is",null)
+      .or("image_status.is.null,image_status.eq.stored");
     return request;
   };
   const responses=await Promise.allSettled([query(),...CATEGORIES.map(category=>query(category.slug))]);

@@ -24,6 +24,8 @@ function formatDate(iso: string) {
 interface Props {
   article: ArticleRow;
   size?: "sm" | "md" | "lg" | "hero";
+  /** Optional mosaic replacement; other lists retain their text-card fallback. */
+  onCoverUnavailable?: () => void;
 }
 
 const ArchiveTag = () => (
@@ -34,7 +36,15 @@ const ArchiveTag = () => (
 
 export function ArticleCard(props: Props) {
   if (!hasReadyCover(props.article)) return <ArticleTextCard {...props} />;
-  return <CoverBoundary key={`${props.article.id}:${props.article.image_url}`} fallback={<ArticleTextCard {...props} />}><ArticleCardContent {...props}/></CoverBoundary>;
+  return (
+    <CoverBoundary
+      key={`${props.article.id}:${props.article.image_url}`}
+      fallback={props.onCoverUnavailable ? null : <ArticleTextCard {...props} />}
+      onUnavailable={props.onCoverUnavailable}
+    >
+      <ArticleCardContent {...props} />
+    </CoverBoundary>
+  );
 }
 
 /** Keep an existing publication accessible while its own photograph is repaired. */
