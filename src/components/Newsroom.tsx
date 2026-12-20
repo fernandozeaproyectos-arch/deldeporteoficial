@@ -846,7 +846,8 @@ export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; lo
               </section>
             )}
             <section hidden={staff && data.admin && section !== "publications"} aria-label="Publicaciones">
-              <div className="bureau-admin-heading"><h2>Publicaciones</h2><button type="button" onClick={() => choose("quick")}>Publicación rápida</button></div>
+              <div className="bureau-admin-heading"><h2>Publicaciones</h2><button type="button" disabled={data.storiesUnavailable} onClick={() => choose("quick")}>Publicación rápida</button></div>
+              {data.storiesUnavailable ? <div role="alert" className="rounded-lg border p-4"><p>No se pudo cargar la lista privada de publicaciones. Puedes seguir editando colaboradores, proyectos e invitaciones.</p><button type="button" onClick={() => run(async () => {}, "Consulta actualizada")}>Reintentar publicaciones</button></div> : <>
             {data.stories.length === 250 && (
               <small>Resumen de las 250 entregas más recientes</small>
             )}
@@ -922,6 +923,7 @@ export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; lo
                 )}
               </section>
             </div>
+              </>}
             </section>
           </>
         )}

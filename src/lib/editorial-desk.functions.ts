@@ -14,8 +14,10 @@ export const getCorrespondentEditorialDesk = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const roles = await requireAction(context, data.administrator || data.scope ? "roles" : "publish");
     const admin = roles.includes("admin");
-    const { loadBureau } = await import("./bureau.server");
-    const result = await loadBureau(admin ? "admin" : "editor", context.userId, data.scope);
+    const { loadPrivateEditorialDesk } = await import("./private-editorial-desk.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { currentLimits } = await import("./dispatch-settings.server");
+    const result = await loadPrivateEditorialDesk(supabaseAdmin, admin, data.scope, currentLimits);
     assertEditorialDesk(result, admin);
     return { kind: "editorial-desk-v1" as const, desk: result };
   });

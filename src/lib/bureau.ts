@@ -163,5 +163,7 @@ export type Desk = {
   limits?: { bytes: number; seconds: number };
   history?: { at_time: string; bureau: string; action: string; item: string | null }[];
   delegated?: boolean;
+  /** The private publication query failed; do not show false zero counts. */
+  storiesUnavailable?: boolean;
   admin: boolean;
 };
