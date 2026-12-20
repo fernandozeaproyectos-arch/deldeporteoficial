@@ -4,6 +4,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { supabase } from "@/integrations/supabase/client";
+import { shortTeamName } from "@/lib/team-names";
 import { LEAGUE_ORDER as ORDER, LEAGUE_NAMES as NAMES, leagueLogo } from "@/lib/football-leagues";
 
 type Row = {
@@ -77,6 +78,7 @@ function StandingsPage() {
         {data.length === 0 && <p className="mt-6 text-muted-foreground">Las tablas se están cargando. Vuelve en unos minutos.</p>}
         {data.map((s) => {
           const groups = [...new Set(s.rows.map((r) => r.group ?? ""))];
+          const teams = s.rows.map((r) => r.team);
           return (
             <section key={s.league_id} className="mt-10">
               <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-2">
@@ -107,13 +109,20 @@ function StandingsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {s.rows.filter((r) => (r.group ?? "") === g).map((r) => (
+                      {s.rows.filter((r) => (r.group ?? "") === g).map((r) => { const short = shortTeamName(r.team, teams); return (
                         <tr key={`${g}-${r.rank}-${r.team}`} className="border-t border-border text-center">
                           <td className={`${EDGE} text-left`}>{r.rank}</td>
                           <th scope="row" className={`${CELL} w-full text-left font-normal sm:px-3`}>
                             <span className="flex items-center gap-1.5 sm:gap-2">
                               {r.logo && <img src={r.logo} alt="" className="h-5 w-5 shrink-0 object-contain" loading="lazy" />}
-                              <span className="min-w-0 text-[13px] leading-tight wrap-anywhere sm:text-sm sm:whitespace-nowrap">{r.team}</span>
+                              <span className="min-w-0 text-[13px] leading-tight wrap-anywhere sm:text-sm sm:whitespace-nowrap">
+                                {short === r.team ? r.team : (
+                                  <>
+                                    <span className="sm:hidden" aria-hidden="true" title={r.team}>{short}</span>
+                                    <span className="sr-only sm:not-sr-only">{r.team}</span>
+                                  </>
+                                )}
+                              </span>
                             </span>
                           </th>
                           <td className={CELL}>{r.played}</td>
@@ -124,7 +133,7 @@ function StandingsPage() {
                           <td className={`${CELL} whitespace-nowrap`}>{r.gd}</td>
                           <td className={`${EDGE} text-sm font-bold`}>{r.points}</td>
                         </tr>
-                      ))}
+                      ); })}
                     </tbody>
                   </table>
                 </div>
