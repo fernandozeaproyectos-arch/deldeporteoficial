@@ -1,3 +1,7 @@
+## Historias como selección editorial (20 de diciembre)
+- [x] Tema opcional de Historias por noticia, 17 heredadas recategorizadas, 5 seleccionadas, página /categoria/historias, bloque de portada y selector del editor; sin publicar.
+- [ ] Decidir si corresponsales y el motor RSS dejan de usar la categoría anterior «historias» (hoy sin cambios, por alcance).
+
 ## Pie institucional y estándares editoriales (20 de diciembre)
 - [x] Simplificar el pie a tres columnas y añadir la página de acceso a las cuatro políticas originales.
 - [x] Verificar sitemap, 39 pruebas, compilación y navegación en 1280, 768 y 390 px; sin publicar.

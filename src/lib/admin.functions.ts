@@ -5,6 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { cleanEditorialField, reviewPublication } from "@/lib/content-quality";
+import { STORY_THEME_SLUGS, storyThemeProblem } from "@/lib/stories";
 
 const ROLES = ["admin", "editor", "redactor", "fotografo"] as const;
 type AppRole = (typeof ROLES)[number];
@@ -91,6 +92,8 @@ const ArticleInput = z.object({
   og_image: z.string().url().nullable().optional(),
   featured: z.boolean().optional(),
   author: z.string().min(1).max(120).optional(),
+  // Selección Historias: ausente = conservar; null = sin selección.
+  story_theme: z.enum(STORY_THEME_SLUGS).nullable().optional(),
 });
 
 export const saveArticle = createServerFn({ method: "POST" })
@@ -110,6 +113,20 @@ export const saveArticle = createServerFn({ method: "POST" })
           existing.approved_at || !["draft", "review"].includes(existing.status)) {
         throw new Error("Forbidden");
       }
+    }
+
+    // Historias: sólo admin/editor marcan o desmarcan; la base lo vuelve a comprobar.
+    if (data.story_theme !== undefined) {
+      const { data: current } = data.id && data.story_theme
+        ? await supabaseAdmin.from("articles").select("is_original,needs_source_review,review_reason").eq("id", data.id).maybeSingle()
+        : { data: null };
+      const problem = storyThemeProblem({
+        canPublish: isEditor,
+        theme: data.story_theme,
+        isOriginal: Boolean(current?.is_original),
+        flagged: Boolean(current?.needs_source_review || String(current?.review_reason ?? "").trim()),
+      });
+      if (problem) throw new Error(problem);
     }
 
     // Ensure a profile row exists (articles.author_id -> profiles.id)

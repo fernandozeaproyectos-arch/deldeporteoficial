@@ -183,6 +183,13 @@
       "when": 1797733800778,
       "tag": "0025_correspondent_thumbnails",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797737287055,
+      "tag": "0026_story_theme",
+      "breakpoints": true
     }
   ]
 }

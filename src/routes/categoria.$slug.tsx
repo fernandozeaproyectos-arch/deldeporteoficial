@@ -1,7 +1,9 @@
 import { archiveLinks } from "@/lib/archive-links";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { listArticleCards } from "@/lib/articles.functions";
+import { listArticleCards, listStories } from "@/lib/articles.functions";
+import { isStoryTheme, storyThemeName } from "@/lib/stories";
+import { StoriesHub } from "@/components/StoriesHub";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -16,32 +18,54 @@ const catQuery = (slug: CategorySlug, page:number) =>
     queryFn: () => listArticleCards({ data: { category: slug, limit: 60,page } }),
   });
 
+/** Historias: selección editorial transversal en la URL de siempre. */
+const storiesQuery = (theme: string | undefined, page: number) =>
+  queryOptions({
+    queryKey: ["stories", theme ?? "", page],
+    queryFn: () => listStories({ data: { ...(theme ? { theme } : {}), page } }),
+  });
+
 export const Route = createFileRoute("/categoria/$slug")({
   beforeLoad: ({ params }) => {
     if (!VALID.includes(params.slug as CategorySlug)) throw notFound();
   },
-  validateSearch:(search:Record<string,unknown>):{pagina?:number}=>{
-    const n=Number(search.pagina);
-    return Number.isInteger(n)&&n>1&&n<=10000?{pagina:n}:{};
+  validateSearch:(search:Record<string,unknown>):{pagina?:number;tema?:string}=>{
+    const n=Number(search["pagina"]);
+    const tema=search["tema"];
+    return {...(Number.isInteger(n)&&n>1&&n<=10000?{pagina:n}:{}),...(isStoryTheme(tema)?{tema}:{})};
   },
-  loaderDeps:({search})=>({page:search.pagina||1}),
+  loaderDeps:({search})=>({page:search.pagina||1,tema:search.tema}),
   loader:async({context,params,deps})=>{
+    if(params.slug==="historias"){
+      const result=await context.queryClient.ensureQueryData(storiesQuery(deps.tema,deps.page));
+      if(deps.page>1&&!result.articles.length)throw notFound();
+      return {page:deps.page,empty:!result.articles.length,tema:deps.tema};
+    }
     const result=await context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug,deps.page));
     if(deps.page>1&&!result.articles.length)throw notFound();
-    return {page:deps.page,empty:!result.articles.length};
+    return {page:deps.page,empty:!result.articles.length,tema:undefined as string|undefined};
   },
   head: ({ params, loaderData }) => {
     const c = CATEGORY_MAP[params.slug as CategorySlug];
     const page=loaderData?.page||1;
     const suffix=page>1?" · Página "+page:"";
-    const url = `https://deldeporte.com/categoria/${params.slug}`+(page>1?"?pagina="+page:"");
+    const stories=params.slug==="historias";
+    const tema=stories?loaderData?.tema:undefined;
+    const query=[tema?"tema="+tema:"",page>1?"pagina="+page:""].filter(Boolean).join("&");
+    const url = `https://deldeporte.com/categoria/${params.slug}`+(query?"?"+query:"");
+    const name=stories?"Historias · "+(storyThemeName(tema)??"Más allá del marcador"):c?.name ?? "Categoría";
+    const description=stories
+      ?"Leyendas, rivalidades y episodios de la memoria deportiva seleccionados por la redacción de DelDeporte."
+      :c?.description ?? "Noticias deportivas";
     return {
       meta: [
         ...(!loaderData||loaderData.empty?[{name:"robots",content:"noindex,follow"}]:[]),
-        { title: `${c?.name ?? "Categoría"}${suffix} — DelDeporte.com` },
-        { name: "description", content: (c?.description ?? "Noticias deportivas")+suffix },
-        { property: "og:title", content: `${c?.name}${suffix} — DelDeporte.com` },
-        { property: "og:description", content: (c?.description ?? "")+suffix },
+        { title: `${name}${suffix} — DelDeporte.com` },
+        { name: "description", content: description+suffix },
+        { property: "og:title", content: `${name}${suffix} — DelDeporte.com` },
+        { property: "og:description", content: description+suffix },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
         { property: "og:url", content: url },
       ],
       links: [{ rel: "canonical", href: url }],
@@ -80,7 +104,26 @@ export const Route = createFileRoute("/categoria/$slug")({
   component: CategoryPage,
 });
 
+function StoriesPage() {
+  const { page, tema } = Route.useLoaderData();
+  const { data } = useSuspenseQuery(storiesQuery(tema, page));
+  return (
+    <div className="min-h-screen">
+      <SiteHeader />
+      <main className="mx-auto max-w-7xl px-4 py-8">
+        <StoriesHub articles={data.articles} themes={data.themes} theme={data.theme} page={page} hasMore={data.hasMore} />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
 function CategoryPage() {
+  const { slug } = Route.useParams();
+  return slug === "historias" ? <StoriesPage /> : <SportPage />;
+}
+
+function SportPage() {
   const { slug } = Route.useParams();
   const cat = CATEGORY_MAP[slug as CategorySlug];
   const {page}=Route.useLoaderData();

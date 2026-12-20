@@ -46,7 +46,9 @@ export async function listPublicArticles(input: z.infer<typeof articleQuerySchem
     .order("id", { ascending: false })
     .range(offset, offset + input.limit);
 
-  if (input.category) query = query.eq("category", input.category as never);
+  // «historias» es una selección editorial transversal, no una disciplina.
+  if (input.category === "historias") query = query.not("story_theme", "is", null);
+  else if (input.category) query = query.eq("category", input.category as never);
   const term = (input.q ?? "").replace(/[%_,()]/g, "").trim();
   if (input.q && term) {
     const pattern = `%${term}%`;

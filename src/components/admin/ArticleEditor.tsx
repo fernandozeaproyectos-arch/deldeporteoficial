@@ -6,6 +6,7 @@ import { saveArticle } from "@/lib/admin.functions";
 import { autoPublishArticleToInstagram } from "@/lib/instagram.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/categories";
+import { STORY_THEMES } from "@/lib/stories";
 import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -48,6 +49,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     is_live: initial?.is_live ?? false,
     featured: initial?.featured ?? false,
     reading_time: initial?.reading_time ?? "",
+    story_theme: initial?.story_theme ?? "",
   }));
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -175,6 +177,9 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
       ["scheduled_at","source","source_url","image_credit","image_caption","video_url","podcast_audio_url","seo_title","seo_description","og_image","image_url"].forEach(k => {
         if (payload[k] === "") payload[k] = null;
       });
+      // Sólo admin/editor envían la selección; para el resto se conserva lo guardado.
+      if (isEditor) payload.story_theme = payload.story_theme || null;
+      else delete payload.story_theme;
       if (payload.scheduled_at) payload.scheduled_at = new Date(payload.scheduled_at).toISOString();
       if (payload.reading_time === "" || payload.reading_time == null) payload.reading_time = null;
       else payload.reading_time = Number(payload.reading_time);
@@ -333,9 +338,19 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
           )}
           <Field label="Categoría">
             <select value={form.category} onChange={(e) => set("category", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
-              {CATEGORIES.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              {CATEGORIES.filter(c => c.slug !== "historias" || initial?.category === "historias").map(c =>
+                <option key={c.slug} value={c.slug}>{c.slug === "historias" ? "Historias (categoría anterior)" : c.name}</option>)}
             </select>
           </Field>
+          {isEditor && (
+            <Field label="Historias">
+              <select aria-label="Historias" value={form.story_theme} onChange={(e) => set("story_theme", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
+                <option value="">Sin selección</option>
+                {STORY_THEMES.map(t => <option key={t.slug} value={t.slug} disabled={t.slug === "exclusivas" && !initial?.is_original}>{t.name}</option>)}
+              </select>
+              <p className="mt-1 text-[11px] text-muted-foreground">Selección editorial: la nota conserva su categoría y su URL. «Exclusivas» sólo para contenido original.</p>
+            </Field>
+          )}
           <Field label="Tipo de pieza">
             <select value={form.article_type} onChange={(e) => set("article_type", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
               {TYPES.map(t => <option key={t} value={t}>{t}</option>)}

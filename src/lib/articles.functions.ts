@@ -1,5 +1,6 @@
 import { CATEGORIES } from "./categories";
 import { mergeHomeFeed } from "./home-feed";
+import { isStoryTheme } from "./stories";
 import { createServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { CategorySlug } from "./categories";
@@ -51,6 +52,8 @@ export interface ArticleRow {
   archive_event_date?: string | null;
   /** Fecha de publicación de la fuente original. */
   source_published_at?: string | null;
+  /** Tema de la selección Historias; null o ausente = no seleccionada. */
+  story_theme?: string | null;
 }
 
 const sanitizeRow = (row: any): ArticleRow => sanitizeArticleRow(row) as ArticleRow;
@@ -132,10 +135,15 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
       .or("image_status.is.null,image_status.eq.stored");
     return request;
   };
-  const responses=await Promise.allSettled([query(),...CATEGORIES.map(category=>query(category.slug))]);
+  // Historias: selección editorial aparte, sin límite de antigüedad. Nunca se
+  // mezcla con el feed de actualidad (hero, Ahora y mosaicos no la reciben).
+  const curated=supabase.from("articles").select(CARD_FIELDS).eq("status","published").lte("published_at",now)
+    .not("story_theme","is",null).order("published_at",{ascending:false}).order("id",{ascending:false}).limit(24);
+  const [selection,...responses]=await Promise.allSettled([curated,query(),...CATEGORIES.map(category=>query(category.slug))]);
   const batches=responses.map(result=>result.status==="fulfilled"&&!result.value.error?result.value.data??[]:[]);
   const articles=mergeHomeFeed(batches).map(sanitizeRow);
-  return {articles,now};
+  const stories=(selection.status==="fulfilled"&&!selection.value.error?selection.value.data??[]:[]).map(sanitizeRow);
+  return {articles,now,stories};
 });
 
 /** Listado de categoría: sólo los campos de las tarjetas (sin cuerpo). */
@@ -162,6 +170,29 @@ export const listArticleCards = createServerFn({ method: "GET" })
       throw Error("No se pudo cargar el archivo");
     }
     return { pages: count == null ? null : Math.ceil(count/size), articles: (rows ?? []).slice(0,size).map(sanitizeRow),hasMore:(rows?.length??0)>size };
+  });
+
+/** Historias: publicaciones seleccionadas por la redacción, de cualquier disciplina. */
+export const listStories = createServerFn({ method: "GET" })
+  .inputValidator((d: { theme?: string; page?: number }) => d)
+  .handler(async ({ data }) => {
+    const page=Number.isInteger(data.page)&&data.page!>0&&data.page!<=10000?data.page!:1;
+    const size=24;
+    const now=new Date().toISOString();
+    const theme=isStoryTheme(data.theme)?data.theme:null;
+    let q = supabase.from("articles").select(CARD_FIELDS)
+      .eq("status","published").lte("published_at",now).not("story_theme","is",null)
+      .order("published_at",{ascending:false}).order("id",{ascending:false})
+      .range((page-1)*size,page*size);
+    if (theme) q = q.eq("story_theme",theme);
+    const [list,used] = await Promise.all([q, supabase.from("articles").select("story_theme")
+      .eq("status","published").lte("published_at",now).not("story_theme","is",null).limit(1000)]);
+    if (list.error) {
+      console.error("listStories error", list.error);
+      throw Error("No se pudo cargar Historias");
+    }
+    const themes=[...new Set((used.data??[]).map(row=>row.story_theme).filter(isStoryTheme))];
+    return { theme, themes, articles:(list.data??[]).slice(0,size).map(sanitizeRow), hasMore:(list.data?.length??0)>size };
   });
 
 export const searchArticles = createServerFn({ method: "GET" })

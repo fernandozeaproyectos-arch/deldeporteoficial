@@ -12,6 +12,7 @@ import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
 import { trackView } from "@/lib/stats.functions";
 import { useEffect } from "react";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
+import { storyThemeName } from "@/lib/stories";
 import { isDisplayable } from "@/lib/display-quality";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -424,6 +425,12 @@ function ArticlePage() {
             </Link>
           </div>
           <ArticleTypeBadge type={article.article_type} size="md" />
+          {storyThemeName(article.story_theme) && (
+            <Link to="/categoria/$slug" params={{ slug: "historias" }} search={article.story_theme ? { tema: article.story_theme } : {}}
+              className="rounded border border-border px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground">
+              Historias · {storyThemeName(article.story_theme)}
+            </Link>
+          )}
         </div>
         {archiveLabel && (
           <div className="mt-4 rounded border border-border bg-secondary px-3 py-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">

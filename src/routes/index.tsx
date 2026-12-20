@@ -8,6 +8,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getHomeFeed, type ArticleRow } from "@/lib/articles.functions";
 import { mosaicCoverKey, mosaicColumns, pairHomeCategories, pickHomeCategory, pickLatestHeadlines } from "@/lib/home-feed";
+import { pickHomeStories } from "@/lib/stories";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -178,7 +179,6 @@ function Home() {
   const nba = categoryItems("nba", 4);
   const tenis = categoryItems("tenis", 4);
   const motogp = categoryItems("motogp", 4);
-  const historias = categoryItems("historias", 4);
   const otrosDeportes = categoryItems("otros-deportes", 4);
   const paired = pairHomeCategories(nba.length, tenis.length);
   // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua.
@@ -187,11 +187,15 @@ function Home() {
     .sort((x, y) => x.age - y.age)
     .slice(0, 7)
     .map((s) => s.a);
-  // "Últimas noticias": lo más reciente que ningún módulo anterior mostró.
-  const shownIds = new Set(
-    [...sliderArticles, ...related, ...sidebar, ...futbol, ...f1, ...nfl, ...nba, ...tenis, ...motogp, ...otrosDeportes, ...historias]
+  // Historias: selección editorial con su fecha real, aparte de la actualidad.
+  // Sólo aparece con al menos tres piezas que ningún módulo anterior mostró.
+  const beforeStories = new Set(
+    [...sliderArticles, ...related, ...sidebar, ...futbol, ...f1, ...nfl, ...nba, ...tenis, ...motogp, ...otrosDeportes]
       .map((a) => a.id),
   );
+  const historias = pickHomeStories(data.stories ?? [], beforeStories, failedCovers, nowMs);
+  // "Últimas noticias": lo más reciente que ningún módulo anterior mostró.
+  const shownIds = new Set([...beforeStories, ...historias.map((a) => a.id)]);
   const latest = pickLatestHeadlines(displayable, shownIds, nowMs);
 
   return (
@@ -353,8 +357,8 @@ function Home() {
 
             {/* Historias */}
             {historias.length > 0 && (
-              <SectionBlock title="Historias" slug="historias" subtitle="Crónicas y perfiles">
-                <CategoryMosaic articles={historias} onCoverUnavailable={markFailedCover} compact />
+              <SectionBlock title="Historias" slug="historias" subtitle="Más allá del marcador">
+                <CategoryMosaic articles={historias} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
           </>
