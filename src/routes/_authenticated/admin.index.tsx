@@ -1,16 +1,31 @@
+import { readBusinessSearch, type BusinessModule } from "@/lib/admin-navigation";
+import { CorrespondentStats } from "@/components/CorrespondentStats";
 import { Growth } from "@/components/Growth";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { allowed } from "@/lib/editorial-access";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { getSportsApiUsage, getNewsAutomationStatus, publishRssNow } from "@/lib/admin.functions";
+import { getSportsApiUsage, getNewsAutomationStatus, publishRssNow, getMyRoles } from "@/lib/admin.functions";
 import { getControlCenter } from "@/lib/admin-control.functions";
 import { ARTICLE_STATES, STATE_LABELS, formatCount, formatEditorialTime } from "@/lib/admin-control";
 import { useEffect, useState, type ReactNode } from "react";
 import { FileText, Clock, CheckCircle2, Archive, Pencil, Activity, ArrowUpRight, Bell, Users, CalendarClock, Download, RefreshCw, Newspaper, Share2, Globe, BriefcaseBusiness } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/admin/")({ component: AdminDashboard });
+export const Route = createFileRoute("/_authenticated/admin/")({
+  validateSearch: readBusinessSearch,
+  beforeLoad: async ({search}) => {
+    if (search.modulo) {
+      const {roles} = await getMyRoles();
+      if (!allowed(roles,"correspondentStats")) throw redirect({to:"/admin",search:{}});
+    }
+  },
+  component: AdminHome,
+});
+function AdminHome() {
+  const {modulo} = Route.useSearch();
+  return modulo ? <BusinessModuleView key={modulo} modulo={modulo}/> : <AdminDashboard/>;
+}
 type Snapshot = Awaited<ReturnType<typeof getControlCenter>>;
 const icons = { draft: Pencil, review: FileText, scheduled: Clock, published: CheckCircle2, archived: Archive };
 const number = formatCount;
@@ -18,6 +33,64 @@ const when = formatEditorialTime;
 const linkStyle = "inline-flex items-center gap-1 text-xs font-bold uppercase text-primary hover:underline";
 const panel = "min-w-0 rounded-xl border bg-background shadow-sm";
 const heading = "text-xl font-display uppercase";
+
+function BusinessModuleView({modulo}: {modulo:BusinessModule}) {
+  const {user, ready, rolesLoading, isAdmin} = useCurrentUser();
+  const fetchSnapshot = useServerFn(getControlCenter);
+  const snapshot = useQuery({
+    queryKey:["admin-articles","control-center",user?.id,isAdmin],
+    queryFn:() => fetchSnapshot(),
+    enabled:ready && isAdmin && modulo !== "seo" && !!user?.id,
+    staleTime:30_000,
+  });
+  if (!ready || rolesLoading) return <p role="status">Comprobando permisos…</p>;
+  if (!isAdmin) return <p role="alert">Esta sección está reservada al administrador.</p>;
+  const title = {equipo:"Estadísticas del equipo",seo:"SEO y posicionamiento",comercial:"Centro comercial"}[modulo];
+  const Icon = {equipo:Users,seo:Globe,comercial:BriefcaseBusiness}[modulo];
+  const admin = snapshot.isError ? undefined : snapshot.data?.admin;
+  return <div className="mx-auto max-w-[1520px] space-y-5">
+    <header className="rounded-2xl bg-[#102521] p-5 text-white sm:p-7">
+      <Link to="/admin" search={{}} className="text-xs font-semibold text-emerald-200 hover:underline">← Centro de control</Link>
+      <h1 className="mt-3 flex flex-wrap items-center gap-3 text-3xl font-black uppercase sm:text-4xl"><Icon size={26}/>{title}</h1>
+    </header>
+    {modulo !== "seo" && <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <p role="status" className="text-muted-foreground">{snapshot.isPending ? "Consultando datos…" : snapshot.isError ? "No se pudo cargar el resumen." : admin ? "Información privada de administración" : "No hay datos administrativos disponibles."}</p>
+      <button type="button" onClick={() => void snapshot.refetch()} disabled={snapshot.isFetching} className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm font-semibold disabled:opacity-50"><RefreshCw size={15}/> Actualizar</button>
+    </div>}
+    {modulo === "equipo" && <><TeamSection admin={admin}/><CorrespondentStats embedded/></>}
+    {modulo === "seo" && <Growth expanded/>}
+    {modulo === "comercial" && <CommercialSection admin={admin}/>}
+  </div>;
+}
+function TeamSection({admin}: {admin:Snapshot["admin"]|undefined}) {
+  return <section className={panel+" p-4 sm:p-5"}>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className={heading}>Red de corresponsales</h2><Link className={linkStyle} to="/mis-estadisticas">Estadísticas por corresponsal <ArrowUpRight size={15}/></Link></div>
+      <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
+        <Stat label="Registrados" value={admin?.people} icon={<Users size={16}/>} href="/admin/corresponsales"/>
+        <Stat label="Cuenta vinculada" value={admin?.linked} icon={<CheckCircle2 size={16}/>} href="/admin/corresponsales"/>
+        <Stat label="Entregas en revisión" value={admin?.reviews} icon={<FileText size={16}/>} href="/admin/corresponsales?seccion=publications"/>
+      </div>
+      <h3 className="mt-5 text-lg uppercase">Producción por colaborador · últimos 30 días</h3>
+      <p className="mt-1 text-xs text-muted-foreground">Hasta 10 firmas, por número de artículos originales publicados; no mide audiencia.</p>
+      {!admin?.ranking ? <p className="mt-3 text-sm text-muted-foreground">Clasificación no disponible o inventario incompleto.</p> : admin.ranking.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Sin publicaciones de corresponsales en el periodo.</p> : <ol className="mt-3 space-y-2">
+        {admin.ranking.map(r => <li key={r.slug} className="rounded-lg border p-2.5">
+          <Link to="/mis-estadisticas" search={{firma:r.slug}} className="flex justify-between gap-3 text-sm font-semibold hover:text-primary"><span className="min-w-0 break-words">{r.name}</span><span className="tabular-nums">{number(r.published)}</span></Link>
+          <div aria-hidden="true" className="mt-2 h-1.5 rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{width: (100*r.published/admin.ranking![0].published)+"%"}}/></div>
+        </li>)}
+      </ol>}
+    </section>;
+}
+function CommercialSection({admin}: {admin:Snapshot["admin"]|undefined}) {
+  return <section id="comercial" className={panel+" scroll-mt-4 p-4 sm:p-5"}>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className={heading}>Centro comercial</h2><BriefcaseBusiness size={19} className="text-primary"/></div>
+        <p className="mt-2 text-sm text-muted-foreground">Proyectos con patrocinador registrado: <strong>{number(admin?.sponsoredCount)}</strong>. No representa ingresos ni contratos cobrados.</p>
+        <ul className="mt-3 divide-y">
+          {!admin?.sponsors ? <li className="py-3 text-sm text-muted-foreground">Datos comerciales no disponibles.</li> : !admin.sponsors.length ? <li className="py-3 text-sm text-muted-foreground">No hay proyectos con patrocinador registrado.</li> : admin.sponsors.map(s => <li key={s.slug} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"><div className="min-w-0 break-words"><strong>{s.sponsor}</strong><p className="text-muted-foreground">{s.name} · {s.bureau}</p></div><span className="rounded bg-secondary px-2 py-1 text-xs">{s.visible ? "Público" : "Oculto"}{s.until_day ? " · Hasta "+s.until_day : ""}</span></li>)}
+        </ul>
+        {admin?.sponsoredCount != null && admin.sponsoredCount > 30 && <p className="text-xs text-muted-foreground">Mostrando los primeros 30 proyectos.</p>}
+        <div className="mt-3 flex flex-wrap gap-3"><Link className={linkStyle} to="/admin/corresponsales" search={{seccion:"projects"}}>Gestionar proyectos <ArrowUpRight size={14}/></Link><a className={linkStyle} href="/mediakit" target="_blank" rel="noopener noreferrer">Media kit y tarifas <ArrowUpRight size={14}/></a></div>
+      </section>;
+}
 
 function AdminDashboard() {
   const { roles, user, isEditor, isAdmin } = useCurrentUser();
@@ -119,22 +192,7 @@ function AdminDashboard() {
         </a>
       </div>
     </section>
-    {isAdmin && <section className={panel+" p-4 sm:p-5"}>
-      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className={heading}>Red de corresponsales</h2><a className={linkStyle} href="/admin/corresponsales?seccion=stats">Estadísticas privadas <ArrowUpRight size={15}/></a></div>
-      <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-3">
-        <Stat label="Registrados" value={admin?.people} icon={<Users size={16}/>} href="/admin/corresponsales"/>
-        <Stat label="Cuenta vinculada" value={admin?.linked} icon={<CheckCircle2 size={16}/>} href="/admin/corresponsales"/>
-        <Stat label="Entregas en revisión" value={admin?.reviews} icon={<FileText size={16}/>} href="/admin/corresponsales?seccion=publications"/>
-      </div>
-      <h3 className="mt-5 text-lg uppercase">Producción por colaborador · últimos 30 días</h3>
-      <p className="mt-1 text-xs text-muted-foreground">Hasta 10 firmas, por número de artículos originales publicados; no mide audiencia.</p>
-      {!admin?.ranking ? <p className="mt-3 text-sm text-muted-foreground">Clasificación no disponible o inventario incompleto.</p> : admin.ranking.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Sin publicaciones de corresponsales en el periodo.</p> : <ol className="mt-3 space-y-2">
-        {admin.ranking.map(r => <li key={r.slug} className="rounded-lg border p-2.5">
-          <a href={"/mis-estadisticas?firma="+encodeURIComponent(r.slug)} className="flex justify-between gap-3 text-sm font-semibold hover:text-primary"><span className="min-w-0 break-words">{r.name}</span><span className="tabular-nums">{number(r.published)}</span></a>
-          <div aria-hidden="true" className="mt-2 h-1.5 rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{width: (100*r.published/admin.ranking![0].published)+"%"}}/></div>
-        </li>)}
-      </ol>}
-    </section>}
+    {isAdmin && <TeamSection admin={admin}/>}
     <div className="grid min-w-0 gap-4 xl:grid-cols-2">
       <section id="agenda" className={panel+" scroll-mt-4"}>
         <header className="flex flex-wrap items-center justify-between gap-2 border-b p-4"><h2 className={heading}>Agenda editorial</h2><CalendarClock size={19} className="text-primary"/></header>
@@ -160,15 +218,7 @@ function AdminDashboard() {
       </section>
     </div>
     {isAdmin && <>
-      <section id="comercial" className={panel+" scroll-mt-4 p-4 sm:p-5"}>
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className={heading}>Centro comercial</h2><BriefcaseBusiness size={19} className="text-primary"/></div>
-        <p className="mt-2 text-sm text-muted-foreground">Proyectos con patrocinador registrado: <strong>{number(admin?.sponsoredCount)}</strong>. No representa ingresos ni contratos cobrados.</p>
-        <ul className="mt-3 divide-y">
-          {!admin?.sponsors ? <li className="py-3 text-sm text-muted-foreground">Datos comerciales no disponibles.</li> : !admin.sponsors.length ? <li className="py-3 text-sm text-muted-foreground">No hay proyectos con patrocinador registrado.</li> : admin.sponsors.map(s => <li key={s.slug} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"><div className="min-w-0 break-words"><strong>{s.sponsor}</strong><p className="text-muted-foreground">{s.name} · {s.bureau}</p></div><span className="rounded bg-secondary px-2 py-1 text-xs">{s.visible ? "Público" : "Oculto"}{s.until_day ? " · Hasta "+s.until_day : ""}</span></li>)}
-        </ul>
-        {admin?.sponsoredCount != null && admin.sponsoredCount > 30 && <p className="text-xs text-muted-foreground">Mostrando los primeros 30 proyectos.</p>}
-        <div className="mt-3 flex flex-wrap gap-3"><a className={linkStyle} href="/admin/corresponsales?seccion=projects">Gestionar proyectos <ArrowUpRight size={14}/></a><a className={linkStyle} href="/mediakit" target="_blank" rel="noopener noreferrer">Media kit y tarifas <ArrowUpRight size={14}/></a></div>
-      </section>
+      <CommercialSection admin={admin}/>
       <section id="seo" className="scroll-mt-4 space-y-2"><h2 className={heading+" flex items-center gap-2"}><Globe size={19}/> SEO y posicionamiento</h2><Growth/></section>
       <section className={panel+" p-4 sm:p-5"}>
         <h2 className={heading}>Registro de transmisiones</h2>

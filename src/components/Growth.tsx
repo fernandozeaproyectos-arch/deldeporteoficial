@@ -2,31 +2,23 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { growthSnapshot } from "@/lib/growth.functions";
-export function Growth() {
+export function Growth({ expanded = false }: { expanded?: boolean }) {
   const [open, set] = useState(false);
   const snapshot = useServerFn(growthSnapshot);
   const { data, isError } = useQuery({
     queryKey: ["admin-growth"],
     queryFn: () => snapshot(),
-    enabled: open,
+    enabled: expanded || open,
     retry: false,
     staleTime: 60000,
     gcTime: 0,
   });
-  return (
-    <details className="rounded-lg border bg-card p-4" onToggle={(e) => set(e.currentTarget.open)}>
-      <summary className="cursor-pointer font-semibold">Posicionamiento y crecimiento</summary>
-      {open &&
-        (data ? (
-          <>
-            <GrowthReport data={data} />
-            <MapCheck />
-          </>
-        ) : (
-          <p>{isError ? "No se pudieron verificar las cifras." : "Consultando el portal…"}</p>
-        ))}
-    </details>
-  );
+  const content = data ? <><GrowthReport data={data}/><MapCheck/></> : <p role="status">{isError ? "No se pudieron verificar las cifras." : "Consultando el portal…"}</p>;
+  if (expanded) return <div className="rounded-lg border bg-card p-4">{content}</div>;
+  return <details className="rounded-lg border bg-card p-4" onToggle={e => set(e.currentTarget.open)}>
+    <summary className="cursor-pointer font-semibold">Posicionamiento y crecimiento</summary>
+    {open && content}
+  </details>;
 }
 export function GrowthReport({ data: d }: { data: Awaited<ReturnType<typeof growthSnapshot>> }) {
   return (

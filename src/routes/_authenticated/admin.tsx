@@ -1,6 +1,7 @@
 import { getMyRoles } from "@/lib/admin.functions";
 import { allowed } from "@/lib/editorial-access";
-import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import type { BusinessModule } from "@/lib/admin-navigation";
+import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
 import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2, Eye, CalendarClock, BarChart3, BriefcaseBusiness, Activity, Search, Menu, Globe, ShieldCheck } from "lucide-react";
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminLayout() {
   const { user, ready, rolesLoading, isStaff, isAdmin, roles } = useCurrentUser();
   const navigate = useNavigate();
+  const activeModule = useRouterState({select: s => new URLSearchParams(s.location.searchStr).get("modulo")});
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -46,7 +48,7 @@ function AdminLayout() {
 
   const groups = <>
     <NavGroup label="Centro de control">
-      <NavItem to="/admin" icon={<LayoutDashboard className="h-4 w-4" />}>Resumen</NavItem>
+      <Link to="/admin" search={{}} activeOptions={{ exact:true }} activeProps={{className: activeModule ? "" : "active"}} className="flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold text-foreground/80 hover:bg-secondary [&.active]:bg-primary [&.active]:text-primary-foreground"><LayoutDashboard className="h-4 w-4 shrink-0"/>Resumen</Link>
       <AnchorItem href="/admin#agenda" icon={<CalendarClock className="h-4 w-4" />}>Agenda editorial</AnchorItem>
     </NavGroup>
     <NavGroup label="Redacción">
@@ -64,9 +66,9 @@ function AdminLayout() {
       <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>
     </NavGroup>}
     {isAdmin && <NavGroup label="Negocio y crecimiento">
-      <AnchorItem href="/admin/corresponsales?seccion=stats" icon={<BarChart3 className="h-4 w-4" />}>Estadísticas del equipo</AnchorItem>
-      <AnchorItem href="/admin#seo" icon={<Globe className="h-4 w-4" />}>SEO y posicionamiento</AnchorItem>
-      <AnchorItem href="/admin#comercial" icon={<BriefcaseBusiness className="h-4 w-4" />}>Comercial</AnchorItem>
+      <BusinessItem modulo="equipo" icon={<BarChart3 className="h-4 w-4" />}>Estadísticas del equipo</BusinessItem>
+      <BusinessItem modulo="seo" icon={<Globe className="h-4 w-4" />}>SEO y posicionamiento</BusinessItem>
+      <BusinessItem modulo="comercial" icon={<BriefcaseBusiness className="h-4 w-4" />}>Comercial</BusinessItem>
     </NavGroup>}
     <NavGroup label="Sistema">
       <AnchorItem href="/admin#automatizacion" icon={<Activity className="h-4 w-4" />}>Automatizaciones</AnchorItem>
@@ -138,4 +140,8 @@ function NavGroup({ label, children }: {label: string; children: React.ReactNode
 }
 function AnchorItem({ href, icon, children }: {href: string; icon: React.ReactNode; children: React.ReactNode}) {
   return <a href={href} className="flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold text-foreground/80 transition-colors hover:bg-secondary"><span className="shrink-0">{icon}</span><span className="min-w-0">{children}</span></a>;
+}
+
+function BusinessItem({modulo, icon, children}: {modulo: BusinessModule; icon:React.ReactNode; children:React.ReactNode}) {
+  return <Link to="/admin" search={{modulo}} activeOptions={{exact:true,includeSearch:true}} activeProps={{className:"active"}} className="flex min-w-0 items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold text-foreground/80 transition-colors hover:bg-secondary [&.active]:bg-primary [&.active]:text-primary-foreground"><span className="shrink-0">{icon}</span><span className="min-w-0">{children}</span></Link>;
 }

@@ -18,7 +18,7 @@ function fields(e: FormEvent<HTMLFormElement>) {
   e.preventDefault();
   return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
 }
-type AdminSection = "people" | "invites" | "publications" | "projects" | "stats" | "tools";
+type AdminSection = import("@/lib/admin-navigation").DeskSection;
 const adminSections: { id: AdminSection; label: string; icon: typeof Users }[] = [
   { id: "people", label: "Colaboradores", icon: Users },
   { id: "invites", label: "Invitaciones", icon: Mail },
@@ -597,18 +597,16 @@ const status: Record<string, string> = {
   scheduled: "Programado",
   archived: "Archivado",
 };
-export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; loadStaffDesk?: (scope?: string) => Promise<Desk> }) {
+export function Newsroom({ staff = false, loadStaffDesk, initialSection }: { staff?: boolean; loadStaffDesk?: (scope?: string) => Promise<Desk>; initialSection?: AdminSection }) {
   const [data, set] = useState<Desk>(),
     [id, choose] = useState(""),
     [msg, tell] = useState(""),
     [busy, lock] = useState(false);
   const [ticket, invite] = useState("");
-  const [section, setSection] = useState<AdminSection>("people");
+  const [section, setSection] = useState<AdminSection>(staff ? initialSection ?? "people" : "people");
   useEffect(() => {
-    if (!staff) return;
-    const section = adminSections.find(s => s.id === new URLSearchParams(window.location.search).get("seccion"));
-    if (section) setSection(section.id);
-  }, [staff]);
+    if (staff) setSection(initialSection ?? "people");
+  }, [staff, initialSection]);
   const [scope, selectDesk] = useState<Desk>();
   async function readStaff(scope?: string) {
     // Production staff uses the dedicated private RPC; the legacy adapter remains for isolated demos.

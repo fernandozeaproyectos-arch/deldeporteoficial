@@ -7,7 +7,7 @@ import { SocialVideos } from "./SocialVideos";
 
 const REFRESH_MS = 60_000;
 
-export function CorrespondentStats({ initial }: { initial?: string }) {
+export function CorrespondentStats({ initial, embedded = false }: { initial?: string; embedded?: boolean }) {
   const [bureau, setBureau] = useState(initial);
   const load = useServerFn(correspondentStats);
   const { data, error, isFetching, refetch, dataUpdatedAt } = useQuery({
@@ -18,8 +18,9 @@ export function CorrespondentStats({ initial }: { initial?: string }) {
     retry: false,
     gcTime: 0,
   });
+  const Container = embedded ? "section" : "main";
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 grid gap-6">
+    <Container className="mx-auto max-w-6xl px-4 py-8 grid gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Estadísticas</p>
@@ -72,7 +73,7 @@ export function CorrespondentStats({ initial }: { initial?: string }) {
       {!data && !error && <p>Cargando estadísticas…</p>}
       {data && <SocialVideos bureau={data.options ? data.bureau.slug : undefined} />}
       {data && <Report d={data} />}
-    </main>
+    </Container>
   );
 }
 
