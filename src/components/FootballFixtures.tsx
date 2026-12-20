@@ -4,6 +4,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { filterByLeague } from "@/lib/football-leagues";
+import { isFutureFixture } from "@/lib/football-refresh-policy";
 import {
   type BoardState,
   type Fixture,
@@ -14,6 +15,7 @@ import {
   isFinished,
   isLive,
   isStale,
+  pendingBoardFixtures,
   statusText,
   unconfirmedFixtures,
   useUserTimeZone,
@@ -82,9 +84,10 @@ export function useFixtures(mode: Mode, leagueId: number | null = null) {
  */
 /**
  * Instante estable: SSR y el primer render del navegador comparten un valor
- * determinista derivado de los datos; tras montar se usa la hora real.
+ * determinista de React Query (instante de lectura, no de actualización del marcador);
+ * tras montar se usa la hora real.
  */
-export function useStableNow(lastUpdate: string | null) {
+export function useStableNow(dataUpdatedAt: number) {
   const [mounted, setMounted] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -93,23 +96,24 @@ export function useStableNow(lastUpdate: string | null) {
     return () => clearInterval(id);
   }, []);
   return useMemo(() => {
-    if (!mounted) return lastUpdate ? Date.parse(lastUpdate) : 0;
+    if (!mounted) return dataUpdatedAt;
     return Date.now();
-  }, [mounted, tick, lastUpdate]);
+  }, [mounted, tick, dataUpdatedAt]);
 }
 
 export function useBoard() {
-  const { data, isLoading, isError } = useFixtures("board");
+  const { data, dataUpdatedAt, isLoading, isError } = useFixtures("board");
   const all = data ?? [];
   const lastUpdate = all.reduce<string | null>(
     (acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc),
     null,
   );
-  const stable = useStableNow(lastUpdate);
+  const stable = useStableNow(dataUpdatedAt);
   const now = stable || Date.now();
   const fixtures = boardFixtures(all, now);
   const unconfirmed = unconfirmedFixtures(all, now);
-  return { fixtures, unconfirmed, isLoading, isError, lastUpdate, now };
+  const pending = pendingBoardFixtures(all, now);
+  return { fixtures, unconfirmed, pending, isLoading, isError, lastUpdate, now };
 }
 
 
@@ -305,12 +309,10 @@ function TeamLine({
 
 /** Lista de partidos según la sección. Diseño reutilizado del sitio. */
 export function FootballFixtures({ mode, leagueId = null }: { mode: Mode; leagueId?: number | null }) {
-  const { data, isLoading, isError } = useFixtures(mode, leagueId);
+  const { data, dataUpdatedAt, isLoading, isError } = useFixtures(mode, leagueId);
   const tz = useUserTimeZone();
   const fixtures = data ?? [];
-  const stable = useStableNow(
-    fixtures.reduce<string | null>((acc, f) => (!acc || f.updated_at > acc ? f.updated_at : acc), null),
-  );
+  const stable = useStableNow(dataUpdatedAt);
 
   if (isLoading) return <p className="px-2 py-6 text-sm text-muted-foreground">Cargando partidos…</p>;
   if (isError)
@@ -325,8 +327,9 @@ export function FootballFixtures({ mode, leagueId = null }: { mode: Mode; league
 
     const board = boardFixtures(fixtures, now);
     const boardIds = new Set(board.map((f) => f.fixture_id));
+    const pending = pendingBoardFixtures(fixtures, now);
     const upcoming = fixtures
-      .filter((f) => !boardIds.has(f.fixture_id) && !isLive(f) && !isFinished(f))
+      .filter((f) => !boardIds.has(f.fixture_id) && isFutureFixture(f, now))
       .sort((a, b) => a.kickoff_at.localeCompare(b.kickoff_at))
       .slice(0, 8);
     const lastUpdate = fixtures.reduce<string | null>(
@@ -338,7 +341,7 @@ export function FootballFixtures({ mode, leagueId = null }: { mode: Mode; league
       <div>
         {board.length === 0 ? (
           <p className="px-2 py-4 text-sm text-muted-foreground">
-            No hay partidos en vivo en este momento
+            {pending.length > 0 ? "Marcadores en espera de actualización." : "No hay partidos en vivo en este momento"}
           </p>
         ) : (
           <ul className="divide-y divide-border">
@@ -346,6 +349,24 @@ export function FootballFixtures({ mode, leagueId = null }: { mode: Mode; league
               <BoardRow key={f.fixture_id} fixture={f} now={now} />
             ))}
           </ul>
+        )}
+
+        {pending.length > 0 && (
+          <div className="mt-3 border-t border-border px-2 pt-3">
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+              Pendientes de confirmación
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">La fuente de marcadores presenta demoras. No se muestran minutos ni resultados sin confirmar.</p>
+            <ul className="mt-2 divide-y divide-border">
+              {pending.map((f) => (
+                <li key={f.fixture_id} className="py-2">
+                  <p className="text-[11px] uppercase text-muted-foreground">{f.league_name}</p>
+                  <p className="text-sm font-medium">{f.home_team_name} vs. {f.away_team_name}</p>
+                  <p className="text-[11px]"><MatchTime iso={f.kickoff_at} /></p>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {upcoming.length > 0 && (

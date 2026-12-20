@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import process from "node:process";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { ALLOWED_LEAGUE_IDS, FINISHED_STATUSES, LIVE_STATUSES, TOP_LEAGUE_IDS } from "@/lib/football";
+import { nextScheduledSyncAt } from "@/lib/football-refresh-policy";
+import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 
 /**
  * sync-live-football
@@ -9,7 +11,7 @@ import { ALLOWED_LEAGUE_IDS, FINISHED_STATUSES, LIVE_STATUSES, TOP_LEAGUE_IDS } 
  * Única puerta hacia API-Football v3. La ejecuta un cron cada 5 minutos y
  * decide SOLO con datos de Supabase si corresponde llamar al proveedor:
  *
- *   - Agenda: UNA consulta al día (importa todos los partidos de la fecha).
+ *   - Agenda: hasta dos consultas diarias (hoy y mañana, hora de México).
  *   - Actualización: solo si existe un partido a 10 min de empezar, en curso
  *     o pendiente de confirmarse como finalizado. Una única consulta agrupada
  *     para todos ellos (nunca una por partido o por liga).
@@ -95,16 +97,21 @@ let remainingHeader: number | null = null;
 /** Una sola llamada, sin reintentos: si falla se espera al siguiente ciclo. */
 async function apiGet(path: string, key: string): Promise<any> {
   try {
-    const res = await fetch(`${API}${path}`, { headers: { "x-apisports-key": key } });
+    const res = await fetch(`${API}${path}`, {
+      headers: { "x-apisports-key": key, "Cache-Control": "no-cache" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const retryAfter = res.headers.get("Retry-After");
     const rem = res.headers.get("x-ratelimit-requests-remaining");
-    if (rem != null && rem !== "") remainingHeader = Number(rem);
-    if (!res.ok) return { __error: `HTTP ${res.status}` };
+    if (rem != null && rem !== "" && Number.isFinite(Number(rem))) remainingHeader = Number(rem);
+    if (!res.ok) return { __error: `HTTP ${res.status}`, __retryAfter: retryAfter };
     const json = await res.json();
     // La API responde 200 con `errors` cuando hay problema de plan o cuota:
     // se trata como error para no registrar un "ok:0" engañoso.
     const errs = json?.errors;
     const hasErrors = Array.isArray(errs) ? errs.length > 0 : errs && Object.keys(errs).length > 0;
-    if (hasErrors) return { __error: `api:${JSON.stringify(errs).slice(0, 120)}` };
+    if (hasErrors) return { __error: `api:${JSON.stringify(errs).slice(0, 120)}`, __retryAfter: retryAfter };
     return json;
   } catch (err) {
     return { __error: String(err) };
@@ -208,8 +215,13 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        const startedAt = Date.now();
         remainingHeader = null;
         const force = new URL(request.url).searchParams.get("force") === "1";
+        // The normal scheduler needs no change, but public callers cannot force additional provider requests.
+        if (force && !(await authorizedRssRequest(request))) {
+          return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
+        }
 
         const key = process.env["API_FOOTBALL_KEY"];
         if (!key) {
@@ -218,7 +230,16 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
 
         const usage = await getUsage();
         const actions: string[] = [];
-        // 1) Agenda: hoy y los dos días siguientes (hora de México), una vez por día local.
+        const nextAllowed = usage.next_allowed_at ? Date.parse(usage.next_allowed_at) : 0;
+        // A manual refresh must respect the provider cooldown too.
+        if (Date.now() < nextAllowed) {
+          return Response.json({ ok: true, actions, skipped: "waiting_next_cycle", nextAllowedAt: usage.next_allowed_at });
+        }
+        const addStandings = async () => {
+          try { actions.push(...(await syncStandings(key))); }
+          catch { actions.push("standings_error"); }
+        };
+        // 1) Agenda: hoy y mañana (hora de México), una vez por día local.
         const calendarDone =
           usage.last_calendar_sync &&
           new Intl.DateTimeFormat("en-CA", { timeZone: OPERATIONAL_TZ }).format(new Date(usage.last_calendar_sync)) ===
@@ -230,10 +251,11 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
             if (!(await reserve("calendar"))) { failed = true; break; }
             const json = await apiGet(`/fixtures?date=${operationalDay(off)}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`, key);
             if (json?.__error) {
-              await record({ result: `agenda_error:${json.__error}`, remaining: remainingHeader });
+              await record({ result: `agenda_error:${json.__error}`, remaining: remainingHeader, nextAllowedAt: new Date(nextScheduledSyncAt(startedAt, 5, Date.now(), json.__retryAfter ?? null)).toISOString() });
               actions.push(`calendar_error:${json.__error}`);
-              failed = true;
-              break;
+              // The provider already rejected this request; do not make additional requests in the same cycle.
+              await addStandings();
+              return Response.json({ ok: false, actions, error: json.__error });
             }
             const rows = (json.response ?? []).filter(allowed).map(mapFixture);
             await upsertFixtures(rows);
@@ -245,27 +267,21 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
           }
         }
 
-        // 1b) Tablas de posiciones: al terminar partidos (jornada activa) o cada 12 h.
-        actions.push(...(await syncStandings(key)));
-
         // 2) Actualización de marcadores: solo si Supabase dice que hace falta.
         const { relevant, top } = await relevance();
         if (!relevant && !force) {
           await record({ result: "sin_partidos_relevantes" });
+          await addStandings();
           return Response.json({ ok: true, actions, skipped: "no_relevant_fixtures" });
         }
 
         const wait = intervalMinutes(top);
-        const nextAllowed = usage.next_allowed_at ? new Date(usage.next_allowed_at).getTime() : 0;
-        if (!force && Date.now() < nextAllowed) {
-          return Response.json({ ok: true, actions, skipped: "waiting_next_cycle", nextAllowedAt: usage.next_allowed_at });
-        }
         if (!(await reserve("update"))) {
           await record({ result: "error_registro_consulta" });
           return Response.json({ ok: true, actions, skipped: "usage_record_failed" });
         }
 
-        const nextAt = new Date(Date.now() + wait * 60_000).toISOString();
+        const nextAt = new Date(nextScheduledSyncAt(startedAt, wait, Date.now())).toISOString();
         // UNA sola consulta agrupada: cubre próximos, en vivo, descanso,
         // finalizados y suspendidos del día.
         const json = await apiGet(
@@ -273,8 +289,10 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
           key,
         );
         if (json?.__error) {
-          await record({ result: `error:${json.__error}`, nextAllowedAt: nextAt, remaining: remainingHeader });
-          return Response.json({ ok: false, actions, error: json.__error, nextAllowedAt: nextAt });
+          const retryAt = new Date(nextScheduledSyncAt(startedAt, wait, Date.now(), json.__retryAfter ?? null)).toISOString();
+          await record({ result: `error:${json.__error}`, nextAllowedAt: retryAt, remaining: remainingHeader });
+          await addStandings();
+          return Response.json({ ok: false, actions, error: json.__error, nextAllowedAt: retryAt });
         }
 
         const rows = (json.response ?? []).filter(allowed).map(mapFixture);
@@ -286,6 +304,8 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
           live: true,
         });
         actions.push(`live:${rows.length}`);
+        // Actualizar las posiciones solo después de guardar los marcadores.
+        await addStandings();
 
         return Response.json({
           ok: true,
