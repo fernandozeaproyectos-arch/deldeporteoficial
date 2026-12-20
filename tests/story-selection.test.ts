@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   STORY_THEME_SLUGS, STORY_THEMES, formatStoryDate, isStoryEligible, isStoryTheme,
-  pickHomeStories, storyThemeName, storyThemeProblem,
+  pickHomeStories, storyThemeName, storyThemeProblem, storySelectionValue,
 } from "../src/lib/stories";
 import { mosaicCoverKey } from "../src/lib/home-feed";
 import { ARTICLE_CARD_FIELDS, PUBLIC_ARTICLE_FIELDS, presentPublicArticle } from "../src/lib/article-projection";
@@ -53,6 +53,25 @@ describe("autorización para marcar", () => {
   test("Exclusivas sólo para contenido original", () => {
     expect(storyThemeProblem({ ...base, theme: "exclusivas" })).not.toBeNull();
     expect(storyThemeProblem({ ...base, theme: "exclusivas", isOriginal: true })).toBeNull();
+  });
+});
+
+describe("colección única en el editor", () => {
+  test("al incluir una nota nueva usa la marca genérica permitida", () => {
+    expect(storySelectionValue(true, true, null)).toBe("historia-deportiva");
+    expect(storySelectionValue(true, true, "")).toBe("historia-deportiva");
+  });
+  test("conserva cada marca anterior al guardar o volver a activar", () => {
+    for (const theme of STORY_THEME_SLUGS) {
+      expect(storySelectionValue(true, true, theme)).toBe(theme);
+    }
+  });
+  test("desmarcar envía null", () => {
+    expect(storySelectionValue(true, false, "leyendas")).toBeNull();
+  });
+  test("otros roles no envían el campo al activar ni desmarcar", () => {
+    expect(storySelectionValue(false, true, "leyendas")).toBeUndefined();
+    expect(storySelectionValue(false, false, "leyendas")).toBeUndefined();
   });
 });
 

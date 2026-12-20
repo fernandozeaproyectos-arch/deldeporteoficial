@@ -1,6 +1,5 @@
 import { CATEGORIES } from "./categories";
 import { mergeHomeFeed } from "./home-feed";
-import { isStoryTheme } from "./stories";
 import { createServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { CategorySlug } from "./categories";
@@ -174,25 +173,20 @@ export const listArticleCards = createServerFn({ method: "GET" })
 
 /** Historias: publicaciones seleccionadas por la redacción, de cualquier disciplina. */
 export const listStories = createServerFn({ method: "GET" })
-  .inputValidator((d: { theme?: string; page?: number }) => d)
+  .inputValidator((d: { page?: number }) => d)
   .handler(async ({ data }) => {
     const page=Number.isInteger(data.page)&&data.page!>0&&data.page!<=10000?data.page!:1;
     const size=24;
     const now=new Date().toISOString();
-    const theme=isStoryTheme(data.theme)?data.theme:null;
-    let q = supabase.from("articles").select(CARD_FIELDS)
+    const list = await supabase.from("articles").select(CARD_FIELDS)
       .eq("status","published").lte("published_at",now).not("story_theme","is",null)
       .order("published_at",{ascending:false}).order("id",{ascending:false})
       .range((page-1)*size,page*size);
-    if (theme) q = q.eq("story_theme",theme);
-    const [list,used] = await Promise.all([q, supabase.from("articles").select("story_theme")
-      .eq("status","published").lte("published_at",now).not("story_theme","is",null).limit(1000)]);
     if (list.error) {
       console.error("listStories error", list.error);
       throw Error("No se pudo cargar Historias");
     }
-    const themes=[...new Set((used.data??[]).map(row=>row.story_theme).filter(isStoryTheme))];
-    return { theme, themes, articles:(list.data??[]).slice(0,size).map(sanitizeRow), hasMore:(list.data?.length??0)>size };
+    return { articles:(list.data??[]).slice(0,size).map(sanitizeRow), hasMore:(list.data?.length??0)>size };
   });
 
 export const searchArticles = createServerFn({ method: "GET" })

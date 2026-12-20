@@ -2,7 +2,6 @@ import { archiveLinks } from "@/lib/archive-links";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { listArticleCards, listStories } from "@/lib/articles.functions";
-import { isStoryTheme, storyThemeName } from "@/lib/stories";
 import { StoriesHub } from "@/components/StoriesHub";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -19,43 +18,41 @@ const catQuery = (slug: CategorySlug, page:number) =>
   });
 
 /** Historias: selección editorial transversal en la URL de siempre. */
-const storiesQuery = (theme: string | undefined, page: number) =>
+const storiesQuery = (page: number) =>
   queryOptions({
-    queryKey: ["stories", theme ?? "", page],
-    queryFn: () => listStories({ data: { ...(theme ? { theme } : {}), page } }),
+    queryKey: ["stories", page],
+    queryFn: () => listStories({ data: { page } }),
   });
 
 export const Route = createFileRoute("/categoria/$slug")({
   beforeLoad: ({ params }) => {
     if (!VALID.includes(params.slug as CategorySlug)) throw notFound();
   },
-  validateSearch:(search:Record<string,unknown>):{pagina?:number;tema?:string}=>{
+  validateSearch:(search:Record<string,unknown>):{pagina?:number}=>{
     const n=Number(search["pagina"]);
-    const tema=search["tema"];
-    return {...(Number.isInteger(n)&&n>1&&n<=10000?{pagina:n}:{}),...(isStoryTheme(tema)?{tema}:{})};
+    return Number.isInteger(n)&&n>1&&n<=10000?{pagina:n}:{};
   },
-  loaderDeps:({search})=>({page:search.pagina||1,tema:search.tema}),
+  loaderDeps:({search})=>({page:search.pagina||1}),
   loader:async({context,params,deps})=>{
     if(params.slug==="historias"){
-      const result=await context.queryClient.ensureQueryData(storiesQuery(deps.tema,deps.page));
+      const result=await context.queryClient.ensureQueryData(storiesQuery(deps.page));
       if(deps.page>1&&!result.articles.length)throw notFound();
-      return {page:deps.page,empty:!result.articles.length,tema:deps.tema};
+      return {page:deps.page,empty:!result.articles.length};
     }
     const result=await context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug,deps.page));
     if(deps.page>1&&!result.articles.length)throw notFound();
-    return {page:deps.page,empty:!result.articles.length,tema:undefined as string|undefined};
+    return {page:deps.page,empty:!result.articles.length};
   },
   head: ({ params, loaderData }) => {
     const c = CATEGORY_MAP[params.slug as CategorySlug];
     const page=loaderData?.page||1;
     const suffix=page>1?" · Página "+page:"";
     const stories=params.slug==="historias";
-    const tema=stories?loaderData?.tema:undefined;
-    const query=[tema?"tema="+tema:"",page>1?"pagina="+page:""].filter(Boolean).join("&");
+    const query=page>1?"pagina="+page:"";
     const url = `https://deldeporte.com/categoria/${params.slug}`+(query?"?"+query:"");
-    const name=stories?"Historias · "+(storyThemeName(tema)??"Más allá del marcador"):c?.name ?? "Categoría";
+    const name=stories?"Historias · Más allá del marcador":c?.name ?? "Categoría";
     const description=stories
-      ?"Leyendas, rivalidades y episodios de la memoria deportiva seleccionados por la redacción de DelDeporte."
+      ?"Historias de la memoria deportiva, estadios y recintos emblemáticos seleccionadas por la redacción de DelDeporte."
       :c?.description ?? "Noticias deportivas";
     return {
       meta: [
@@ -105,13 +102,13 @@ export const Route = createFileRoute("/categoria/$slug")({
 });
 
 function StoriesPage() {
-  const { page, tema } = Route.useLoaderData();
-  const { data } = useSuspenseQuery(storiesQuery(tema, page));
+  const { page } = Route.useLoaderData();
+  const { data } = useSuspenseQuery(storiesQuery(page));
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <main className="mx-auto max-w-7xl px-4 py-8">
-        <StoriesHub articles={data.articles} themes={data.themes} theme={data.theme} page={page} hasMore={data.hasMore} />
+        <StoriesHub articles={data.articles} page={page} hasMore={data.hasMore} />
       </main>
       <SiteFooter />
     </div>

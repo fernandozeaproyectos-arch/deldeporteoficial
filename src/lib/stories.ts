@@ -25,6 +25,16 @@ export function storyThemeName(value: unknown): string | null {
   return STORY_THEMES.find((theme) => theme.slug === value)?.name ?? null;
 }
 
+/** Checkbox editorial: conserva la marca anterior; las nuevas usan el marcador genérico. */
+export function storySelectionValue(
+  canPublish: boolean,
+  included: boolean,
+  previous: string | null | undefined,
+): string | null | undefined {
+  if (!canPublish) return undefined;
+  return included ? previous || "historia-deportiva" : null;
+}
+
 /**
  * Regla de autorización para marcar o desmarcar. `undefined` = el campo no se
  * envió y el valor guardado se conserva. Devuelve el motivo del rechazo o null.

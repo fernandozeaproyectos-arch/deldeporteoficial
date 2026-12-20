@@ -6,7 +6,7 @@ import { saveArticle } from "@/lib/admin.functions";
 import { autoPublishArticleToInstagram } from "@/lib/instagram.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/categories";
-import { STORY_THEMES } from "@/lib/stories";
+import { storySelectionValue } from "@/lib/stories";
 import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -178,7 +178,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         if (payload[k] === "") payload[k] = null;
       });
       // Sólo admin/editor envían la selección; para el resto se conserva lo guardado.
-      if (isEditor) payload.story_theme = payload.story_theme || null;
+      if (isEditor) payload.story_theme = storySelectionValue(isEditor, !!payload.story_theme, payload.story_theme);
       else delete payload.story_theme;
       if (payload.scheduled_at) payload.scheduled_at = new Date(payload.scheduled_at).toISOString();
       if (payload.reading_time === "" || payload.reading_time == null) payload.reading_time = null;
@@ -343,13 +343,14 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
             </select>
           </Field>
           {isEditor && (
-            <Field label="Historias">
-              <select aria-label="Historias" value={form.story_theme} onChange={(e) => set("story_theme", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
-                <option value="">Sin selección</option>
-                {STORY_THEMES.map(t => <option key={t.slug} value={t.slug} disabled={t.slug === "exclusivas" && !initial?.is_original}>{t.name}</option>)}
-              </select>
-              <p className="mt-1 text-[11px] text-muted-foreground">Selección editorial: la nota conserva su categoría y su URL. «Exclusivas» sólo para contenido original.</p>
-            </Field>
+            <div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={!!form.story_theme}
+                  onChange={(e) => set("story_theme", storySelectionValue(true, e.target.checked, initial?.story_theme || form.story_theme) ?? "")} />
+                Incluir en Historias
+              </label>
+              <p className="mt-1 text-[11px] text-muted-foreground">Selección editorial: la nota conserva su categoría y su URL.</p>
+            </div>
           )}
           <Field label="Tipo de pieza">
             <select value={form.article_type} onChange={(e) => set("article_type", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
