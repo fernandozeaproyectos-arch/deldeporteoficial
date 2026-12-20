@@ -1,3 +1,4 @@
+import { isEditorialPermissionError } from "@/lib/rss-run-diagnostics";
 import {reviewSignals} from "@/lib/editorial-review";
 import { finishRun, reconcileRuns } from "@/lib/rss-log.server";
 import { restoreCoverDeferredArticles } from "@/lib/cover-visibility-repair.server";
@@ -356,6 +357,7 @@ const runStats = {
   repaired: 0,
   topPriority: null as string | null,
   failureKind: null as string | null,
+  writePermissionError: null as string | null,
   reasons: [] as string[],
 };
 
@@ -866,6 +868,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
   runStats.repaired = 0;
   runStats.topPriority = null;
   runStats.failureKind = null;
+  runStats.writePermissionError = null;
   ledger = new CandidateLedger();
   draftRecords = [];
   resetSourceHealth();
@@ -1266,6 +1269,9 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
 
     if (error) {
       console.error("insert failed", error);
+      if (isEditorialPermissionError(error.message)) {
+        runStats.writePermissionError = "Bloqueo de permisos del publicador RSS (editorial_access).";
+      }
       settle("rejected_draft", [`no se pudo guardar la nota: ${error.message ?? "error de base de datos"}`]);
       runStats.reasons.push(`error al guardar: ${draft.title.slice(0, 60)}`);
       continue;
@@ -1338,6 +1344,7 @@ async function executePublicationAndLog(assertLease: () => Promise<void>) {
   let errorText: string | null = null;
   try {
     created = await runCycle(logId, assertLease, created);
+    errorText = runStats.writePermissionError;
   } catch (err) {
     errorText = err instanceof Error ? err.message : String(err);
     console.error("[generate-news] ciclo con error", err);
@@ -1364,7 +1371,7 @@ async function executePublicationAndLog(assertLease: () => Promise<void>) {
         priority_candidates: runStats.priority,
         ai_calls: 0,
         top_priority: runStats.topPriority,
-        failure_kind: errorText ? "falló la captación" : runStats.failureKind,
+        failure_kind: runStats.writePermissionError ? "falló el permiso de publicación" : errorText ? "falló la captación" : runStats.failureKind,
         detail: ledger.entries.length
           ? ledger.summary({
               engine: "rss-deterministic",

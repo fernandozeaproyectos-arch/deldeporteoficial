@@ -125,3 +125,16 @@ export function serializeRssRun(
   }
   return json;
 }
+
+/** A private-role SQL permission failure is operational, not an editorial quality rejection. */
+export function isEditorialPermissionError(value: unknown): boolean {
+  return typeof value === "string" && /permission denied for function (?:app_private\.)?editorial_access\b/i.test(value);
+}
+export function hasEditorialPermissionError(run: {error?:unknown;detail?:unknown;drafts?:unknown}|null|undefined):boolean {
+  if (!run) return false;
+  return [run.error,run.detail,run.drafts].some(value=>{
+    if (typeof value === "string") return isEditorialPermissionError(value);
+    if (!value) return false;
+    try {return isEditorialPermissionError(JSON.stringify(value));}catch{return false;}
+  });
+}

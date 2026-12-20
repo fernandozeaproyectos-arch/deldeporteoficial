@@ -1,6 +1,6 @@
 import { editorialDayStart } from "./admin-control";
 import { verifiedCoverMetadata } from "@/lib/cover-delivery";
-import { rssRunDiagnostics } from "./rss-run-diagnostics";
+import { rssRunDiagnostics, hasEditorialPermissionError } from "./rss-run-diagnostics";
 import { allowed, requireAction } from "@/lib/editorial-access";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -378,7 +378,9 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
     if (runsError) throw new Error("No se pudo consultar el registro del motor RSS.");
     const list = (runs ?? []) as any[];
     const last = list[0] ?? null;
-    const lastError = list.find((r) => r.error)?.error ?? null;
+    const lastCompleted = list.find(r => r.finished_at) ?? null;
+    const permissionBlocked = hasEditorialPermissionError(last) || (!last?.finished_at && hasEditorialPermissionError(lastCompleted));
+    const lastError = permissionBlocked ? "Bloqueo de permisos del publicador RSS (editorial_access)." : list.find((r) => r.error)?.error ?? null;
 
     // El día editorial se reinicia a medianoche en Ciudad de México.
     const mxNow = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Mexico_City" }));
@@ -485,7 +487,7 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       duplicates: last?.duplicates ?? 0,
       priorityCandidates: last?.priority_candidates ?? 0,
       topPriority: last?.top_priority ?? null,
-      failureKind: last?.failure_kind ?? null,
+      failureKind: permissionBlocked ? "falló el permiso de publicación" : last?.failure_kind ?? null,
       publishedToday: publishedToday ?? 0,
       topReasons,
       lastError,
