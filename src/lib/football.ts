@@ -6,6 +6,7 @@
  * `/api/public/hooks/sync-live-football`.
  */
 import { useEffect, useState } from "react";
+import { LIVE_DATA_EXPIRY_MS, isAwaitingKickoffConfirmation } from "./football-refresh-policy";
 
 /** Ligas autorizadas (league_id de API-Football v3). */
 export const ALLOWED_LEAGUES: Record<number, string> = {
@@ -13,6 +14,7 @@ export const ALLOWED_LEAGUES: Record<number, string> = {
   262: "Liga MX",
   253: "MLS",
   2: "UEFA Champions League",
+  3: "UEFA Europa League",
   140: "LaLiga",
   39: "Premier League",
   78: "Bundesliga",
@@ -126,6 +128,7 @@ export function boardState(f: Fixture, now: number = Date.now()): BoardState | n
     return now - end <= FIN_WINDOW_MS ? "fin" : null;
   }
   if (f.status_short === "NS") {
+    if (isAwaitingKickoffConfirmation(f, now, PROX_GRACE_MS)) return null;
     const ko = new Date(f.kickoff_at).getTime();
     if (!Number.isFinite(ko)) return null;
     if (now >= ko - PROX_LEAD_MS && now <= ko + PROX_GRACE_MS) return "prox";
@@ -157,14 +160,14 @@ export function leaguePriority(leagueId: number): number {
   return i === -1 ? LEAGUE_PRIORITY.length : i;
 }
 
-/** Ordena por prioridad de liga, luego estado (en vivo → prox → fin), luego hora. */
+/** Primero los partidos en vivo; por estado, prioridad de liga y hora. */
 export function compareBoard(a: Fixture, b: Fixture, now: number = Date.now()): number {
-  const pa = leaguePriority(a.league_id);
-  const pb = leaguePriority(b.league_id);
-  if (pa !== pb) return pa - pb;
   const sa = STATE_ORDER[boardState(a, now) ?? "fin"];
   const sb = STATE_ORDER[boardState(b, now) ?? "fin"];
   if (sa !== sb) return sa - sb;
+  const pa = leaguePriority(a.league_id);
+  const pb = leaguePriority(b.league_id);
+  if (pa !== pb) return pa - pb;
   return a.kickoff_at.localeCompare(b.kickoff_at);
 }
 
@@ -181,7 +184,7 @@ export const STALE_MS = 12 * 60_000;
  * El partido sale del tablero y aparece en Resultados como pendiente de
  * confirmación. Nunca se infiere un resultado final.
  */
-export const UNCONFIRMED_MS = 20 * 60_000;
+export const UNCONFIRMED_MS = LIVE_DATA_EXPIRY_MS;
 
 export function isUnconfirmed(f: Fixture, now: number = Date.now()): boolean {
   if (!isLive(f)) return false;
@@ -193,6 +196,11 @@ export function isUnconfirmed(f: Fixture, now: number = Date.now()): boolean {
 /** Partidos activos con datos congelados: "Datos pendientes de confirmación". */
 export function unconfirmedFixtures(list: Fixture[], now: number = Date.now()): Fixture[] {
   return list.filter((f) => isUnconfirmed(f, now));
+}
+
+/** No inventar el inicio, el minuto ni el resultado cuando la fuente se congela. */
+export function pendingBoardFixtures(list: Fixture[], now: number = Date.now()): Fixture[] {
+  return list.filter((f) => isUnconfirmed(f, now) || isAwaitingKickoffConfirmation(f, now, PROX_GRACE_MS));
 }
 
 /**

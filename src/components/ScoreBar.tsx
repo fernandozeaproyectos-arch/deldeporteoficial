@@ -11,7 +11,7 @@ import {
 } from "@/lib/football";
 
 export function ScoreBar() {
-  const { fixtures, isLoading, now } = useBoard();
+  const { fixtures, pending, isLoading, isError, now } = useBoard();
   const shown = fixtures.slice(0, 4);
   const header = headerState(fixtures, now);
 
@@ -19,7 +19,7 @@ export function ScoreBar() {
     return (
       <div className="border-y border-border bg-card">
         <div className="mx-auto max-w-[1400px] px-4 py-2.5 text-xs text-muted-foreground">
-          No hay eventos en vivo en este momento
+          {isError ? "No pudimos actualizar los marcadores" : pending.length > 0 ? "Marcadores pendientes de actualización" : "No hay eventos en vivo en este momento"}
         </div>
       </div>
     );
@@ -36,7 +36,7 @@ export function ScoreBar() {
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
               </span>
             )}
-            {HEADER_LABEL[header]}
+            {header !== "live" && pending.length > 0 ? "Actualización demorada" : HEADER_LABEL[header]}
           </div>
         )}
 
