@@ -66,6 +66,7 @@ function AdminLayout() {
       <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>
     </NavGroup>}
     {isAdmin && <NavGroup label="Negocio y crecimiento">
+      <BusinessItem modulo="portal" icon={<Activity className="h-4 w-4" />}>Estadísticas del portal</BusinessItem>
       <BusinessItem modulo="equipo" icon={<BarChart3 className="h-4 w-4" />}>Estadísticas del equipo</BusinessItem>
       <BusinessItem modulo="seo" icon={<Globe className="h-4 w-4" />}>SEO y posicionamiento</BusinessItem>
       <BusinessItem modulo="comercial" icon={<BriefcaseBusiness className="h-4 w-4" />}>Comercial</BusinessItem>

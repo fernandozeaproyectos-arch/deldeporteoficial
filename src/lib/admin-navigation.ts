@@ -1,5 +1,5 @@
 /** URL-backed CMS modules. Unknown values fall back to the normal dashboard. */
-export const BUSINESS_MODULES = ["equipo", "seo", "comercial"] as const;
+export const BUSINESS_MODULES = ["equipo", "portal", "seo", "comercial"] as const;
 export type BusinessModule = (typeof BUSINESS_MODULES)[number];
 export function readBusinessSearch(search: Record<string, unknown>): { modulo?: BusinessModule } {
   const modulo = BUSINESS_MODULES.find(value => value === search.modulo);

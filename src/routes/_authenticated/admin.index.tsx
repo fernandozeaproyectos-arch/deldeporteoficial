@@ -1,5 +1,6 @@
 import { readBusinessSearch, type BusinessModule } from "@/lib/admin-navigation";
 import { CorrespondentStats } from "@/components/CorrespondentStats";
+import { PortalAnalytics } from "@/components/PortalAnalytics";
 import { Growth } from "@/components/Growth";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { allowed } from "@/lib/editorial-access";
@@ -10,14 +11,14 @@ import { getSportsApiUsage, getNewsAutomationStatus, publishRssNow, getMyRoles }
 import { getControlCenter } from "@/lib/admin-control.functions";
 import { ARTICLE_STATES, STATE_LABELS, formatCount, formatEditorialTime } from "@/lib/admin-control";
 import { useEffect, useState, type ReactNode } from "react";
-import { FileText, Clock, CheckCircle2, Archive, Pencil, Activity, ArrowUpRight, Bell, Users, CalendarClock, Download, RefreshCw, Newspaper, Share2, Globe, BriefcaseBusiness } from "lucide-react";
+import { FileText, Clock, CheckCircle2, Archive, Pencil, Activity, ArrowUpRight, Bell, Users, CalendarClock, Download, RefreshCw, BarChart3, Newspaper, Share2, Globe, BriefcaseBusiness } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   validateSearch: readBusinessSearch,
   beforeLoad: async ({search}) => {
     if (search.modulo) {
       const {roles} = await getMyRoles();
-      if (!allowed(roles,"correspondentStats")) throw redirect({to:"/admin",search:{}});
+      if (!allowed(roles,search.modulo === "portal" ? "portalAnalytics" : "correspondentStats")) throw redirect({to:"/admin",search:{}});
     }
   },
   component: AdminHome,
@@ -40,23 +41,24 @@ function BusinessModuleView({modulo}: {modulo:BusinessModule}) {
   const snapshot = useQuery({
     queryKey:["admin-articles","control-center",user?.id,isAdmin],
     queryFn:() => fetchSnapshot(),
-    enabled:ready && isAdmin && modulo !== "seo" && !!user?.id,
+    enabled:ready && isAdmin && (modulo === "equipo" || modulo === "comercial") && !!user?.id,
     staleTime:30_000,
   });
   if (!ready || rolesLoading) return <p role="status">Comprobando permisos…</p>;
   if (!isAdmin) return <p role="alert">Esta sección está reservada al administrador.</p>;
-  const title = {equipo:"Estadísticas del equipo",seo:"SEO y posicionamiento",comercial:"Centro comercial"}[modulo];
-  const Icon = {equipo:Users,seo:Globe,comercial:BriefcaseBusiness}[modulo];
+  const title = {portal:"Estadísticas del portal",equipo:"Estadísticas del equipo",seo:"SEO y posicionamiento",comercial:"Centro comercial"}[modulo];
+  const Icon = {portal:BarChart3,equipo:Users,seo:Globe,comercial:BriefcaseBusiness}[modulo];
   const admin = snapshot.isError ? undefined : snapshot.data?.admin;
   return <div className="mx-auto max-w-[1520px] space-y-5">
     <header className="rounded-2xl bg-[#102521] p-5 text-white sm:p-7">
       <Link to="/admin" search={{}} className="text-xs font-semibold text-emerald-200 hover:underline">← Centro de control</Link>
       <h1 className="mt-3 flex flex-wrap items-center gap-3 text-3xl font-black uppercase sm:text-4xl"><Icon size={26}/>{title}</h1>
     </header>
-    {modulo !== "seo" && <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+    {(modulo === "equipo" || modulo === "comercial") && <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
       <p role="status" className="text-muted-foreground">{snapshot.isPending ? "Consultando datos…" : snapshot.isError ? "No se pudo cargar el resumen." : admin ? "Información privada de administración" : "No hay datos administrativos disponibles."}</p>
       <button type="button" onClick={() => void snapshot.refetch()} disabled={snapshot.isFetching} className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm font-semibold disabled:opacity-50"><RefreshCw size={15}/> Actualizar</button>
     </div>}
+    {modulo === "portal" && <PortalAnalytics userId={user?.id}/>}
     {modulo === "equipo" && <><TeamSection admin={admin}/><CorrespondentStats embedded/></>}
     {modulo === "seo" && <Growth expanded/>}
     {modulo === "comercial" && <CommercialSection admin={admin}/>}
@@ -174,6 +176,7 @@ function AdminDashboard() {
         <QuickLink icon={<FileText size={19}/>} label="Revisar artículos" href="/admin/articulos?estado=review"/>
         {allowed(roles,"publish") && <QuickLink icon={<Users size={19}/>} label="Colaboradores" href="/admin/corresponsales"/>}
         {allowed(roles,"instagram") && <QuickLink icon={<Share2 size={19}/>} label="Publicar en redes" href="/admin/redes"/>}
+        {isAdmin && <Link to="/admin" search={{modulo:"portal"}} className="group flex min-w-0 items-center gap-2 rounded-lg border bg-card p-3 text-xs font-bold uppercase transition-colors hover:border-primary hover:bg-primary/5"><BarChart3 size={19} className="shrink-0 text-primary"/><span className="min-w-0 flex-1">Estadísticas del portal</span><ArrowUpRight size={13} className="hidden shrink-0 text-primary sm:block"/></Link>}
         {isAdmin && <QuickLink icon={<Users size={19}/>} label="Ver como colaborador" href="/mi-redaccion?vista=colaborador"/>}
       </div>
     </section>
