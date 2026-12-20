@@ -1,6 +1,6 @@
 import {publicImage} from "@/lib/editorial-seo";
 import { PortraitImage } from "./PortraitImage";
-import { Editorial } from "./Editorial";
+import { Editorial, projectCover } from "./Editorial";
 import { LiveCard } from "./LiveCard";
 import { ArticleCard } from "./ArticleCard";
 import { useQuery } from "@tanstack/react-query";
@@ -175,6 +175,7 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
     "Crónicas, vídeos y coberturas de la red de corresponsales de DelDeporte."
   ).slice(0, 160);
   const url = "https://deldeporte.com" + (s ? project(s) : p ? profile(p) : "/corresponsales");
+  const cover = publicImage((s ? projectCover(s) : "") || p?.portrait || p?.cover_url);
   return {
     meta: [
       { title },
@@ -182,7 +183,7 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:url", content: url },
-      ...(publicImage(s?.cover_url||p?.portrait||p?.cover_url) ? [{property:"og:image",content:publicImage(s?.cover_url||p?.portrait||p?.cover_url)!}]:[]),
+      ...(cover ? [{ property: "og:image", content: cover }] : []),
       ...(data?.demo ? [{ name: "robots", content: "noindex,nofollow" }] : []),
     ],
     scripts:[{type:"application/ld+json",children:JSON.stringify({
@@ -203,7 +204,7 @@ export function BureauPage({ data, p, s }: { data: Directory; p?: Person; s?: Se
         data={data}
         p={p}
         s={s}
-        cards={(stories) => <Cards stories={stories} demo={data.demo} />}
+        cards={(stories) => <Cards stories={stories} demo={data.demo} home={!!p && !s} />}
       />
       <SiteFooter />
     </>
