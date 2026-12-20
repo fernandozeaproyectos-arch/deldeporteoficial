@@ -595,7 +595,7 @@ const status: Record<string, string> = {
   scheduled: "Programado",
   archived: "Archivado",
 };
-export function Newsroom({ staff = false }: { staff?: boolean }) {
+export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; loadStaffDesk?: (scope?: string) => Promise<Desk> }) {
   const [data, set] = useState<Desk>(),
     [id, choose] = useState(""),
     [msg, tell] = useState(""),
@@ -603,6 +603,10 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
   const [ticket, invite] = useState("");
   const [section, setSection] = useState<AdminSection>("people");
   const [scope, selectDesk] = useState<Desk>();
+  async function readStaff(scope?: string) {
+    // Production staff uses the dedicated private RPC; the legacy adapter remains for isolated demos.
+    return loadStaffDesk ? loadStaffDesk(scope) : desk({ data: scope ?? true });
+  }
   async function manage(slug: string) {
     if (busy) return;
     if (
@@ -618,7 +622,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
         await refreshMain();
         selectDesk(undefined);
       } else {
-        const next = await desk({ data: slug });
+        const next = await readStaff(slug);
         if (!next.admin || next.people[0]?.slug !== slug) throw Error();
         selectDesk(next);
       }
@@ -644,12 +648,12 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
     }
   }
   async function refreshMain() {
-    const next = await desk({ data: staff });
+    const next = staff ? await readStaff() : await desk({ data: false });
     if (!Array.isArray(next?.people) || !Array.isArray(next.stories)) throw new Error("Respuesta incompleta. Vuelve a abrir Mi redacción.");
     set(next);
   }
   async function refresh() {
-    if (scope) selectDesk(await desk({ data: scope.people[0].slug }));
+    if (scope) selectDesk(await readStaff(scope.people[0].slug));
     else await refreshMain();
   }
   const run: Run = async (fn, message) => {
@@ -677,7 +681,10 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
       invite(token);
       return;
     }
-    refresh().catch(() => tell(staff ? "Necesitas una invitación activa o permisos editoriales." : "No se pudo cargar tu redacción. Comprueba la conexión y que hayas entrado con tu cuenta de corresponsal. (R3)"));
+    refresh().catch((error: unknown) => tell(staff
+      ? error instanceof Error && error.message.length < 180 && error.message !== "Forbidden"
+        ? error.message : "No se pudo abrir la redacción privada. Comprueba tu sesión y vuelve a intentar."
+      : "No se pudo cargar tu redacción. Comprueba la conexión y que hayas entrado con tu cuenta de corresponsal. (R3)"));
   }, []);
   useEffect(() => {
     if (staff || busy || ticket || !data) return;
