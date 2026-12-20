@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getHomeFeed, type ArticleRow } from "@/lib/articles.functions";
-import { mosaicCoverKey, mosaicColumns, pairHomeCategories, pickHomeCategory } from "@/lib/home-feed";
+import { mosaicCoverKey, mosaicColumns, pairHomeCategories, pickHomeCategory, pickLatestHeadlines } from "@/lib/home-feed";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -187,6 +187,12 @@ function Home() {
     .sort((x, y) => x.age - y.age)
     .slice(0, 7)
     .map((s) => s.a);
+  // "Últimas noticias": lo más reciente que ningún módulo anterior mostró.
+  const shownIds = new Set(
+    [...sliderArticles, ...related, ...sidebar, ...futbol, ...f1, ...nfl, ...nba, ...tenis, ...motogp, ...otrosDeportes, ...historias]
+      .map((a) => a.id),
+  );
+  const latest = pickLatestHeadlines(displayable, shownIds, nowMs);
 
   return (
     <div className="min-h-screen bg-background">
@@ -353,7 +359,7 @@ function Home() {
             )}
           </>
         )}
-        <RecentPublishedNews articles={data.articles} />
+        <RecentPublishedNews articles={latest} />
 
         </main>
       </div>

@@ -70,3 +70,41 @@ export function mosaicColumns(count: number, compact = false) {
 export function pairHomeCategories(left: number, right: number) {
   return left === right && (left === 2 || left === 4);
 }
+
+type Headline = { id: string; published_at: string; is_archive_recovery?: boolean | null };
+
+/**
+ * Newest published stories the home page has not shown yet, as plain headlines.
+ * No cover is required. Archive recoveries only appear when no regular story
+ * is left. Never repeats an id and never pads the list to reach the limit.
+ * The caller has already applied the shared editorial display filter.
+ */
+export function pickLatestHeadlines<T extends Headline>(
+  articles: readonly T[],
+  shownIds: ReadonlySet<string>,
+  nowMs: number,
+  limit = 6,
+): T[] {
+  const unique = new Map<string, T>();
+  for (const article of articles) {
+    const at = Date.parse(article.published_at);
+    if (!Number.isFinite(at) || at > nowMs || shownIds.has(article.id) || unique.has(article.id)) continue;
+    unique.set(article.id, article);
+  }
+  const candidates = [...unique.values()];
+  const regular = candidates.filter((article) => !article.is_archive_recovery);
+  return (regular.length ? regular : candidates)
+    .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at) || a.id.localeCompare(b.id))
+    .slice(0, Math.max(0, limit));
+}
+
+const headlineDate = new Intl.DateTimeFormat("es-MX", {
+  day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false,
+  timeZone: "America/Mexico_City",
+});
+
+/** Day and time in Mexico City, identical on the server and in the browser. */
+export function formatHeadlineDate(iso: string) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : headlineDate.format(date);
+}

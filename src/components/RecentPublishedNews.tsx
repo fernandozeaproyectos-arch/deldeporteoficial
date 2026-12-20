@@ -1,28 +1,33 @@
-import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { ArticleRow } from "@/lib/articles.functions";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { formatHeadlineDate } from "@/lib/home-feed";
 
-/** Published content remains discoverable independently of cover delivery. */
+/** Six text headlines not shown above, plus the door to the full archive. */
 export function RecentPublishedNews({ articles }: { articles: ArticleRow[] }) {
-  const [visible, setVisible] = useState(12);
-  if (!articles.length) return null;
   return (
-    <section className="mx-auto mt-12 max-w-[1400px] px-4">
-      <h2 className="border-b-2 border-primary pb-2 font-display text-2xl">Últimas noticias publicadas</h2>
-      <p className="mt-2 text-sm text-muted-foreground">Publicaciones de los últimos 14 días</p>
-      <div className="mt-4 grid gap-x-6 md:grid-cols-2">
-        {articles.slice(0, visible).map((article) => (
-          <Link key={article.id} to="/noticia/$slug" params={{ slug: article.slug }} className="group border-b border-border py-4">
-            <span className="text-xs font-bold text-primary">{CATEGORY_MAP[article.category]?.name ?? article.category}</span>
-            <h3 className="mt-1 break-words font-display text-xl group-hover:text-primary">{article.title}</h3>
-            <time dateTime={article.published_at} className="mt-2 block text-xs text-muted-foreground">
-              {new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }).format(new Date(article.published_at))}
-            </time>
-          </Link>
-        ))}
+    <section className="mx-auto mt-12 max-w-[1400px] px-4" aria-labelledby="ultimas-noticias">
+      <div className="flex items-end justify-between gap-3 border-b-2 border-primary pb-2">
+        <h2 id="ultimas-noticias" className="min-w-0 font-display text-2xl uppercase tracking-wide md:text-3xl">Últimas noticias</h2>
+        <Link to="/noticias" aria-label="Ver todas las noticias" className="shrink-0 py-1 text-xs font-bold uppercase tracking-widest text-primary hover:underline">
+          Ver todas →
+        </Link>
       </div>
-      {visible < articles.length && <button type="button" onClick={() => setVisible((count) => count + 12)} className="mt-5 rounded border border-primary px-5 py-2 font-bold text-primary">Ver más noticias</button>}
+      {articles.length > 0 && (
+        <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+          {articles.map((article) => (
+            <li key={article.id} className="min-w-0 border-b border-border">
+              <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block py-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-primary">{CATEGORY_MAP[article.category]?.name ?? article.category}</span>
+                <h3 className="mt-0.5 break-words text-sm font-semibold leading-snug group-hover:text-primary">{article.title}</h3>
+                <time dateTime={article.published_at} className="mt-1 block text-xs text-muted-foreground">
+                  {formatHeadlineDate(article.published_at)}
+                </time>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

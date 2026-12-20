@@ -23,6 +23,7 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MediaKitRouteImport } from './routes/media-kit'
 import { Route as MediakitRouteImport } from './routes/mediakit'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
+import { Route as NoticiasRouteImport } from './routes/noticias'
 import { Route as PodcastsRouteImport } from './routes/podcasts'
 import { Route as PoliticaDeCorreccionesRouteImport } from './routes/politica-de-correcciones'
 import { Route as PoliticaDePrivacidadRouteImport } from './routes/politica-de-privacidad'
@@ -167,6 +168,11 @@ const MediakitRoute = MediakitRouteImport.update({
 const NewsSitemapDotxmlRoute = NewsSitemapDotxmlRouteImport.update({
   id: '/news-sitemap.xml',
   path: '/news-sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoticiasRoute = NoticiasRouteImport.update({
+  id: '/noticias',
+  path: '/noticias',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PodcastsRoute = PodcastsRouteImport.update({
@@ -593,6 +599,7 @@ export interface FileRoutesByFullPath {
   '/media-kit': typeof MediaKitRoute
   '/mediakit': typeof MediakitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
+  '/noticias': typeof NoticiasRoute
   '/podcasts': typeof PodcastsRoute
   '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
   '/politica-de-privacidad': typeof PoliticaDePrivacidadRoute
@@ -684,6 +691,7 @@ export interface FileRoutesByTo {
   '/media-kit': typeof MediaKitRoute
   '/mediakit': typeof MediakitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
+  '/noticias': typeof NoticiasRoute
   '/podcasts': typeof PodcastsRoute
   '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
   '/politica-de-privacidad': typeof PoliticaDePrivacidadRoute
@@ -776,6 +784,7 @@ export interface FileRoutesById {
   '/media-kit': typeof MediaKitRoute
   '/mediakit': typeof MediakitRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
+  '/noticias': typeof NoticiasRoute
   '/podcasts': typeof PodcastsRoute
   '/politica-de-correcciones': typeof PoliticaDeCorreccionesRoute
   '/politica-de-privacidad': typeof PoliticaDePrivacidadRoute
@@ -869,6 +878,7 @@ export interface FileRouteTypes {
     | '/media-kit'
     | '/mediakit'
     | '/news-sitemap.xml'
+    | '/noticias'
     | '/podcasts'
     | '/politica-de-correcciones'
     | '/politica-de-privacidad'
@@ -960,6 +970,7 @@ export interface FileRouteTypes {
     | '/media-kit'
     | '/mediakit'
     | '/news-sitemap.xml'
+    | '/noticias'
     | '/podcasts'
     | '/politica-de-correcciones'
     | '/politica-de-privacidad'
@@ -1051,6 +1062,7 @@ export interface FileRouteTypes {
     | '/media-kit'
     | '/mediakit'
     | '/news-sitemap.xml'
+    | '/noticias'
     | '/podcasts'
     | '/politica-de-correcciones'
     | '/politica-de-privacidad'
@@ -1144,6 +1156,7 @@ export interface RootRouteChildren {
   MediaKitRoute: typeof MediaKitRoute
   MediakitRoute: typeof MediakitRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
+  NoticiasRoute: typeof NoticiasRoute
   PodcastsRoute: typeof PodcastsRoute
   PoliticaDeCorreccionesRoute: typeof PoliticaDeCorreccionesRoute
   PoliticaDePrivacidadRoute: typeof PoliticaDePrivacidadRoute
@@ -1307,6 +1320,13 @@ declare module '@tanstack/react-router' {
       path: '/news-sitemap.xml'
       fullPath: '/news-sitemap.xml'
       preLoaderRoute: typeof NewsSitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/noticias': {
+      id: '/noticias'
+      path: '/noticias'
+      fullPath: '/noticias'
+      preLoaderRoute: typeof NoticiasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/podcasts': {
@@ -1904,6 +1924,7 @@ const rootRouteChildren: RootRouteChildren = {
   MediaKitRoute: MediaKitRoute,
   MediakitRoute: MediakitRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
+  NoticiasRoute: NoticiasRoute,
   PodcastsRoute: PodcastsRoute,
   PoliticaDeCorreccionesRoute: PoliticaDeCorreccionesRoute,
   PoliticaDePrivacidadRoute: PoliticaDePrivacidadRoute,
