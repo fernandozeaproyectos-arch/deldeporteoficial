@@ -42,6 +42,12 @@ export const Route = createFileRoute("/posiciones")({
   component: StandingsPage,
 });
 
+// Celdas de la tabla: en móvil G-E-P y GF:GC se agrupan para que quepa todo sin deslizar.
+const CELL = "px-1 py-2 sm:px-2";
+const EDGE = "px-1.5 py-2 sm:px-3";
+const WIDE = `${CELL} hidden sm:table-cell`;
+const NARROW = `${CELL} sm:hidden`;
+
 function fmt(iso: string) {
   return new Intl.DateTimeFormat("es-MX", {
     weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
@@ -81,31 +87,42 @@ function StandingsPage() {
                 <p className="text-xs text-muted-foreground">Última actualización: {fmt(s.updated_at)} (hora del centro de México)</p>
               </div>
               {groups.map((g) => (
-                <div key={g} className="mt-3 overflow-x-auto rounded-xl border border-border bg-card">
+                <div key={g} className="mt-3 rounded-xl border border-border bg-card max-[359px]:-mx-4 max-[359px]:rounded-none max-[359px]:border-x-0">
                   {groups.length > 1 && g && <p className="px-3 pt-3 text-sm font-semibold">{g}</p>}
-                  <table className="w-full text-sm">
-                    <thead className="text-xs uppercase text-muted-foreground">
+                  <table className="w-full text-xs tabular-nums sm:text-sm">
+                    <thead className="text-[11px] uppercase text-muted-foreground sm:text-xs">
                       <tr>
-                        <th className="px-3 py-2 text-left">#</th><th className="px-3 py-2 text-left">Equipo</th>
-                        <th className="px-2 py-2">PJ</th><th className="px-2 py-2">G</th><th className="px-2 py-2">E</th>
-                        <th className="px-2 py-2">P</th><th className="px-2 py-2">GF</th><th className="px-2 py-2">GC</th>
-                        <th className="px-2 py-2">DG</th><th className="px-3 py-2">Pts</th>
+                        <th scope="col" className={`${EDGE} text-left`}><abbr title="Posición" className="no-underline">#</abbr></th>
+                        <th scope="col" className={`${CELL} text-left sm:px-3`}>Equipo</th>
+                        <th scope="col" className={CELL}><abbr title="Partidos jugados" className="no-underline">PJ</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title="Ganados" className="no-underline">G</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title="Empatados" className="no-underline">E</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title="Perdidos" className="no-underline">P</abbr></th>
+                        <th scope="col" className={NARROW}><abbr title="Ganados, empatados y perdidos" className="no-underline">G-E-P</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title="Goles a favor" className="no-underline">GF</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title="Goles en contra" className="no-underline">GC</abbr></th>
+                        <th scope="col" className={NARROW}><abbr title="Goles a favor y en contra" className="no-underline">GF:GC</abbr></th>
+                        <th scope="col" className={CELL}><abbr title="Diferencia de goles" className="no-underline">DG</abbr></th>
+                        <th scope="col" className={`${EDGE} text-foreground`}><abbr title="Puntos" className="no-underline">Pts</abbr></th>
                       </tr>
                     </thead>
                     <tbody>
                       {s.rows.filter((r) => (r.group ?? "") === g).map((r) => (
                         <tr key={`${g}-${r.rank}-${r.team}`} className="border-t border-border text-center">
-                          <td className="px-3 py-2 text-left">{r.rank}</td>
-                          <td className="px-3 py-2 text-left">
-                            <span className="flex items-center gap-2">
-                              {r.logo && <img src={r.logo} alt="" className="h-5 w-5 object-contain" loading="lazy" />}
-                              <span className="whitespace-nowrap">{r.team}</span>
+                          <td className={`${EDGE} text-left`}>{r.rank}</td>
+                          <th scope="row" className={`${CELL} w-full text-left font-normal sm:px-3`}>
+                            <span className="flex items-center gap-1.5 sm:gap-2">
+                              {r.logo && <img src={r.logo} alt="" className="h-5 w-5 shrink-0 object-contain" loading="lazy" />}
+                              <span className="min-w-0 text-[13px] leading-tight wrap-anywhere sm:text-sm sm:whitespace-nowrap">{r.team}</span>
                             </span>
-                          </td>
-                          <td className="px-2 py-2">{r.played}</td><td className="px-2 py-2">{r.win}</td>
-                          <td className="px-2 py-2">{r.draw}</td><td className="px-2 py-2">{r.lose}</td>
-                          <td className="px-2 py-2">{r.gf}</td><td className="px-2 py-2">{r.ga}</td>
-                          <td className="px-2 py-2">{r.gd}</td><td className="px-3 py-2 font-bold">{r.points}</td>
+                          </th>
+                          <td className={CELL}>{r.played}</td>
+                          <td className={WIDE}>{r.win}</td><td className={WIDE}>{r.draw}</td><td className={WIDE}>{r.lose}</td>
+                          <td className={`${NARROW} whitespace-nowrap`}>{r.win}-{r.draw}-{r.lose}</td>
+                          <td className={WIDE}>{r.gf}</td><td className={WIDE}>{r.ga}</td>
+                          <td className={`${NARROW} whitespace-nowrap`}>{r.gf}:{r.ga}</td>
+                          <td className={`${CELL} whitespace-nowrap`}>{r.gd}</td>
+                          <td className={`${EDGE} text-sm font-bold`}>{r.points}</td>
                         </tr>
                       ))}
                     </tbody>
