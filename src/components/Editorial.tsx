@@ -2,7 +2,7 @@ import { social } from "@/lib/dispatch-media";
 import { TalentBanner } from "./TalentBanner";
 import { PortraitImage } from "./PortraitImage";
 import { useState, type ReactNode } from "react";
-import { ArrowRight, ChevronRight, Globe2, MapPin } from "lucide-react";
+import { ArrowRight, ChevronRight, Globe2, MapPin, Play, Mail } from "lucide-react";
 import type { Directory, Person, Series, Story } from "@/lib/bureau";
 import { LiveCard } from "./LiveCard";
 import "./editorial.css";
@@ -19,6 +19,9 @@ const sports = (p: Person) =>
     .join(" · ") || (p.slug === "el-kelbys" ? "Fútbol · Real Madrid" : "");
 const clean = (url?: string) =>
   url && !/^https:\/\/(www\.)?(tiktok\.com|instagram\.com|youtube\.com)\//i.test(url) ? url : "";
+const stadiumPhoto = "https://upload.wikimedia.org/wikipedia/commons/0/0e/Estadio_Santiago_Bernab%C3%A9u_Madrid.jpg";
+const stadiumPreview = "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Estadio_Santiago_Bernab%C3%A9u_Madrid.jpg/1280px-Estadio_Santiago_Bernab%C3%A9u_Madrid.jpg";
+export const projectCover = (s: Series) => clean(s.cover_url) || (madrid(s) ? stadiumPhoto : "");
 const countries = new Intl.DisplayNames(["es"], { type: "region", fallback: "none" });
 function flag(country: string) {
   const key = country.trim().toLowerCase();
@@ -66,31 +69,29 @@ function Portrait({ p }: { p: Person }) {
   );
 }
 function Photo({ p, s, lazy = false }: { p: Person; s?: Series; lazy?: boolean }) {
-  const [failed, mark] = useState("");
+  const [failed, mark] = useState<string[]>([]);
   const custom = clean(s?.cover_url) || (!s ? clean(p.cover_url) : "");
-  const local = s && madrid(s) ? "bernabeu" : p.slug === "el-kelbys" ? "madrid" : "";
+  const stadium = !!s && madrid(s);
+  const local = stadium ? "bernabeu" : p.slug === "el-kelbys" ? "madrid" : "";
   const base = "/red/" + local;
-  const src = custom && failed !== custom ? custom : local ? base + "-1680.webp" : "";
-  const [missing, hide] = useState("");
+  const localSrc = local ? base + "-1680.webp" : "";
+  const src = [custom, stadium ? stadiumPhoto : "", localSrc].find((url) => url && !failed.includes(url)) || "";
+  const srcSet = src === stadiumPhoto
+    ? stadiumPreview + " 1280w, " + stadiumPhoto + " 1920w"
+    : src === localSrc && localSrc
+      ? base + "-760.webp 760w, " + base + "-1680.webp 1680w"
+      : undefined;
   return (
     <div className="ed-photo">
-      {src && src !== missing ? (
+      {src ? (
         <img
           src={src}
-          srcSet={
-            src === custom ? undefined : base + "-760.webp 760w, " + base + "-1680.webp 1680w"
-          }
+          srcSet={srcSet}
           sizes={lazy ? "(max-width: 760px) 100vw, 580px" : "(max-width: 760px) 100vw, 1180px"}
-          alt={
-            src === custom
-              ? ""
-              : local === "madrid"
-                ? "Panorámica de Madrid"
-                : "Estadio Santiago Bernabéu"
-          }
+          alt={src === custom ? "" : src === stadiumPhoto || local === "bernabeu" ? "Vista panorámica del estadio Santiago Bernabéu" : "Panorámica de Madrid"}
           loading={lazy ? "lazy" : "eager"}
           referrerPolicy="no-referrer"
-          onError={() => (src === custom ? mark(src) : hide(src))}
+          onError={() => mark((previous) => [...previous, src])}
         />
       ) : (
         <>
@@ -223,7 +224,7 @@ export function Editorial({
   const multiple = data.people.length > 1;
   const cityCredit =
     !s && (p ? [p] : data.people).some((a) => a.slug === "el-kelbys" && !clean(a.cover_url));
-  const stadiumCredit = (s ? [s] : projects).some((a) => madrid(a) && !clean(a.cover_url));
+  const stadiumCredit = (s ? [s] : projects).some(madrid);
   const liveData = {
     ...data,
     people: data.people.map((a) => ({ ...a, portrait: clean(a.portrait) })),
@@ -286,58 +287,70 @@ export function Editorial({
         </div>
       ) : s ? (
         <article className="ed-project">
-          <Photo p={p} s={s} />
-          <div className="ed-lead">
-            <div>
-              <span className="ed-label">Proyecto editorial</span>
+          <header className="ed-project-hero">
+            <Photo p={p} s={s} />
+            <div className="ed-project-hero-copy">
+              <span className="ed-label">Proyecto editorial · {p.city}, {p.country}</span>
               <h1>{s.name}</h1>
               {madrid(s) && <p>{motto}</p>}
+              {!!regular.length && (
+                <a className="ed-project-watch" href="#coberturas">
+                  <Play size={17} aria-hidden="true" /> Ver coberturas <ArrowRight size={17} aria-hidden="true" />
+                </a>
+              )}
             </div>
+          </header>
+          <div className="ed-project-byline">
             <a className="ed-author" href={profile(p)}>
               <Portrait p={p} />
               <div>
                 <strong>{p.name}</strong>
-                <Place p={p} />
+                <span className="ed-author-role">Ver perfil de corresponsal</span>
               </div>
-              <ChevronRight size={18} />
+              <ChevronRight size={18} aria-hidden="true" />
             </a>
+            <Socials p={p} />
           </div>
           {s.description && <Bio text={s.description} />}
+          <Sponsor s={s} />
+          <div className="ed-project-commercial">
+            <a href={"mailto:contacto@deldeporte.com?subject=" + encodeURIComponent("Patrocinio: " + s.name)}>
+              <Mail size={17} aria-hidden="true" /> Patrocina este proyecto <ArrowRight size={16} aria-hidden="true" />
+            </a>
+          </div>
           {topics?.length ? (
-            <section>
+            <section className="ed-project-topics">
               <h2 className="ed-title">Temas de cobertura</h2>
               <p className="ed-topics">
-                {topics.map((x) => (
-                  <span key={x}>{x}</span>
-                ))}
+                {topics.map((x) => <span key={x}>{x}</span>)}
               </p>
             </section>
           ) : null}
-          <Socials p={p} />
-          <Sponsor s={s} />
         </article>
       ) : (
         <article className="ed-profile">
-          <Photo p={p} />
-          <div className="ed-id">
-            <Portrait p={p} />
-            <div>
-              <span className="ed-label">Corresponsal de DelDeporte</span>
-              <h1>{p.name}</h1>
+          <div className="ed-profile-identity">
+            <div className="ed-id">
+              <Portrait p={p} />
+              <div>
+                <span className="ed-label">Corresponsal de DelDeporte</span>
+                <h1>{p.name}</h1>
+                <div className="ed-meta">
+                  <Place p={p} />
+                  <b>{sports(p)}</b>
+                </div>
+              </div>
             </div>
+            {p.bio && <Bio text={p.bio} />}
             <Socials p={p} />
           </div>
-          <div className="ed-meta">
-            <Place p={p} />
-            <b>{sports(p)}</b>
-          </div>
-          <Bio text={p.bio} />
+          <div className="ed-profile-location"><Photo p={p} /></div>
         </article>
       )}
       {!s && projects.length > 0 && (
         <section>
           <h2 className="ed-title">
-            {p && projects.length === 1 ? "Proyecto destacado" : "Proyectos editoriales"}
+            Proyectos editoriales
           </h2>
           {projects.map((v) => {
             const a = owner(v);
@@ -364,7 +377,7 @@ export function Editorial({
         </section>
       )}
       {!!regular.length && (
-        <section>
+        <section id={s ? "coberturas" : undefined} className={s ? "ed-project-feed" : p ? "ed-profile-feed" : undefined}>
           <h2 className="ed-title">{s ? "Últimas coberturas" : "Últimas publicaciones"}</h2>
           <div className="ed-tabs">
             {["Todo", "Artículo", "Vídeo", "Short", "Entrevista", "Fotografía", "Cobertura"]
@@ -404,11 +417,16 @@ export function Editorial({
           {cityCredit && stadiumCredit && " · "}
           {stadiumCredit && (
             <>
-              <a href="https://commons.wikimedia.org/wiki/File:Estadio_Santiago_Bernabeu_(53988637843).jpg">
-                Bernabéu, Daniel
+              Portadas del Bernabéu:{" "}
+              <a href="https://commons.wikimedia.org/wiki/File:Estadio_Santiago_Bernab%C3%A9u_Madrid.jpg">
+                Zoser
               </a>{" "}
-              (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, encuadre
-              adaptado)
+              (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, encuadre adaptado);
+              alternativa:{" "}
+              <a href="https://commons.wikimedia.org/wiki/File:Estadio_Santiago_Bernabeu_(53988637843).jpg">
+                Daniel
+              </a>{" "}
+              (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, encuadre adaptado)
             </>
           )}
         </div>
