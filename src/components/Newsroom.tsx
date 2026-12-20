@@ -782,13 +782,15 @@ export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; lo
         {staff && data?.admin && <p className="text-sm text-muted-foreground mt-1">Administración de colaboradores y coberturas</p>}
       </header>
       {staff && data?.admin && (
+        <div className="bureau-admin-nav-wrap">
         <nav aria-label="Gestión de corresponsales" className="bureau-admin-nav">
           {adminSections.map(({id: tab, label, icon: Icon}) => (
             <button type="button" key={tab} disabled={busy} aria-pressed={section === tab} onClick={() => setSection(tab)}>
-              <Icon size={17}/>{label}
+              <Icon size={17} aria-hidden="true"/><span>{label}</span>
             </button>
           ))}
         </nav>
+        </div>
       )}
       {staff && !data && !msg && <p role="status">Cargando red de corresponsales…</p>}
       {staff && !data && msg && <button type="button" onClick={() => run(async () => {}, "Actualizado")}>Reintentar</button>}

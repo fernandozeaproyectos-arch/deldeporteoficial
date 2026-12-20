@@ -66,25 +66,47 @@
 }
 
 /* Administration only: compact responsive navigation and actionable profile cards. */
+.bureau-admin-nav-wrap {
+  container: bureau-navigation / inline-size;
+}
 .bureau-admin-nav {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: .55rem;
   margin: 1rem 0 1.5rem;
 }
 .bureau-desk .bureau-admin-nav button {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .45rem;
-  min-height: 44px;
+  gap: .25rem;
+  min-height: 58px;
+  min-width: 0;
+  padding: .5rem .3rem;
   margin: 0;
   background: var(--card);
   color: var(--foreground);
   border: 1px solid var(--border);
-  font-size: .82rem;
+  font-size: .8rem;
+  line-height: 1.2;
   text-transform: uppercase;
+  text-align: center;
   transition: background .18s, border-color .18s, transform .18s;
+}
+.bureau-admin-nav button span {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+@container bureau-navigation (min-width: 19rem) {
+  .bureau-admin-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container bureau-navigation (min-width: 29rem) {
+  .bureau-admin-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container bureau-navigation (min-width: 56rem) {
+  .bureau-admin-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 .bureau-desk .bureau-admin-nav button[aria-pressed="true"] {
   background: var(--primary);
@@ -149,6 +171,8 @@
   border-radius: .45rem;
   font-size: .76rem;
   text-align: center;
+  overflow-wrap: normal;
+  word-break: normal;
   font-weight: 700;
   transition: background .18s, color .18s;
 }
@@ -165,6 +189,9 @@
   margin-top: 1.25rem;
   scroll-margin-top: 1rem;
   background: var(--card);
+}
+@media (max-width: 380px) {
+  .bureau-admin-actions { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .bureau-admin-nav button, .bureau-admin-person, .bureau-admin-actions :is(button,a) {
