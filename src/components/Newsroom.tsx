@@ -1,8 +1,9 @@
-import { Users, Mail, Newspaper, Briefcase, BarChart3, Settings, Pencil, ShieldCheck, UserPlus, UserRound } from "lucide-react";
+import { Users, Mail, Newspaper, Briefcase, BarChart3, Settings, Pencil, ShieldCheck, UserPlus, UserRound, Eye } from "lucide-react";
 import { BureauPhoto } from "./BureauPhoto";
 import { LivePermissions } from "./LiveDesk";
 import { Creator } from "./Creator";
 import { formatOf } from "@/lib/creator";
+import { asCollaboratorPreview, previewRun } from "@/lib/collaborator-preview";
 import { Quick, StreamControl, VideoLimits } from "./Quick";
 import { useState, useEffect, type FormEvent } from "react";
 import { desk, act, recoverThumbnails } from "@/lib/bureau.functions";
@@ -89,6 +90,7 @@ function Manage({ d, run, manage, section, setSection }: {
                   ? <button type="button" onClick={() => openProfile(p.slug, "access")}><ShieldCheck size={15}/> Permisos</button>
                   : <button type="button" onClick={() => openInvite(p.slug)}><Mail size={15}/> Invitar</button>}
                 <a href={"/mis-estadisticas?firma=" + encodeURIComponent(p.slug)}><BarChart3 size={15}/> Estadísticas</a>
+                <a className="col-span-full" href={"/mi-redaccion?vista=colaborador&firma=" + encodeURIComponent(p.slug)}><Eye size={15}/> Ver como colaborador</a>
               </div>
             </article>
           ))}
@@ -757,7 +759,7 @@ export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; lo
             ))}
           </select>
           <button className="p-2 underline" disabled={busy} onClick={() => manage("")}>
-            Salir<span className="hidden sm:inline"> de la gestión</span>
+            Regresar a Admin
           </button>
         </div>
         <Creator
@@ -777,9 +779,12 @@ export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; lo
   return (
     <main className="bureau bureau-desk max-w-5xl mx-auto px-4 py-8">
       <a href="/corresponsales">← Corresponsales</a>
-      <header id="gestion" className="my-4">
-        <h1 className="font-black text-3xl">{staff ? "Red de corresponsales" : "Mi redacción"}</h1>
-        {staff && data?.admin && <p className="text-sm text-muted-foreground mt-1">Administración de colaboradores y coberturas</p>}
+      <header id="gestion" className="my-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-black text-3xl">{staff ? "Red de corresponsales" : "Mi redacción"}</h1>
+          {staff && data?.admin && <p className="text-sm text-muted-foreground mt-1">Administración de colaboradores y coberturas</p>}
+        </div>
+        {staff && data?.admin && <a className="inline-flex items-center gap-2 rounded-lg border bg-card px-4 py-3 text-sm font-bold" href="/mi-redaccion?vista=colaborador"><Eye size={17}/> Ver como colaborador</a>}
       </header>
       {staff && data?.admin && (
         <div className="bureau-admin-nav-wrap">
@@ -931,5 +936,79 @@ export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; lo
         )}
       </fieldset>
     </main>
+  );
+}
+
+/** Read-only simulation using the real contributor UI, without assuming their identity. */
+export function CollaboratorPreview({ initial, loadStaffDesk }: {
+  initial?: string; loadStaffDesk: (scope?: string) => Promise<Desk>;
+}) {
+  const [people, setPeople] = useState<Desk["people"]>([]);
+  const [selected, setSelected] = useState(initial || "");
+  const [preview, setPreview] = useState<Desk>();
+  const [loadingList, setLoadingList] = useState(true);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [attempt, retry] = useState(0);
+  const readOnly = () => setMessage("Vista previa: no se guardaron cambios ni se publicó contenido.");
+  const runPreview = previewRun(readOnly);
+  useEffect(() => {
+    let active = true;
+    setLoadingList(true);
+    setError("");
+    loadStaffDesk().then(d => {
+      if (!active) return;
+      if (!d.admin) throw Error("Forbidden");
+      setPeople(d.people);
+      setSelected(old => d.people.some(p => p.slug === old) ? old : d.people.length === 1 ? d.people[0].slug : "");
+    }).catch(() => {
+      if (active) setError("No se pudo cargar la lista de colaboradores.");
+    }).finally(() => { if (active) setLoadingList(false); });
+    return () => { active = false; };
+  }, [attempt]);
+  useEffect(() => {
+    let active = true;
+    setPreview(undefined);
+    setMessage("");
+    if (!selected || !people.some(p => p.slug === selected)) { setLoadingPreview(false); return; }
+    setLoadingPreview(true);
+    setError("");
+    loadStaffDesk(selected).then(d => {
+      if (!active) return;
+      setPreview(asCollaboratorPreview(d, selected));
+    }).catch(() => {
+      if (active) setError("No se pudo abrir esta vista previa. Intenta de nuevo.");
+    }).finally(() => { if (active) setLoadingPreview(false); });
+    return () => { active = false; };
+  }, [selected, people, attempt]);
+  return (
+    <>
+      <div className="sticky top-0 z-40 bg-[#102744] text-white px-4 py-3 shadow">
+        <div className="mx-auto max-w-5xl flex flex-wrap items-center gap-3">
+          <div className="flex-1 min-w-36">
+            <strong className="flex items-center gap-2"><Eye size={17}/> Vista como colaborador</strong>
+            <p className="text-xs text-white/85">Solo lectura · tu cuenta sigue siendo Admin.</p>
+          </div>
+          <select className="rounded bg-white text-slate-900 p-2 max-w-full min-w-0 text-base" aria-label="Seleccionar colaborador para vista previa" value={selected} onChange={e => setSelected(e.target.value)}>
+            <option value="">Elige un colaborador</option>
+            {people.map(p => <option key={p.slug} value={p.slug}>{p.name} · {p.city}</option>)}
+          </select>
+          <a className="inline-flex items-center justify-center rounded bg-white text-[#102744] font-bold px-4 py-2 text-sm" href="/admin/corresponsales">Regresar a Admin</a>
+        </div>
+      </div>
+      {error ? <div className="mx-auto max-w-3xl p-6" role="alert"><p>{error}</p><button className="mt-3 rounded bg-primary px-4 py-2 text-primary-foreground" onClick={() => retry(x => x + 1)}>Reintentar</button></div>
+        : loadingList || loadingPreview ? <p className="mx-auto max-w-3xl p-6" role="status">Cargando vista previa…</p>
+        : !preview ? <p className="mx-auto max-w-3xl p-6">{people.length ? "Selecciona un colaborador para ver su redacción." : "No hay colaboradores. Crea uno desde el panel de administración."}</p>
+        : <div onSubmitCapture={e => { e.preventDefault(); e.stopPropagation(); readOnly(); }}>
+            <Creator key={selected} d={preview} busy={false} msg={message} run={runPreview}
+              clear={() => setMessage("")}
+              attachments={story => <Attachments item={story} run={runPreview} />}
+              detail={(story, done) => story.status === "draft"
+                ? <Editor key={story.id} item={story} d={preview} run={runPreview} choose={done} />
+                : <Review item={story} staff={false} run={runPreview} />}
+            />
+          </div>}
+    </>
   );
 }

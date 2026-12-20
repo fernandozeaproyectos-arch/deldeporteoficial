@@ -3,7 +3,7 @@ import { allowed } from "@/lib/editorial-access";
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
-import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2 } from "lucide-react";
+import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2, Eye } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ location }) => {
@@ -63,6 +63,7 @@ function AdminLayout() {
           {allowed(roles, "publish") && <NavItem to="/admin/corresponsales" icon={<Users className="h-4 w-4" />}>{isAdmin ? "Colaboradores" : "Corresponsales"}</NavItem>}
           {allowed(roles, "publish") && <NavItem to="/admin/chat" icon={<MessageSquare className="h-4 w-4" />}>Chat y moderación</NavItem>}
 
+          {isAdmin && <a href="/mi-redaccion?vista=colaborador" className="flex items-center gap-2 rounded px-3 py-2 text-primary font-semibold hover:bg-secondary"><Eye className="h-4 w-4" /> Ver como colaborador</a>}
           {isAdmin && <NavItem to="/admin/talento" icon={<Users className="h-4 w-4" />}>Talento</NavItem>}
           {isAdmin && <NavItem to="/admin/usuarios" icon={<Users className="h-4 w-4" />}>Usuarios y roles</NavItem>}
         </nav>
@@ -83,6 +84,7 @@ function AdminLayout() {
           {allowed(roles, "publish") && <a href="/admin/corresponsales" className="rounded bg-background px-3 py-1.5 font-semibold">{isAdmin ? "Colaboradores" : "Corresponsales"}</a>}
           {allowed(roles, "instagram") && <Link to="/admin/instagram" className="rounded bg-background px-3 py-1.5 font-semibold">Instagram</Link>}
           {allowed(roles, "instagram") && <Link to="/admin/redes" className="rounded bg-background px-3 py-1.5 font-semibold">Redes</Link>}
+          {isAdmin && <a href="/mi-redaccion?vista=colaborador" className="rounded bg-background px-3 py-1.5 font-semibold text-primary">Ver como colaborador</a>}
           {isAdmin && <a href="/admin/talento" className="rounded bg-background px-3 py-1.5 font-semibold">Talento</a>}
           {isAdmin && <Link to="/admin/usuarios" className="rounded bg-background px-3 py-1.5 font-semibold">Usuarios</Link>}
         </div>
