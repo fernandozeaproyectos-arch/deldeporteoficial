@@ -1678,6 +1678,16 @@ export type Database = {
     Functions: {
       acquire_owned_rss_cycle: { Args: { p_owner: string }; Returns: boolean }
       acquire_rss_cycle: { Args: Record<PropertyKey, never>; Returns: boolean }
+      attach_correspondent_thumbnail: {
+        Args: {
+          p_article: string
+          p_file: string
+          p_owner: string
+          p_source: string
+          p_video: string
+        }
+        Returns: boolean
+      }
       bureau_membership: {
         Args: { enabled: boolean; handle: string }
         Returns: undefined
