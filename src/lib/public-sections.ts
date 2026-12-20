@@ -23,6 +23,12 @@ export function sectionCategories(slug: CategorySlug): CategorySlug[] {
 /** Secciones con página propia: menú, pie, exploración y sitemap. */
 export const PUBLIC_CATEGORIES: CategoryMeta[] = CATEGORIES.filter((c) => publicSection(c.slug) === c.slug);
 
+/** Orden exclusivo del menú principal; no altera pie, portada ni sitemap. */
+export const PUBLIC_NAV_CATEGORIES: CategoryMeta[] = [
+  ...PUBLIC_CATEGORIES.filter((c) => c.slug !== "otros-deportes"),
+  ...PUBLIC_CATEGORIES.filter((c) => c.slug === "otros-deportes"),
+];
+
 /** Datos de la sección pública de una categoría interna (enlaces y migas). */
 export function publicSectionMeta(slug: CategorySlug): CategoryMeta {
   return CATEGORY_MAP[publicSection(slug)];

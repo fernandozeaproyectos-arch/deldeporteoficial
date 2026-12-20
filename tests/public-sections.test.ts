@@ -1,10 +1,18 @@
 import { expect, test } from "bun:test";
 import { CATEGORIES } from "../src/lib/categories";
-import { PUBLIC_CATEGORIES, publicSection, publicSectionMeta, sectionCategories } from "../src/lib/public-sections";
+import { PUBLIC_CATEGORIES, PUBLIC_NAV_CATEGORIES, publicSection, publicSectionMeta, sectionCategories } from "../src/lib/public-sections";
 import { pickHomeCategory } from "../src/lib/home-feed";
 import { articleQuerySchema } from "../src/lib/public-api";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
+test("el menú principal deja Más deportes al final sin reordenar las demás secciones públicas", () => {
+  expect(PUBLIC_NAV_CATEGORIES.map((c) => c.short)).toEqual([
+    "Fútbol", "F1", "NBA", "Tenis", "NFL", "Historias", "Más deportes",
+  ]);
+  expect(PUBLIC_NAV_CATEGORIES.map((c) => c.slug).sort()).toEqual(PUBLIC_CATEGORIES.map((c) => c.slug).sort());
+  expect(PUBLIC_CATEGORIES[0]?.slug).toBe("otros-deportes");
+});
+
 const card = (id: string, category: string, hoursAgo: number, extra: Record<string, unknown> = {}) => ({
   id, category, slug: id, title: id, image_url: `https://cdn.example/${id}.jpg`, image_status: "stored",
   published_at: new Date(NOW - hoursAgo * 3_600_000).toISOString(), updated_at: null, ...extra,
