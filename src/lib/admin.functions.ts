@@ -1,3 +1,4 @@
+import { editorialDayStart } from "./admin-control";
 import { verifiedCoverMetadata } from "@/lib/cover-delivery";
 import { rssRunDiagnostics } from "./rss-run-diagnostics";
 import { allowed, requireAction } from "@/lib/editorial-access";
@@ -22,7 +23,7 @@ export const getMyRoles = createServerFn({ method: "GET" })
 
 export const listAdminArticles = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { status?: string; limit?: number }) => d)
+  .inputValidator((d: { status?: string; limit?: number; search?: string; today?: boolean }) => z.object({ status: z.string().optional(), limit: z.number().int().optional(), search: z.string().trim().max(100).optional(), today: z.boolean().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAction(context, "cms");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -32,6 +33,8 @@ export const listAdminArticles = createServerFn({ method: "GET" })
       .order("updated_at", { ascending: false })
       .limit(Math.min(Math.max(data.limit ?? 100, 1), 200));
     if (data.status) q = q.eq("status", data.status as any);
+    if (data.search) q = q.ilike("title", "%" + data.search.replace(/[\\%_]/g, match => "\\" + match) + "%");
+    if (data.today) q = q.eq("status", "published").gte("published_at", editorialDayStart(new Date())).lte("published_at", new Date().toISOString());
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
     return { articles: rows ?? [] };
@@ -340,11 +343,12 @@ export const getSportsApiUsage = createServerFn({ method: "GET" })
     await requireAction(context, "cms");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const day = new Date().toISOString().slice(0, 10);
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("api_football_usage")
       .select("day, requests, update_requests, remaining, last_result, next_allowed_at, updated_at")
       .eq("day", day)
       .maybeSingle();
+    if (error) throw new Error("No se pudo consultar el consumo de la API deportiva.");
     const used = (data as any)?.requests ?? 0;
     return {
       day,
@@ -385,13 +389,14 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
     const todayRuns = list.filter((r) => Date.parse(r.started_at) >= dayStart.getTime());
 
 
-    const { count: publishedToday } = await supabaseAdmin
+    const { count: publishedToday, error: publishedTodayError } = await supabaseAdmin
       .from("articles")
       .select("id", { count: "exact", head: true })
       .eq("status", "published" as never)
       .gte("published_at", dayStart.toISOString());
 
-    const { data: lastArticle } = await supabaseAdmin
+    if (publishedTodayError || publishedToday === null) throw new Error("No se pudo verificar el número de publicaciones del día.");
+    const { data: lastArticle, error: lastArticleError } = await supabaseAdmin
       .from("articles")
       .select("slug, title, published_at")
       .eq("status", "published" as never)
@@ -399,6 +404,7 @@ export const getNewsAutomationStatus = createServerFn({ method: "GET" })
       .limit(1)
       .maybeSingle();
 
+    if (lastArticleError) throw new Error("No se pudo verificar la publicación más reciente.");
     const lastPublishedAt = (lastArticle as any)?.published_at ?? null;
     const hoursSince = lastPublishedAt
       ? (Date.now() - Date.parse(lastPublishedAt)) / 3_600_000

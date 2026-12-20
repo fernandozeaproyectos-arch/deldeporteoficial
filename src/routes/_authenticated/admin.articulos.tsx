@@ -3,7 +3,8 @@ import { allowed } from "@/lib/editorial-access";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { STATE_LABELS } from "@/lib/admin-control";
 import { listAdminArticles, deleteArticle } from "@/lib/admin.functions";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
@@ -16,14 +17,25 @@ const STATUSES = ["all", "draft", "review", "scheduled", "published", "archived"
 
 function AdminArticles() {
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("all");
+  const [term, setTerm] = useState("");
+  const [search, setSearch] = useState("");
+  const [today, setToday] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const initial = (q.get("buscar") || "").slice(0, 100);
+    setTerm(initial); setSearch(initial.trim());
+    const s = STATUSES.find(s => s === q.get("estado"));
+    if (s) setStatus(s);
+    if (q.get("hoy") === "1") {setToday(true); setStatus("published");}
+  }, []);
   const { roles, user, isEditor } = useCurrentUser();
   const fetchArticles = useServerFn(listAdminArticles);
   const delFn = useServerFn(deleteArticle);
   const qc = useQueryClient();
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin-articles", status],
-    queryFn: () => fetchArticles({ data: { status: status === "all" ? undefined : status, limit: 200 } }),
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["admin-articles", status, search, today, user?.id],
+    queryFn: () => fetchArticles({ data: { status: status === "all" ? undefined : status, limit: 200, search: search || undefined, today } }),
   });
   const articles = data?.articles ?? [];
 
@@ -43,21 +55,28 @@ function AdminArticles() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Artículos</h1>
-          <p className="text-sm text-muted-foreground">{articles.length} resultados</p>
+          <p className="text-sm text-muted-foreground">{isError ? "No se pudo consultar el listado" : articles.length === 200 ? "Primeros 200 resultados" : articles.length + " resultados"}</p>
         </div>
         {allowed(roles, "save") && <Link to="/admin/articulos/nuevo" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
           + Nueva noticia
         </Link>}
       </header>
 
+      <form onSubmit={e => { e.preventDefault(); setSearch(term.trim()); }} className="flex flex-wrap gap-2 rounded-lg border bg-background p-3">
+        <input aria-label="Buscar por título" type="search" value={term} onChange={e => setTerm(e.target.value)} maxLength={100} placeholder="Buscar por título…" className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"/>
+        <button className="rounded-md bg-primary px-4 py-2 text-sm font-bold uppercase text-primary-foreground" type="submit">Buscar</button>
+        {search && <button type="button" className="rounded-md border px-3 py-2 text-sm" onClick={() => {setTerm("");setSearch("");}}>Limpiar</button>}
+      </form>
       <div className="flex flex-wrap gap-2">
+        <button type="button" aria-pressed={today} className={"rounded-full px-3 py-1 text-xs font-bold uppercase "+(today ? "bg-primary text-primary-foreground" : "border bg-background")} onClick={() => {setToday(true);setStatus("published");}}>Publicados hoy</button>
         {STATUSES.map(s => (
           <button
             key={s}
-            onClick={() => setStatus(s)}
-            className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${status === s ? "bg-primary text-primary-foreground" : "bg-background border"}`}
+            aria-pressed={status === s && !today}
+            onClick={() => {setStatus(s); setToday(false);}}
+            className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${status === s && !today ? "bg-primary text-primary-foreground" : "bg-background border"}`}
           >
-            {s === "all" ? "Todos" : s}
+            {s === "all" ? "Todos" : STATE_LABELS[s]}
           </button>
         ))}
       </div>
@@ -78,7 +97,8 @@ function AdminArticles() {
             {isLoading && (
               <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">Cargando…</td></tr>
             )}
-            {!isLoading && articles.length === 0 && (
+            {isError && <tr><td colSpan={6} className="px-4 py-6 text-center text-destructive">No se pudo cargar. <button onClick={() => refetch()} className="underline">Reintentar</button></td></tr>}
+            {!isLoading && !isError && articles.length === 0 && (
               <tr><td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">Sin artículos.</td></tr>
             )}
             {articles.map((a: any) => (
@@ -90,7 +110,7 @@ function AdminArticles() {
                 </td>
                 <td className="px-3 py-2 text-xs uppercase">{a.category}</td>
                 <td className="px-3 py-2 text-xs uppercase">{a.article_type}</td>
-                <td className="px-3 py-2"><span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${statusColor(a.status)}`}>{a.status}</span></td>
+                <td className="px-3 py-2"><span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${statusColor(a.status)}`}>{STATE_LABELS[a.status] ?? a.status}</span></td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">{new Date(a.updated_at).toLocaleString()}</td>
                 <td className="px-3 py-2 text-right">
                   {isEditor && <button onClick={() => handleDelete(a.id)} className="rounded p-1.5 text-red-600 hover:bg-red-50" aria-label="Borrar">

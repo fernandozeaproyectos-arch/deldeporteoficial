@@ -604,6 +604,11 @@ export function Newsroom({ staff = false, loadStaffDesk }: { staff?: boolean; lo
     [busy, lock] = useState(false);
   const [ticket, invite] = useState("");
   const [section, setSection] = useState<AdminSection>("people");
+  useEffect(() => {
+    if (!staff) return;
+    const section = adminSections.find(s => s.id === new URLSearchParams(window.location.search).get("seccion"));
+    if (section) setSection(section.id);
+  }, [staff]);
   const [scope, selectDesk] = useState<Desk>();
   async function readStaff(scope?: string) {
     // Production staff uses the dedicated private RPC; the legacy adapter remains for isolated demos.
