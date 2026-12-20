@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { Search, X, LayoutDashboard, LogOut, User } from "lucide-react";
+import { Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { PUBLIC_NAV_CATEGORIES } from "@/lib/public-sections";
@@ -9,7 +9,12 @@ import { allowed } from "@/lib/editorial-access";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
 import logo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
-import { getPublicContentAvailability } from "@/lib/articles.functions";
+import { getPublicContentAvailability, listByType } from "@/lib/articles.functions";
+import { directory } from "@/lib/bureau.functions";
+import { activeLive, social } from "@/lib/dispatch-media";
+import { boardState, isStale } from "@/lib/football";
+import { useBoard } from "./FootballFixtures";
+import "./utility-nav.css";
 import { ScoreBar } from "./ScoreBar";
 
 export function SiteHeader() {
@@ -249,21 +254,7 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {/* Editorial sections nav */}
-      <div className="border-b border-border bg-secondary/30">
-        <div className="mx-auto flex max-w-[1400px] items-center gap-1 overflow-x-auto px-3 py-1.5">
-          <Link to="/en-vivo" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-emerald-700 hover:bg-emerald-50">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-600" /> En vivo
-          </Link>
-          <Link to="/resultados" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Resultados</Link>
-          <Link to="/calendario" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Calendario</Link>
-          <Link to="/posiciones" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Posiciones</Link>
-          <a href="/corresponsales" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-primary">Corresponsales</a>
-          {availability?.galeria && <Link to="/galerias" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Galerías</Link>}
-          {availability?.video && <Link to="/videos" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Videos</Link>}
-          {availability?.podcast && <Link to="/podcasts" className="whitespace-nowrap rounded px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-foreground/70 hover:bg-background hover:text-primary">Podcasts</Link>}
-        </div>
-      </div>
+      <UtilityNav availability={availability} />
 
       {/* Mobile search drawer */}
       {searchOpen && (
@@ -284,6 +275,76 @@ export function SiteHeader() {
 
       <ScoreBar />
     </header>
+  );
+}
+
+/** Mantiene los enlaces multimedia condicionados a contenido publicado. */
+function UtilityNav({ availability }: { availability?: { galeria: boolean; video: boolean; podcast: boolean } }) {
+  const { fixtures, now, isError } = useBoard();
+  const { data: bureau, isError: bureauError } = useQuery({
+    queryKey: ["corresponsales"],
+    queryFn: () => directory(),
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+    retry: false,
+  });
+  const { data: latestVideo, isError: videoError } = useQuery({
+    queryKey: ["utility-nav", "latest-video"],
+    queryFn: () => listByType({ data: { type: "video", limit: 1 } }),
+    enabled: availability?.video === true,
+    staleTime: 300_000,
+    refetchInterval: 300_000,
+    retry: false,
+  });
+
+  const live = !isError && fixtures.some((f) => boardState(f, now) === "live" && !isStale(f, now));
+  const upcoming = !isError && fixtures.some((f) => boardState(f, now) === "prox");
+  const final = !isError && fixtures.some((f) => boardState(f, now) === "fin");
+  const coverage = !bureauError && !!bureau && !bureau.demo && bureau.stories.some((story) => {
+    const source = social(story.video_url || "");
+    return activeLive(story, now) && bureau.people.some((p) => p.slug === story.bureau)
+      && !!source && ["TikTok LIVE", "YouTube"].includes(source.name);
+  });
+  const videoDate = Date.parse(latestVideo?.articles[0]?.published_at ?? "");
+  const newVideo = !videoError && Number.isFinite(videoDate) && videoDate <= now && now - videoDate < 86_400_000;
+
+  const items = [
+    { to: "/en-vivo", label: "EN VIVO", Icon: Radio, featured: true, signal: live ? "Partidos en directo" : "", pulse: live },
+    { to: "/resultados", label: "RESULTADOS", Icon: ListChecks, signal: final ? "Resultados recién finalizados" : "" },
+    { to: "/calendario", label: "CALENDARIO", Icon: CalendarDays, signal: upcoming ? "Partidos próximos a comenzar" : "" },
+    { to: "/posiciones", label: "POSICIONES", Icon: Trophy },
+    { to: "/corresponsales", label: "CORRESPONSALES", Icon: Mic, featured: true, signal: coverage ? "Cobertura en directo" : "", pulse: coverage },
+    { to: "/galerias", label: "GALERÍAS", Icon: Images, hidden: !availability?.galeria },
+    { to: "/videos", label: "VIDEOS", Icon: CirclePlay, hidden: !availability?.video, signal: newVideo ? "Video publicado en las últimas 24 horas" : "" },
+    { to: "/podcasts", label: "PODCASTS", Icon: Podcast, hidden: !availability?.podcast },
+  ] as const;
+
+  return (
+    <nav aria-label="Herramientas y contenidos deportivos" className="utility-nav">
+      <div className="utility-nav__grid">
+        {items.filter((item) => !("hidden" in item && item.hidden)).map((item) => {
+          const { Icon, label, to } = item;
+          const signal = "signal" in item ? item.signal : "";
+          return (
+            <Link
+              key={to}
+              to={to}
+              className="utility-nav__card"
+              activeProps={{ className: "is-active" }}
+              data-featured={"featured" in item && item.featured}
+              title={signal ? label + " · " + signal : label}
+              aria-label={signal ? label + ": " + signal : label}
+            >
+              <span className="utility-nav__icon" aria-hidden="true">
+                <Icon strokeWidth={2} />
+                {signal && <span className="utility-nav__signal" data-live={"pulse" in item && item.pulse} />}
+              </span>
+              <span className="utility-nav__label">{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 
