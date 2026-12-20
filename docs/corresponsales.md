@@ -74,3 +74,7 @@ Verificar primero una miniatura existente, una faltante, un video no disponible 
 ### Miniaturas de vídeo de corresponsales
 
 YouTube y TikTok se procesan al enviar un vídeo y en el recuperador de publicaciones aprobadas sin portada. TikTok depende de que oEmbed oficial entregue una miniatura JPEG válida; no se almacenan enlaces CDN firmados ni se inventan portadas. El reintento es acotado (6 por ejecución, cada 24 horas por artículo). Se preservan las portadas manuales y se excluyen los directos. Los perfiles y el inicio de corresponsales muestran el reproductor original si la portada falta o falla, también para Reels y vídeo propio. Instagram requiere portada manual para tener miniatura estable. Aplicar la migración 20261220000300 antes de activar el nuevo servidor.
+
+### Administración de colaboradores
+
+En `/admin/corresponsales` el administrador entra directamente a Colaboradores. Usa «Nuevo colaborador» o «Editar perfil» en cada tarjeta; el identificador web se sugiere a partir de la firma y se puede ajustar antes de guardar. Los botones Publicaciones, Permisos, Invitar y Estadísticas abren la gestión correspondiente. Las altas nuevas usan inserción exclusiva para evitar sobrescribir un identificador existente. Las secciones Invitaciones, Publicaciones, Proyectos, Estadísticas y Herramientas reutilizan los flujos existentes. Los editores mantienen la cola de revisión sin altas ni permisos administrativos; los corresponsales mantienen Mi redacción sin cambios. No requiere migraciones de datos.

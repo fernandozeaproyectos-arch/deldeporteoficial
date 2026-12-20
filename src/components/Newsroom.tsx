@@ -1,3 +1,4 @@
+import { Users, Mail, Newspaper, Briefcase, BarChart3, Settings, Pencil, ShieldCheck, UserPlus, UserRound } from "lucide-react";
 import { BureauPhoto } from "./BureauPhoto";
 import { LivePermissions } from "./LiveDesk";
 import { Creator } from "./Creator";
@@ -16,40 +17,100 @@ function fields(e: FormEvent<HTMLFormElement>) {
   e.preventDefault();
   return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
 }
-function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) => void }) {
-  const [person, setPerson] = useState(d.people[0]?.slug || "");
+type AdminSection = "people" | "invites" | "publications" | "projects" | "stats" | "tools";
+const adminSections: { id: AdminSection; label: string; icon: typeof Users }[] = [
+  { id: "people", label: "Colaboradores", icon: Users },
+  { id: "invites", label: "Invitaciones", icon: Mail },
+  { id: "publications", label: "Publicaciones", icon: Newspaper },
+  { id: "projects", label: "Proyectos", icon: Briefcase },
+  { id: "stats", label: "Estadísticas", icon: BarChart3 },
+  { id: "tools", label: "Herramientas", icon: Settings },
+];
+function Manage({ d, run, manage, section, setSection }: {
+  d: Desk; run: Run; manage: (slug: string) => void;
+  section: AdminSection; setSection: (section: AdminSection) => void;
+}) {
+  const [person, setPerson] = useState<string | null>(null);
+  const [mode, setMode] = useState<"profile" | "access">("profile");
+  const [search, setSearch] = useState("");
+  const [newSlug, setNewSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [invitePerson, setInvitePerson] = useState("");
+  const [copied, setCopied] = useState("");
+  function openProfile(slug: string, kind: "profile" | "access" = "profile") {
+    setPerson(slug); setMode(kind); setNewSlug(""); setSlugEdited(false);
+    setSection("people");
+  }
+  function openInvite(slug: string) {
+    setInvitePerson(slug); setSection("invites");
+  }
+  useEffect(() => {
+    if (person !== null && section === "people") {
+      document.getElementById("collaborator-form")?.scrollIntoView({ block: "start", behavior: "auto" });
+    }
+  }, [person, mode, section]);
+  const matching = d.people.filter(p =>
+    [p.name, p.city, p.country, p.specialties, p.slug].join(" ").toLocaleLowerCase("es")
+      .includes(search.trim().toLocaleLowerCase("es")),
+  );
   const [series, setSeries] = useState(d.projects[0]?.slug || "");
   const who = d.people.find((p) => p.slug === person),
     show = d.projects.find((p) => p.slug === series);
   return (
     <>
-      <details>
-        <summary>Perfiles y corresponsales</summary>
-        <select
-          aria-label="Seleccionar perfil"
-          value={person}
-          onChange={(e) => setPerson(e.target.value)}
-        >
-          <option value="">+ Crear perfil</option>
-          {d.people.map((p) => (
-            <option key={p.slug} value={p.slug}>
-              {p.name} · {p.visible ? "visible" : "oculto"}
-            </option>
+      <section hidden={section !== "people"} aria-label="Colaboradores">
+        <div className="bureau-admin-heading">
+          <div><h2>Colaboradores <span className="text-muted-foreground">({d.people.length})</span></h2>
+            <p>Perfiles, accesos y redacciones de tu equipo.</p></div>
+          <button type="button" onClick={() => openProfile("")}><UserPlus size={17} /> Nuevo colaborador</button>
+        </div>
+        <label className="bureau-admin-search">Buscar colaborador
+          <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nombre, ciudad o país" />
+        </label>
+        <div className="bureau-admin-grid">
+          {matching.map(p => (
+            <article className="bureau-admin-person" key={p.slug}>
+              <div className="flex items-center gap-3 min-w-0">
+                {p.visible && p.portrait ? <img src={p.portrait} alt="" className="h-12 w-12 rounded-full object-cover shrink-0" loading="lazy" />
+                  : <span className="h-12 w-12 rounded-full bg-secondary grid place-items-center shrink-0"><UserRound size={23}/></span>}
+                <div className="min-w-0">
+                  <h3 className="font-bold text-base">{p.name}</h3>
+                  <p className="text-sm text-muted-foreground">{p.city} · {p.country}</p>
+                  <div className="flex flex-wrap gap-1.5 mt-1 text-xs">
+                    <span className="rounded bg-secondary px-2 py-0.5">{p.visible ? "Público" : "Oculto"}</span>
+                    <span className="rounded bg-secondary px-2 py-0.5">{p.linked ? "Cuenta vinculada" : "Sin cuenta"}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="bureau-admin-actions">
+                <button type="button" onClick={() => openProfile(p.slug)}><Pencil size={15}/> Editar perfil</button>
+                <button type="button" onClick={() => manage(p.slug)}><Newspaper size={15}/> Publicaciones</button>
+                {p.linked
+                  ? <button type="button" onClick={() => openProfile(p.slug, "access")}><ShieldCheck size={15}/> Permisos</button>
+                  : <button type="button" onClick={() => openInvite(p.slug)}><Mail size={15}/> Invitar</button>}
+                <a href={"/mis-estadisticas?firma=" + encodeURIComponent(p.slug)}><BarChart3 size={15}/> Estadísticas</a>
+              </div>
+            </article>
           ))}
-        </select>
-        {who && (
-          <button type="button" onClick={() => manage(who.slug)}>
-            Gestionar contenido
-          </button>
-        )}
+        </div>
+        {!matching.length && <p className="rounded-lg border p-4 text-sm text-muted-foreground">{d.people.length ? "No hay colaboradores que coincidan con la búsqueda." : "Aún no hay colaboradores. Crea el primero."}</p>}
+        {person !== null && (
+          <section id="collaborator-form" className="bureau-admin-editor">
+            <div className="bureau-admin-heading">
+              <h2>{mode === "access" ? "Permisos de " + who?.name : who ? "Editar perfil · " + who.name : "Nuevo colaborador"}</h2>
+              <button type="button" className="bureau-admin-secondary" onClick={() => setPerson(null)}>Cerrar</button>
+            </div>
+            {mode === "profile" && (
         <form
           key={person}
           onSubmit={(e) => {
             const { portraitFile, coverFile, portrait_y, ...v } = fields(e);
             run(async () => {
+              if (!who && d.people.some(p => p.slug === v.slug)) throw Error("Ese identificador ya existe. Elige uno diferente.");
               await act({
                 data: {
                   op: "profile",
+                  mode: who ? "update" : "create",
                   portraitFile,
                   coverFile,
                   value: {
@@ -59,10 +120,13 @@ function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) 
                   } as Person,
                 },
               });
-              setPerson(v.slug);
+              setPerson(null);
             }, "Perfil guardado");
           }}
         >
+          <label>Firma pública
+            <input name="name" required defaultValue={who?.name} onChange={!who && !slugEdited ? e => setNewSlug(e.target.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80)) : undefined} />
+          </label>
           <label>
             Identificador web
             <input
@@ -70,18 +134,16 @@ function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) 
               pattern="[a-z0-9][a-z0-9-]{1,79}"
               name="slug"
               readOnly={!!who}
-              defaultValue={person}
+              value={who?.slug ?? (person || newSlug)}
+              onChange={e => { setSlugEdited(true); setNewSlug(e.target.value); }}
+              placeholder="nombre-del-colaborador"
             />
+            <small className="text-muted-foreground">Identificador de la dirección pública; se genera al escribir la firma.</small>
           </label>
-          {(["name", "city", "country", "youtube", "instagram", "tiktok"] as const).map((k, i) => (
+          {(["city", "country", "youtube", "instagram", "tiktok"] as const).map((k, i) => (
             <label key={k}>
-              {["Firma pública", "Ciudad", "País", "YouTube", "Instagram", "TikTok"][i]}
-              <input
-                type={i > 2 ? "url" : "text"}
-                name={k}
-                required={i < 3}
-                defaultValue={who?.[k]}
-              />
+              {["Ciudad", "País", "YouTube", "Instagram", "TikTok"][i]}
+              <input type={i > 1 ? "url" : "text"} name={k} required={i < 2} defaultValue={who?.[k]} />
             </label>
           ))}
           <BureauPhoto
@@ -111,27 +173,29 @@ function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) 
           </label>
           <button data-save>Guardar perfil</button>
         </form>
-        {who?.linked && <LivePermissions p={who} run={run} />}
-        {who?.linked && (
+            )}
+        {mode === "access" && who?.linked && <LivePermissions key={who.slug} p={who} run={run} />}
+        {mode === "access" && who?.linked && (
           <div className="flex flex-wrap gap-3">
             {[false, true].map((enabled) => (
               <button
                 key={String(enabled)}
-                onClick={() =>
-                  run(
-                    () => act({ data: { op: "access", handle: person, enabled } }),
-                    enabled ? "Acceso habilitado" : "Acceso suspendido",
-                  )
-                }
+                type="button"
+                onClick={() => {
+                  if (!enabled && !confirm("¿Suspender el acceso de " + who.name + "? Su perfil y sus publicaciones se conservan.")) return;
+                  run(() => act({ data: { op: "access", handle: who.slug, enabled } }), enabled ? "Acceso habilitado" : "Acceso suspendido");
+                }}
               >
                 {enabled ? "Reactivar acceso" : "Suspender acceso"}
               </button>
             ))}
           </div>
         )}
-      </details>
-      <details>
-        <summary>Proyectos y patrocinio</summary>
+          </section>
+        )}
+      </section>
+      <section hidden={section !== "projects"} aria-label="Proyectos">
+        <div className="bureau-admin-heading"><h2>Proyectos y patrocinio</h2><button type="button" onClick={() => setSeries("")}>+ Nuevo proyecto</button></div>
         <select
           aria-label="Seleccionar proyecto"
           value={series}
@@ -152,6 +216,7 @@ function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) 
               await act({
                 data: {
                   op: "series",
+                  mode: show ? "update" : "create",
                   coverFile,
                   value: {
                     ...v,
@@ -234,9 +299,9 @@ function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) 
           </label>
           <button data-save>Guardar proyecto</button>
         </form>
-      </details>
-      <details>
-        <summary>Invitaciones · {d.invites.length}</summary>
+      </section>
+      <section hidden={section !== "invites"} aria-label="Invitaciones">
+        <div className="bureau-admin-heading"><h2>Invitaciones ({d.invites.length})</h2></div>
         <p>
           Genera un enlace y compártelo en privado. Solo funciona con el correo confirmado indicado,
           durante siete días.
@@ -250,7 +315,8 @@ function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) 
             );
           }}
         >
-          <select required name="bureau" aria-label="Perfil sin cuenta">
+          <label>Colaborador<select required name="bureau" aria-label="Perfil sin cuenta" value={invitePerson} onChange={e => setInvitePerson(e.target.value)}>
+            <option value="">Selecciona un colaborador sin cuenta</option>
             {d.people
               .filter((p) => !p.linked)
               .map((p) => (
@@ -258,19 +324,24 @@ function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) 
                   {p.name}
                 </option>
               ))}
-          </select>
-          <input name="email" type="email" placeholder="Correo de la invitación" required />
-          <button>Crear enlace</button>
+          </select></label>
+          <label>Correo electrónico<input name="email" type="email" placeholder="Correo de la invitación" required /></label>
+          <button disabled={!invitePerson || !d.people.some(p => p.slug === invitePerson && !p.linked)}>Crear enlace de invitación</button>
         </form>
         {d.invites.map((i) => (
           <div key={i.id} className="mt-4">
             <b>{i.email}</b> · {i.bureau} · vence {new Date(i.expires).toLocaleDateString("es")}
             <input
+              id={"invite-" + i.id}
               aria-label="Enlace privado"
               readOnly
               onFocus={(e) => e.target.select()}
               value={location.origin + "/mi-redaccion#" + i.id}
             />
+            <button type="button" onClick={async () => {
+              try { await navigator.clipboard.writeText(location.origin + "/mi-redaccion#" + i.id); setCopied(i.id); }
+              catch { setCopied(""); const input = document.getElementById("invite-" + i.id) as HTMLInputElement | null; input?.focus(); input?.select(); }
+            }}>{copied === i.id ? "Enlace copiado" : "Copiar enlace"}</button>{" "}
             <button
               type="button"
               onClick={() =>
@@ -281,7 +352,12 @@ function Manage({ d, run, manage }: { d: Desk; run: Run; manage: (slug: string) 
             </button>
           </div>
         ))}
-      </details>
+      </section>
+      <section hidden={section !== "stats"} aria-label="Estadísticas">
+        <div className="bureau-admin-heading"><h2>Estadísticas por colaborador</h2></div>
+        <div className="bureau-admin-grid">{d.people.map(p => <article className="bureau-admin-person" key={p.slug}><h3 className="font-bold">{p.name}</h3><p className="text-sm text-muted-foreground">{p.city} · {p.country}</p><a className="mt-3 inline-flex items-center gap-2" href={"/mis-estadisticas?firma=" + encodeURIComponent(p.slug)}><BarChart3 size={17}/> Ver estadísticas</a></article>)}</div>
+        {!d.people.length && <p>Aún no hay colaboradores.</p>}
+      </section>
     </>
   );
 }
@@ -525,6 +601,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
     [msg, tell] = useState(""),
     [busy, lock] = useState(false);
   const [ticket, invite] = useState("");
+  const [section, setSection] = useState<AdminSection>("people");
   const [scope, selectDesk] = useState<Desk>();
   async function manage(slug: string) {
     if (busy) return;
@@ -693,31 +770,21 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
   return (
     <main className="bureau bureau-desk max-w-5xl mx-auto px-4 py-8">
       <a href="/corresponsales">← Corresponsales</a>
+      <header id="gestion" className="my-4">
+        <h1 className="font-black text-3xl">{staff ? "Red de corresponsales" : "Mi redacción"}</h1>
+        {staff && data?.admin && <p className="text-sm text-muted-foreground mt-1">Administración de colaboradores y coberturas</p>}
+      </header>
       {staff && data?.admin && (
-        <section id="gestion" className="my-5 space-y-2">
-          <h2 className="font-display text-2xl">Redacciones</h2>
-          {data.people.map((p) => (
-            <div
-              key={p.slug}
-              className="rounded-xl border p-3 flex flex-wrap items-center gap-3 bg-card"
-            >
-              <div className="flex-1 min-w-36">
-                <strong>{p.name}</strong>
-                <div className="text-muted-foreground text-sm">
-                  {p.city} · {p.country}
-                  {p.visible ? "" : " · Privado"}
-                </div>
-              </div>
-              <button type="button" disabled={busy} onClick={() => manage(p.slug)}>
-                Gestionar contenido
-              </button>
-            </div>
+        <nav aria-label="Gestión de corresponsales" className="bureau-admin-nav">
+          {adminSections.map(({id: tab, label, icon: Icon}) => (
+            <button type="button" key={tab} disabled={busy} aria-pressed={section === tab} onClick={() => setSection(tab)}>
+              <Icon size={17}/>{label}
+            </button>
           ))}
-        </section>
+        </nav>
       )}
-      <h1 className="font-black text-3xl my-4">
-        {staff ? "Red de corresponsales" : "Mi redacción"}
-      </h1>
+      {staff && !data && !msg && <p role="status">Cargando red de corresponsales…</p>}
+      {staff && !data && msg && <button type="button" onClick={() => run(async () => {}, "Actualizado")}>Reintentar</button>}
       {msg && (
         <p role="status" className="sticky top-3 z-20 bg-amber-100 text-amber-950 p-3 rounded">
           {msg}
@@ -753,26 +820,26 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
         )}
         {data && (
           <>
-            <button onClick={() => choose("quick")}>Publicación rápida</button>
+            {staff && data.admin && <Manage d={data} run={run} manage={manage} section={section} setSection={setSection} />}
             {data.admin && (
-              <button type="button" onClick={recoverCovers}>
-                Recuperar miniaturas de YouTube faltantes
-              </button>
+              <section hidden={staff && section !== "tools"} aria-label="Herramientas">
+                <div className="bureau-admin-heading"><h2>Herramientas de administración</h2></div>
+                <button type="button" onClick={recoverCovers}>Recuperar miniaturas faltantes</button>
+                <VideoLimits d={data} run={run} />
+                <details>
+                  <summary>Registro de transmisiones</summary>
+                  {data.history?.map((x, i) => (
+                    <p className="text-sm" key={i}>
+                      {new Date(x.at_time).toLocaleString("es")} · {x.bureau} ·{" "}
+                      {x.action === "Cancelada" ? "Suspendida" : x.action} ·{" "}
+                      {data.stories.find((s) => s.id === x.item)?.title}
+                    </p>
+                  ))}
+                </details>
+              </section>
             )}
-            {data.admin && <VideoLimits d={data} run={run} />}
-            {data.admin && <Manage d={data} run={run} manage={manage} />}
-            {data.admin && (
-              <details>
-                <summary>Registro de transmisiones</summary>
-                {data.history?.map((x, i) => (
-                  <p className="text-sm" key={i}>
-                    {new Date(x.at_time).toLocaleString("es")} · {x.bureau} ·{" "}
-                    {x.action === "Cancelada" ? "Suspendida" : x.action} ·{" "}
-                    {data.stories.find((s) => s.id === x.item)?.title}
-                  </p>
-                ))}
-              </details>
-            )}
+            <section hidden={staff && data.admin && section !== "publications"} aria-label="Publicaciones">
+              <div className="bureau-admin-heading"><h2>Publicaciones</h2><button type="button" onClick={() => choose("quick")}>Publicación rápida</button></div>
             {data.stories.length === 250 && (
               <small>Resumen de las 250 entregas más recientes</small>
             )}
@@ -848,6 +915,7 @@ export function Newsroom({ staff = false }: { staff?: boolean }) {
                 )}
               </section>
             </div>
+            </section>
           </>
         )}
       </fieldset>

@@ -4,7 +4,7 @@ import { bureauImageName, bureauImagePrefix, type Person, type Series } from "./
 type Edit = (
   | { op: "profile"; value: Person; portraitFile?: string }
   | { op: "series"; value: Series }
-) & { coverFile?: string };
+) & { coverFile?: string; mode?: "create" | "update" };
 const bucket = "editorial-private";
 const path = (file: string) => "bureau/" + file;
 
@@ -30,10 +30,17 @@ export async function saveArtwork(db: any, edit: Edit) {
       value.portrait = await upload("portrait", edit.portraitFile);
     if (edit.coverFile) value.cover_url = await upload(edit.op, edit.coverFile);
     saving = true;
-    const { error } = await db.from(table).upsert(value, { onConflict: "slug" });
-    if (error) {
+    const query = db.from(table);
+    const result = edit.mode === "create"
+      ? await query.insert(value)
+      : edit.mode === "update"
+        ? await query.update(value).eq("slug", value.slug).select("slug").maybeSingle()
+        : await query.upsert(value, { onConflict: "slug" });
+    if (result.error || (edit.mode === "update" && !result.data)) {
       saving = false;
-      throw Error("No se pudo guardar. Revisa el identificador y los campos.");
+      throw Error(edit.mode === "create" && result.error?.code === "23505"
+        ? "Ese identificador ya existe. Elige uno diferente."
+        : "No se pudo guardar. Revisa el identificador y los campos.");
     }
   } catch (err) {
     if (!saving && added.length) await files.remove(added).catch(() => {});

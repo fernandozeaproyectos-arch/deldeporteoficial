@@ -85,11 +85,12 @@ export const actions = z.discriminatedUnion("op", [
   z.object({ op: z.literal("cancel"), ticket: z.string().uuid() }),
   z.object({
     op: z.literal("profile"),
+    mode: z.enum(["create", "update"]).optional(),
     value: person,
     portraitFile: attachment,
     coverFile: attachment,
   }),
-  z.object({ op: z.literal("series"), value: series, coverFile: attachment }),
+  z.object({ op: z.literal("series"), mode: z.enum(["create", "update"]).optional(), value: series, coverFile: attachment }),
   z.object({
     op: z.literal("review"),
     item: z.string().uuid(),

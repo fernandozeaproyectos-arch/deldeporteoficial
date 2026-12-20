@@ -64,3 +64,111 @@
   color: var(--primary);
   font-weight: bold;
 }
+
+/* Administration only: compact responsive navigation and actionable profile cards. */
+.bureau-admin-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: .55rem;
+  margin: 1rem 0 1.5rem;
+}
+.bureau-desk .bureau-admin-nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  margin: 0;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  font-size: .82rem;
+  text-transform: uppercase;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+.bureau-desk .bureau-admin-nav button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.bureau-desk .bureau-admin-nav button:hover:not(:disabled) { transform: translateY(-1px); }
+.bureau-admin-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  margin: 0 0 1rem;
+}
+.bureau-admin-heading h2 { font-size: 1.2rem; font-weight: 800; }
+.bureau-admin-heading p { font-size: .875rem; color: var(--muted-foreground); }
+.bureau-desk .bureau-admin-heading button {
+  display: inline-flex;
+  gap: .45rem;
+  align-items: center;
+  min-height: 44px;
+  text-transform: uppercase;
+  font-size: .82rem;
+}
+.bureau-desk .bureau-admin-heading .bureau-admin-secondary {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+.bureau-admin-search { max-width: 28rem; }
+.bureau-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: .85rem;
+}
+.bureau-admin-person {
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: .8rem;
+  padding: 1rem;
+  transition: border-color .18s, box-shadow .18s;
+}
+.bureau-admin-person:hover { border-color: var(--primary); }
+.bureau-admin-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem;
+  margin-top: .9rem;
+}
+.bureau-desk .bureau-admin-actions :is(button,a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: 44px;
+  padding: .55rem .4rem;
+  margin: 0;
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: .45rem;
+  font-size: .76rem;
+  text-align: center;
+  font-weight: 700;
+  transition: background .18s, color .18s;
+}
+.bureau-admin-actions svg, .bureau-admin-nav svg { flex-shrink: 0; }
+.bureau-desk .bureau-admin-actions :is(button,a):hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  text-decoration: none;
+}
+.bureau-admin-editor {
+  border: 1px solid var(--border);
+  border-radius: .8rem;
+  padding: clamp(.75rem, 2.5vw, 1.5rem);
+  margin-top: 1.25rem;
+  scroll-margin-top: 1rem;
+  background: var(--card);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bureau-admin-nav button, .bureau-admin-person, .bureau-admin-actions :is(button,a) {
+    transition: none !important;
+    transform: none !important;
+  }
+}

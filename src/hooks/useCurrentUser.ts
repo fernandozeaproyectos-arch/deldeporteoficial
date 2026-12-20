@@ -31,6 +31,7 @@ export function useCurrentUser() {
   return {
     user,
     ready,
+    rolesLoading: !!user?.id && rolesQuery.isPending,
     roles: rolesQuery.data?.roles ?? [],
     isStaff: allowed(rolesQuery.data?.roles ?? [], "cms"),
     isAdmin: allowed(rolesQuery.data?.roles ?? [], "roles"),
