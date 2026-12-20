@@ -110,6 +110,33 @@ export type Database = {
           },
         ]
       }
+      article_views: {
+        Row: {
+          article: string
+          day: string
+          views: number
+        }
+        ComputedFields: never
+        Insert: {
+          article: string
+          day: string
+          views?: number
+        }
+        Update: {
+          article?: string
+          day?: string
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "article_views_article_fkey"
+            columns: ["article"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       articles: {
         Row: {
           approved_at: string | null
@@ -1239,6 +1266,234 @@ export type Database = {
         }
         Relationships: []
       }
+      social_accounts: {
+        Row: {
+          access_token: string
+          account_id: string
+          avatar_url: string | null
+          connected_at: string
+          connected_by: string | null
+          display_name: string | null
+          expires_at: string | null
+          platform: string
+          refresh_expires_at: string | null
+          refresh_token: string | null
+          scopes: string[]
+          updated_at: string
+          username: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          access_token: string
+          account_id: string
+          avatar_url?: string | null
+          connected_at?: string
+          connected_by?: string | null
+          display_name?: string | null
+          expires_at?: string | null
+          platform: string
+          refresh_expires_at?: string | null
+          refresh_token?: string | null
+          scopes?: string[]
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          access_token?: string
+          account_id?: string
+          avatar_url?: string | null
+          connected_at?: string
+          connected_by?: string | null
+          display_name?: string | null
+          expires_at?: string | null
+          platform?: string
+          refresh_expires_at?: string | null
+          refresh_token?: string | null
+          scopes?: string[]
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
+      social_media_stats: {
+        Row: {
+          fetched_at: string
+          media_id: string
+          metrics: NonNullable<Json>
+          platform: string
+        }
+        ComputedFields: never
+        Insert: {
+          fetched_at?: string
+          media_id: string
+          metrics?: NonNullable<Json>
+          platform: string
+        }
+        Update: {
+          fetched_at?: string
+          media_id?: string
+          metrics?: NonNullable<Json>
+          platform?: string
+        }
+        Relationships: []
+      }
+      social_oauth_states: {
+        Row: {
+          created_at: string
+          platform: string
+          redirect_uri: string
+          state: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          platform: string
+          redirect_uri: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          platform?: string
+          redirect_uri?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      social_posts: {
+        Row: {
+          article_id: string | null
+          attempts: number
+          caption: string
+          created_at: string
+          created_by: string | null
+          error: string | null
+          external_id: string | null
+          id: string
+          kind: string
+          locked_until: string | null
+          media: NonNullable<Json>
+          media_id: string | null
+          options: NonNullable<Json>
+          permalink: string | null
+          platform: string
+          progress: NonNullable<Json>
+          published_at: string | null
+          scheduled_at: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          article_id?: string | null
+          attempts?: number
+          caption?: string
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          kind: string
+          locked_until?: string | null
+          media?: NonNullable<Json>
+          media_id?: string | null
+          options?: NonNullable<Json>
+          permalink?: string | null
+          platform: string
+          progress?: NonNullable<Json>
+          published_at?: string | null
+          scheduled_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          article_id?: string | null
+          attempts?: number
+          caption?: string
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          kind?: string
+          locked_until?: string | null
+          media?: NonNullable<Json>
+          media_id?: string | null
+          options?: NonNullable<Json>
+          permalink?: string | null
+          platform?: string
+          progress?: NonNullable<Json>
+          published_at?: string | null
+          scheduled_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_posts_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_stats: {
+        Row: {
+          article: string
+          comments: number | null
+          error: string | null
+          fetched_at: string
+          likes: number | null
+          media_id: string
+          permalink: string | null
+          platform: string
+          reach: number | null
+          saved: number | null
+          shares: number | null
+          views: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          article: string
+          comments?: number | null
+          error?: string | null
+          fetched_at?: string
+          likes?: number | null
+          media_id: string
+          permalink?: string | null
+          platform: string
+          reach?: number | null
+          saved?: number | null
+          shares?: number | null
+          views?: number | null
+        }
+        Update: {
+          article?: string
+          comments?: number | null
+          error?: string | null
+          fetched_at?: string
+          likes?: number | null
+          media_id?: string
+          permalink?: string | null
+          platform?: string
+          reach?: number | null
+          saved?: number | null
+          shares?: number | null
+          views?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_stats_article_fkey"
+            columns: ["article"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       talent_applications: {
         Row: {
           academic: string
@@ -1448,6 +1703,7 @@ export type Database = {
         Args: { handle: string; permission: Json }
         Returns: undefined
       }
+      count_story_view: { Args: { item: string }; Returns: undefined }
       decode_html_entities: { Args: { txt: string }; Returns: string }
       join_bureau: { Args: { ticket: string }; Returns: undefined }
       my_submissions: {
