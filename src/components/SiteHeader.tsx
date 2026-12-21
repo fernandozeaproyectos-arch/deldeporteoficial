@@ -87,8 +87,10 @@ export function SiteHeader() {
             <img src={logo.url} alt="DelDeporte.com" className="h-12 w-auto object-contain sm:h-14 md:h-[4.125rem]" loading="eager" />
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-0.5 flex-1 justify-center">
+          <nav className="hidden xl:flex items-center gap-0.5 flex-1 justify-center">
             {PUBLIC_NAV_CATEGORIES.map((c) => (
+              <span key={c.slug} className="contents">
+              {c.slug === "otros-deportes" && <Link to="/analytics" search={{league:2,window:5,venue:"all"}} className="relative rounded px-2.5 py-2 text-[13px] font-bold uppercase tracking-wide text-primary hover:bg-primary/10">Analytics</Link>}
               <Link
                 key={c.slug}
                 to="/categoria/$slug"
@@ -98,6 +100,7 @@ export function SiteHeader() {
               >
                 {c.short}
               </Link>
+              </span>
             ))}
           </nav>
 
@@ -239,9 +242,11 @@ export function SiteHeader() {
         </a>
       )}
       {/* Mobile category nav */}
-      <div className="lg:hidden border-b border-border">
+      <div className="xl:hidden border-b border-border">
         <div className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
           {PUBLIC_NAV_CATEGORIES.map((c) => (
+            <span key={c.slug} className="contents">
+            {c.slug === "otros-deportes" && <Link to="/analytics" search={{league:2,window:5,venue:"all"}} className="whitespace-nowrap rounded px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-primary hover:bg-primary/10">Analytics</Link>}
             <Link
               key={c.slug}
               to="/categoria/$slug"
@@ -250,6 +255,7 @@ export function SiteHeader() {
             >
               {c.short}
             </Link>
+            </span>
           ))}
         </div>
       </div>

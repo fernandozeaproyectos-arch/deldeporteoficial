@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as CalendarioRouteImport } from './routes/calendario'
@@ -73,6 +74,7 @@ import { Route as ApiPublicArticleImageRouteImport } from './routes/api/public/a
 import { Route as ApiSocialInstagramCallbackRouteImport } from './routes/api/social/instagram-callback'
 import { Route as ApiSocialTiktokCallbackRouteImport } from './routes/api/social/tiktok-callback'
 import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos_.nuevo'
+import { Route as ApiPublicAnalyticsFootballRouteImport } from './routes/api/public/analytics/football'
 import { Route as ApiPublicArticlesIndexRouteImport } from './routes/api/public/articles.index'
 import { Route as ApiPublicArticlesSlugRouteImport } from './routes/api/public/articles.$slug'
 import { Route as ApiPublicBureauPhotoFileRouteImport } from './routes/api/public/bureau-photo/$file'
@@ -109,6 +111,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnalyticsRoute = AnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -433,6 +440,12 @@ const AuthenticatedAdminArticulosNuevoRoute =
     path: '/articulos/nuevo',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const ApiPublicAnalyticsFootballRoute =
+  ApiPublicAnalyticsFootballRouteImport.update({
+    id: '/api/public/analytics/football',
+    path: '/api/public/analytics/football',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicArticlesIndexRoute = ApiPublicArticlesIndexRouteImport.update({
   id: '/api/public/articles/',
   path: '/api/public/articles/',
@@ -593,6 +606,7 @@ const AuthenticatedAdminArticulosIdEditarRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
   '/calendario': typeof CalendarioRoute
@@ -655,6 +669,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/': typeof ApiPublicIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/api/public/analytics/football': typeof ApiPublicAnalyticsFootballRoute
   '/api/public/articles/$slug': typeof ApiPublicArticlesSlugRoute
   '/api/public/bureau-photo/$file': typeof ApiPublicBureauPhotoFileRoute
   '/api/public/chat/messages': typeof ApiPublicChatMessagesRoute
@@ -686,6 +701,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
   '/calendario': typeof CalendarioRoute
@@ -747,6 +763,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public': typeof ApiPublicIndexRoute
   '/admin/articulos/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/api/public/analytics/football': typeof ApiPublicAnalyticsFootballRoute
   '/api/public/articles/$slug': typeof ApiPublicArticlesSlugRoute
   '/api/public/bureau-photo/$file': typeof ApiPublicBureauPhotoFileRoute
   '/api/public/chat/messages': typeof ApiPublicChatMessagesRoute
@@ -780,6 +797,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
   '/calendario': typeof CalendarioRoute
@@ -842,6 +860,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/': typeof ApiPublicIndexRoute
   '/_authenticated/admin/articulos_/nuevo': typeof AuthenticatedAdminArticulosNuevoRoute
+  '/api/public/analytics/football': typeof ApiPublicAnalyticsFootballRoute
   '/api/public/articles/$slug': typeof ApiPublicArticlesSlugRoute
   '/api/public/bureau-photo/$file': typeof ApiPublicBureauPhotoFileRoute
   '/api/public/chat/messages': typeof ApiPublicChatMessagesRoute
@@ -875,6 +894,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/analytics'
     | '/auth'
     | '/buscar'
     | '/calendario'
@@ -937,6 +957,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/api/public/'
     | '/admin/articulos/nuevo'
+    | '/api/public/analytics/football'
     | '/api/public/articles/$slug'
     | '/api/public/bureau-photo/$file'
     | '/api/public/chat/messages'
@@ -968,6 +989,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/analytics'
     | '/auth'
     | '/buscar'
     | '/calendario'
@@ -1029,6 +1051,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/public'
     | '/admin/articulos/nuevo'
+    | '/api/public/analytics/football'
     | '/api/public/articles/$slug'
     | '/api/public/bureau-photo/$file'
     | '/api/public/chat/messages'
@@ -1061,6 +1084,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/analytics'
     | '/auth'
     | '/buscar'
     | '/calendario'
@@ -1123,6 +1147,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/api/public/'
     | '/_authenticated/admin/articulos_/nuevo'
+    | '/api/public/analytics/football'
     | '/api/public/articles/$slug'
     | '/api/public/bureau-photo/$file'
     | '/api/public/chat/messages'
@@ -1156,6 +1181,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AnalyticsRoute: typeof AnalyticsRoute
   AuthRoute: typeof AuthRoute
   BuscarRoute: typeof BuscarRoute
   CalendarioRoute: typeof CalendarioRoute
@@ -1206,6 +1232,7 @@ export interface RootRouteChildren {
   ApiSocialInstagramCallbackRoute: typeof ApiSocialInstagramCallbackRoute
   ApiSocialTiktokCallbackRoute: typeof ApiSocialTiktokCallbackRoute
   ApiPublicIndexRoute: typeof ApiPublicIndexRoute
+  ApiPublicAnalyticsFootballRoute: typeof ApiPublicAnalyticsFootballRoute
   ApiPublicArticlesSlugRoute: typeof ApiPublicArticlesSlugRoute
   ApiPublicBureauPhotoFileRoute: typeof ApiPublicBureauPhotoFileRoute
   ApiPublicChatMessagesRoute: typeof ApiPublicChatMessagesRoute
@@ -1249,6 +1276,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/analytics': {
+      id: '/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -1685,6 +1719,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminArticulosNuevoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/analytics/football': {
+      id: '/api/public/analytics/football'
+      path: '/api/public/analytics/football'
+      fullPath: '/api/public/analytics/football'
+      preLoaderRoute: typeof ApiPublicAnalyticsFootballRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/articles/': {
       id: '/api/public/articles/'
       path: '/api/public/articles'
@@ -1932,6 +1973,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AnalyticsRoute: AnalyticsRoute,
   AuthRoute: AuthRoute,
   BuscarRoute: BuscarRoute,
   CalendarioRoute: CalendarioRoute,
@@ -1983,6 +2025,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSocialInstagramCallbackRoute: ApiSocialInstagramCallbackRoute,
   ApiSocialTiktokCallbackRoute: ApiSocialTiktokCallbackRoute,
   ApiPublicIndexRoute: ApiPublicIndexRoute,
+  ApiPublicAnalyticsFootballRoute: ApiPublicAnalyticsFootballRoute,
   ApiPublicArticlesSlugRoute: ApiPublicArticlesSlugRoute,
   ApiPublicBureauPhotoFileRoute: ApiPublicBureauPhotoFileRoute,
   ApiPublicChatMessagesRoute: ApiPublicChatMessagesRoute,
