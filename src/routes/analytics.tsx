@@ -557,6 +557,17 @@ function VisualDashboard({ data, onTeam }: { data: Analysis; onTeam: (id: number
   </section>;
 }
 
+function GoalMatrix({summary,name}:{summary:Summary;name:string}) {
+  if (!summary.games.length) return null;
+  const games=[...summary.games].reverse();
+  return <article className="min-w-0 rounded-xl border border-analytics-line p-3">
+    <h3 className="break-words font-bold">{name} · goles por encuentro</h3>
+    <div className="mt-3 grid grid-cols-5 gap-1">{games.map(g=>{const total=g.gf+g.ga;return <div key={g.id} title={g.opponent+" · "+g.gf+"-"+g.ga+" · "+day(g.date)} className="rounded p-2 text-center text-xs font-bold" style={{background:total>=3?"#098926":total===2?"#DE9300":total===1?"#CDE7D1":"#F0F3F0",color:total>=3?"#FFFFFF":"#0E1217"}}>{total}<span className="block text-[10px] font-normal">{g.gf}-{g.ga}</span></div>})}</div>
+    <p className="mt-2 text-xs text-analytics-muted">Total de goles · marcador del equipo · antiguo a reciente. Verde: 3 o más; dorado: 2.</p>
+    <p className="mt-2 text-xs">Under 2.5: {fmt(games.filter(g=>g.gf+g.ga<3).length/games.length*100)}% · Over 3.5: {fmt(games.filter(g=>g.gf+g.ga>=4).length/games.length*100)}% · n={games.length}</p>
+  </article>;
+}
+
 function ResultDonut({summary,name}:{summary:Summary;name:string}) {
   if (!summary.sample) return null;
   const parts=[summary.wins,summary.draws,summary.losses];
@@ -597,6 +608,7 @@ function Comparison({ data }: { data: Analysis }) {
   return (
     <>
       <div className="mt-5 grid grid-cols-2 gap-2"><ResultDonut summary={s} name={a.team.name}/><ResultDonut summary={t} name={b.team.name}/></div>
+      <div className="mt-3 grid gap-2 md:grid-cols-2"><GoalMatrix summary={s} name={a.team.name}/><GoalMatrix summary={t} name={b.team.name}/></div>
       <div className="mt-5 grid gap-3 md:grid-cols-2">
         {[a, b].map(({ team, summary: x }, i) => (
           <article key={team.id} className={`min-w-0 rounded-2xl border bg-analytics-panel-strong p-4 sm:p-5 ${i ? "border-analytics-gold/50" : "border-analytics-signal/50"}`}>
