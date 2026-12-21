@@ -38,9 +38,9 @@
   --color-analytics-ink: var(--analytics-ink);
   --color-analytics-muted: var(--analytics-muted);
   --color-analytics-line: var(--analytics-line);
-  --color-analytics-cyan: var(--analytics-cyan);
-  --color-analytics-cyan-ink: var(--analytics-cyan-ink);
-  --color-analytics-blue: var(--analytics-blue);
+  --color-analytics-signal: var(--analytics-signal);
+  --color-analytics-signal-ink: var(--analytics-signal-ink);
+  --color-analytics-gold: var(--analytics-gold);
   --color-analytics-win: var(--analytics-win);
   --color-analytics-draw: var(--analytics-draw);
   --color-analytics-loss: var(--analytics-loss);
@@ -73,21 +73,23 @@
   --accent-foreground: oklch(0.18 0.012 145);
   --gold: oklch(0.72 0.16 75);
 
-  /* DelDeporte Analytics: scoped sports-intelligence palette */
-  --analytics-bg: oklch(0.155 0.035 258);
-  --analytics-panel: oklch(0.195 0.035 258);
-  --analytics-panel-strong: oklch(0.235 0.04 258);
-  --analytics-ink: oklch(0.965 0.008 220);
-  --analytics-muted: oklch(0.76 0.025 240);
-  --analytics-line: oklch(0.36 0.04 258);
-  --analytics-cyan: oklch(0.84 0.13 195);
-  --analytics-cyan-ink: oklch(0.15 0.035 258);
-  --analytics-blue: oklch(0.77 0.12 255);
+  /* Analytics inherits the official editorial palette without changing global tokens. */
+  --analytics-bg: var(--background);
+  --analytics-panel: var(--card);
+  --analytics-panel-strong: var(--secondary);
+  --analytics-ink: var(--foreground);
+  --analytics-muted: var(--muted-foreground);
+  --analytics-line: var(--border);
+  /* Same logo-green hue, darkened locally for AA on tinted panels. */
+  --analytics-signal: oklch(0.49 0.15 145);
+  --analytics-signal-ink: var(--background);
+  /* Darker tonal gold keeps comparison text readable on paper-white panels. */
+  --analytics-gold: oklch(0.48 0.10 75);
   --analytics-win: oklch(0.74 0.15 155);
   --analytics-draw: oklch(0.65 0.025 250);
   --analytics-loss: oklch(0.7 0.17 25);
   --analytics-result-ink: oklch(0.14 0.025 258);
-  --gradient-analytics-hero: radial-gradient(circle at 88% 12%, oklch(0.84 0.13 195 / 0.13), transparent 34%), linear-gradient(120deg, var(--analytics-panel-strong), var(--analytics-bg) 70%);
+  --gradient-analytics-hero: radial-gradient(circle at 88% 12%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 34%), linear-gradient(120deg, var(--analytics-panel-strong), var(--analytics-bg) 70%);
 
   --destructive: oklch(0.55 0.17 145);
   --destructive-foreground: oklch(0.99 0.005 145);

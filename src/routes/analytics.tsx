@@ -66,8 +66,8 @@ const when = (value: string) =>
   }).format(new Date(value));
 const panel = "min-w-0 rounded-2xl border border-analytics-line bg-analytics-panel p-4 sm:p-6";
 const control =
-  "min-w-0 w-full rounded-xl border border-analytics-line bg-analytics-panel-strong px-3 py-3 text-sm font-semibold text-analytics-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-cyan";
-const sectionLabel = "text-[11px] font-extrabold uppercase tracking-[0.18em] text-analytics-cyan";
+  "min-w-0 w-full rounded-xl border border-analytics-line bg-analytics-panel-strong px-3 py-3 text-sm font-semibold text-analytics-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal";
+const sectionLabel = "text-[11px] font-extrabold uppercase tracking-[0.18em] text-analytics-signal";
 
 async function requestAnalytics(filters: AnalysisFilters): Promise<Analysis> {
   const q = new URLSearchParams();
@@ -102,21 +102,21 @@ function AnalyticsPage() {
             <div className="relative grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-analytics-cyan/40 bg-analytics-cyan/10 text-analytics-cyan">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-analytics-signal/40 bg-analytics-signal/10 text-analytics-signal">
                     <Activity className="size-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-extrabold tracking-tight">DelDeporte Analytics</p>
-                      <span className="rounded-full border border-analytics-cyan/40 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-analytics-cyan">
+                      <span className="rounded-full border border-analytics-signal/40 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-analytics-signal">
                         Beta
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-analytics-muted">Fútbol · inteligencia de archivo</p>
                   </div>
                 </div>
-                <h1 className="mt-5 max-w-3xl font-sans text-3xl font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-5xl">
-                  Inteligencia avanzada <span className="text-analytics-cyan">detrás de cada jugada.</span>
+                <h1 className="mt-5 max-w-3xl font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-5xl">
+                  Inteligencia avanzada <span className="text-analytics-signal">detrás de cada jugada.</span>
                 </h1>
                 <p className="mt-3 max-w-2xl text-sm leading-relaxed text-analytics-muted sm:text-base">
                   Rendimiento, tendencias y comparativas construidas únicamente con marcadores confirmados.
@@ -128,7 +128,7 @@ function AnalyticsPage() {
                 </span>
                 <Link
                   to="/resultados"
-                  className="flex items-center gap-1.5 rounded-full border border-analytics-cyan/50 bg-analytics-cyan/10 px-3 py-2 text-xs font-bold text-analytics-cyan transition-colors hover:bg-analytics-cyan hover:text-analytics-cyan-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-cyan"
+                  className="flex items-center gap-1.5 rounded-full border border-analytics-signal/50 bg-analytics-signal/10 px-3 py-2 text-xs font-bold text-analytics-signal transition-colors hover:bg-analytics-signal hover:text-analytics-signal-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal"
                 >
                   Resultados <ArrowUpRight className="size-4" aria-hidden="true" />
                 </Link>
@@ -137,7 +137,7 @@ function AnalyticsPage() {
           </section>
 
           <div role="status" className="mt-3 flex items-start gap-3 rounded-xl border border-analytics-line bg-analytics-panel/60 px-4 py-3 text-xs leading-relaxed text-analytics-muted sm:text-sm">
-            <Archive className="mt-0.5 size-4 shrink-0 text-analytics-cyan" aria-hidden="true" />
+            <Archive className="mt-0.5 size-4 shrink-0 text-analytics-signal" aria-hidden="true" />
             <p>
               <strong className="text-analytics-ink">Archivo de resultados, no información en vivo.</strong>{" "}
               Analiza marcadores de fuentes abiertas. La fecha de corte varía por liga; no son pronósticos ni representan necesariamente la actualidad deportiva.
@@ -149,7 +149,7 @@ function AnalyticsPage() {
               <div>
                 <p className={sectionLabel}>Explora el archivo</p>
                 <h2 id="analytics-leagues-title" className="mt-1 flex items-center gap-2 font-sans text-xl font-extrabold tracking-tight sm:text-2xl">
-                  <BarChart3 className="size-5 text-analytics-cyan" aria-hidden="true" /> Competiciones
+                  <BarChart3 className="size-5 text-analytics-signal" aria-hidden="true" /> Competiciones
                 </h2>
               </div>
               <p className="text-xs text-analytics-muted">Cobertura y corte específicos por liga</p>
@@ -172,10 +172,10 @@ function AnalyticsPage() {
                         fixture: undefined,
                       });
                     }}
-                    className={`group min-w-0 rounded-xl border px-3 py-3 text-left motion-safe:transition-all motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-cyan ${active ? "border-analytics-cyan bg-analytics-cyan/10" : "border-analytics-line bg-analytics-panel hover:border-analytics-cyan/60 hover:bg-analytics-panel-strong"}`}
+                    className={`group min-w-0 rounded-xl border px-3 py-3 text-left motion-safe:transition-all motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal ${active ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel hover:border-analytics-signal/60 hover:bg-analytics-panel-strong"}`}
                   >
                     <span className="flex items-start gap-2">
-                      <span aria-hidden="true" className={`mt-1 size-2 shrink-0 rounded-full ${active ? "bg-analytics-cyan" : "bg-analytics-line group-hover:bg-analytics-cyan/60"}`} />
+                      <span aria-hidden="true" className={`mt-1 size-2 shrink-0 rounded-full ${active ? "bg-analytics-signal" : "bg-analytics-line group-hover:bg-analytics-signal/60"}`} />
                       <span className="min-w-0">
                         <span className="block break-words text-sm font-bold leading-tight">{l.name}</span>
                         <span className="mt-1 block text-xs text-analytics-muted">{l.region}</span>
@@ -198,7 +198,7 @@ function AnalyticsPage() {
                 type="button"
                 aria-pressed={tab === "compare"}
                 onClick={() => setTab("compare")}
-                className={`flex min-w-0 items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-analytics-cyan sm:text-sm ${tab === "compare" ? "bg-analytics-cyan text-analytics-cyan-ink" : "text-analytics-muted hover:bg-analytics-panel-strong hover:text-analytics-ink"}`}
+                className={`flex min-w-0 items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-analytics-signal sm:text-sm ${tab === "compare" ? "bg-analytics-signal text-analytics-signal-ink" : "text-analytics-muted hover:bg-analytics-panel-strong hover:text-analytics-ink"}`}
               >
                 <GitCompareArrows className="size-4 shrink-0" aria-hidden="true" /> Comparador
               </button>
@@ -206,7 +206,7 @@ function AnalyticsPage() {
                 type="button"
                 aria-pressed={tab === "trends"}
                 onClick={() => setTab("trends")}
-                className={`flex min-w-0 items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-analytics-cyan sm:text-sm ${tab === "trends" ? "bg-analytics-cyan text-analytics-cyan-ink" : "text-analytics-muted hover:bg-analytics-panel-strong hover:text-analytics-ink"}`}
+                className={`flex min-w-0 items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-analytics-signal sm:text-sm ${tab === "trends" ? "bg-analytics-signal text-analytics-signal-ink" : "text-analytics-muted hover:bg-analytics-panel-strong hover:text-analytics-ink"}`}
               >
                 <TrendingUp className="size-4 shrink-0" aria-hidden="true" /> Radar Analytics
               </button>
@@ -263,7 +263,7 @@ function AnalyticsPage() {
 
           {q.isPending ? (
             <section className={panel + " mt-5 flex items-center gap-3"}>
-              <Activity className="size-5 shrink-0 text-analytics-cyan motion-safe:animate-pulse" aria-hidden="true" />
+              <Activity className="size-5 shrink-0 text-analytics-signal motion-safe:animate-pulse" aria-hidden="true" />
               <p role="status" className="text-sm text-analytics-muted">Consultando el historial deportivo…</p>
             </section>
           ) : q.isError || !data ? (
@@ -272,7 +272,7 @@ function AnalyticsPage() {
               <button
                 type="button"
                 onClick={() => q.refetch()}
-                className="mt-4 rounded-xl bg-analytics-cyan px-4 py-2.5 text-sm font-bold text-analytics-cyan-ink transition-colors hover:bg-analytics-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-cyan"
+                className="mt-4 rounded-xl bg-analytics-signal px-4 py-2.5 text-sm font-bold text-analytics-signal-ink transition-colors hover:bg-analytics-signal/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal"
               >
                 Reintentar
               </button>
@@ -296,7 +296,7 @@ function AnalyticsPage() {
                   ].map(([label, value], index) => (
                     <div key={label} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel p-3 sm:p-4">
                       <dt className="flex items-center gap-2 text-[11px] font-medium text-analytics-muted">
-                        <span aria-hidden="true" className="font-mono text-[10px] text-analytics-cyan">0{index + 1}</span>
+                        <span aria-hidden="true" className="font-mono text-[10px] text-analytics-signal">0{index + 1}</span>
                         {label}
                       </dt>
                       <dd className="mt-2 break-words font-sans text-xl font-extrabold tracking-tight text-analytics-ink tabular-nums sm:text-2xl">{value}</dd>
@@ -307,7 +307,7 @@ function AnalyticsPage() {
 
               {data.archive && (
                 <p className="mt-3 text-xs leading-relaxed text-analytics-muted sm:text-sm">
-                  Historial parcial y archivado hasta {day(data.coverage.last)}. La ausencia de partidos posteriores no significa que no se hayan disputado. Para actividad actual consulta <Link to="/resultados" className="font-semibold text-analytics-cyan underline underline-offset-2">Resultados</Link>.
+                  Historial parcial y archivado hasta {day(data.coverage.last)}. La ausencia de partidos posteriores no significa que no se hayan disputado. Para actividad actual consulta <Link to="/resultados" className="font-semibold text-analytics-signal underline underline-offset-2">Resultados</Link>.
                 </p>
               )}
               {data.coverage.truncated && (
@@ -321,7 +321,7 @@ function AnalyticsPage() {
                   {data.upcoming.length > 0 && (
                     <section className={panel + " mt-5"}>
                       <h2 className="flex items-center gap-2 font-sans text-xl font-extrabold tracking-tight sm:text-2xl">
-                        <CalendarDays className="size-5 text-analytics-cyan" aria-hidden="true" /> Análisis previo
+                        <CalendarDays className="size-5 text-analytics-signal" aria-hidden="true" /> Análisis previo
                       </h2>
                       <p className="mt-1 text-sm text-analytics-muted">Próximos encuentros guardados · hora del centro de México</p>
                       <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -331,13 +331,13 @@ function AnalyticsPage() {
                             key={m.fixture_id}
                             aria-pressed={data.fixture?.fixture_id === m.fixture_id}
                             onClick={() => update({ fixture: m.fixture_id, teamA: undefined, teamB: undefined, venue: "all" })}
-                            className={`flex min-w-0 items-center gap-2 rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-analytics-cyan ${data.fixture?.fixture_id === m.fixture_id ? "border-analytics-cyan bg-analytics-cyan/10" : "border-analytics-line bg-analytics-panel-strong hover:border-analytics-cyan/60"}`}
+                            className={`flex min-w-0 items-center gap-2 rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-analytics-signal ${data.fixture?.fixture_id === m.fixture_id ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel-strong hover:border-analytics-signal/60"}`}
                           >
                             <div className="min-w-0 flex-1">
                               <span className="block break-words text-sm font-bold">{m.home_team_name} vs. {m.away_team_name}</span>
                               <span className="text-xs text-analytics-muted">{when(m.kickoff_at)}</span>
                             </div>
-                            <ChevronRight className="size-4 shrink-0 text-analytics-cyan" aria-hidden="true" />
+                            <ChevronRight className="size-4 shrink-0 text-analytics-signal" aria-hidden="true" />
                           </button>
                         ))}
                       </div>
@@ -357,7 +357,7 @@ function AnalyticsPage() {
                         </h2>
                       </div>
                       {data.fixture && (
-                        <button className="text-sm font-bold text-analytics-cyan underline underline-offset-2" onClick={() => update({ fixture: undefined })}>
+                        <button className="text-sm font-bold text-analytics-signal underline underline-offset-2" onClick={() => update({ fixture: undefined })}>
                           Comparación libre
                         </button>
                       )}
@@ -411,13 +411,13 @@ function AnalyticsPage() {
                     <div className="min-w-0">
                       <p className={sectionLabel}>Rankings descriptivos</p>
                       <h2 id="radar-title" className="mt-1 flex items-center gap-2 font-sans text-xl font-extrabold tracking-tight sm:text-2xl">
-                        <TrendingUp className="size-5 text-analytics-cyan" aria-hidden="true" /> Radar Analytics
+                        <TrendingUp className="size-5 text-analytics-signal" aria-hidden="true" /> Radar Analytics
                       </h2>
                       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-analytics-muted">
                         {filters.window} encuentros disponibles por equipo · muestra completa para cada ranking. Selecciona un equipo para abrir el comparador.
                       </p>
                     </div>
-                    <span className="rounded-full border border-analytics-cyan/30 bg-analytics-cyan/10 px-3 py-1.5 text-xs font-semibold text-analytics-cyan">Histórico · {day(data.coverage.last)}</span>
+                    <span className="rounded-full border border-analytics-signal/30 bg-analytics-signal/10 px-3 py-1.5 text-xs font-semibold text-analytics-signal">Histórico · {day(data.coverage.last)}</span>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
                     {data.radar.map((metric, metricIndex) => {
@@ -426,11 +426,11 @@ function AnalyticsPage() {
                         <article key={metric.id} className={panel}>
                           <div className="flex items-start justify-between gap-3 border-b border-analytics-line pb-3">
                             <div className="min-w-0">
-                              <p className="font-mono text-[10px] font-bold tracking-widest text-analytics-cyan">MÉTRICA {String(metricIndex + 1).padStart(2, "0")}</p>
+                              <p className="font-mono text-[10px] font-bold tracking-widest text-analytics-signal">MÉTRICA {String(metricIndex + 1).padStart(2, "0")}</p>
                               <h3 className="mt-1 font-sans text-base font-extrabold leading-tight tracking-tight">{metric.label}</h3>
                               <p className="mt-1 text-xs text-analytics-muted">{metric.unit === "%" ? "Frecuencia de encuentros" : metric.unit}</p>
                             </div>
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-analytics-line bg-analytics-panel-strong text-analytics-cyan">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-analytics-line bg-analytics-panel-strong text-analytics-signal">
                               <BarChart3 className="size-4" aria-hidden="true" />
                             </span>
                           </div>
@@ -448,19 +448,19 @@ function AnalyticsPage() {
                                     setTab("compare");
                                     update({ teamA: entry.team.id, teamB: undefined, fixture: undefined });
                                   }}
-                                  className="group grid w-full min-w-0 grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 rounded-lg px-1 py-3 text-left transition-colors hover:bg-analytics-panel-strong focus-visible:outline-2 focus-visible:outline-analytics-cyan"
+                                  className="group grid w-full min-w-0 grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 rounded-lg px-1 py-3 text-left transition-colors hover:bg-analytics-panel-strong focus-visible:outline-2 focus-visible:outline-analytics-signal"
                                 >
                                   <span className="font-mono text-xs text-analytics-muted tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                                   <span className="min-w-0">
-                                    <span className="block break-words text-sm font-semibold group-hover:text-analytics-cyan">{entry.team.name}</span>
+                                    <span className="block break-words text-sm font-semibold group-hover:text-analytics-signal">{entry.team.name}</span>
                                     <span className="mt-0.5 block text-[11px] text-analytics-muted">{entry.sample} partidos · hasta {day(entry.last)}</span>
                                   </span>
-                                  <span className="font-sans text-lg font-extrabold text-analytics-cyan tabular-nums">
+                                  <span className="font-sans text-lg font-extrabold text-analytics-signal tabular-nums">
                                     {fmt(entry.value, 2)}{metric.unit === "%" ? "%" : ""}
                                   </span>
                                   {metric.entries.length > 1 && (
                                     <span aria-hidden="true" className="col-span-full ml-[30px] h-1 overflow-hidden rounded-full bg-analytics-line/50">
-                                      <span className="block h-full rounded-full bg-analytics-cyan/70 transition-[width]" style={{ width: `${max > 0 ? (entry.value / max) * 100 : 0}%` }} />
+                                      <span className="block h-full rounded-full bg-analytics-signal/70 transition-[width]" style={{ width: `${max > 0 ? (entry.value / max) * 100 : 0}%` }} />
                                     </span>
                                   )}
                                 </button>
@@ -479,7 +479,7 @@ function AnalyticsPage() {
 
               <section className="mt-5 rounded-2xl border border-analytics-line bg-analytics-panel/60 p-4 text-xs leading-relaxed text-analytics-muted sm:p-5">
                 <h2 className="flex items-center gap-2 font-sans text-sm font-extrabold text-analytics-ink">
-                  <Info className="size-4 text-analytics-cyan" aria-hidden="true" /> Fuente y metodología
+                  <Info className="size-4 text-analytics-signal" aria-hidden="true" /> Fuente y metodología
                 </h2>
                 <p className="mt-2">
                   {data.source} {data.methodology} Los archivos pueden omitir jornadas; una racha termina al agotarse el historial disponible y puede ser mayor en la realidad.
@@ -490,13 +490,13 @@ function AnalyticsPage() {
                 {data.archive && (
                   <div className="mt-3 space-y-2 border-t border-analytics-line pt-3">
                     <p>
-                      Fuentes: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-cyan underline underline-offset-2">CC0 1.0</a>
-                      {data.archive.license !== "CC0-1.0" && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-cyan underline underline-offset-2">CC BY 4.0</a> · Datos: <a href="https://jingbifen.net" target="_blank" rel="noreferrer" className="font-semibold text-analytics-cyan underline underline-offset-2">Jingbifen (jingbifen.net)</a>. Fechas convertidas de Beijing a la jornada europea; nombres normalizados y registros repetidos excluidos.</>}
+                      Fuentes: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">CC0 1.0</a>
+                      {data.archive.license !== "CC0-1.0" && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">CC BY 4.0</a> · Datos: <a href="https://jingbifen.net" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">Jingbifen (jingbifen.net)</a>. Fechas convertidas de Beijing a la jornada europea; nombres normalizados y registros repetidos excluidos.</>}
                       · datos de archivo, no de la API de resultados en vivo.
                     </p>
                     {data.archive.sources.map((src) => (
                       <p key={`${src.repo}/${src.path}/${src.blob}`} className="break-words">
-                        <a target="_blank" rel="noreferrer" href={`https://github.com/${src.repo}/blob/${src.license ? "HEAD" : "master"}/${src.path}`} className="text-analytics-cyan underline underline-offset-2">{src.repo} / {src.path}</a> · {src.rows} marcadores incorporados de {src.totalEntries} registros {src.license ? "de la competición; CC BY 4.0" : "del archivo; CC0"}
+                        <a target="_blank" rel="noreferrer" href={`https://github.com/${src.repo}/blob/${src.license ? "HEAD" : "master"}/${src.path}`} className="text-analytics-signal underline underline-offset-2">{src.repo} / {src.path}</a> · {src.rows} marcadores incorporados de {src.totalEntries} registros {src.license ? "de la competición; CC BY 4.0" : "del archivo; CC0"}
                       </p>
                     ))}
                   </div>
@@ -537,9 +537,9 @@ function Comparison({ data }: { data: Analysis }) {
     <>
       <div className="mt-5 grid gap-3 md:grid-cols-2">
         {[a, b].map(({ team, summary: x }, i) => (
-          <article key={team.id} className={`min-w-0 rounded-2xl border bg-analytics-panel-strong p-4 sm:p-5 ${i ? "border-analytics-blue/50" : "border-analytics-cyan/50"}`}>
+          <article key={team.id} className={`min-w-0 rounded-2xl border bg-analytics-panel-strong p-4 sm:p-5 ${i ? "border-analytics-gold/50" : "border-analytics-signal/50"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={`rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest ${i ? "border-analytics-blue/50 text-analytics-blue" : "border-analytics-cyan/50 text-analytics-cyan"}`}>
+              <span className={`rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest ${i ? "border-analytics-gold/50 text-analytics-gold" : "border-analytics-signal/50 text-analytics-signal"}`}>
                 Equipo {i ? "B" : "A"}
               </span>
               <span className="text-[11px] text-analytics-muted">Muestra: {x.sample}/{x.requested} · {x.totalAvailable} disponibles</span>
@@ -551,7 +551,7 @@ function Comparison({ data }: { data: Analysis }) {
             <dl className="mt-4 grid grid-cols-3 gap-2 border-y border-analytics-line py-4">
               <div className="min-w-0">
                 <dt className="text-[10px] leading-tight text-analytics-muted">Puntos / partido</dt>
-                <dd className={`mt-1 font-sans text-2xl font-extrabold tabular-nums ${i ? "text-analytics-blue" : "text-analytics-cyan"}`}>{fmt(x.pointsAvg, 2)}</dd>
+                <dd className={`mt-1 font-sans text-2xl font-extrabold tabular-nums ${i ? "text-analytics-gold" : "text-analytics-signal"}`}>{fmt(x.pointsAvg, 2)}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-[10px] leading-tight text-analytics-muted">Victorias</dt>
@@ -603,7 +603,7 @@ function Comparison({ data }: { data: Analysis }) {
         {[a, b].map(({ team, summary: x }, i) => (
           <section key={team.id} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-4">
             <div className="flex items-center gap-2">
-              <span aria-hidden="true" className={`size-2 rounded-full ${i ? "bg-analytics-blue" : "bg-analytics-cyan"}`} />
+              <span aria-hidden="true" className={`size-2 rounded-full ${i ? "bg-analytics-gold" : "bg-analytics-signal"}`} />
               <h3 className="break-words font-sans font-extrabold">{team.name}</h3>
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
@@ -637,9 +637,9 @@ function Comparison({ data }: { data: Analysis }) {
         ))}
       </div>
 
-      <section className="mt-5 rounded-xl border border-analytics-cyan/30 bg-analytics-cyan/5 p-4">
+      <section className="mt-5 rounded-xl border border-analytics-signal/30 bg-analytics-signal/5 p-4">
         <h3 className="flex items-center gap-2 font-sans font-extrabold">
-          <Activity className="size-4 text-analytics-cyan" aria-hidden="true" /> Lectura de los datos
+          <Activity className="size-4 text-analytics-signal" aria-hidden="true" /> Lectura de los datos
         </h3>
         <div className="mt-2 space-y-2 text-sm leading-relaxed text-analytics-muted">
           <p>{interpret(a.team.name, s, b.team.name, t)}</p>
@@ -682,7 +682,7 @@ function FormSparkline({ games, name, side }: { games: Game[]; name: string; sid
   const last = points.at(-1)?.split(",").map(Number);
 
   return (
-    <figure className={`mt-4 ${side === "a" ? "text-analytics-cyan" : "text-analytics-blue"}`}>
+    <figure className={`mt-4 ${side === "a" ? "text-analytics-signal" : "text-analytics-gold"}`}>
       <svg viewBox={`0 0 ${width} ${height}`} className="h-16 w-full" role="img" aria-label={`Puntos por encuentro de ${name}, del más antiguo al más reciente: ${values.join(", ")}`}>
         <line x1={pad} x2={width - pad} y1={height - pad} y2={height - pad} className="stroke-analytics-line" strokeWidth="1" />
         <line x1={pad} x2={width - pad} y1={height / 2} y2={height / 2} className="stroke-analytics-line" strokeWidth="1" strokeDasharray="3 5" />
@@ -703,17 +703,17 @@ function Metric({ label, a, b, suffix = "" }: { label: string; a: number | null;
   return (
     <div>
       <div className="mb-2 grid grid-cols-[52px_minmax(0,1fr)_52px] items-center gap-2 text-xs sm:grid-cols-[80px_minmax(0,1fr)_80px] sm:text-sm">
-        <span className="font-extrabold text-analytics-cyan tabular-nums">{fmt(a, 2)}{a === null ? "" : suffix}</span>
+        <span className="font-extrabold text-analytics-signal tabular-nums">{fmt(a, 2)}{a === null ? "" : suffix}</span>
         <span className="break-words text-center leading-tight text-analytics-muted">{label}</span>
-        <span className="text-right font-extrabold text-analytics-blue tabular-nums">{fmt(b, 2)}{b === null ? "" : suffix}</span>
+        <span className="text-right font-extrabold text-analytics-gold tabular-nums">{fmt(b, 2)}{b === null ? "" : suffix}</span>
       </div>
       {comparable ? (
         <div aria-hidden="true" className="grid grid-cols-2 gap-1.5">
           <div className="flex h-1.5 justify-end rounded-full bg-analytics-line/50">
-            <div className="rounded-full bg-analytics-cyan" style={{ width: `${((a ?? 0) / max) * 100}%` }} />
+            <div className="rounded-full bg-analytics-signal" style={{ width: `${((a ?? 0) / max) * 100}%` }} />
           </div>
           <div className="flex h-1.5 rounded-full bg-analytics-line/50">
-            <div className="rounded-full bg-analytics-blue" style={{ width: `${((b ?? 0) / max) * 100}%` }} />
+            <div className="rounded-full bg-analytics-gold" style={{ width: `${((b ?? 0) / max) * 100}%` }} />
           </div>
         </div>
       ) : (
