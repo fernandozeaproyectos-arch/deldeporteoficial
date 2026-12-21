@@ -1,31 +1,19 @@
 export const ARCHIVE_COVERAGE: Record<number, { last: string; matches: number }> = {
-  "2": {
-    "last": "2026-05-06",
-    "matches": 186
-  },
-  "39": {
-    "last": "2026-09-20",
-    "matches": 398
-  },
-  "61": {
-    "last": "2026-09-20",
-    "matches": 323
-  },
-  "78": {
-    "last": "2026-09-20",
-    "matches": 327
-  },
   "128": {
     "last": "2025-05-04",
     "matches": 206
   },
   "135": {
-    "last": "2026-09-20",
-    "matches": 394
+    "last": "2026-12-20",
+    "matches": 504
   },
   "140": {
-    "last": "2026-09-20",
-    "matches": 429
+    "last": "2026-12-20",
+    "matches": 536
+  },
+  "2": {
+    "last": "2026-12-09",
+    "matches": 294
   },
   "239": {
     "last": "2025-05-04",
@@ -38,5 +26,17 @@ export const ARCHIVE_COVERAGE: Record<number, { last: string; matches: number }>
   "262": {
     "last": "2025-05-25",
     "matches": 338
+  },
+  "39": {
+    "last": "2026-12-20",
+    "matches": 512
+  },
+  "61": {
+    "last": "2026-12-13",
+    "matches": 408
+  },
+  "78": {
+    "last": "2026-12-20",
+    "matches": 420
   }
 };

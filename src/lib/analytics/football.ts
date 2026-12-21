@@ -82,9 +82,9 @@ export type Summary = {
   away: { sample: number; wins: number; draws: number; losses: number };
 };
 export type ArchiveInfo = {
-  license: "CC0-1.0";
+  license: "CC0-1.0" | "CC0-1.0 + CC-BY-4.0";
   retrieved: string;
-  sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number }>;
+  sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number; license?: "CC-BY-4.0" }>;
 };
 export type AnalysisFilters = {
   league: number;
@@ -349,7 +349,7 @@ export function buildAnalysis(
       updatedAt: latest,
       truncated,
     },
-    source: archive ? "OpenFootball · archivos históricos de resultados (CC0-1.0)." : "Historial de resultados analizado.",
+    source: archive ? (archive.license === "CC0-1.0" ? "OpenFootball · archivos históricos de resultados (CC0-1.0)." : "OpenFootball (CC0-1.0) y Jingbifen (CC BY 4.0) · resultados de archivo.") : "Historial de resultados analizado.",
     methodology:
       "Solo partidos FT con ambos marcadores e IDs válidos. Ventanas de encuentros disponibles en esta competición; no incluye prórrogas ni penales. Local/visita se refiere a la designación del archivo. Los parciales solo se calculan con marcadores de medio tiempo válidos. Los datos faltantes no se estiman.",
   };

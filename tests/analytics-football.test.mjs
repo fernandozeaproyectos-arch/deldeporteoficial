@@ -164,7 +164,7 @@ test("radar frequencies use only confirmed scores and half-time denominators", (
   assert.equal(data.radar.find(x=>x.id==="firstHalf").entries.length,0);
 });
 
-test("the isolated beta provides all ten CC0 archives with matching coverage and no upcoming games", async () => {
+test("the isolated beta provides all ten licensed archives with matching coverage and no upcoming games", async () => {
   const { archiveSnapshot,getFootballAnalytics }=await import("../src/lib/analytics/football.server.ts");
   const { ARCHIVE_COVERAGE }=await import("../src/lib/analytics/archive-catalog.ts");
   let total=0;
@@ -173,8 +173,8 @@ test("the isolated beta provides all ten CC0 archives with matching coverage and
   try {
     for(const league of ANALYTICS_LEAGUES) {
       const {rows,info}=archiveSnapshot(league.id);
-      assert.equal(info.license,"CC0-1.0");
-      assert.ok(info.sources.every(x=>x.repo.startsWith("openfootball/")&&/^[0-9a-f]{40}$/.test(x.blob)));
+      assert.ok(["CC0-1.0", "CC0-1.0 + CC-BY-4.0"].includes(info.license));
+      assert.ok(info.sources.every(x=>/^[0-9a-f]{40}$/.test(x.blob) && (x.repo.startsWith("openfootball/") || (x.repo === "marksixdata/football-basketball-results" && x.license === "CC-BY-4.0"))));
       assert.ok(rows.length>0);
       assert.equal(new Set(rows.map(x=>x.fixture_id)).size,rows.length);
       for(const row of rows) {
@@ -187,13 +187,13 @@ test("the isolated beta provides all ten CC0 archives with matching coverage and
       assert.equal(data.coverage.matches,ARCHIVE_COVERAGE[league.id].matches);
       assert.equal(data.coverage.last.slice(0,10),ARCHIVE_COVERAGE[league.id].last);
       assert.equal(data.upcoming.length,0);
-      assert.equal(data.archive.license,"CC0-1.0");
+      assert.equal(data.archive.license,info.license);
       assert.equal(data.radar.length,10);
       assert.ok(data.radar.every(x=>x.entries.every(v=>v.sample===5)));
       total+=rows.length;
     }
   } finally {globalThis.fetch=oldFetch;}
-  assert.equal(total,2886);
+  assert.equal(total,3503);
 });
 
 test("page render accepts tracking parameters and preserves valid filters even when others are invalid", () => {
@@ -201,4 +201,19 @@ test("page render accepts tracking parameters and preserves valid filters even w
   assert.deepEqual(analyticsPageFilters({ league: "262", window: "10", utm_source: "chatgpt.com", fbclid: "abc", venue: "home", teamA: -1 }), { league: 262, window: 10, venue: "home" });
   assert.deepEqual(analyticsPageFilters({ league: 999, window: 99, utm_campaign: "test" }), { league: 2, window: 5, venue: "all" });
   assert.equal(analyticsQuery.safeParse({ utm_source: "chatgpt.com" }).success, false);
+});
+
+test("updated European competitions use licensed, deduplicated recent rows with valid half-time scores", async () => {
+  const { archiveSnapshot } = await import("../src/lib/analytics/football.server.ts");
+  for (const id of [2, 39, 61, 78, 135, 140]) {
+    const { rows, info } = archiveSnapshot(id);
+    assert.equal(info.license, "CC0-1.0 + CC-BY-4.0");
+    assert.ok(info.sources.some(s => s.repo === "marksixdata/football-basketball-results" && s.license === "CC-BY-4.0"));
+    assert.ok(rows.some(r => r.season === 2026 && r.kickoff_at.startsWith("2026-12")));
+    assert.equal(new Set(rows.map(r => `${r.kickoff_at}/${r.home_team_id}/${r.away_team_id}`)).size, rows.length);
+    for (const r of rows) if (r.half_home != null && r.half_away != null) {
+      assert.ok(r.half_home <= r.home_score && r.half_away <= r.away_score);
+    }
+  }
+  for (const id of [262, 128, 239, 253]) assert.equal(archiveSnapshot(id).info.license, "CC0-1.0");
 });

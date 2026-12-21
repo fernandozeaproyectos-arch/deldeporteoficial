@@ -25,3 +25,15 @@ for (const [path, status] of [
   assert.equal((await call(path)).status, status, path);
   console.log('PASS', path, status);
 }
+for (const [league, matches, last] of [
+  [2, 294, '2026-12-09'], [39, 512, '2026-12-20'], [140, 536, '2026-12-20'],
+  [135, 504, '2026-12-20'], [78, 420, '2026-12-20'], [61, 408, '2026-12-13'],
+]) {
+  const result = await call(`/api/public/analytics/football?league=${league}`);
+  assert.equal(result.status, 200);
+  const body = await result.json();
+  assert.equal(body.coverage.matches, matches);
+  assert.equal(body.coverage.last.slice(0, 10), last);
+  assert.ok(body.archive.sources.some(s => s.license === 'CC-BY-4.0'));
+  console.log('PASS', league, matches, last);
+}

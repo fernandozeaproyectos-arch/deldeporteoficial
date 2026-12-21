@@ -100,7 +100,7 @@ function AnalyticsPage() {
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="mb-2 flex items-center gap-2 text-sm font-bold text-red-400">
-                <Activity className="size-4" /> DelDeporte · Beta histórica
+                <Activity className="size-4" /> DelDeporte · Beta de Analytics
               </p>
               <h1 className="font-display text-4xl leading-none tracking-wide sm:text-6xl">
                 ANALYTICS<span className="text-red-500">.</span>
@@ -119,7 +119,7 @@ function AnalyticsPage() {
         </section>
         <div role="status" className="mt-4 flex items-start gap-2 rounded-xl border border-border bg-secondary/40 p-3 text-sm">
           <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-          <p><strong>Archivo histórico, no información en vivo.</strong> Analiza marcadores de fuentes abiertas. La fecha de corte varía por liga; no son pronósticos ni representan necesariamente la actualidad deportiva.</p>
+          <p><strong>Archivo de resultados, no información en vivo.</strong> Analiza marcadores de fuentes abiertas. La fecha de corte varía por liga; no son pronósticos ni representan necesariamente la actualidad deportiva.</p>
         </div>
         <section className="mt-6" aria-label="Competiciones prioritarias">
           <h2 className="mb-3 flex items-center gap-2 font-display text-xl sm:text-2xl">
@@ -431,8 +431,8 @@ function AnalyticsPage() {
                 Los indicadores describen el pasado; no predicen el resultado futuro.
               </p>
               {data.archive && <div className="mt-2 space-y-1">
-                <p>Fuentes: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="font-semibold underline">CC0 1.0</a> · datos de archivo, no de la API de resultados en vivo.</p>
-                {data.archive.sources.map(src => <p key={src.blob}><a target="_blank" rel="noreferrer" href={`https://github.com/${src.repo}/blob/master/${src.path}`} className="underline">{src.repo} / {src.path}</a> · {src.rows} marcadores de {src.totalEntries} registros del archivo</p>)}
+                <p>Fuentes: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="font-semibold underline">CC0 1.0</a>{data.archive.license !== "CC0-1.0" && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="font-semibold underline">CC BY 4.0</a> · Datos: <a href="https://jingbifen.net" target="_blank" rel="noreferrer" className="font-semibold underline">Jingbifen (jingbifen.net)</a>. Fechas convertidas de Beijing a la jornada europea; nombres normalizados y registros repetidos excluidos.</>} · datos de archivo, no de la API de resultados en vivo.</p>
+                {data.archive.sources.map(src => <p key={`${src.repo}/${src.path}/${src.blob}`}><a target="_blank" rel="noreferrer" href={`https://github.com/${src.repo}/blob/${src.license ? "HEAD" : "master"}/${src.path}`} className="underline">{src.repo} / {src.path}</a> · {src.rows} marcadores incorporados de {src.totalEntries} registros {src.license ? "de la competición; CC BY 4.0" : "del archivo; CC0"}</p>)}
               </div>}
             </section>
           </>
