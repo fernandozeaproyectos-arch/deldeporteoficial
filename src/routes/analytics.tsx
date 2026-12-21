@@ -279,6 +279,7 @@ function AnalyticsPage() {
             </section>
           ) : (
             <>
+              {tab === "trends" && <VisualDashboard data={data} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
               <section className="mt-6" aria-labelledby="coverage-title">
                 <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
                   <div>
@@ -509,6 +510,40 @@ function AnalyticsPage() {
       <SiteFooter />
     </div>
   );
+}
+
+function VisualDashboard({ data, onTeam }: { data: Analysis; onTeam: (id: number) => void }) {
+  const metrics = data.radar.filter(m => m.entries.length > 0);
+  const [selected, setSelected] = useState("");
+  const metric = metrics.find(m => m.id === selected) ?? metrics[0];
+  if (!metric) return null;
+  const max = metric.unit === "%" ? 100 : Math.max(1, ...metric.entries.map(e => e.value));
+  return <section className={panel + " mt-5"} aria-label="Panel gráfico histórico">
+    <p className={sectionLabel}>Centro de inteligencia deportiva</p>
+    <h2 className="mt-1 font-display text-3xl">Tendencias del archivo</h2>
+    <p className="text-xs text-analytics-muted">Frecuencias observadas, no pronósticos · corte {day(data.coverage.last)}</p>
+    <label className="mt-4 block text-xs font-semibold">Indicador
+      <select className={control + " mt-1"} value={metric.id} onChange={e => setSelected(e.target.value)}>
+        {metrics.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
+      </select>
+    </label>
+    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="rounded-xl border border-analytics-line bg-analytics-panel-strong p-4">
+        <p className="text-xs text-analytics-muted">Primer equipo del ranking</p>
+        <p className="mt-2 break-words font-display text-2xl">{metric.entries[0].team.name}</p>
+        <p className="mt-2 font-display text-5xl text-analytics-signal tabular-nums">{fmt(metric.entries[0].value,2)}{metric.unit === "%" ? "%" : ""}</p>
+        <p className="mt-2 text-xs text-analytics-muted">{metric.entries[0].sample} partidos · {metric.label}</p>
+      </div>
+      <div className="space-y-3">
+        {metric.entries.slice(0,5).map((e,i) => <button key={e.team.id} type="button" onClick={() => onTeam(e.team.id)} className="block w-full min-w-0 rounded-lg p-1 text-left hover:bg-analytics-panel-strong focus-visible:outline-2 focus-visible:outline-analytics-signal">
+          <span className="flex items-baseline justify-between gap-2 text-sm"><span className="min-w-0 break-words font-semibold">{e.team.name}</span><strong className="shrink-0 tabular-nums">{fmt(e.value,2)}{metric.unit === "%" ? "%" : ""}</strong></span>
+          <span className="mt-1 block h-5 overflow-hidden rounded bg-analytics-panel-strong"><span className={"block h-full rounded " + (i===0 ? "bg-analytics-signal" : "bg-analytics-gold")} style={{width: Math.max(0,Math.min(100,e.value/max*100))+"%"}} /></span>
+          <span className="text-[11px] text-analytics-muted">{e.sample} partidos</span>
+        </button>)}
+        <p className="text-xs text-analytics-muted">Escala: 0 a {fmt(max,2)}{metric.unit === "%" ? "%" : ""}. Selecciona un equipo para comparar.</p>
+      </div>
+    </div>
+  </section>;
 }
 
 function Comparison({ data }: { data: Analysis }) {
