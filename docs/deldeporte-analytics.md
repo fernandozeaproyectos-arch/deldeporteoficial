@@ -1,28 +1,29 @@
-# DelDeporte Analytics: MVP de fútbol
+# DelDeporte Analytics Beta histórica
 Inteligencia avanzada detrás de cada jugada.
 
-## Alcance
-La primera versión, gratuita y sin registro, consulta exclusivamente football_fixtures con el cliente de lectura público. No se alteran los jobs, los resultados en vivo, las credenciales, las migraciones ni se hacen llamadas adicionales a proveedores.
+## Fuente y restricciones de publicación
+El lanzamiento beta **no usa API-Football, ESPN, tablas de resultados de producción, sus credenciales ni llamadas a un proveedor**. El usuario autorizó avanzar con archivos abiertos mientras se solicita por separado permiso para publicar datos del proveedor. No se modifican resultados en vivo, cron, RSS, migraciones ni panel administrativo.
 
-Las diez competiciones prioritarias son Champions League (2), Liga MX (262), LaLiga (140), Premier League (39), Serie A (135), Bundesliga (78), Ligue 1 (61), MLS (253), Liga Argentina (128) y Liga Colombia (239). El identificador Colombia se corresponde con football_fixtures, no con el 242 utilizado para posiciones del proveedor de respaldo. Se conserva el sistema existente sin modificarlo.
+Los diez archivos de `src/lib/analytics/archives/` se normalizaron de OpenFootball (football.json, champions-league y world), cuyas licencias CC0 1.0 se verificaron. Se conservan el repositorio, ruta, hash Git del blob, temporada, conteo importado y registros excluidos por fuente. Se incluyen solo marcadores de fin del tiempo reglamentario y parciales coherentes cuando existen. En formatos de texto se excluyen marcadores explícitos de prórroga o penales. No se guardan calendarios futuros, escudos, gráficos, cuotas ni datos personales. Los datos factuales se atribuyen; CC0 no cubre marcas ni derechos de terceros.
 
-## Contrato
-GET /api/public/analytics/football?league=262&window=5&venue=all
-Parámetros opcionales: season, teamA, teamB, fixture. Las ventanas válidas son 5, 10 y 20; venue all/home/away. Se acotan el rango temporal y los resultados, se comparten consultas concurrentes por liga y se conserva el snapshot en memoria por cinco minutos. La caché HTTP pública es de dos minutos; la caché por instancia no es una garantía de caché distribuida. No se emplea service_role.
+Licencias originales:
+- https://github.com/openfootball/football.json/blob/master/LICENSE.md
+- https://github.com/openfootball/champions-league/blob/master/LICENSE.md
+- https://github.com/openfootball/world/blob/master/LICENSE.md
+- https://creativecommons.org/publicdomain/zero/1.0/
 
-Solo se incluyen partidos FT con marcador válido e IDs distintos. Si hay menos encuentros que los solicitados se identifica la muestra parcial; si no hay datos los promedios son null. El ranking exige muestras completas comparables. Las comparaciones por periodo anterior necesitan dos muestras completas. Los enfrentamientos directos se limitan a la competición y temporada. Los resultados de prórroga, penales o encuentros pendientes no se infieren. Los valores son descriptivos, sin probabilidades de victoria futura.
+La fecha de consulta del archivo es 2026-12-21, no la fecha del último partido. Cada liga indica fecha del último marcador y el número de partidos disponibles. Las cinco ligas europeas incluyen archivos 2025/26 y parte de 2026/27 (hasta septiembre de 2026). Champions usa 2025/26; Liga MX, 2024/25; MLS, Argentina y Colombia, parte de 2025. **No son bases completas ni actuales.** No se inventan resultados ni se presentan calendarios o pronósticos sin validar. El archivo es estático hasta una siguiente actualización revisada y versionada. Fecha nominal del partido convertida a mediodía UTC únicamente para conservar el día, sin afirmar hora de inicio.
 
-La interfaz está disponible en /analytics, prioriza el diseño adaptable a móviles y coloca Analytics antes de Más deportes en el menú. Los filtros se guardan en la URL para compartirlos. Se mantienen los componentes existentes de cabecera y pie.
+## API y análisis
+GET /api/public/analytics/football?league=262&window=5&venue=all. Ventanas 5, 10 y 20; condición all/home/away; opcionales season, teamA, teamB, fixture (este último no activa próximos en archivo). El motor pure buildAnalysis usa IDs internos deterministas por nombre exacto y liga; variantes de nombre no se fusionan automáticamente. Los ranking muestran muestras completas comparables, no tablas oficiales. Los parciales usan solo encuentros con el dato disponible; en rankings de parciales se exige la muestra completa. Las frecuencias describen el pasado y no son pronósticos.
 
-## Evolución
-- Preservar en el mismo flujo de ingestión los marcadores por mitades que ya devuelve /fixtures, en un cambio separado y aprobado que incluya pruebas y migración.
-- Modelar metadatos por deporte, fuente, IDs, periodos y cobertura; no reutilizar supuestos de fútbol para NBA/NFL. Desarrollar adaptadores separados, consultas agrupadas, caché, licencias y presupuesto de API antes de habilitar cualquier nuevo proveedor.
-- NBA: prioridad estadística por frecuencia de partidos, parciales por cuarto y comparaciones de últimas 5/10/20; validar acceso, licencias y cobertura de juegos antes de publicar.
-- NFL: prioridad editorial estacional durante el final de la temporada regular y playoffs. Incorporar comparaciones deportivas solo cuando se apruebe y valide una fuente; no mostrar cifras simuladas.
-- La selección editorial futura se basará en el calendario almacenado (partidos próximos, fase, cobertura y frescura) y configuración manual. No afirmar que un deporte tiene datos en vivo sin una fuente comprobada.
-- SEO ampliado: SSR de datos, sitemaps y páginas canónicas útiles con fuente y fecha; proteger contra combinaciones de bajo valor.
-- Revisar derechos de uso de datos y escudos antes de publicar/comercializar, así como el plan de API y caché distribuida si la carga real lo justifica.
-- No activar nuevos cron, ninguna nueva API ni publicación a producción en esta rama.
+En /analytics la portada es Radar Analytics, con regularidad, goles, defensa, más de 2.5 goles, ambos anotan, empates, porterías a cero, partidos sin derrota y goles por mitad. Se puede pasar al comparador desde cada equipo. Enlaces a fuente y licencia, cobertura, filtros, fechas y explicación de muestras. El menú mantiene Más deportes al final.
 
-## Pruebas
-`node --import tsx --test tests/analytics-football.test.mjs` y `npm run build`.
+## Verificación local
+Instalar dependencias y ejecutar `npm run dev`, abrir /analytics. El entorno de desarrollo del portal conserva sus integraciones existentes; no realizar acciones de administración en él si usa BD de producción. Analytics no necesita credenciales.
+`node --import tsx --test tests/analytics-football.test.mjs tests/football-espn-fallback.test.mjs tests/football-refresh-policy.test.mjs`
+`npx tsc --noEmit`
+`npm run build`
+
+## Siguiente evolución
+Verificar licencia actual antes de integrar datos del proveedor. Guardar fuente, licencia, periodo y fecha de vigencia por dataset. Si se actualizan los archivos abiertos, validar conteos y fechas de corte, preservar versiones, no combinar con datos de permiso pendiente. Integrar próximos partidos, lesiones, alineaciones, NFL y NBA solo con fuentes comprobadas; no hacer pasar datos históricos por actualidad.

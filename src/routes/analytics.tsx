@@ -22,26 +22,18 @@ import {
   type Venue,
   type WindowSize,
 } from "@/lib/analytics/football";
-import { analyticsQuery } from "@/lib/analytics/query";
+import { analyticsQuery, analyticsPageSearch } from "@/lib/analytics/query";
+import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
 
 export const Route = createFileRoute("/analytics")({
-  validateSearch: (input: Record<string, unknown>) => {
-    const result = analyticsQuery.safeParse(
-      Object.fromEntries(
-        Object.entries(input).filter(([key]) =>
-          ["league", "window", "venue", "season", "teamA", "teamB", "fixture"].includes(key),
-        ),
-      ),
-    );
-    return result.success ? result.data : analyticsQuery.parse({});
-  },
+  validateSearch: analyticsPageSearch,
   head: () => ({
     meta: [
       { title: "DelDeporte Analytics | Comparador y análisis de fútbol" },
       {
         name: "description",
         content:
-          "Compara equipos, analiza su forma reciente, goles, rachas y próximos partidos con datos históricos de DelDeporte.",
+          "Compara equipos, analiza rendimiento, goles, rachas y tendencias de archivos históricos de fútbol, con fecha de corte y fuente.",
       },
       { property: "og:title", content: "DelDeporte Analytics" },
       { property: "og:description", content: "Inteligencia avanzada detrás de cada jugada." },
@@ -83,9 +75,9 @@ async function requestAnalytics(filters: AnalysisFilters): Promise<Analysis> {
   return res.json();
 }
 function AnalyticsPage() {
-  const filters = Route.useSearch();
+  const filters = analyticsQuery.parse(Route.useSearch());
   const navigate = Route.useNavigate();
-  const [tab, setTab] = useState<"compare" | "trends">("compare");
+  const [tab, setTab] = useState<"compare" | "trends">("trends");
   const update = (values: Partial<AnalysisFilters>) =>
     navigate({ search: (old) => ({ ...old, ...values }), replace: true, resetScroll: false });
   const q = useQuery({
@@ -108,7 +100,7 @@ function AnalyticsPage() {
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="mb-2 flex items-center gap-2 text-sm font-bold text-red-400">
-                <Activity className="size-4" /> DelDeporte
+                <Activity className="size-4" /> DelDeporte · Beta histórica
               </p>
               <h1 className="font-display text-4xl leading-none tracking-wide sm:text-6xl">
                 ANALYTICS<span className="text-red-500">.</span>
@@ -125,6 +117,10 @@ function AnalyticsPage() {
             </Link>
           </div>
         </section>
+        <div role="status" className="mt-4 flex items-start gap-2 rounded-xl border border-border bg-secondary/40 p-3 text-sm">
+          <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+          <p><strong>Archivo histórico, no información en vivo.</strong> Analiza marcadores de fuentes abiertas. La fecha de corte varía por liga; no son pronósticos ni representan necesariamente la actualidad deportiva.</p>
+        </div>
         <section className="mt-6" aria-label="Competiciones prioritarias">
           <h2 className="mb-3 flex items-center gap-2 font-display text-xl sm:text-2xl">
             <BarChart3 className="size-5 text-primary" /> Competiciones
@@ -136,7 +132,7 @@ function AnalyticsPage() {
                 type="button"
                 aria-pressed={filters.league === l.id}
                 onClick={() => {
-                  setTab("compare");
+                  setTab("trends");
                   update({
                     league: l.id,
                     season: undefined,
@@ -149,6 +145,7 @@ function AnalyticsPage() {
               >
                 <span className="block break-words text-sm font-bold leading-tight">{l.name}</span>
                 <span className="mt-1 block text-xs text-muted-foreground">{l.region}</span>
+                {ARCHIVE_COVERAGE[l.id] && <span className="mt-1 block text-[11px] font-medium text-muted-foreground">Hasta {day(ARCHIVE_COVERAGE[l.id].last+"T12:00:00Z")}</span>}
               </button>
             ))}
           </div>
@@ -168,12 +165,12 @@ function AnalyticsPage() {
             onClick={() => setTab("trends")}
             className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold ${tab === "trends" ? "bg-primary text-primary-foreground" : "bg-secondary"}`}
           >
-            <TrendingUp className="size-4" /> Tendencias
+            <TrendingUp className="size-4" /> Radar Analytics
           </button>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <label className="min-w-0 text-xs font-semibold text-muted-foreground">
-            Partidos analizados
+            Ventana histórica
             <select
               className={control + " mt-1"}
               value={filters.window}
@@ -181,7 +178,7 @@ function AnalyticsPage() {
             >
               {[5, 10, 20].map((n) => (
                 <option key={n} value={n}>
-                  Últimos {n}
+                  Últimos {n} disponibles
                 </option>
               ))}
             </select>
@@ -199,7 +196,7 @@ function AnalyticsPage() {
             </select>
           </label>
           <label className="min-w-0 text-xs font-semibold text-muted-foreground">
-            Temporada del proveedor
+            Temporada del archivo
             <select
               className={control + " mt-1"}
               value={filters.season ?? ""}
@@ -217,7 +214,7 @@ function AnalyticsPage() {
                 ...new Set([...(data?.seasons ?? []), ...(filters.season ? [filters.season] : [])]),
               ].map((n) => (
                 <option key={n} value={n}>
-                  {n}
+                  {[253,128,239].includes(filters.league) ? n : `${n}/${String(n+1).slice(-2)}`}
                 </option>
               ))}
             </select>
@@ -249,7 +246,7 @@ function AnalyticsPage() {
                 ["Partidos válidos", String(data.coverage.matches)],
                 ["Equipos identificados", String(data.coverage.teams)],
                 ["Desde", day(data.coverage.first)],
-                ["Hasta", day(data.coverage.last)],
+                ["Último marcador", day(data.coverage.last)],
               ].map(([label, value]) => (
                 <div
                   key={label}
@@ -260,6 +257,7 @@ function AnalyticsPage() {
                 </div>
               ))}
             </div>
+            {data.archive && <p className="mt-3 text-sm text-muted-foreground">Historial parcial y archivado hasta {day(data.coverage.last)}. La ausencia de partidos posteriores no significa que no se hayan disputado. Para actividad actual consulta <Link to="/resultados" className="font-semibold text-primary underline">Resultados</Link>.</p>}
             {data.coverage.truncated && (
               <p className="mt-3 text-sm text-muted-foreground">
                 Se alcanzó el límite de registros recientes de esta consulta; el historial visible
@@ -383,54 +381,42 @@ function AnalyticsPage() {
                 )}
               </>
             ) : (
-              <section className={panel + " mt-5"}>
-                <h2 className="flex items-center gap-2 font-display text-2xl">
-                  <TrendingUp className="size-5 text-primary" /> Radar de tendencias
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Equipos con una muestra completa de {filters.window} partidos, ordenados por
-                  puntos por partido. No es la tabla oficial de la liga.
-                </p>
-                <div className="mt-4 space-y-2">
-                  {data.ranking.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      Todavía no hay equipos con la muestra completa. Prueba con cinco partidos o
-                      sin filtro de condición.
+              <section className="mt-5">
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="flex items-center gap-2 font-display text-2xl sm:text-3xl">
+                      <TrendingUp className="size-5 text-primary" /> Radar Analytics
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {filters.window} encuentros disponibles por equipo · muestra completa para cada ranking.
+                      Selecciona un equipo para abrir el comparador.
                     </p>
-                  ) : (
-                    data.ranking.map((r, i) => (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTab("compare");
-                          update({ teamA: r.team.id, teamB: undefined, fixture: undefined });
-                        }}
-                        key={r.team.id}
-                        className="grid w-full min-w-0 grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border p-3 text-left hover:border-primary/50"
-                      >
-                        <span className="font-bold tabular-nums text-muted-foreground">
-                          {i + 1}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block break-words text-sm font-bold">{r.team.name}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            {r.sample} partidos · {fmt(r.gfAvg)} goles a favor · {fmt(r.gaAvg)} en
-                            contra por partido
-                          </span>
-                          <span className="block text-xs text-muted-foreground">
-                            Racha sin perder: {r.unbeatenStreak} en el historial filtrado
-                          </span>
-                        </span>
-                        <span className="text-right">
-                          <span className="block text-lg font-bold text-primary tabular-nums">
-                            {fmt(r.pointsAvg, 2)}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground">pts/partido</span>
-                        </span>
-                      </button>
-                    ))
-                  )}
+                  </div>
+                  <span className="rounded-full border border-border px-3 py-1 text-xs font-semibold">Histórico · {day(data.coverage.last)}</span>
                 </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {data.radar.map(metric => (
+                    <article key={metric.id} className={panel}>
+                      <h3 className="font-bold text-base leading-tight">{metric.label}</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">{metric.unit === "%" ? "Frecuencia de encuentros" : metric.unit}</p>
+                      {metric.entries.length === 0 ? (
+                        <p className="mt-3 text-sm text-muted-foreground">Muestra insuficiente para este indicador.</p>
+                      ) : <div className="mt-3 divide-y divide-border">
+                        {metric.entries.map((entry,i) => (
+                          <button type="button" key={entry.team.id} onClick={() => {setTab("compare"); update({teamA:entry.team.id,teamB:undefined,fixture:undefined});}} className="grid w-full min-w-0 grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 py-2.5 text-left hover:bg-secondary/50">
+                            <span className="text-xs text-muted-foreground tabular-nums">{i+1}</span>
+                            <span className="min-w-0">
+                              <span className="block break-words text-sm font-semibold">{entry.team.name}</span>
+                              <span className="block text-[11px] text-muted-foreground">{entry.sample} partidos · hasta {day(entry.last)}</span>
+                            </span>
+                            <span className="font-bold text-primary tabular-nums">{fmt(entry.value,2)}{metric.unit === "%" ? "%" : ""}</span>
+                          </button>
+                        ))}
+                      </div>}
+                    </article>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">Rankings descriptivos del archivo, no posiciones oficiales, recomendaciones de apuestas ni probabilidades de resultados futuros. Cambia la condición a local o visitante para estudiar ese rendimiento.</p>
               </section>
             )}
             <section className="mt-5 rounded-xl border border-border bg-secondary/40 p-4 text-xs leading-relaxed text-muted-foreground">
@@ -438,15 +424,16 @@ function AnalyticsPage() {
                 <Info className="size-4" /> Fuente y metodología
               </h2>
               <p className="mt-2">
-                {data.source} {data.methodology} El historial se limita a los últimos 400 días. Una
-                racha termina al agotarse la información disponible y puede ser mayor en la
-                realidad.
+                {data.source} {data.methodology} Los archivos pueden omitir jornadas; una racha termina al agotarse el historial disponible y puede ser mayor en la realidad.
               </p>
               <p className="mt-2">
-                Última actualización registrada:{" "}
-                {data.coverage.updatedAt ? when(data.coverage.updatedAt) : "No disponible"}. Los
-                indicadores describen el pasado; no predicen el resultado futuro.
+                Archivo consultado el {data.archive?.retrieved ?? "No disponible"}; último marcador {day(data.coverage.last)}.
+                Los indicadores describen el pasado; no predicen el resultado futuro.
               </p>
+              {data.archive && <div className="mt-2 space-y-1">
+                <p>Fuentes: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="font-semibold underline">CC0 1.0</a> · datos de archivo, no de la API de resultados en vivo.</p>
+                {data.archive.sources.map(src => <p key={src.blob}><a target="_blank" rel="noreferrer" href={`https://github.com/${src.repo}/blob/master/${src.path}`} className="underline">{src.repo} / {src.path}</a> · {src.rows} marcadores de {src.totalEntries} registros del archivo</p>)}
+              </div>}
             </section>
           </>
         )}
@@ -469,6 +456,12 @@ function Comparison({ data }: { data: Analysis }) {
     ["Porterías a cero", s.cleanSheetRate, t.cleanSheetRate, "%"],
     ["Partidos con gol anotado", s.scoringRate, t.scoringRate, "%"],
     ["Partidos sin perder", s.unbeatenRate, t.unbeatenRate, "%"],
+    ["Más de 2.5 goles", s.over25Rate, t.over25Rate, "%"],
+    ["Más de 1.5 goles", s.over15Rate, t.over15Rate, "%"],
+    ["Ambos equipos anotan", s.bothScoredRate, t.bothScoredRate, "%"],
+    ["Empates", s.drawRate, t.drawRate, "%"],
+    ["Victorias como local", s.homeWinRate, t.homeWinRate, "%"],
+    ["Victorias como visitante", s.awayWinRate, t.awayWinRate, "%"],
   ];
   return (
     <>
@@ -540,6 +533,10 @@ function Comparison({ data }: { data: Analysis }) {
                 </div>
               ))}
             </dl>
+            <div className="mt-3 rounded-lg bg-secondary/50 p-3 text-xs leading-relaxed">
+              <strong>Parciales:</strong> {x.halfSample}/{x.sample} partidos con marcador al descanso.
+              {x.halfSample ? <p>Gol en primera mitad: {fmt(x.firstHalfGoalRate)}% · Gol en segunda mitad: {fmt(x.secondHalfGoalRate)}%</p> : <p>Sin parciales confirmados.</p>}
+            </div>
             <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
               Local: {x.home.sample} partidos ({x.home.wins}G / {x.home.draws}E / {x.home.losses}P)
               · Visitante: {x.away.sample} partidos ({x.away.wins}G / {x.away.draws}E /{" "}

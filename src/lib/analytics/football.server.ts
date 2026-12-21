@@ -1,71 +1,54 @@
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-import { buildAnalysis, type AnalysisFilters, type Match } from "./football";
+// Analytics Beta is deliberately isolated from the production football feed.
+// Only checked-in, independently sourced CC0 archives are served by this route.
+import { buildAnalysis, type AnalysisFilters, type ArchiveInfo, type Match } from "./football";
+import a2 from "./archives/2.json";
+import a39 from "./archives/39.json";
+import a61 from "./archives/61.json";
+import a78 from "./archives/78.json";
+import a128 from "./archives/128.json";
+import a135 from "./archives/135.json";
+import a140 from "./archives/140.json";
+import a239 from "./archives/239.json";
+import a253 from "./archives/253.json";
+import a262 from "./archives/262.json";
 
-const FIELDS =
-  "fixture_id,league_id,season,kickoff_at,status_short,home_team_id,away_team_id,home_team_name,away_team_name,home_score,away_score,updated_at";
-const TTL = 5 * 60_000,
-  PAGE = 500,
-  MAX_ROWS = 2500;
-const cache = new Map<number, { until: number; rows: Match[]; truncated: boolean }>();
-const pending = new Map<number, Promise<{ rows: Match[]; truncated: boolean }>>();
-
-function publicClient() {
-  const url = process.env.SUPABASE_URL,
-    key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) throw Error("Datos deportivos no configurados");
-  return createClient<Database>(url, key, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`)
-          headers.delete("Authorization");
-        headers.set("apikey", key);
-        return fetch(input, { ...init, headers, signal: AbortSignal.timeout(8000) });
-      },
-    },
-  });
+const archives: Record<number, typeof a2> = { 2:a2,39:a39,61:a61,78:a78,128:a128,135:a135,140:a140,239:a239,253:a253,262:a262 };
+const snapshots = new Map<number, { rows: Match[]; info: ArchiveInfo }>();
+function hash(value: string) {
+  let h = 2166136261;
+  for (const c of value) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return (h >>> 0) % 2147483646 + 1;
 }
-async function readLeague(league: number) {
-  const now = Date.now(),
-    stored = cache.get(league);
-  if (stored && stored.until > now) return stored;
-  const existing = pending.get(league);
+export function archiveSnapshot(league: number) {
+  const existing = snapshots.get(league);
   if (existing) return existing;
-  const promise = (async () => {
-    const db = publicClient();
-    const rows: Match[] = [];
-    // Only recent regulation results, bounded range; no provider calls or DB writes.
-    const since = new Date(now - 400 * 86_400_000).toISOString(),
-      until = new Date(now + 14 * 86_400_000).toISOString();
-    for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
-      const { data, error } = await db
-        .from("football_fixtures")
-        .select(FIELDS)
-        .eq("league_id", league)
-        .in("status_short", ["FT", "NS"])
-        .gte("kickoff_at", since)
-        .lte("kickoff_at", until)
-        .order("kickoff_at", { ascending: false })
-        .order("fixture_id", { ascending: false })
-        .range(offset, offset + PAGE - 1);
-      if (error) throw Error("No se pudo leer el historial deportivo");
-      rows.push(...(data ?? []));
-      if ((data ?? []).length < PAGE) break;
-    }
-    const result = { rows, truncated: rows.length >= MAX_ROWS, until: Date.now() + TTL };
-    cache.set(league, result);
+  const data = archives[league];
+  if (!data || data.license !== "CC0-1.0") throw Error("Archivo no disponible o sin licencia comprobada");
+  const ids = new Map<number, string>();
+  function id(name: string) {
+    const result = hash(league + ":" + name);
+    const old = ids.get(result);
+    if (old && old !== name) throw Error("Colisión de equipo");
+    ids.set(result, name);
     return result;
-  })();
-  pending.set(league, promise);
-  try {
-    return await promise;
-  } finally {
-    pending.delete(league);
   }
+  const rows: Match[] = data.rows.map((v, i) => {
+    const [season,date,home,away,gf,ga,htHome,htAway] = v as [number,string,string,string,number,number,number|null,number|null];
+    return {
+      fixture_id: league * 100000 + i + 1, league_id: league, season,
+      // Noon UTC only represents the source's calendar date; no kickoff time is claimed.
+      kickoff_at: date + "T12:00:00Z", status_short:"FT",
+      home_team_id:id(home), away_team_id:id(away), home_team_name:home, away_team_name:away,
+      home_score:gf, away_score:ga, half_home:htHome, half_away:htAway,
+      updated_at:data.retrieved + "T12:00:00Z",
+    };
+  });
+  const info: ArchiveInfo = { license:"CC0-1.0", retrieved:data.retrieved, sources:data.sources };
+  const snapshot = { rows, info };
+  snapshots.set(league, snapshot);
+  return snapshot;
 }
 export async function getFootballAnalytics(filters: AnalysisFilters) {
-  const snapshot = await readLeague(filters.league);
-  return buildAnalysis(snapshot.rows, filters, Date.now(), snapshot.truncated);
+  const snapshot = archiveSnapshot(filters.league);
+  return buildAnalysis(snapshot.rows, filters, Date.now(), false, snapshot.info);
 }

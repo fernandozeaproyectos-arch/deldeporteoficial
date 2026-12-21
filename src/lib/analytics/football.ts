@@ -25,6 +25,8 @@ export type Match = {
   away_team_name: string;
   home_score: number | null;
   away_score: number | null;
+  half_home?: number | null;
+  half_away?: number | null;
   updated_at: string;
 };
 export type Team = { id: number; name: string; games: number };
@@ -35,6 +37,8 @@ export type Game = {
   venue: "home" | "away";
   gf: number;
   ga: number;
+  htGf?: number | null;
+  htGa?: number | null;
   result: "G" | "E" | "P";
 };
 export type Summary = {
@@ -60,6 +64,15 @@ export type Summary = {
   scored: number;
   failedToScore: number;
   bothScored: number;
+  bothScoredRate: number | null;
+  over25Rate: number | null;
+  over15Rate: number | null;
+  drawRate: number | null;
+  halfSample: number;
+  firstHalfGoalRate: number | null;
+  secondHalfGoalRate: number | null;
+  homeWinRate: number | null;
+  awayWinRate: number | null;
   unbeatenStreak: number;
   winStreak: number;
   scoringStreak: number;
@@ -67,6 +80,11 @@ export type Summary = {
   previous: { sample: number; pointsAvg: number; gfAvg: number; gaAvg: number } | null;
   home: { sample: number; wins: number; draws: number; losses: number };
   away: { sample: number; wins: number; draws: number; losses: number };
+};
+export type ArchiveInfo = {
+  license: "CC0-1.0";
+  retrieved: string;
+  sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number }>;
 };
 export type AnalysisFilters = {
   league: number;
@@ -121,6 +139,8 @@ export function teamGames(matches: Match[], id: number, venue: Venue = "all"): G
         venue: home ? "home" : "away",
         gf,
         ga,
+        htGf: home ? r.half_home : r.half_away,
+        htGa: home ? r.half_away : r.half_home,
         result: gf > ga ? "G" : gf === ga ? "E" : "P",
       } as Game,
     ];
@@ -145,6 +165,9 @@ export function summarize(games: Game[], window: WindowSize): Summary {
     scored = recent.filter((g) => g.gf > 0).length;
   const older = games.slice(window, window * 2);
   const pr = record(older);
+  const half = recent.filter(g => g.htGf != null && g.htGa != null && validScore(g.htGf) && validScore(g.htGa) && g.htGf <= g.gf && g.htGa <= g.ga);
+  const home = record(recent.filter(g => g.venue === "home"));
+  const away = record(recent.filter(g => g.venue === "away"));
   return {
     ...r,
     requested: window,
@@ -165,6 +188,15 @@ export function summarize(games: Game[], window: WindowSize): Summary {
     scoringRate: percent(scored, n),
     unbeatenRate: percent(r.wins + r.draws, n),
     bothScored: recent.filter((g) => g.gf > 0 && g.ga > 0).length,
+    bothScoredRate: percent(recent.filter(g => g.gf > 0 && g.ga > 0).length, n),
+    over25Rate: percent(recent.filter(g => g.gf + g.ga >= 3).length, n),
+    over15Rate: percent(recent.filter(g => g.gf + g.ga >= 2).length, n),
+    drawRate: percent(r.draws, n),
+    halfSample: half.length,
+    firstHalfGoalRate: percent(half.filter(g => g.htGf! + g.htGa! > 0).length, half.length),
+    secondHalfGoalRate: percent(half.filter(g => g.gf + g.ga - g.htGf! - g.htGa! > 0).length, half.length),
+    homeWinRate: percent(home.wins, home.sample),
+    awayWinRate: percent(away.wins, away.sample),
     unbeatenStreak: streak(games, (g) => g.result !== "P"),
     winStreak: streak(games, (g) => g.result === "G"),
     scoringStreak: streak(games, (g) => g.gf > 0),
@@ -184,8 +216,8 @@ export function summarize(games: Game[], window: WindowSize): Summary {
             )!,
           }
         : null,
-    home: record(recent.filter((g) => g.venue === "home")),
-    away: record(recent.filter((g) => g.venue === "away")),
+    home,
+    away,
   };
 }
 export function buildAnalysis(
@@ -193,6 +225,7 @@ export function buildAnalysis(
   filters: AnalysisFilters,
   now: number,
   truncated = false,
+  archive: ArchiveInfo | null = null,
 ) {
   const league = ANALYTICS_LEAGUES.find((l) => l.id === filters.league);
   if (!league) throw Error("Competición no disponible");
@@ -261,27 +294,35 @@ export function buildAnalysis(
           a.team.id,
         ).slice(0, filters.window)
       : [];
-  const ranking = catalog
-    .map((team) => ({
-      team,
-      summary: summarize(teamGames(historical, team.id, filters.venue), filters.window),
-    }))
-    .filter((t) => t.summary.sample >= filters.window)
-    .sort(
-      (a, b) =>
-        (b.summary.pointsAvg ?? 0) - (a.summary.pointsAvg ?? 0) ||
-        (b.summary.gfAvg ?? 0) - (a.summary.gfAvg ?? 0) ||
-        a.team.name.localeCompare(b.team.name, "es"),
-    )
-    .slice(0, 8)
-    .map(({ team, summary: s }) => ({
-      team,
-      sample: s.sample,
-      pointsAvg: s.pointsAvg,
-      gfAvg: s.gfAvg,
-      gaAvg: s.gaAvg,
-      unbeatenStreak: s.unbeatenStreak,
-    }));
+  const eligible = catalog
+    .map(team => ({ team, summary: summarize(teamGames(historical, team.id, filters.venue), filters.window) }))
+    .filter(t => t.summary.sample >= filters.window);
+  const byPoints = [...eligible].sort((a,b) =>
+    (b.summary.pointsAvg ?? 0) - (a.summary.pointsAvg ?? 0) ||
+    (b.summary.gfAvg ?? 0) - (a.summary.gfAvg ?? 0) ||
+    a.team.name.localeCompare(b.team.name, "es"));
+  const ranking = byPoints.slice(0,8).map(({team,summary:s}) => ({
+    team,sample:s.sample,pointsAvg:s.pointsAvg,gfAvg:s.gfAvg,gaAvg:s.gaAvg,unbeatenStreak:s.unbeatenStreak,
+  }));
+  const metricSpecs = [
+    { id:"form", label:"Regularidad", unit:"pts/partido", key:"pointsAvg", asc:false },
+    { id:"attack", label:"Más goleadores", unit:"goles/partido", key:"gfAvg", asc:false },
+    { id:"defense", label:"Defensas más sólidas", unit:"goles recibidos/partido", key:"gaAvg", asc:true },
+    { id:"over25", label:"Más de 2.5 goles", unit:"%", key:"over25Rate", asc:false },
+    { id:"btts", label:"Ambos equipos anotan", unit:"%", key:"bothScoredRate", asc:false },
+    { id:"draw", label:"Empates frecuentes", unit:"%", key:"drawRate", asc:false },
+    { id:"clean", label:"Porterías a cero", unit:"%", key:"cleanSheetRate", asc:false },
+    { id:"unbeaten", label:"Partidos sin perder", unit:"%", key:"unbeatenRate", asc:false },
+    { id:"firstHalf", label:"Gol en primera mitad", unit:"%", key:"firstHalfGoalRate", asc:false },
+    { id:"secondHalf", label:"Gol en segunda mitad", unit:"%", key:"secondHalfGoalRate", asc:false },
+  ] as const;
+  const radar = metricSpecs.map(m => ({
+    id:m.id,label:m.label,unit:m.unit,
+    entries:eligible.filter(t => t.summary[m.key] !== null &&
+      (!(m.id === "firstHalf" || m.id === "secondHalf") || t.summary.halfSample === filters.window))
+      .sort((a,b) => (m.asc ? 1 : -1) * (a.summary[m.key]! - b.summary[m.key]!) || a.team.name.localeCompare(b.team.name,"es"))
+      .slice(0,5).map(t => ({team:t.team,value:t.summary[m.key]!,sample:t.summary.sample,first:t.summary.first,last:t.summary.last})),
+  }));
   const latest = historical.reduce<string | null>(
     (s, r) => (!s || r.updated_at > s ? r.updated_at : s),
     null,
@@ -295,6 +336,8 @@ export function buildAnalysis(
     b,
     h2h,
     ranking,
+    radar,
+    archive,
     upcoming,
     fixture: fixture ?? null,
     requestedFixtureUnavailable: filters.fixture !== undefined && !fixture,
@@ -306,10 +349,9 @@ export function buildAnalysis(
       updatedAt: latest,
       truncated,
     },
-    source:
-      "Historial de marcadores de DelDeporte (API-Football y respaldo cuando está identificado).",
+    source: archive ? "OpenFootball · archivos históricos de resultados (CC0-1.0)." : "Historial de resultados analizado.",
     methodology:
-      "Solo partidos FT con ambos marcadores e IDs válidos. Ventanas de encuentros disponibles en esta competición; no incluye prórrogas ni penales. Local/visita se refiere a la designación del proveedor. Los datos faltantes no se estiman.",
+      "Solo partidos FT con ambos marcadores e IDs válidos. Ventanas de encuentros disponibles en esta competición; no incluye prórrogas ni penales. Local/visita se refiere a la designación del archivo. Los parciales solo se calculan con marcadores de medio tiempo válidos. Los datos faltantes no se estiman.",
   };
 }
 export type Analysis = ReturnType<typeof buildAnalysis>;

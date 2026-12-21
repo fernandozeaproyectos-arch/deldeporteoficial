@@ -7,7 +7,7 @@ import {
   summarize,
   buildAnalysis,
 } from "../src/lib/analytics/football.ts";
-import { analyticsQuery } from "../src/lib/analytics/query.ts";
+import { analyticsQuery, analyticsPageSearch } from "../src/lib/analytics/query.ts";
 const now = Date.parse("2026-12-21T18:00:00Z");
 const make = (i, over = {}) => ({
   fixture_id: i,
@@ -135,4 +135,63 @@ test("partial samples do not qualify for leaderboard; no invented metrics for em
   assert.equal(result.ranking.length, 0);
   assert.equal(result.a.summary.sample, 1);
   assert.equal(buildAnalysis([], base, now).a, null);
+});
+
+test("the canonical page has no forced query parameters; valid supplied filters are retained", () => {
+  assert.deepEqual(analyticsPageSearch({}), {});
+  assert.deepEqual(analyticsPageSearch({ league: "262", window: "10", utm_source: "test" }), { league: 262, window: 10 });
+  assert.deepEqual(analyticsPageSearch({ window: 99 }), {});
+  assert.deepEqual(analyticsQuery.parse(analyticsPageSearch({})), { league: 2, window: 5, venue: "all" });
+});
+
+test("radar frequencies use only confirmed scores and half-time denominators", () => {
+  const games = confirmedMatches([
+    make(1,{home_score:2,away_score:1,half_home:1,half_away:0}),
+    make(2,{home_score:0,away_score:0,half_home:0,half_away:0}),
+    make(3,{home_score:1,away_score:1,half_home:null,half_away:null}),
+    make(4,{home_score:3,away_score:0,half_home:0,half_away:0}),
+    make(5,{home_score:1,away_score:0,half_home:2,half_away:0}),
+  ],now);
+  const s = summarize(teamGames(games,1),5);
+  assert.equal(s.bothScoredRate,40);
+  assert.equal(s.over25Rate,40);
+  assert.equal(s.drawRate,40);
+  assert.equal(s.halfSample,3);
+  assert.equal(s.firstHalfGoalRate,33.3);
+  assert.equal(s.secondHalfGoalRate,66.7);
+  const data=buildAnalysis(games,base,now);
+  assert.equal(data.radar.find(x=>x.id==="over25").entries.length,2);
+  assert.equal(data.radar.find(x=>x.id==="firstHalf").entries.length,0);
+});
+
+test("the isolated beta provides all ten CC0 archives with matching coverage and no upcoming games", async () => {
+  const { archiveSnapshot,getFootballAnalytics }=await import("../src/lib/analytics/football.server.ts");
+  const { ARCHIVE_COVERAGE }=await import("../src/lib/analytics/archive-catalog.ts");
+  let total=0;
+  const oldFetch=globalThis.fetch;
+  globalThis.fetch=()=>{throw Error("Analytics archive must not call any provider")};
+  try {
+    for(const league of ANALYTICS_LEAGUES) {
+      const {rows,info}=archiveSnapshot(league.id);
+      assert.equal(info.license,"CC0-1.0");
+      assert.ok(info.sources.every(x=>x.repo.startsWith("openfootball/")&&/^[0-9a-f]{40}$/.test(x.blob)));
+      assert.ok(rows.length>0);
+      assert.equal(new Set(rows.map(x=>x.fixture_id)).size,rows.length);
+      for(const row of rows) {
+        assert.equal(row.status_short,"FT");
+        assert.ok(row.home_team_id!==row.away_team_id);
+        assert.ok(Number.isInteger(row.home_score)&&row.home_score>=0);
+        assert.ok(Number.isInteger(row.away_score)&&row.away_score>=0);
+      }
+      const data=await getFootballAnalytics({league:league.id,window:5,venue:"all"});
+      assert.equal(data.coverage.matches,ARCHIVE_COVERAGE[league.id].matches);
+      assert.equal(data.coverage.last.slice(0,10),ARCHIVE_COVERAGE[league.id].last);
+      assert.equal(data.upcoming.length,0);
+      assert.equal(data.archive.license,"CC0-1.0");
+      assert.equal(data.radar.length,10);
+      assert.ok(data.radar.every(x=>x.entries.every(v=>v.sample===5)));
+      total+=rows.length;
+    }
+  } finally {globalThis.fetch=oldFetch;}
+  assert.equal(total,2886);
 });
