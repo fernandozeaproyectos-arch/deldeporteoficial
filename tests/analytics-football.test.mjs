@@ -7,7 +7,7 @@ import {
   summarize,
   buildAnalysis,
 } from "../src/lib/analytics/football.ts";
-import { analyticsQuery, analyticsPageSearch } from "../src/lib/analytics/query.ts";
+import { analyticsQuery, analyticsPageSearch, analyticsPageFilters } from "../src/lib/analytics/query.ts";
 const now = Date.parse("2026-12-21T18:00:00Z");
 const make = (i, over = {}) => ({
   fixture_id: i,
@@ -194,4 +194,11 @@ test("the isolated beta provides all ten CC0 archives with matching coverage and
     }
   } finally {globalThis.fetch=oldFetch;}
   assert.equal(total,2886);
+});
+
+test("page render accepts tracking parameters and preserves valid filters even when others are invalid", () => {
+  assert.deepEqual(analyticsPageFilters({ utm_source: "chatgpt.com" }), { league: 2, window: 5, venue: "all" });
+  assert.deepEqual(analyticsPageFilters({ league: "262", window: "10", utm_source: "chatgpt.com", fbclid: "abc", venue: "home", teamA: -1 }), { league: 262, window: 10, venue: "home" });
+  assert.deepEqual(analyticsPageFilters({ league: 999, window: 99, utm_campaign: "test" }), { league: 2, window: 5, venue: "all" });
+  assert.equal(analyticsQuery.safeParse({ utm_source: "chatgpt.com" }).success, false);
 });

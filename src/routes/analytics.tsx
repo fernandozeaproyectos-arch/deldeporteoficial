@@ -22,7 +22,7 @@ import {
   type Venue,
   type WindowSize,
 } from "@/lib/analytics/football";
-import { analyticsQuery, analyticsPageSearch } from "@/lib/analytics/query";
+import { analyticsPageFilters, analyticsPageSearch } from "@/lib/analytics/query";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
 
 export const Route = createFileRoute("/analytics")({
@@ -75,7 +75,7 @@ async function requestAnalytics(filters: AnalysisFilters): Promise<Analysis> {
   return res.json();
 }
 function AnalyticsPage() {
-  const filters = analyticsQuery.parse(Route.useSearch());
+  const filters = analyticsPageFilters(Route.useSearch());
   const navigate = Route.useNavigate();
   const [tab, setTab] = useState<"compare" | "trends">("trends");
   const update = (values: Partial<AnalysisFilters>) =>

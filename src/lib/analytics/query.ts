@@ -20,12 +20,20 @@ export const analyticsQuery = z
   })
   .strict();
 
-/** Preserve only user-supplied, validated filters; the canonical route has no query. */
+/** Preserve only supported, individually valid filters. Router search may also
+ * include untouched tracking parameters, even after validateSearch runs. */
 export function analyticsPageSearch(input: Record<string, unknown>) {
   const keys = ["league", "window", "venue", "season", "teamA", "teamB", "fixture"] as const;
-  const result = analyticsQuery.safeParse(
-    Object.fromEntries(keys.filter((key) => input[key] !== undefined).map((key) => [key, input[key]])),
-  );
-  if (!result.success) return {};
-  return Object.fromEntries(keys.filter((key) => input[key] !== undefined).map((key) => [key, result.data[key]])) as Partial<typeof result.data>;
+  const entries = keys.flatMap((key) => {
+    if (input[key] === undefined) return [];
+    const result = analyticsQuery.safeParse({ [key]: input[key] });
+    return result.success ? [[key, result.data[key]]] : [];
+  });
+  return Object.fromEntries(entries) as Partial<typeof analyticsQuery._output>;
+}
+
+/** Browser-only search parsing: invalid filters fall back to defaults, while
+ * the public API retains its strict schema for direct requests. */
+export function analyticsPageFilters(input: Record<string, unknown>) {
+  return analyticsQuery.parse(analyticsPageSearch(input));
 }
