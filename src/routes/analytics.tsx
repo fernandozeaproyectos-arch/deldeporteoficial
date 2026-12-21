@@ -279,6 +279,7 @@ function AnalyticsPage() {
             </section>
           ) : (
             <>
+              {tab === "trends" && <MatchHub data={data} onFixture={id => { setTab("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"all"}); }} />}
               {tab === "trends" && <VisualDashboard data={data} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
               <section className="mt-6" aria-labelledby="coverage-title">
                 <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
@@ -512,6 +513,16 @@ function AnalyticsPage() {
   );
 }
 
+function MatchHub({data,onFixture}:{data:Analysis;onFixture:(id:number)=>void}) {
+  return <section className={panel+" mt-5"}>
+    <p className={sectionLabel}>{data.upcoming.length ? "Match Center" : "Data Lab"}</p>
+    <h2 className="mt-1 font-display text-3xl">{data.upcoming.length ? "Próximos encuentros disponibles" : "Explora las tendencias históricas"}</h2>
+    {data.upcoming.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2">{data.upcoming.slice(0,6).map(m=><button key={m.fixture_id} type="button" onClick={()=>onFixture(m.fixture_id)} className="rounded-xl border border-analytics-line p-3 text-left hover:bg-analytics-panel-strong"><span className="block text-xs text-analytics-muted">{when(m.kickoff_at)}</span><strong className="block break-words">{m.home_team_name} vs. {m.away_team_name}</strong><span className="text-xs text-analytics-signal">Abrir análisis histórico →</span></button>)}</div> : <p className="mt-2 text-sm text-analytics-muted">No hay próximos encuentros en esta consulta. Esto no confirma que no haya partidos programados. El radar y el comparador siguen disponibles.</p>}
+    <div className="mt-4 grid gap-2 sm:grid-cols-3">{data.radar.filter(m=>["over25","btts","clean"].includes(m.id)&&m.entries.length).map(m=>{const e=m.entries[0];return <article key={m.id} className="rounded-xl border border-analytics-line bg-analytics-panel-strong p-3"><p className="text-xs font-semibold">{m.label}</p><p className="mt-2 font-display text-4xl text-analytics-signal">{fmt(e.value)}%</p><p className="break-words font-bold">{e.team.name}</p><p className="text-xs text-analytics-muted">{e.sample} partidos · hasta {day(e.last)}</p></article>})}</div>
+    <p className="mt-3 text-xs text-analytics-muted">Hallazgos del archivo seleccionado; no son pronósticos.</p>
+  </section>;
+}
+
 function VisualDashboard({ data, onTeam }: { data: Analysis; onTeam: (id: number) => void }) {
   const metrics = data.radar.filter(m => m.entries.length > 0);
   const [selected, setSelected] = useState("");
@@ -546,6 +557,21 @@ function VisualDashboard({ data, onTeam }: { data: Analysis; onTeam: (id: number
   </section>;
 }
 
+function ResultDonut({summary,name}:{summary:Summary;name:string}) {
+  if (!summary.sample) return null;
+  const parts=[summary.wins,summary.draws,summary.losses];
+  const colors=["#098926","#DE9300","#0E1217"];
+  let offset=0;
+  return <article className="min-w-0 rounded-xl border border-analytics-line p-3">
+    <h3 className="break-words font-bold">{name}</h3>
+    <svg viewBox="0 0 140 140" className="mx-auto w-full max-w-40" role="img" aria-label={name+": "+parts.join(", ")+" ganados, empatados, perdidos"}>
+      {parts.map((n,i)=>{const length=n/summary.sample*100;const start=offset;offset+=length;return <circle key={i} cx="70" cy="70" r="51" pathLength="100" fill="none" stroke={colors[i]} strokeWidth="15" strokeDasharray={length+" "+(100-length)} strokeDashoffset={-start} transform="rotate(-90 70 70)"/>})}
+      <text x="70" y="69" textAnchor="middle" fontSize="23" fontWeight="bold" fill="currentColor">{fmt(summary.winRate)}%</text><text x="70" y="85" textAnchor="middle" fontSize="10" fill="currentColor">Victorias</text>
+    </svg>
+    <p className="text-center text-xs">G {parts[0]} · E {parts[1]} · P {parts[2]} · n={summary.sample}</p>
+  </article>;
+}
+
 function Comparison({ data }: { data: Analysis }) {
   const a = data.a!,
     b = data.b!,
@@ -570,6 +596,7 @@ function Comparison({ data }: { data: Analysis }) {
 
   return (
     <>
+      <div className="mt-5 grid grid-cols-2 gap-2"><ResultDonut summary={s} name={a.team.name}/><ResultDonut summary={t} name={b.team.name}/></div>
       <div className="mt-5 grid gap-3 md:grid-cols-2">
         {[a, b].map(({ team, summary: x }, i) => (
           <article key={team.id} className={`min-w-0 rounded-2xl border bg-analytics-panel-strong p-4 sm:p-5 ${i ? "border-analytics-gold/50" : "border-analytics-signal/50"}`}>
