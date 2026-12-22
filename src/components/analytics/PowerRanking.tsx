@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
 import type { Analysis } from "@/lib/analytics/football";
-import { FORM, TREND_DAYS, type PowerRow } from "@/lib/analytics/power";
+import { FORM, TREND_DAYS } from "@/lib/analytics/power";
 import { day } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "./Club";
+import { StrengthMap } from "./StrengthMap";
 
 const box = "mt-5 min-w-0 rounded-2xl border border-analytics-line bg-analytics-panel p-4 sm:p-6";
 /** Fixed decimals keep the column aligned. */
@@ -23,81 +24,6 @@ function Move({ value }: { value: number | null }) {
         {text} en {TREND_DAYS} días
       </span>
     </span>
-  );
-}
-
-/** Attack against defence; every figure is also written in the list. */
-function StrengthMap({
-  rows,
-  active,
-  onActive,
-}: {
-  rows: PowerRow[];
-  active: PowerRow;
-  onActive: (id: number) => void;
-}) {
-  const axis = (key: "attack" | "defence") => {
-    const values = [100, ...rows.map((r) => r[key])];
-    const low = Math.min(...values),
-      high = Math.max(...values),
-      pad = Math.max(5, (high - low) * 0.1);
-    return (n: number) => ((n - low + pad) / (high - low + 2 * pad)) * 100;
-  };
-  const x = axis("attack"),
-    y = axis("defence");
-  return (
-    <figure className="min-w-0">
-      <figcaption>
-        <h3 className="font-sans text-sm font-extrabold">Mapa de ataque y defensa</h3>
-        <p className="text-xs text-analytics-muted">
-          Las líneas marcan 100, el promedio de la liga. Toca un escudo para ver su nombre.
-        </p>
-      </figcaption>
-      <div
-        data-power-map
-        aria-hidden="true"
-        className="relative mt-3 aspect-square max-h-[440px] w-full overflow-hidden rounded-xl border border-analytics-line bg-analytics-panel-strong"
-      >
-        <span
-          className="absolute right-0 top-0 bg-analytics-signal/10"
-          style={{ left: `${x(100)}%`, bottom: `${y(100)}%` }}
-        />
-        <span
-          className="absolute inset-y-0 w-px bg-analytics-muted/40"
-          style={{ left: `${x(100)}%` }}
-        />
-        <span
-          className="absolute inset-x-0 h-px bg-analytics-muted/40"
-          style={{ bottom: `${y(100)}%` }}
-        />
-        <span className="absolute right-2 top-1.5 text-[11px] font-bold text-analytics-signal">
-          Fuertes en todo
-        </span>
-        <span className="absolute bottom-1.5 right-2 text-[11px] text-analytics-muted">
-          Más ataque →
-        </span>
-        <span className="absolute left-2 top-1.5 text-[11px] text-analytics-muted">
-          ↑ Mejor defensa
-        </span>
-        {rows.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            tabIndex={-1}
-            title={`${r.name}: ataque ${r.attack}, defensa ${r.defence}`}
-            onMouseEnter={() => onActive(r.id)}
-            onClick={() => onActive(r.id)}
-            className={`absolute -translate-x-1/2 translate-y-1/2 rounded-lg border-2 bg-white transition-transform ${r.id === active.id ? "z-10 scale-125 border-analytics-gold" : "border-white"}`}
-            style={{ left: `${x(r.attack)}%`, bottom: `${y(r.defence)}%` }}
-          >
-            <TeamCrest name={r.name} className="size-7" />
-          </button>
-        ))}
-      </div>
-      <p className="mt-2 text-sm">
-        <strong>{active.name}</strong>: ataque {active.attack}, defensa {active.defence}.
-      </p>
-    </figure>
   );
 }
 
@@ -127,7 +53,7 @@ export function PowerRanking({
         hasta {day(data.coverage.last)}; usa todos los partidos y no los filtros de muestra ni
         condición.
       </p>
-      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div className="min-w-0">
           <ol className="space-y-1">
             {rows.map((r, i) => (
@@ -137,7 +63,8 @@ export function PowerRanking({
                   onClick={() => onTeam(r.id)}
                   onMouseEnter={() => setPicked(r.id)}
                   onFocus={() => setPicked(r.id)}
-                  className="grid w-full min-w-0 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg p-1.5 text-left hover:bg-analytics-panel-strong focus-visible:outline-2 focus-visible:outline-analytics-signal"
+                  data-active={r.id === active.id}
+                  className="data-[active=true]:bg-analytics-panel-strong data-[active=true]:shadow-[inset_3px_0_0_var(--analytics-gold)] grid w-full min-w-0 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg p-1.5 text-left transition-colors hover:bg-analytics-panel-strong focus-visible:outline-2 focus-visible:outline-analytics-signal"
                 >
                   <span className="text-center">
                     <span className="block font-display text-2xl leading-none tabular-nums">
