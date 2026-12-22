@@ -6,7 +6,7 @@ import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
 import type { TitleRace } from "@/lib/analytics/page.functions";
 import { day, fmt } from "@/lib/analytics/format";
 import { TeamCrest } from "./Club";
-import { chance } from "./SeasonOutlook";
+import { chance } from "@/lib/analytics/format";
 
 /** The page's own figures as plain sentences: quick to read, easy to quote with its date. */
 export function LeagueSummary({ data, label }: { data: Analysis; label: ReactNode }) {

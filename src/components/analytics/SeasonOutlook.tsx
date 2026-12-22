@@ -2,12 +2,9 @@ import { useState, type ReactNode } from "react";
 import { ShieldAlert, Trophy } from "lucide-react";
 import type { Analysis } from "@/lib/analytics/football";
 import type { OutlookRow } from "@/lib/analytics/outlook-model";
-import { day, fmt } from "@/lib/analytics/format";
+import { chance, day, fmt } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "./Club";
 
-/** Simulations never prove an event impossible or certain, so the ends of the scale stay open. */
-export const chance = (value: number) =>
-  value < 0.1 ? "<0.1%" : value > 99.9 ? ">99.9%" : `${fmt(value)}%`;
 /** Dark-surface scale: brand green for goals, gold for going down; white text stays legible. */
 const shade = (key: string, value: number) => ({
   background: `color-mix(in srgb, ${key === "down" ? "#DE9300" : "#098926"} ${Math.round(value * (key === "down" ? 0.45 : 0.9))}%, #171D24)`,

@@ -14,3 +14,7 @@ export const heat = (value: number) => ({
   background: `color-mix(in srgb, #098926 ${value > 90 ? 100 : Math.round(4 + value * 0.9)}%, #FFFFFF)`,
   color: value > 90 ? "#FFFFFF" : "#0E1217",
 });
+
+/** Simulations never prove an event impossible or certain, so the ends of the scale stay open. */
+export const chance = (value: number) =>
+  value < 0.1 ? "<0.1%" : value > 99.9 ? ">99.9%" : `${fmt(value)}%`;

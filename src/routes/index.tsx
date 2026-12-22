@@ -1,3 +1,4 @@
+import { HomeAnalytics, homeRacesQuery } from "@/components/HomeAnalytics";
 import { TalentBanner } from "@/components/TalentBanner";
 import { BureauHome, bureauQuery } from "@/components/Bureau";
 import { RecentPublishedNews } from "@/components/RecentPublishedNews";
@@ -99,6 +100,7 @@ export const Route = createFileRoute("/")({
     const [feed] = await Promise.all([
       context.queryClient.ensureQueryData(feedQuery),
       context.queryClient.prefetchQuery(bureauQuery),
+      context.queryClient.prefetchQuery(homeRacesQuery),
       context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
       context.queryClient.ensureQueryData(fixturesQuery("live")).catch(() => null),
     ]);
@@ -229,9 +231,9 @@ function Home() {
                         <CoverBoundary><Link
                           to="/noticia/$slug"
                           params={{ slug: leadStory.slug }}
-                          className="flex gap-3 border-b border-border p-3 hover:bg-secondary/60 transition lg:block"
+                          className="block border-b border-border p-3 hover:bg-secondary/60 transition"
                         >
-                          <div className="aspect-video w-20 shrink-0 self-start overflow-hidden rounded lg:mb-2 lg:w-full">
+                          <div className="mb-2 aspect-video w-full overflow-hidden rounded">
                             <ArticleCardImage article={leadStory} />
                           </div>
                           <div className="min-w-0">
@@ -239,7 +241,7 @@ function Home() {
                             {CATEGORY_MAP[leadStory.category]?.short ?? leadStory.category}
                             <FootballTag region={leadStory.region} />
                           </div>
-                          <h4 className="mt-0.5 font-sans text-[15px] font-bold leading-snug tracking-tight break-words lg:mt-1 lg:text-[17px] hover:text-primary">
+                          <h4 className="mt-1 font-sans text-[17px] font-bold leading-snug tracking-tight break-words hover:text-primary">
                             {leadStory.title}
                           </h4>
                           <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -256,7 +258,7 @@ function Home() {
                               params={{ slug: a.slug }}
                               className="flex gap-3 p-3 hover:bg-secondary/60 transition"
                             >
-                              <div className="aspect-video w-20 shrink-0 self-start overflow-hidden rounded"><ArticleCardImage article={a} /></div>
+                              <div className="aspect-[4/3] w-32 shrink-0 self-start overflow-hidden rounded sm:w-40 lg:aspect-video lg:w-20"><ArticleCardImage article={a} /></div>
                               <div className="min-w-0">
                                 <div className="text-[10px] font-bold uppercase tracking-widest text-primary flex flex-wrap items-center gap-1.5">
                                   {CATEGORY_MAP[a.category]?.short ?? a.category}
@@ -278,6 +280,8 @@ function Home() {
                 </aside>}
               </div>
             </section>}
+
+            <HomeAnalytics />
 
             {/* Fútbol */}
             {futbol.length > 0 && (
@@ -314,8 +318,8 @@ function Home() {
               </aside>}
             </section>
 
-            <div className="mx-auto max-w-[1400px] px-4"><TalentBanner origin="portada" /></div>
             <BureauHome />
+            <div className="mx-auto max-w-[1400px] px-4"><TalentBanner origin="portada" /></div>
             {/* F1 */}
             {f1.length > 0 && (
               <SectionBlock title="Fórmula 1" slug="formula-1" subtitle="Pilotos, escuderías y Grandes Premios">
