@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast } from "lucide-react";
+import { ChevronDown, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { PUBLIC_NAV_CATEGORIES } from "@/lib/public-sections";
@@ -15,11 +15,14 @@ import { activeLive, social } from "@/lib/dispatch-media";
 import { boardState, isStale } from "@/lib/football";
 import { useBoard } from "./FootballFixtures";
 import "./utility-nav.css";
+import { FootballRegions } from "./FootballRegions";
 import { ScoreBar } from "./ScoreBar";
 
 export function SiteHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [footballOpen, setFootballOpen] = useState(false);
+  const footballRef = useRef<HTMLElement>(null);
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -56,11 +59,15 @@ export function SiteHeader() {
       if (authWrapRef.current && !authWrapRef.current.contains(e.target as Node)) {
         setAuthOpen(false);
       }
+      if (footballRef.current && !footballRef.current.contains(e.target as Node)) {
+        setFootballOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setSearchOpen(false);
         setAuthOpen(false);
+        setFootballOpen(false);
       }
     };
     document.addEventListener("mousedown", onClick);
@@ -80,7 +87,7 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-xl shadow-sm">
+    <header ref={footballRef} className="sticky top-0 z-50 bg-background/95 backdrop-blur-xl shadow-sm">
       <div className="border-b border-border">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3">
           <Link to="/" className="flex shrink-0 items-center">
@@ -100,6 +107,11 @@ export function SiteHeader() {
               >
                 {c.short}
               </Link>
+              {c.slug === "futbol" && (
+                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label="Fútbol por país y competición" className="-ml-2.5 rounded p-2 text-foreground/80 hover:bg-secondary hover:text-primary">
+                  <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                </button>
+              )}
               </span>
             ))}
           </nav>
@@ -255,10 +267,23 @@ export function SiteHeader() {
             >
               {c.short}
             </Link>
+            {c.slug === "futbol" && (
+                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label="Fútbol por país y competición" className="-ml-3 min-w-9 shrink-0 rounded px-2 text-foreground/80 hover:bg-secondary hover:text-primary">
+                  <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                </button>
+              )}
             </span>
           ))}
         </div>
       </div>
+
+      {footballOpen && (
+        <nav id="menu-futbol" aria-label="Fútbol por país y competición" className="max-h-[60vh] overflow-y-auto border-b border-border bg-background">
+          <div className="mx-auto max-w-[1400px] px-4 py-4">
+            <FootballRegions onNavigate={() => setFootballOpen(false)} />
+          </div>
+        </nav>
+      )}
 
       <UtilityNav availability={availability} />
 

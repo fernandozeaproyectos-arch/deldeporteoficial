@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
 import type { ArticleRow } from "@/lib/articles.functions";
 import { cn } from "@/lib/utils";
+import { FootballTag } from "./FootballTag";
 import { SmartCover } from "./SmartCover";
 
 const SITE_TIME_ZONE = "America/Mexico_City";
@@ -89,13 +90,13 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
               />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
               <div className="relative mt-40 p-5 pb-10 md:mt-52 md:p-7 md:pb-10">
-                <span className="mb-3 inline-flex w-fit items-center gap-2 bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
+                <div className="mb-3 flex flex-wrap items-center gap-2"><span className="inline-flex w-fit items-center gap-2 bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
                     <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
                   </span>
                   {cat?.name ?? a.category}
-                </span>
+                </span><FootballTag region={a.region} variant="badge" /></div>
                 <h2 className="font-display text-xl md:text-2xl lg:text-3xl text-white text-balance break-words max-w-3xl">
                   {a.title}
                 </h2>

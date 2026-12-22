@@ -14,6 +14,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { HeroSlider } from "@/components/HeroSlider";
+import { FootballTag } from "@/components/FootballTag";
 import { SmartCover } from "@/components/SmartCover";
 import { fixturesQuery } from "@/components/FootballFixtures";
 
@@ -235,8 +236,9 @@ function Home() {
                           <div className="mb-2 aspect-video w-full overflow-hidden rounded">
                             <ArticleCardImage article={leadStory} />
                           </div>
-                          <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                          <div className="text-[10px] font-bold uppercase tracking-widest text-primary flex flex-wrap items-center gap-1.5">
                             {CATEGORY_MAP[leadStory.category]?.short ?? leadStory.category}
+                            <FootballTag region={leadStory.region} />
                           </div>
                           <h4 className="mt-1 font-display text-base leading-snug break-words hover:text-primary">
                             {leadStory.title}
@@ -256,8 +258,9 @@ function Home() {
                             >
                               <div className="aspect-video w-20 shrink-0 overflow-hidden rounded"><ArticleCardImage article={a} /></div>
                               <div className="min-w-0">
-                                <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                                <div className="text-[10px] font-bold uppercase tracking-widest text-primary flex flex-wrap items-center gap-1.5">
                                   {CATEGORY_MAP[a.category]?.short ?? a.category}
+                                  <FootballTag region={a.region} />
                                 </div>
                                 <h4 className="mt-0.5 text-sm font-semibold leading-snug break-words hover:text-primary">
                                   {a.title}

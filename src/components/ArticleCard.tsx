@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { CATEGORY_MAP } from "@/lib/categories";
 import type { ArticleRow } from "@/lib/articles.functions";
 import { SmartCover } from "./SmartCover";
+import { FootballTag } from "./FootballTag";
 import { ArticleTypeBadge } from "./ArticleTypeBadge";
 
 const MONTHS_ES_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -53,7 +54,7 @@ export function ArticleCard(props: Props) {
 function ArticleTextCard({ article }: Props) {
   return (
     <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block border-b border-border py-4">
-      <span className="text-xs font-bold uppercase text-primary">{CATEGORY_MAP[article.category]?.name ?? article.category}</span>
+      <span className="flex flex-wrap items-center gap-1.5"><span className="text-xs font-bold uppercase text-primary">{CATEGORY_MAP[article.category]?.name ?? article.category}</span><FootballTag region={article.region} /></span>
       <h3 className="mt-2 break-words font-display text-xl group-hover:text-primary">{article.title}</h3>
       <time dateTime={article.published_at} className="mt-2 block text-xs text-muted-foreground">{formatDate(article.published_at)}</time>
     </Link>
@@ -80,6 +81,7 @@ function ArticleCardContent({ article, size = "md" }: Props) {
             <span className="inline-flex w-fit items-center gap-2 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">
               <span className="live-dot" /> {cat?.name ?? article.category}
             </span>
+            <FootballTag region={article.region} variant="badge" />
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="md" />}
           </div>
           <h2 className="font-display text-3xl md:text-5xl text-primary-foreground text-balance max-w-3xl break-words">
@@ -101,10 +103,11 @@ function ArticleCardContent({ article, size = "md" }: Props) {
           <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
             <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />
           </div>
-          <div className="absolute left-3 top-3 flex gap-1.5">
+          <div className="absolute inset-x-3 top-3 flex flex-wrap gap-1.5">
             <span className="bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
               {cat?.short ?? article.category}
             </span>
+            <FootballTag region={article.region} variant="badge" />
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
           </div>
         </div>
@@ -137,6 +140,7 @@ function ArticleCardContent({ article, size = "md" }: Props) {
             <span className="text-[10px] font-bold uppercase tracking-widest text-primary">
               {cat?.short ?? article.category}
             </span>
+            <FootballTag region={article.region} />
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="xs" />}
           </div>
           <h4 className="mt-1 font-display text-base leading-tight group-hover:text-primary transition-colors break-words">
@@ -157,10 +161,11 @@ function ArticleCardContent({ article, size = "md" }: Props) {
         <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
           <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />
         </div>
-        <div className="absolute left-3 top-3 flex gap-1.5">
+        <div className="absolute inset-x-3 top-3 flex flex-wrap gap-1.5">
           <span className="bg-primary/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
             {cat?.short ?? article.category}
           </span>
+          <FootballTag region={article.region} variant="badge" />
           {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
         </div>
       </div>

@@ -3,6 +3,7 @@ import { mergeHomeFeed } from "./home-feed";
 import { createServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { CategorySlug } from "./categories";
+import { classifyFootball, footballRegion } from "./football-region";
 import { sectionCategories } from "./public-sections";
 import {
   ARTICLE_CARD_FIELDS,
@@ -54,6 +55,8 @@ export interface ArticleRow {
   source_published_at?: string | null;
   /** Tema de la selección Historias; null o ausente = no seleccionada. */
   story_theme?: string | null;
+  /** Etiqueta de país o competición deducida en el servidor; sólo en fútbol. */
+  region?: string | null;
 }
 
 const sanitizeRow = (row: any): ArticleRow => sanitizeArticleRow(row) as ArticleRow;
@@ -119,7 +122,14 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
   });
 
 /** Sólo los campos que usan las tarjetas: la portada no descarga cuerpos. */
-const CARD_FIELDS = ARTICLE_CARD_FIELDS;
+const CARD_FIELDS = `${ARTICLE_CARD_FIELDS}, source_url` as const;
+
+/** Tarjeta con su etiqueta de fútbol; la URL de la fuente sólo sirve para deducirla. */
+const sanitizeCard = (row: any): ArticleRow => {
+  const { source_url, ...card } = row;
+  const clean = sanitizeRow(card);
+  return row.category === "futbol" ? { ...clean, region: classifyFootball({ ...clean, source_url }) } : clean;
+};
 
 export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () => {
   // `now` se envía al cliente para que la selección por antigüedad sea idéntica
@@ -141,8 +151,8 @@ export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () =>
     .not("story_theme","is",null).order("published_at",{ascending:false}).order("id",{ascending:false}).limit(24);
   const [selection,...responses]=await Promise.allSettled([curated,query(),...CATEGORIES.map(category=>query(category.slug))]);
   const batches=responses.map(result=>result.status==="fulfilled"&&!result.value.error?result.value.data??[]:[]);
-  const articles=mergeHomeFeed(batches).map(sanitizeRow);
-  const stories=(selection.status==="fulfilled"&&!selection.value.error?selection.value.data??[]:[]).map(sanitizeRow);
+  const articles=mergeHomeFeed(batches).map(sanitizeCard);
+  const stories=(selection.status==="fulfilled"&&!selection.value.error?selection.value.data??[]:[]).map(sanitizeCard);
   return {articles,now,stories};
 });
 
@@ -169,7 +179,56 @@ export const listArticleCards = createServerFn({ method: "GET" })
       console.error("listArticleCards error", error);
       throw Error("No se pudo cargar el archivo");
     }
-    return { pages: count == null ? null : Math.ceil(count/size), articles: (rows ?? []).slice(0,size).map(sanitizeRow),hasMore:(rows?.length??0)>size };
+    return { pages: count == null ? null : Math.ceil(count/size), articles: (rows ?? []).slice(0,size).map(sanitizeCard),hasMore:(rows?.length??0)>size };
+  });
+
+/** Notas recientes que se clasifican para los filtros de fútbol; las anteriores siguen en el listado general. */
+const REGION_SCAN = 3000;
+const REGION_BATCH = 1000;
+let regionIndex: { at: number; byRegion: Map<string, string[]> } | null = null;
+
+async function footballIndex() {
+  if (regionIndex && Date.now() - regionIndex.at < 120_000) return regionIndex.byRegion;
+  const now = new Date().toISOString();
+  const batches = await Promise.all(Array.from({ length: REGION_SCAN / REGION_BATCH }, (_, i) =>
+    supabase.from("articles").select("id, title, excerpt, source_url")
+      .eq("category", "futbol").eq("status", "published").lte("published_at", now)
+      .order("published_at", { ascending: false }).order("id", { ascending: false })
+      .range(i * REGION_BATCH, (i + 1) * REGION_BATCH - 1)));
+  const byRegion = new Map<string, string[]>();
+  for (const { data, error } of batches) {
+    if (error) {
+      console.error("footballIndex error", error);
+      throw Error("No se pudo cargar el archivo");
+    }
+    for (const row of data ?? []) {
+      const region = classifyFootball(sanitizeArticleRow(row));
+      if (region) byRegion.set(region, [...(byRegion.get(region) ?? []), row.id]);
+    }
+  }
+  regionIndex = { at: Date.now(), byRegion };
+  return byRegion;
+}
+
+/** Fútbol filtrado por país o competición, de la nota más reciente a la más antigua. */
+export const listFootballRegion = createServerFn({ method: "GET" })
+  .inputValidator((d: { region: string; page?: number }) => d)
+  .handler(async ({ data }) => {
+    if (!footballRegion(data.region)) throw Error("Etiqueta no válida");
+    const page = Number.isInteger(data.page) && data.page! > 0 && data.page! <= 10000 ? data.page! : 1;
+    const size = 60;
+    const all = (await footballIndex()).get(data.region) ?? [];
+    const ids = all.slice((page - 1) * size, page * size);
+    const pages = Math.ceil(all.length / size);
+    if (!ids.length) return { pages, articles: [] as ArticleRow[], hasMore: false };
+    const { data: rows, error } = await supabase.from("articles").select(CARD_FIELDS)
+      .in("id", ids).eq("status", "published")
+      .order("published_at", { ascending: false }).order("id", { ascending: false });
+    if (error) {
+      console.error("listFootballRegion error", error);
+      throw Error("No se pudo cargar el archivo");
+    }
+    return { pages, articles: (rows ?? []).map(sanitizeCard), hasMore: page < pages };
   });
 
 /** Historias: publicaciones seleccionadas por la redacción, de cualquier disciplina. */
@@ -187,7 +246,7 @@ export const listStories = createServerFn({ method: "GET" })
       console.error("listStories error", list.error);
       throw Error("No se pudo cargar Historias");
     }
-    return { articles:(list.data??[]).slice(0,size).map(sanitizeRow), hasMore:(list.data?.length??0)>size };
+    return { articles:(list.data??[]).slice(0,size).map(sanitizeCard), hasMore:(list.data?.length??0)>size };
   });
 
 export const searchArticles = createServerFn({ method: "GET" })
