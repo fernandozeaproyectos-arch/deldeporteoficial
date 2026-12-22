@@ -287,7 +287,7 @@ export function FixtureRow({ fixture: f }: { fixture: Fixture }) {
       {f.status_long?.startsWith("ESPN: ") && (
         <p className="mt-1 text-[11px] text-muted-foreground">Fuente de respaldo: ESPN</p>
       )}
-      {f.status_short === "NS" && MATCH_LEAGUES.has(f.league_id) && (
+      {(f.status_short === "NS" || isFinished(f)) && !f.status_long?.startsWith("ESPN: ") && MATCH_LEAGUES.has(f.league_id) && (
         <Link
           to="/analytics/partido/$slug"
           params={{ slug: matchSlug(f.home_team_name, f.away_team_name, f.fixture_id) }}

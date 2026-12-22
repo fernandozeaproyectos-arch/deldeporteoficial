@@ -87,3 +87,9 @@ Si cambian los archivos, repite el script y actualiza las cifras de `PowerRankin
 - Las ligas europeas toman el calendario de API-Sports y el historial de los archivos abiertos. `clubIdentity` empareja los nombres; un club desconocido no se adivina: la página sale sin análisis y con `noindex`. **Al empezar cada temporada hay que revisar los ascensos** (`tests/analytics-match.test.ts`).
 - Se publica la estimación de local, empate y visitante (Brier 0.5884 frente a 0.6347 de la base, 2,565 partidos). **No** se publican probabilidades del modelo para goles ni marcador exacto: en la misma prueba no mejoraron de forma significativa a la frecuencia de la liga (más de 2.5: −0.0019 ± 0.0032; ambos anotan: −0.0012 ± 0.0027).
 - No hay marcador en vivo en esta página; remite a En Vivo.
+
+## Enlaces desde el resto del portal
+- **Resultados:** los partidos finalizados de las diez competiciones enlazan a su página de análisis. Los marcadores de respaldo de ESPN no.
+- **Posiciones:** cada tabla con estadísticas enlaza a su Power Ranking.
+- **Noticias de fútbol:** `src/lib/analytics/news-link.ts` reconoce hasta dos clubes en el titular (o en el resumen) dentro de la competición de la etiqueta del portal. Sin club ni competición claros no hay enlace. Tampoco en fútbol femenino, juvenil o filial, porque las estadísticas serían de otro equipo, ni en notas de fallecimientos, delitos o enfermedad, ni en las recuperadas del archivo.
+- La lista de clubes es fija: hay que revisarla al empezar cada temporada. `tests/analytics-news-link.test.ts` falla si no coincide con los archivos.

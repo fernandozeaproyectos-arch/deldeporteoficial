@@ -29,6 +29,8 @@ import {articleVideo as parseVideo} from "@/lib/article-video";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { LiveTimeline } from "@/components/LiveTimeline";
+import { NewsAnalytics } from "@/components/analytics/AnalyticsLink";
+import { footballLabel } from "@/lib/football-region";
 import { AdSlot } from "@/components/AdSlot";
 import isotipo from "@/assets/deldeporte-isotipo-oficial.jpeg.asset.json";
 
@@ -527,6 +529,10 @@ function ArticlePage() {
 
 
         {media.urls.map((url) => <VideoEmbed key={url} url={url} title={article.title} />)}
+
+        {article.category === "futbol" && !(article as any).is_archive_recovery && (
+          <NewsAnalytics article={article} region={footballLabel(article)} />
+        )}
 
         {sourceLabel && (
           <p className="mt-8 rounded border border-border bg-card p-3 text-xs text-muted-foreground">

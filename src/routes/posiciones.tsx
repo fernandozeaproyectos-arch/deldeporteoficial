@@ -4,8 +4,9 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { supabase } from "@/integrations/supabase/client";
+import { LeagueAnalytics } from "@/components/analytics/AnalyticsLink";
 import { shortTeamName } from "@/lib/team-names";
-import { LEAGUE_ORDER as ORDER, LEAGUE_NAMES as NAMES, leagueLogo } from "@/lib/football-leagues";
+import { LEAGUE_ORDER as ORDER, LEAGUE_NAMES as NAMES, fixtureLeague, leagueLogo } from "@/lib/football-leagues";
 
 type Row = {
   group: string | null; rank: number; team: string; logo: string | null;
@@ -88,6 +89,7 @@ function StandingsPage() {
                 </h2>
                 <p className="text-xs text-muted-foreground">Última actualización: {fmt(s.updated_at)} (hora del centro de México)</p>
               </div>
+              <LeagueAnalytics league={fixtureLeague(s.league_id)} />
               {groups.map((g) => (
                 <div key={g} className="mt-3 rounded-xl border border-border bg-card max-[359px]:-mx-4 max-[359px]:rounded-none max-[359px]:border-x-0">
                   {groups.length > 1 && g && <p className="px-3 pt-3 text-sm font-semibold">{g}</p>}
