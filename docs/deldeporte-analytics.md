@@ -39,3 +39,5 @@ Verificar licencia actual antes de integrar datos del proveedor. Guardar fuente,
 
 ## Contexto estadístico (fase 1 visual)
 La respuesta de la API añade `baseline`: tasas observadas de la competición en la misma selección (resultado, promedio de goles, líneas 0.5 a 4.5, ambos anotan, porterías a cero y matriz de marcadores). Sirve para contextualizar la muestra de cada equipo; no es una probabilidad futura ni incorpora cuotas. Cada ranking informa `leaders` (equipos empatados en el primer lugar) y `lowerIsBetter`. Solo compiten equipos con partidos en la temporada más reciente de la selección, para no mezclar equipos descendidos con muestras antiguas. Un archivo con más de cuatro meses de retraso frente al más reciente se marca como «Archivo antiguo».
+
+Cada bloque muestra la competición activa y permite cambiarla sin perder la posición de lectura. Los logotipos de liga son los que ya usa el portal en Posiciones y Calendario (`football-leagues.ts`), solo para identificar la competición; las marcas pertenecen a sus titulares y no están cubiertas por las licencias de datos. Las animaciones se desactivan con «reducir movimiento».

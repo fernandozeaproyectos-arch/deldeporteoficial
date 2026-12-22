@@ -1,17 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { createContext, useContext, useEffect, useState } from "react";
 import {
   Activity,
   Archive,
   ArrowUpRight,
   BarChart3,
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   GitCompareArrows,
   Info,
   TrendingUp,
 } from "lucide-react";
+import { leagueLogo } from "@/lib/football-leagues";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
@@ -81,6 +83,98 @@ const heat = (value: number) => ({
 });
 const sectionLabel = "text-[11px] font-extrabold uppercase tracking-[0.18em] text-analytics-signal";
 
+/** Portal logos are keyed by its own league ids; only Colombia differs in the archive. */
+const logoFor = (league: number) => leagueLogo(league === 239 ? 242 : league);
+
+function LeagueLogo({ league, className = "size-5" }: { league: number; className?: string }) {
+  return (
+    <img
+      key={league}
+      src={logoFor(league)}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+      className={`analytics-pop shrink-0 object-contain ${className}`}
+    />
+  );
+}
+
+const LeagueContext = createContext<{ league: number; change: (league: number) => void }>({ league: 2, change: () => {} });
+
+/** Visible competition label that doubles as a native selector in every block. */
+function LeagueSwitch() {
+  const { league, change } = useContext(LeagueContext);
+  return (
+    <span className="relative inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-analytics-signal bg-white py-1 pl-2 pr-2.5 text-xs font-bold text-[#0E1217] transition-shadow hover:shadow-[0_0_0_3px_rgb(9_137_38/0.18)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-analytics-gold">
+      <LeagueLogo league={league} className="size-6" />
+      <span aria-hidden="true" className="truncate">{ANALYTICS_LEAGUES.find((l) => l.id === league)?.name}</span>
+      <ChevronDown className="size-4 shrink-0 text-analytics-signal" aria-hidden="true" />
+      <select
+        aria-label="Cambiar competición"
+        value={league}
+        onChange={(e) => change(Number(e.target.value))}
+        className="absolute inset-0 size-full cursor-pointer text-base opacity-0"
+      >
+        {ANALYTICS_LEAGUES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+      </select>
+    </span>
+  );
+}
+
+function BlockLabel({ children, gold = false }: { children: string; gold?: boolean }) {
+  return (
+    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <LeagueSwitch />
+      <p className={gold ? sectionLabel.replace("text-analytics-signal", "text-analytics-gold") : sectionLabel}>{children}</p>
+    </div>
+  );
+}
+
+/** Counts up to a figure; assistive technology and reduced motion get the final value. */
+function CountUp({ value, digits = 0 }: { value: number; digits?: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(value);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / 900));
+      setShown(t === 1 ? value : value * (1 - (1 - t) ** 3));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return (
+    <>
+      <span aria-hidden="true">{fmt(shown, digits)}</span>
+      <span className="sr-only">{fmt(value, digits)}</span>
+    </>
+  );
+}
+
+/** Decorative pitch: drawn once per competition, then rests. */
+function HeroPitch() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 520 260" preserveAspectRatio="xMaxYMid slice" className="analytics-pitch pointer-events-none !absolute inset-y-0 right-0 h-full w-full opacity-35 md:w-1/2 md:opacity-80">
+      <g fill="none" stroke="#098926" strokeWidth="2">
+        <rect pathLength="1" x="20" y="16" width="480" height="228" rx="4" />
+        <path pathLength="1" d="M260 16V244" />
+        <circle pathLength="1" cx="260" cy="130" r="42" />
+        <path pathLength="1" d="M500 62H416V198H500M500 98H464V162H500" />
+        <path pathLength="1" d="M20 62H104V198H20M20 98H56V162H20" />
+      </g>
+      <path className="analytics-shot" pathLength="1" d="M150 200Q300 20 496 122" fill="none" stroke="#DE9300" strokeWidth="2.5" />
+      <circle className="analytics-ball" r="7" fill="#FFFFFF" />
+      <circle className="analytics-goal" cx="496" cy="122" r="12" fill="none" stroke="#DE9300" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
 async function requestAnalytics(filters: AnalysisFilters): Promise<Analysis> {
   const q = new URLSearchParams();
   for (const [key, value] of Object.entries(filters))
@@ -100,17 +194,23 @@ function AnalyticsPage() {
     queryKey: ["sports-analytics", filters],
     queryFn: () => requestAnalytics(filters),
     staleTime: 120_000,
+    // Keep the page height (and scroll) while another competition loads.
+    placeholderData: keepPreviousData,
     retry: false,
     refetchOnWindowFocus: false,
   });
   const data = q.data;
+  const changeLeague = (league: number) =>
+    update({ league, season: undefined, teamA: undefined, teamB: undefined, fixture: undefined });
 
   return (
+    <LeagueContext.Provider value={{ league: filters.league, change: changeLeague }}>
     <div className="min-h-screen">
       <SiteHeader />
       <main className="min-w-0 bg-analytics-bg text-analytics-ink">
         <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-7">
           <section className="analytics-console analytics-rise relative overflow-hidden rounded-2xl border border-analytics-line px-4 py-5 sm:px-7 sm:py-6">
+            <HeroPitch key={filters.league} />
             <div className="relative grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0">
                 <div className="flex items-center gap-3">
@@ -176,25 +276,21 @@ function AnalyticsPage() {
                     aria-pressed={active}
                     onClick={() => {
                       setTab("trends");
-                      update({
-                        league: l.id,
-                        season: undefined,
-                        teamA: undefined,
-                        teamB: undefined,
-                        fixture: undefined,
-                      });
+                      changeLeague(l.id);
                     }}
-                    className={`group min-w-0 rounded-xl border px-3 py-3 text-left motion-safe:transition-all motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal ${active ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel hover:border-analytics-signal/60 hover:bg-analytics-panel-strong"}`}
+                    className={`group flex min-w-0 flex-col justify-start rounded-xl border px-3 py-3 text-left motion-safe:transition-all motion-safe:hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal ${active ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel hover:border-analytics-signal/60 hover:bg-analytics-panel-strong"}`}
                   >
-                    <span className="flex items-start gap-2">
-                      <span aria-hidden="true" className={`mt-1 size-2 shrink-0 rounded-full ${active ? "bg-analytics-signal" : "bg-analytics-line group-hover:bg-analytics-signal/60"}`} />
+                    <span className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+                      <span className={`flex size-14 shrink-0 items-center justify-center rounded-lg border bg-white p-1.5 motion-safe:transition-transform motion-safe:group-hover:scale-110 ${active ? "border-analytics-signal" : "border-analytics-line"}`}>
+                        <LeagueLogo league={l.id} className="size-full" />
+                      </span>
                       <span className="min-w-0">
                         <span className="block break-words text-sm font-bold leading-tight">{l.name}</span>
                         <span className="mt-1 block text-xs text-analytics-muted">{l.region}</span>
                       </span>
                     </span>
                     {ARCHIVE_COVERAGE[l.id] && (
-                      <span className="mt-2 block border-t border-analytics-line/70 pt-2 text-[11px] font-medium text-analytics-muted">
+                      <span className="mt-2 block w-full border-t border-analytics-line/70 pt-2 text-[11px] font-medium text-analytics-muted">
                         Hasta {day(ARCHIVE_COVERAGE[l.id].last + "T12:00:00Z")}
                         {isStale(l.id) && (
                           <span className="mt-1 flex items-center gap-1.5 font-semibold text-analytics-ink">
@@ -295,14 +391,14 @@ function AnalyticsPage() {
               </button>
             </section>
           ) : (
-            <>
+            <div key={data.league.id} aria-busy={q.isPlaceholderData} className={`analytics-blocks transition-opacity ${q.isPlaceholderData ? "opacity-50" : ""}`}>
               {tab === "trends" && <MatchHub data={data} onFixture={id => { setTab("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"all"}); }} />}
               {tab === "trends" && data.baseline?.matches > 0 && <LeagueProfile baseline={data.baseline} name={data.league.name} last={data.coverage.last} />}
               {tab === "trends" && <VisualDashboard data={data} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
               <section className="mt-6" aria-labelledby="coverage-title">
                 <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
                   <div>
-                    <p className={sectionLabel}>Corte de información</p>
+                    <BlockLabel>Corte de información</BlockLabel>
                     <h2 id="coverage-title" className="mt-1 font-sans text-xl font-extrabold tracking-tight">Cobertura del análisis</h2>
                   </div>
                   <span className="rounded-full border border-analytics-line px-3 py-1 text-[11px] font-semibold text-analytics-muted">Solo marcadores confirmados</span>
@@ -371,7 +467,7 @@ function AnalyticsPage() {
                   <section className={panel + " mt-5"}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className={sectionLabel}>Comparativa directa</p>
+                        <BlockLabel>Comparativa directa</BlockLabel>
                         <h2 className="mt-1 font-sans text-xl font-extrabold tracking-tight sm:text-2xl">
                           {data.fixture ? "Comparación previa al partido" : "Comparación de equipos"}
                         </h2>
@@ -414,7 +510,7 @@ function AnalyticsPage() {
                   </section>
                   {data.a && data.b && (
                     <section className={panel + " mt-5"}>
-                      <p className={sectionLabel}>Historial cruzado</p>
+                      <BlockLabel>Historial cruzado</BlockLabel>
                       <h2 className="mt-1 font-sans text-xl font-extrabold tracking-tight sm:text-2xl">Enfrentamientos directos</h2>
                       <p className="mt-1 text-sm text-analytics-muted">Historial de esta competición y temporada seleccionada, sin filtro de localía.</p>
                       {data.h2h.length ? (
@@ -429,7 +525,7 @@ function AnalyticsPage() {
                 <section className="mt-6" aria-labelledby="radar-title">
                   <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className={sectionLabel}>Rankings descriptivos</p>
+                      <BlockLabel>Rankings descriptivos</BlockLabel>
                       <h2 id="radar-title" className="mt-1 flex items-center gap-2 font-sans text-xl font-extrabold tracking-tight sm:text-2xl">
                         <TrendingUp className="size-5 text-analytics-signal" aria-hidden="true" /> Radar Analytics
                       </h2>
@@ -446,12 +542,12 @@ function AnalyticsPage() {
                         <article key={metric.id} className={panel}>
                           <div className="flex items-start justify-between gap-3 border-b border-analytics-line pb-3">
                             <div className="min-w-0">
-                              <p className="font-sans tabular-nums text-[10px] font-bold tracking-widest text-analytics-signal">MÉTRICA {String(metricIndex + 1).padStart(2, "0")}</p>
+                              <p className="font-sans tabular-nums text-[10px] font-bold uppercase tracking-widest text-analytics-signal">Métrica {String(metricIndex + 1).padStart(2, "0")} · {data.league.name}</p>
                               <h3 className="mt-1 font-sans text-base font-extrabold leading-tight tracking-tight">{metric.label}</h3>
                               <p className="mt-1 text-xs text-analytics-muted">{metric.unit === "%" ? "Frecuencia de encuentros" : metric.unit}{metric.lowerIsBetter ? " · menos es mejor" : ""}{metric.leaders > 1 ? ` · ${metric.leaders} equipos empatados en el primer lugar` : ""}</p>
                             </div>
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-analytics-line bg-analytics-panel-strong text-analytics-signal">
-                              <BarChart3 className="size-4" aria-hidden="true" />
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-analytics-line bg-white p-1">
+                              <LeagueLogo league={data.league.id} className="size-full" />
                             </span>
                           </div>
                           {metric.entries.length === 0 ? (
@@ -480,7 +576,7 @@ function AnalyticsPage() {
                                   </span>
                                   {metric.entries.length > 1 && (
                                     <span aria-hidden="true" className="col-span-full ml-[30px] h-1 overflow-hidden rounded-full bg-analytics-line/50">
-                                      <span className="block h-full rounded-full bg-analytics-signal/70 transition-[width]" style={{ width: `${max > 0 ? (entry.value / max) * 100 : 0}%` }} />
+                                      <span className="analytics-grow block h-full rounded-full bg-analytics-signal/70" style={{ width: `${max > 0 ? (entry.value / max) * 100 : 0}%` }} />
                                     </span>
                                   )}
                                 </button>
@@ -525,12 +621,13 @@ function AnalyticsPage() {
                   </div>
                 )}
               </section>
-            </>
+            </div>
           )}
         </div>
       </main>
       <SiteFooter />
     </div>
+    </LeagueContext.Provider>
   );
 }
 
@@ -550,9 +647,7 @@ function MatchHub({ data, onFixture }: { data: Analysis; onFixture: (id: number)
   return (
     <section className="analytics-console relative mt-5 min-w-0 overflow-hidden rounded-2xl border border-analytics-line p-4 sm:p-6">
       <div>
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-analytics-gold">
-          {data.upcoming.length ? "Match Center" : "Data Lab"}
-        </p>
+        <BlockLabel gold>{data.upcoming.length ? "Match Center" : "Data Lab"}</BlockLabel>
         <h2 className="mt-1 font-display text-3xl font-normal tracking-wide sm:text-4xl">
           {data.upcoming.length ? "Próximos encuentros disponibles" : "Hallazgos del archivo"}
         </h2>
@@ -587,7 +682,7 @@ function MatchHub({ data, onFixture }: { data: Analysis; onFixture: (id: number)
                 <article key={m.id} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-4">
                   <p className="text-xs font-semibold text-analytics-muted">{m.label}</p>
                   <p className="mt-2 font-display text-5xl leading-none tabular-nums">
-                    {Math.round((e.value * e.sample) / 100)}
+                    <CountUp value={Math.round((e.value * e.sample) / 100)} />
                     <span className="text-2xl text-analytics-muted"> de {e.sample}</span>
                   </p>
                   <p className="mt-2 break-words text-sm">
@@ -633,7 +728,7 @@ function LeagueProfile({ baseline: b, name, last }: { baseline: Baseline; name: 
   ];
   return (
     <section className={panel + " mt-5"} aria-labelledby="league-profile-title">
-      <p className={sectionLabel}>Perfil de la competición</p>
+      <BlockLabel>Perfil de la competición</BlockLabel>
       <h2 id="league-profile-title" className="mt-1 font-display text-3xl font-normal tracking-wide">Cómo se juega: {name}</h2>
       <p className="text-xs text-analytics-muted">
         {b.matches} partidos del archivo seleccionado · hasta {day(last)} · frecuencias observadas, no pronósticos
@@ -648,7 +743,7 @@ function LeagueProfile({ baseline: b, name, last }: { baseline: Baseline; name: 
             {outcome.map(([k, v, c]) => (
               <div key={k}>
                 <dt className="flex items-center gap-1.5 text-xs text-analytics-muted"><span aria-hidden="true" className={`size-2 rounded-full ${c}`} />{k}</dt>
-                <dd className="font-display text-3xl tabular-nums">{fmt(v)}%</dd>
+                <dd className="font-display text-3xl tabular-nums"><CountUp value={v} digits={1} />%</dd>
               </div>
             ))}
           </dl>
@@ -680,7 +775,7 @@ function LeagueProfile({ baseline: b, name, last }: { baseline: Baseline; name: 
                 <tr key={h}>
                   <th scope="row" className="font-bold">{label(h)}</th>
                   {row.map((n, a) => (
-                    <td key={a} title={`${label(h)}-${label(a)}: ${n} de ${b.matches} partidos`} className="rounded py-2.5 font-semibold" style={heat((n / max) * 100)}>
+                    <td key={a} title={`${label(h)}-${label(a)}: ${n} de ${b.matches} partidos`} className="analytics-cell rounded py-2.5 font-semibold" style={{ ...heat((n / max) * 100), animationDelay: `${(h + a) * 45}ms` }}>
                       {n ? fmt((n / b.matches) * 100) : "–"}
                     </td>
                   ))}
@@ -709,7 +804,7 @@ function VisualDashboard({ data, onTeam }: { data: Analysis; onTeam: (id: number
     <section className={panel + " mt-5"} aria-labelledby="trends-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className={sectionLabel}>Centro de inteligencia deportiva</p>
+          <BlockLabel>Centro de inteligencia deportiva</BlockLabel>
           <h2 id="trends-title" className="mt-1 font-display text-3xl font-normal tracking-wide">Tendencias por equipo</h2>
           <p className="text-xs text-analytics-muted">Frecuencias observadas, no pronósticos · corte {day(data.coverage.last)}</p>
         </div>
@@ -722,11 +817,14 @@ function VisualDashboard({ data, onTeam }: { data: Analysis; onTeam: (id: number
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col justify-center rounded-xl border border-analytics-line border-l-4 border-l-analytics-signal bg-analytics-panel p-4">
+          <p className="mb-2 flex items-center gap-2 text-xs font-bold">
+            <LeagueLogo league={data.league.id} className="size-6" /> {data.league.name} · {metric.label}
+          </p>
           <p className="text-xs text-analytics-muted">
             {metric.leaders > 1 ? `Uno de ${metric.leaders} equipos empatados en el primer lugar` : "Primer equipo del ranking"}
           </p>
           <p className="mt-2 break-words font-display text-3xl">{leader.team.name}</p>
-          <p className="mt-1 font-display text-6xl leading-none text-analytics-signal tabular-nums">{fmt(leader.value, 2)}{suffix}</p>
+          <p className="mt-1 font-display text-6xl leading-none text-analytics-signal tabular-nums"><CountUp value={leader.value} digits={2} />{suffix}</p>
           <p className="mt-2 text-xs text-analytics-muted">
             {suffix ? `${Math.round((leader.value * leader.sample) / 100)} de ${leader.sample} partidos` : `${metric.unit} · ${leader.sample} partidos`}
             {metric.lowerIsBetter && " · menos es mejor"}
@@ -846,7 +944,7 @@ function ResultDonut({ summary, name }: { summary: Summary; name: string }) {
           const start = (parts.slice(0, i).reduce((sum, p) => sum + p[1], 0) / summary.sample) * 100;
           // A small surface gap separates segments unless one fills the ring.
           const length = share === 100 ? 100 : Math.max(0, share - 1);
-          return n ? <circle key={k} cx="70" cy="70" r="55" pathLength="100" fill="none" stroke={color} strokeWidth="14" strokeDasharray={`${length} ${100 - length}`} strokeDashoffset={-start} transform="rotate(-90 70 70)" /> : null;
+          return n ? <circle key={`${k}-${name}`} className="analytics-arc" cx="70" cy="70" r="55" pathLength="100" fill="none" stroke={color} strokeWidth="14" strokeDasharray={`${length} ${100 - length}`} strokeDashoffset={-start} transform="rotate(-90 70 70)" /> : null;
         })}
         <text x="70" y="74" textAnchor="middle" fontSize="28" fill="currentColor" className="font-display">{fmt(summary.winRate)}%</text>
         <text x="70" y="90" textAnchor="middle" fontSize="11" fill="currentColor">Victorias</text>
@@ -1038,7 +1136,7 @@ function FormSparkline({ games, name, side }: { games: Game[]; name: string; sid
       <svg viewBox={`0 0 ${width} ${height}`} className="h-16 w-full" role="img" aria-label={`Puntos por encuentro de ${name}, del más antiguo al más reciente: ${values.join(", ")}`}>
         <line x1={pad} x2={width - pad} y1={height - pad} y2={height - pad} className="stroke-analytics-line" strokeWidth="1" />
         <line x1={pad} x2={width - pad} y1={height / 2} y2={height / 2} className="stroke-analytics-line" strokeWidth="1" strokeDasharray="3 5" />
-        <polyline points={points.join(" ")} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <polyline className="analytics-line" pathLength="1" points={points.join(" ")} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         {last && <circle cx={last[0]} cy={last[1]} r="4" fill="currentColor" />}
       </svg>
       <figcaption className="mt-1 flex items-center justify-between gap-2 text-[10px] text-analytics-muted">
