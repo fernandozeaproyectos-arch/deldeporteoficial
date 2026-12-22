@@ -23,6 +23,7 @@ import { ArticleTypeBadge } from "@/components/ArticleTypeBadge";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
 import {sportsEntities} from "@/lib/sports-entities";
 import {publicImage} from "@/lib/editorial-seo";
+import { HOME_SOCIAL_IMAGE, HOME_SOCIAL_IMAGE_ALT } from "@/lib/social-preview";
 import {articleVideo as parseVideo} from "@/lib/article-video";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
@@ -159,8 +160,10 @@ export const Route = createFileRoute("/noticia/$slug")({
       };
 
     const url = `https://deldeporte.com/noticia/${params.slug}`;
-    const dispatchCover = a.image_url?.match(/^\/api\/public\/(dispatch|media)\//) ? "https://deldeporte.com"+a.image_url : undefined;
-    const ogImage = dispatchCover || `https://deldeporte.com/api/public/og/${params.slug}.jpg`;
+    const readyCover = hasReadyCover(a) && !!publicImage(a.image_url);
+    const dispatchCover = readyCover && a.image_url?.match(/^\/api\/public\/(dispatch|media)\//) ? "https://deldeporte.com"+a.image_url : undefined;
+    const ogImage = readyCover ? (dispatchCover || `https://deldeporte.com/api/public/og/${params.slug}.jpg`) : HOME_SOCIAL_IMAGE;
+    const ogImageAlt = readyCover ? a.title : HOME_SOCIAL_IMAGE_ALT;
     const t = a.article_type;
     const extraSchemas: any[] = [];
     if ((t === "live" || a.is_live) && Array.isArray(a.live_updates)) {
@@ -229,12 +232,12 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "og:image:secure_url", content: ogImage },
         { property: "og:image:type", content: "image/jpeg" },
         ...(dispatchCover ? [] : [{ property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" }]),
-        { property: "og:image:alt", content: a.title },
+        { property: "og:image:alt", content: ogImageAlt },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: a.title },
         { name: "twitter:description", content: a.excerpt },
         { name: "twitter:image", content: ogImage },
-        { name: "twitter:image:alt", content: a.title },
+        { name: "twitter:image:alt", content: ogImageAlt },
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [

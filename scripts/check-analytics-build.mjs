@@ -1,7 +1,21 @@
 // Run after npm run build. Verifies actual server-rendered pages, not just the schema.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import worker from '../.output/server/index.mjs';
 const call = (path, method = 'GET') => worker.fetch(new Request('https://deldeporte.com' + path, { method }), {}, { waitUntil() {} });
+const imageAsset = JSON.parse(await readFile(new URL('../src/assets/deldeporte-social-1200x630.jpg.asset.json', import.meta.url), 'utf8'));
+const homeImage = new URL(imageAsset.url, 'https://deldeporte.com').href;
+for (const path of ['/contacto', '/quienes-somos', '/politica-de-privacidad']) {
+  const res = await call(path);
+  assert.equal(res.status, 200, path);
+  const html = await res.text();
+  for (const [attribute, key] of [['property', 'og:image'], ['name', 'twitter:image']]) {
+    const tags = (html.match(/<meta\b[^>]*>/g) ?? []).filter(tag => tag.includes(attribute + '="' + key + '"'));
+    assert.equal(tags.length, 1, 'Expected one ' + key + ' tag: ' + path);
+    assert.ok(tags[0].includes('content="' + homeImage + '"'), 'Expected exact Home thumbnail: ' + path);
+  }
+  console.log('PASS fallback', path);
+}
 for (const path of [
   '/analytics',
   '/analytics?v=2',

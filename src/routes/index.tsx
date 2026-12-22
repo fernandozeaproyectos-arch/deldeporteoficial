@@ -23,9 +23,7 @@ import { CATEGORY_MAP } from "@/lib/categories";
 import { PUBLIC_CATEGORIES, sectionCategories } from "@/lib/public-sections";
 import { editorialScore } from "@/lib/news-priority";
 import { isDisplayable } from "@/lib/display-quality";
-import socialShareImage from "@/assets/deldeporte-social-1200x630.jpg.asset.json";
-
-const socialImageUrl = new URL(socialShareImage.url, "https://deldeporte.com").href;
+import { HOME_SOCIAL_IMAGE, HOME_SOCIAL_IMAGE_ALT } from "@/lib/social-preview";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -86,15 +84,15 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:url", content: "https://deldeporte.com/" },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: socialImageUrl },
-      { property: "og:image:secure_url", content: socialImageUrl },
+      { property: "og:image", content: HOME_SOCIAL_IMAGE },
+      { property: "og:image:secure_url", content: HOME_SOCIAL_IMAGE },
       { property: "og:image:type", content: "image/jpeg" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "DelDeporte.com — Tu portal deportivo" },
+      { property: "og:image:alt", content: HOME_SOCIAL_IMAGE_ALT },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: socialImageUrl },
-      { name: "twitter:image:alt", content: "DelDeporte.com — Tu portal deportivo" },
+      { name: "twitter:image", content: HOME_SOCIAL_IMAGE },
+      { name: "twitter:image:alt", content: HOME_SOCIAL_IMAGE_ALT },
     ],
     links: [{ rel: "canonical", href: "https://deldeporte.com/" }],
   }),

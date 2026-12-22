@@ -6,6 +6,14 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 // para que las previsualizaciones siempre carguen.
 
 import { isFallbackCover } from "@/lib/cover-fallback";
+import { HOME_SOCIAL_IMAGE } from "@/lib/social-preview";
+
+// A missing/rejected image is never exposed. The branded Home artwork is safe
+// for published articles; a short cache lets corrected covers recover quickly.
+const fallback = () => new Response(null, {
+  status: 302,
+  headers: { Location: HOME_SOCIAL_IMAGE, "Cache-Control": "public, max-age=300" },
+});
 
 const proxied = (url: string) =>
   `https://wsrv.nl/?url=${encodeURIComponent(url.replace(/^https?:\/\//, ""))}` +
@@ -31,19 +39,21 @@ export const Route = createFileRoute("/api/public/og/$slug")({
     handlers: {
       GET: async ({ params }) => {
         const slug = String(params.slug).replace(/\.(jpe?g|png|webp)$/i, "");
-        const { data } = await supabaseAdmin
+        const { data, error } = await supabaseAdmin
           .from("articles")
           .select("image_url, image_status, category")
           .eq("status", "published")
           .eq("slug", slug)
-          .eq("status", "published")
+          .lte("published_at", new Date().toISOString())
           .maybeSingle();
 
-        const src = (data?.image_url as string | null) || null;
-        if ((data?.image_status && data.image_status !== "stored") || !src || isFallbackCover(src))
-          return new Response("Portada pendiente de revisión", { status: 404 });
+        if (error || !data) return new Response("Noticia no disponible", { status: 404, headers: {"Cache-Control": "no-store"} });
+        const src = (data.image_url as string | null) || null;
+        if ((data.image_status && data.image_status !== "stored") || !src || isFallbackCover(src))
+          return fallback();
         const buf = await grab(proxied(src));
-        if (!buf) return new Response("sin miniatura", { status: 404 });
+        const bytes = buf && new Uint8Array(buf);
+        if (!bytes || bytes[0] !== 0xff || bytes[1] !== 0xd8) return fallback();
 
         return new Response(buf, {
           headers: {

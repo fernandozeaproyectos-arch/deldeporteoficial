@@ -1,4 +1,5 @@
 import {privateRoute} from "@/lib/editorial-seo";
+import { HOME_SOCIAL_IMAGE } from "@/lib/social-preview";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -109,6 +110,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:locale", content: "es_ES" },
       { name: "twitter:card", content: "summary_large_image" },
+      // Nested route image tags override these defaults. Keep image-specific
+      // dimensions, alt and secure_url on the route that owns the image.
+      { property: "og:image", content: HOME_SOCIAL_IMAGE },
+      { name: "twitter:image", content: HOME_SOCIAL_IMAGE },
       { name: "theme-color", content: "#1a8a3d" },
       { title: "DelDeporte.com — Fútbol, F1, NBA, Tenis, NFL y MotoGP" },
       { property: "og:title", content: "DelDeporte.com — Tu portal deportivo en español" },

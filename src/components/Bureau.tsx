@@ -230,7 +230,10 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:url", content: url },
-      ...(cover ? [{ property: "og:image", content: cover }] : []),
+      ...(cover ? [
+        { property: "og:image", content: cover },
+        { name: "twitter:image", content: cover },
+      ] : []),
       ...(madridShare && cover ? [
         { property: "og:image:secure_url", content: cover },
         { property: "og:image:type", content: "image/jpeg" },
@@ -239,7 +242,6 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
         { property: "og:image:alt", content: shareAlt },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
-        { name: "twitter:image", content: cover },
         { name: "twitter:image:alt", content: shareAlt },
       ] : []),
       ...(data?.demo ? [{ name: "robots", content: "noindex,nofollow" }] : []),
