@@ -1,0 +1,16 @@
+export const fmt = (n: number | null, digits = 1) =>
+  n === null ? "—" : new Intl.NumberFormat("es-MX", { maximumFractionDigits: digits }).format(n);
+export const day = (value: string | null) =>
+  value
+    ? new Intl.DateTimeFormat("es-MX", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "America/Mexico_City",
+      }).format(new Date(value))
+    : "—";
+/** Sequential brand-green scale for heat maps; 0–100 intensity. */
+export const heat = (value: number) => ({
+  background: `color-mix(in srgb, #098926 ${value > 90 ? 100 : Math.round(4 + value * 0.9)}%, #FFFFFF)`,
+  color: value > 90 ? "#FFFFFF" : "#0E1217",
+});

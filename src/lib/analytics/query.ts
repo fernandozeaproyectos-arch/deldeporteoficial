@@ -11,8 +11,8 @@ export const analyticsQuery = z
       .number()
       .int()
       .refine((n): n is 5 | 10 | 20 => [5, 10, 20].includes(n))
-      .default(5),
-    venue: z.enum(["all", "home", "away"]).default("all"),
+      .default(10),
+    venue: z.enum(["all", "home", "away", "split"]).default("all"),
     season: z.coerce.number().int().min(1900).max(2100).optional(),
     teamA: z.coerce.number().int().positive().max(2147483647).optional(),
     teamB: z.coerce.number().int().positive().max(2147483647).optional(),

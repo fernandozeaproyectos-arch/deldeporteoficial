@@ -19,6 +19,14 @@ function hash(value: string) {
   for (const c of value) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return (h >>> 0) % 2147483646 + 1;
 }
+const EUROPE = new Set([2, 39, 61, 78, 135, 140]);
+/** One display style per club: sources mix "Real Madrid CF (ESP)" and "Como". IDs keep the source name. */
+export function displayName(league: number, name: string) {
+  const base = name.replace(/ \([A-Z]{3}\)$/, "");
+  // Outside Europe the suffix can be the only difference between clubs (Los Angeles FC).
+  if (!EUROPE.has(league) || base === "Paris FC") return base;
+  return base.replace(/ (?:A?FC|CFC|CF|BC|SK|FK|KV|SFP)$/, "");
+}
 export function archiveSnapshot(league: number) {
   const existing = snapshots.get(league);
   if (existing) return existing;
@@ -43,7 +51,7 @@ export function archiveSnapshot(league: number) {
       fixture_id: league * 100000 + i + 1, league_id: league, season,
       // Noon UTC only represents the source's calendar date; no kickoff time is claimed.
       kickoff_at: date + "T12:00:00Z", status_short:"FT",
-      home_team_id:id(home), away_team_id:id(away), home_team_name:home, away_team_name:away,
+      home_team_id:id(home), away_team_id:id(away), home_team_name:displayName(league,home), away_team_name:displayName(league,away),
       home_score:gf, away_score:ga, half_home:htHome, half_away:htAway,
       updated_at:data.retrieved + "T12:00:00Z",
     };

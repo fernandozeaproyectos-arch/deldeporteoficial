@@ -1,3 +1,4 @@
+import { appearances, compareMarkets } from "./markets";
 /** Analytics is observational: only confirmed regulation-time results are comparable. */
 export const ANALYTICS_LEAGUES = [
   { id: 2, name: "Champions League", region: "Europa" },
@@ -12,7 +13,8 @@ export const ANALYTICS_LEAGUES = [
   { id: 239, name: "Liga Colombia", region: "Colombia" },
 ] as const;
 export type WindowSize = 5 | 10 | 20;
-export type Venue = "all" | "home" | "away";
+/** "split" compares team A at home with team B away; rankings then use every match. */
+export type Venue = "all" | "home" | "away" | "split";
 export type Match = {
   fixture_id: number;
   league_id: number;
@@ -329,12 +331,25 @@ export function buildAnalysis(
     chosenB && chosenB.id !== chosenA?.id
       ? chosenB
       : (catalog.find((t) => t.id !== chosenA?.id) ?? null);
-  const profile = (team: Team | null) =>
+  const split = filters.venue === "split";
+  const rankVenue: Venue = split ? "all" : filters.venue;
+  const venueA: Venue = split ? "home" : filters.venue,
+    venueB: Venue = split ? "away" : filters.venue;
+  const profile = (team: Team | null, venue: Venue) =>
     !team
       ? null
-      : { team, summary: summarize(teamGames(historical, team.id, filters.venue), filters.window) };
-  const a = profile(chosenA),
-    b = profile(second);
+      : { team, summary: summarize(teamGames(historical, team.id, venue), filters.window) };
+  const a = profile(chosenA, venueA),
+    b = profile(second, venueB);
+  const markets =
+    a && b
+      ? compareMarkets(
+          a.summary.games,
+          b.summary.games,
+          appearances(historical, venueA, teamGames),
+          appearances(historical, venueB, teamGames),
+        )
+      : [];
   // H2H scope is this competition/season, independent of the venue filter.
   const h2h =
     a && b
@@ -359,7 +374,7 @@ export function buildAnalysis(
   );
   const eligible = catalog
     .filter((team) => active.has(team.id))
-    .map(team => ({ team, summary: summarize(teamGames(historical, team.id, filters.venue), filters.window) }))
+    .map(team => ({ team, summary: summarize(teamGames(historical, team.id, rankVenue), filters.window) }))
     .filter(t => t.summary.sample >= filters.window);
   const byPoints = [...eligible].sort((a,b) =>
     (b.summary.pointsAvg ?? 0) - (a.summary.pointsAvg ?? 0) ||
@@ -409,6 +424,19 @@ export function buildAnalysis(
       })),
     };
   });
+  const table = byPoints.map(({ team, summary: s }) => ({
+    team,
+    sample: s.sample,
+    last: s.last,
+    values: Object.fromEntries(
+      metricSpecs.map((m) => [
+        m.id,
+        (m.id === "firstHalf" || m.id === "secondHalf") && s.halfSample !== filters.window
+          ? null
+          : s[m.key],
+      ]),
+    ) as Record<(typeof metricSpecs)[number]["id"], number | null>,
+  }));
   const latest = historical.reduce<string | null>(
     (s, r) => (!s || r.updated_at > s ? r.updated_at : s),
     null,
@@ -423,7 +451,9 @@ export function buildAnalysis(
     h2h,
     ranking,
     radar,
-    baseline: leagueBaseline(historical, filters.venue),
+    baseline: leagueBaseline(historical, rankVenue),
+    markets,
+    table,
     archive,
     upcoming,
     fixture: fixture ?? null,

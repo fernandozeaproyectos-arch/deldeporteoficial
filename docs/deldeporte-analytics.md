@@ -41,3 +41,10 @@ Verificar licencia actual antes de integrar datos del proveedor. Guardar fuente,
 La respuesta de la API añade `baseline`: tasas observadas de la competición en la misma selección (resultado, promedio de goles, líneas 0.5 a 4.5, ambos anotan, porterías a cero y matriz de marcadores). Sirve para contextualizar la muestra de cada equipo; no es una probabilidad futura ni incorpora cuotas. Cada ranking informa `leaders` (equipos empatados en el primer lugar) y `lowerIsBetter`. Solo compiten equipos con partidos en la temporada más reciente de la selección, para no mezclar equipos descendidos con muestras antiguas. Un archivo con más de cuatro meses de retraso frente al más reciente se marca como «Archivo antiguo».
 
 Cada bloque muestra la competición activa y permite cambiarla sin perder la posición de lectura. Los logotipos de liga son los que ya usa el portal en Posiciones y Calendario (`football-leagues.ts`), solo para identificar la competición; las marcas pertenecen a sus titulares y no están cubiertas por las licencias de datos. Las animaciones se desactivan con «reducir movimiento».
+
+## Herramientas de comparación
+- `markets` (API): 17 mercados liquidados solo con marcadores del archivo, con conteo por equipo y promedio de la competición. Los de descanso excluyen partidos sin parcial.
+- Condición `split`: equipo A como local y equipo B como visitante; los rankings siguen usando todos los partidos.
+- Calculadora de cuotas: convierte la cuota que escribe el visitante (decimal o americana con signo) en probabilidad implícita. No se guarda ni se envía, no usa cuotas de terceros y no recomienda apostar.
+- `table` (API): todos los equipos con ventana completa. La muestra por defecto es de 10 partidos.
+- Los nombres se muestran con un estilo único (`displayName`); los identificadores conservan el nombre de la fuente. La imagen para compartir incluye la atribución CC BY 4.0 cuando corresponde.

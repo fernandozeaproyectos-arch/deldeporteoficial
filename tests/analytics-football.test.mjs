@@ -8,6 +8,7 @@ import {
   buildAnalysis,
   leagueBaseline,
 } from "../src/lib/analytics/football.ts";
+import { impliedProbability } from "../src/lib/analytics/odds.ts";
 import { analyticsQuery, analyticsPageSearch, analyticsPageFilters } from "../src/lib/analytics/query.ts";
 const now = Date.parse("2026-12-21T18:00:00Z");
 const make = (i, over = {}) => ({
@@ -142,7 +143,7 @@ test("the canonical page has no forced query parameters; valid supplied filters 
   assert.deepEqual(analyticsPageSearch({}), {});
   assert.deepEqual(analyticsPageSearch({ league: "262", window: "10", utm_source: "test" }), { league: 262, window: 10 });
   assert.deepEqual(analyticsPageSearch({ window: 99 }), {});
-  assert.deepEqual(analyticsQuery.parse(analyticsPageSearch({})), { league: 2, window: 5, venue: "all" });
+  assert.deepEqual(analyticsQuery.parse(analyticsPageSearch({})), { league: 2, window: 10, venue: "all" });
 });
 
 test("radar frequencies use only confirmed scores and half-time denominators", () => {
@@ -198,9 +199,9 @@ test("the isolated beta provides all ten licensed archives with matching coverag
 });
 
 test("page render accepts tracking parameters and preserves valid filters even when others are invalid", () => {
-  assert.deepEqual(analyticsPageFilters({ utm_source: "chatgpt.com" }), { league: 2, window: 5, venue: "all" });
+  assert.deepEqual(analyticsPageFilters({ utm_source: "chatgpt.com" }), { league: 2, window: 10, venue: "all" });
   assert.deepEqual(analyticsPageFilters({ league: "262", window: "10", utm_source: "chatgpt.com", fbclid: "abc", venue: "home", teamA: -1 }), { league: 262, window: 10, venue: "home" });
-  assert.deepEqual(analyticsPageFilters({ league: 999, window: 99, utm_campaign: "test" }), { league: 2, window: 5, venue: "all" });
+  assert.deepEqual(analyticsPageFilters({ league: 999, window: 99, utm_campaign: "test" }), { league: 2, window: 10, venue: "all" });
   assert.equal(analyticsQuery.safeParse({ utm_source: "chatgpt.com" }).success, false);
 });
 
@@ -247,4 +248,55 @@ test("rankings exclude teams absent from the latest season and disclose ties", (
   assert.equal(data.radar.find((m) => m.id === "form").leaders, 1);
   assert.equal(data.radar.find((m) => m.id === "firstHalf").leaders, 0);
   assert.ok(buildAnalysis(rows, { ...base, season: 2025 }, now).radar[0].entries.some((e) => e.team.id === 8));
+});
+
+test("markets count only settled games and split compares home A with away B", () => {
+  const rows = [
+    make(1, { home_score: 2, away_score: 1, half_home: 0, half_away: 1 }),
+    make(2, { home_score: 0, away_score: 0, half_home: null, half_away: null }),
+    make(3, { home_team_id: 2, away_team_id: 1, home_team_name: "B", away_team_name: "A", home_score: 4, away_score: 0, half_home: 2, half_away: 0 }),
+  ];
+  const at = (venue) => {
+    const d = buildAnalysis(rows, { ...base, venue, teamA: 1, teamB: 2 }, now);
+    return { d, m: Object.fromEntries(d.markets.map((x) => [x.id, x])) };
+  };
+  const { m } = at("all");
+  assert.deepEqual(m.over25.a, { hits: 2, of: 3, rate: 66.7 });
+  assert.deepEqual(m.winDraw.a, { hits: 2, of: 3, rate: 66.7 });
+  assert.deepEqual(m.htWin.b, { hits: 2, of: 2, rate: 100 });
+  assert.equal(m.over25.leagueA, 66.7);
+  const split = at("split");
+  assert.equal(split.d.a.summary.sample, 2);
+  assert.equal(split.d.b.summary.sample, 2);
+  assert.ok(split.d.a.summary.games.every((g) => g.venue === "home"));
+  assert.ok(split.d.b.summary.games.every((g) => g.venue === "away"));
+  assert.deepEqual([split.m.win.leagueA, split.m.win.leagueB], [66.7, 0]);
+  assert.equal(split.d.baseline.cleanSheetRate, at("all").d.baseline.cleanSheetRate);
+});
+
+test("implied probability parses decimal and signed American prices only", () => {
+  assert.equal(impliedProbability("2"), 0.5);
+  assert.equal(impliedProbability("1,25"), 0.8);
+  assert.equal(impliedProbability("+150"), 0.4);
+  assert.equal(impliedProbability("-150"), 0.6);
+  for (const bad of ["", "1", "0.5", "150", "-50", "abc", "1e3", "2.5.1"]) assert.equal(impliedProbability(bad), null, bad);
+});
+
+test("display names are uniform and never merge two clubs", async () => {
+  const { archiveSnapshot, displayName } = await import("../src/lib/analytics/football.server.ts");
+  assert.equal(displayName(2, "Real Madrid CF (ESP)"), "Real Madrid");
+  assert.equal(displayName(253, "Los Angeles FC"), "Los Angeles FC");
+  assert.equal(displayName(61, "Paris FC"), "Paris FC");
+  for (const { id } of ANALYTICS_LEAGUES) {
+    const names = new Map();
+    for (const r of archiveSnapshot(id).rows) for (const [k, n] of [[r.home_team_id, r.home_team_name], [r.away_team_id, r.away_team_name]]) names.set(k, n);
+    assert.equal(new Set(names.values()).size, names.size, String(id));
+  }
+});
+
+test("the sortable table lists every ranked team and agrees with the radar", () => {
+  const data = buildAnalysis(Array.from({ length: 5 }, (_, i) => make(i + 1)), base, now);
+  assert.equal(data.table.length, 2);
+  for (const m of data.radar) for (const e of m.entries) assert.equal(data.table.find((t) => t.team.id === e.team.id).values[m.id], e.value);
+  assert.equal(data.table[0].values.firstHalf, null);
 });

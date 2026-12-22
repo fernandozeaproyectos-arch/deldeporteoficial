@@ -1,11 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
   Activity,
-  Archive,
   ArrowUpRight,
-  BarChart3,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -25,9 +23,10 @@ import {
   type Venue,
   type WindowSize,
   type Baseline,
-  GOAL_LINES,
 } from "@/lib/analytics/football";
 import { analyticsPageFilters, analyticsPageSearch } from "@/lib/analytics/query";
+import { day, fmt, heat } from "@/lib/analytics/format";
+import { MarketTable, OddsCalculator, ShareComparison } from "@/components/analytics/BettingTools";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
 
 export const Route = createFileRoute("/analytics")({
@@ -48,17 +47,6 @@ export const Route = createFileRoute("/analytics")({
   component: AnalyticsPage,
 });
 
-const fmt = (n: number | null, digits = 1) =>
-  n === null ? "—" : new Intl.NumberFormat("es-MX", { maximumFractionDigits: digits }).format(n);
-const day = (value: string | null) =>
-  value
-    ? new Intl.DateTimeFormat("es-MX", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "America/Mexico_City",
-      }).format(new Date(value))
-    : "—";
 const when = (value: string) =>
   new Intl.DateTimeFormat("es-MX", {
     weekday: "short",
@@ -70,17 +58,16 @@ const when = (value: string) =>
   }).format(new Date(value));
 const panel = "min-w-0 rounded-2xl border border-analytics-line bg-analytics-panel p-4 sm:p-6";
 const control =
-  "min-w-0 w-full rounded-xl border border-analytics-line bg-analytics-panel-strong px-3 py-3 text-sm font-semibold text-analytics-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal";
+  "min-w-0 w-full rounded-xl border border-analytics-line bg-analytics-panel-strong px-2 py-3 text-sm font-semibold sm:px-3 text-analytics-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal";
 const LATEST_CUT = Math.max(...Object.values(ARCHIVE_COVERAGE).map((c) => Date.parse(c.last)));
 /** An archive more than four months behind the newest one is flagged, not hidden. */
 const isStale = (league: number) =>
   !!ARCHIVE_COVERAGE[league] &&
   LATEST_CUT - Date.parse(ARCHIVE_COVERAGE[league].last) > 120 * 86_400_000;
-/** Sequential brand-green scale for heat maps; 0–100 intensity. */
-const heat = (value: number) => ({
-  background: `color-mix(in srgb, #098926 ${value > 90 ? 100 : Math.round(4 + value * 0.9)}%, #FFFFFF)`,
-  color: value > 90 ? "#FFFFFF" : "#0E1217",
-});
+const SHORT: Record<string, string> = {
+  form: "Puntos", attack: "Goles a favor", defense: "Goles en contra", over25: "Más de 2.5", btts: "Ambos anotan",
+  draw: "Empates", clean: "Sin recibir", unbeaten: "Sin perder", firstHalf: "Gol 1.er T", secondHalf: "Gol 2.º T",
+};
 const sectionLabel = "text-[11px] font-extrabold uppercase tracking-[0.18em] text-analytics-signal";
 
 /** Portal logos are keyed by its own league ids; only Colombia differs in the archive. */
@@ -187,7 +174,10 @@ async function requestAnalytics(filters: AnalysisFilters): Promise<Analysis> {
 function AnalyticsPage() {
   const filters = analyticsPageFilters(Route.useSearch());
   const navigate = Route.useNavigate();
-  const [tab, setTab] = useState<"compare" | "trends">("trends");
+  const [tab, setTab] = useState<"compare" | "trends">(
+    // A shared comparison opens directly in the comparator.
+    filters.teamA || filters.fixture ? "compare" : "trends",
+  );
   const update = (values: Partial<AnalysisFilters>) =>
     navigate({ search: (old) => ({ ...old, ...values }), replace: true, resetScroll: false });
   const q = useQuery({
@@ -200,6 +190,13 @@ function AnalyticsPage() {
     refetchOnWindowFocus: false,
   });
   const data = q.data;
+  const strip = useRef<HTMLDivElement>(null);
+  // Centre the active league inside its strip without moving the page.
+  useEffect(() => {
+    const row = strip.current;
+    const active = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (row && active) row.scrollLeft = active.offsetLeft - (row.clientWidth - active.clientWidth) / 2;
+  }, [filters.league]);
   const changeLeague = (league: number) =>
     update({ league, season: undefined, teamA: undefined, teamB: undefined, fixture: undefined });
 
@@ -209,7 +206,7 @@ function AnalyticsPage() {
       <SiteHeader />
       <main className="min-w-0 bg-analytics-bg text-analytics-ink">
         <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-7">
-          <section className="analytics-console analytics-rise relative overflow-hidden rounded-2xl border border-analytics-line px-4 py-5 sm:px-7 sm:py-6">
+          <section className="analytics-console analytics-rise relative overflow-hidden rounded-2xl border border-analytics-line px-4 py-4 sm:px-7 sm:py-5">
             <HeroPitch key={filters.league} />
             <div className="relative grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0">
@@ -227,14 +224,14 @@ function AnalyticsPage() {
                     <p className="mt-0.5 text-xs text-analytics-muted">Fútbol · inteligencia de archivo</p>
                   </div>
                 </div>
-                <h1 className="mt-5 max-w-3xl font-display text-4xl font-normal leading-none tracking-wide sm:text-6xl">
+                <h1 className="mt-3 max-w-3xl font-display text-3xl font-normal leading-none tracking-wide sm:text-5xl">
                   Inteligencia avanzada <span className="text-analytics-gold">detrás de cada jugada.</span>
                 </h1>
-                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-analytics-muted sm:text-base">
-                  Rendimiento, tendencias y comparativas construidas únicamente con marcadores confirmados.
+                <p className="mt-2 max-w-2xl text-xs leading-relaxed text-analytics-muted sm:text-sm">
+                  <strong className="text-analytics-ink">Archivo de resultados, no información en vivo.</strong> Marcadores confirmados de fuentes abiertas; no son pronósticos.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2 md:justify-end">
+              <div className="hidden flex-wrap items-center gap-2 md:flex md:justify-end">
                 <span className="rounded-full border border-analytics-line bg-analytics-panel/70 px-3 py-2 text-xs font-semibold text-analytics-muted">
                   10 competiciones
                 </span>
@@ -248,25 +245,9 @@ function AnalyticsPage() {
             </div>
           </section>
 
-          <div role="status" className="mt-3 flex items-start gap-3 rounded-xl border border-analytics-line bg-analytics-panel/60 px-4 py-3 text-xs leading-relaxed text-analytics-muted sm:text-sm">
-            <Archive className="mt-0.5 size-4 shrink-0 text-analytics-signal" aria-hidden="true" />
-            <p>
-              <strong className="text-analytics-ink">Archivo de resultados, no información en vivo.</strong>{" "}
-              Analiza marcadores de fuentes abiertas. La fecha de corte varía por liga; no son pronósticos ni representan necesariamente la actualidad deportiva.
-            </p>
-          </div>
-
-          <section className="mt-6" aria-labelledby="analytics-leagues-title">
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <p className={sectionLabel}>Explora el archivo</p>
-                <h2 id="analytics-leagues-title" className="mt-1 flex items-center gap-2 font-sans text-xl font-extrabold tracking-tight sm:text-2xl">
-                  <BarChart3 className="size-5 text-analytics-signal" aria-hidden="true" /> Competiciones
-                </h2>
-              </div>
-              <p className="text-xs text-analytics-muted">Cobertura y corte específicos por liga</p>
-            </div>
-            <div className="grid grid-cols-2 gap-2 min-[430px]:grid-cols-3 md:grid-cols-5">
+          <section className="mt-4" aria-labelledby="analytics-leagues-title">
+            <h2 id="analytics-leagues-title" className="mb-2 font-sans text-sm font-extrabold">Elige una competición</h2>
+            <div ref={strip} className="relative -mx-3 flex gap-2 overflow-x-auto px-3 pb-2 pt-1 sm:-mx-6 sm:px-6 xl:mx-0 xl:grid xl:grid-cols-10 xl:overflow-visible xl:px-0">
               {ANALYTICS_LEAGUES.map((l) => {
                 const active = filters.league === l.id;
                 return (
@@ -275,25 +256,24 @@ function AnalyticsPage() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => {
-                      setTab("trends");
                       changeLeague(l.id);
                     }}
-                    className={`group flex min-w-0 flex-col justify-start rounded-xl border px-3 py-3 text-left motion-safe:transition-all motion-safe:hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal ${active ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel hover:border-analytics-signal/60 hover:bg-analytics-panel-strong"}`}
+                    className={`group flex w-28 shrink-0 flex-col items-center justify-start rounded-xl border px-2 py-2.5 text-center xl:w-auto motion-safe:transition-all motion-safe:hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal ${active ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel hover:border-analytics-signal/60 hover:bg-analytics-panel-strong"}`}
                   >
-                    <span className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-                      <span className={`flex size-14 shrink-0 items-center justify-center rounded-lg border bg-white p-1.5 motion-safe:transition-transform motion-safe:group-hover:scale-110 ${active ? "border-analytics-signal" : "border-analytics-line"}`}>
+                    <span className="flex flex-col items-center gap-1.5">
+                      <span className={`flex size-12 shrink-0 items-center justify-center rounded-lg border bg-white p-1.5 motion-safe:transition-transform motion-safe:group-hover:scale-110 ${active ? "border-analytics-signal" : "border-analytics-line"}`}>
                         <LeagueLogo league={l.id} className="size-full" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block break-words text-sm font-bold leading-tight">{l.name}</span>
-                        <span className="mt-1 block text-xs text-analytics-muted">{l.region}</span>
+                        <span className="block break-words text-xs font-bold leading-tight">{l.name}</span>
+                        <span className="sr-only">{l.region}</span>
                       </span>
                     </span>
                     {ARCHIVE_COVERAGE[l.id] && (
-                      <span className="mt-2 block w-full border-t border-analytics-line/70 pt-2 text-[11px] font-medium text-analytics-muted">
+                      <span className="mt-1 block text-[11px] font-medium text-analytics-muted">
                         Hasta {day(ARCHIVE_COVERAGE[l.id].last + "T12:00:00Z")}
                         {isStale(l.id) && (
-                          <span className="mt-1 flex items-center gap-1.5 font-semibold text-analytics-ink">
+                          <span className="mt-0.5 flex items-center justify-center gap-1 font-semibold text-analytics-ink">
                             <span aria-hidden="true" className="size-1.5 rounded-full bg-analytics-gold" /> Archivo antiguo
                           </span>
                         )}
@@ -305,7 +285,7 @@ function AnalyticsPage() {
             </div>
           </section>
 
-          <section className={panel + " mt-5"} aria-label="Configuración del análisis">
+          <section className="mt-3 rounded-2xl border border-analytics-line p-3 sm:p-4" aria-label="Configuración del análisis">
             <div className="grid grid-cols-2 gap-1 rounded-xl border border-analytics-line bg-analytics-bg p-1" aria-label="Vista de análisis">
               <button
                 type="button"
@@ -324,16 +304,16 @@ function AnalyticsPage() {
                 <TrendingUp className="size-4 shrink-0" aria-hidden="true" /> Radar Analytics
               </button>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="mt-3 grid grid-cols-[1fr_1.15fr_1fr] gap-2 sm:grid-cols-3 sm:gap-3">
               <label className="min-w-0 text-xs font-semibold text-analytics-muted">
-                Ventana histórica
+                Últimos partidos
                 <select
                   className={control + " mt-1.5"}
                   value={filters.window}
                   onChange={(e) => update({ window: Number(e.target.value) as WindowSize })}
                 >
                   {[5, 10, 20].map((n) => (
-                    <option key={n} value={n}>Últimos {n} disponibles</option>
+                    <option key={n} value={n}>{n}</option>
                   ))}
                 </select>
               </label>
@@ -341,16 +321,17 @@ function AnalyticsPage() {
                 Condición
                 <select
                   className={control + " mt-1.5"}
-                  value={filters.venue}
+                  value={tab === "trends" && filters.venue === "split" ? "all" : filters.venue}
                   onChange={(e) => update({ venue: e.target.value as Venue })}
                 >
                   <option value="all">Todas</option>
                   <option value="home">Local</option>
                   <option value="away">Visitante</option>
+                  {tab === "compare" && <option value="split">Local vs. visita</option>}
                 </select>
               </label>
               <label className="min-w-0 text-xs font-semibold text-analytics-muted">
-                Temporada del archivo
+                Temporada
                 <select
                   className={control + " mt-1.5"}
                   value={filters.season ?? ""}
@@ -363,7 +344,7 @@ function AnalyticsPage() {
                     })
                   }
                 >
-                  <option value="">Historial disponible</option>
+                  <option value="">Todas</option>
                   {[...new Set([...(data?.seasons ?? []), ...(filters.season ? [filters.season] : [])])].map((n) => (
                     <option key={n} value={n}>
                       {[253, 128, 239].includes(filters.league) ? n : `${n}/${String(n + 1).slice(-2)}`}
@@ -372,6 +353,11 @@ function AnalyticsPage() {
                 </select>
               </label>
             </div>
+            {filters.window === 5 && (
+              <p className="mt-2 flex items-start gap-2 text-xs text-analytics-muted">
+                <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full bg-analytics-gold" /> Muestra pequeña: con 5 partidos, uno solo mueve 20 puntos porcentuales.
+              </p>
+            )}
           </section>
 
           {q.isPending ? (
@@ -392,46 +378,9 @@ function AnalyticsPage() {
             </section>
           ) : (
             <div key={data.league.id} aria-busy={q.isPlaceholderData} className={`analytics-blocks transition-opacity ${q.isPlaceholderData ? "opacity-50" : ""}`}>
-              {tab === "trends" && <MatchHub data={data} onFixture={id => { setTab("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"all"}); }} />}
+              {tab === "trends" && <MatchHub data={data} onFixture={id => { setTab("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"split"}); }} />}
+              {tab === "trends" && <RankingSection data={data} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
               {tab === "trends" && data.baseline?.matches > 0 && <LeagueProfile baseline={data.baseline} name={data.league.name} last={data.coverage.last} />}
-              {tab === "trends" && <VisualDashboard data={data} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
-              <section className="mt-6" aria-labelledby="coverage-title">
-                <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-                  <div>
-                    <BlockLabel>Corte de información</BlockLabel>
-                    <h2 id="coverage-title" className="mt-1 font-sans text-xl font-extrabold tracking-tight">Cobertura del análisis</h2>
-                  </div>
-                  <span className="rounded-full border border-analytics-line px-3 py-1 text-[11px] font-semibold text-analytics-muted">Solo marcadores confirmados</span>
-                </div>
-                <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                  {[
-                    ["Partidos válidos", String(data.coverage.matches)],
-                    ["Equipos identificados", String(data.coverage.teams)],
-                    ["Desde", day(data.coverage.first)],
-                    ["Último marcador", day(data.coverage.last)],
-                  ].map(([label, value], index) => (
-                    <div key={label} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel p-3 sm:p-4">
-                      <dt className="flex items-center gap-2 text-[11px] font-medium text-analytics-muted">
-                        <span aria-hidden="true" className="font-sans tabular-nums text-[10px] text-analytics-signal">0{index + 1}</span>
-                        {label}
-                      </dt>
-                      <dd className="mt-2 break-words font-sans text-xl font-extrabold tracking-tight text-analytics-ink tabular-nums sm:text-2xl">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-
-              {data.archive && (
-                <p className="mt-3 text-xs leading-relaxed text-analytics-muted sm:text-sm">
-                  Historial parcial y archivado hasta {day(data.coverage.last)}. La ausencia de partidos posteriores no significa que no se hayan disputado. Para actividad actual consulta <Link to="/resultados" className="font-semibold text-analytics-signal underline underline-offset-2">Resultados</Link>.
-                </p>
-              )}
-              {data.coverage.truncated && (
-                <p className="mt-3 text-sm text-analytics-muted">
-                  Se alcanzó el límite de registros recientes de esta consulta; el historial visible es parcial.
-                </p>
-              )}
-
               {tab === "compare" ? (
                 <>
                   {data.upcoming.length > 0 && (
@@ -446,7 +395,7 @@ function AnalyticsPage() {
                             type="button"
                             key={m.fixture_id}
                             aria-pressed={data.fixture?.fixture_id === m.fixture_id}
-                            onClick={() => update({ fixture: m.fixture_id, teamA: undefined, teamB: undefined, venue: "all" })}
+                            onClick={() => update({ fixture: m.fixture_id, teamA: undefined, teamB: undefined, venue: "split" })}
                             className={`flex min-w-0 items-center gap-2 rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-analytics-signal ${data.fixture?.fixture_id === m.fixture_id ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel-strong hover:border-analytics-signal/60"}`}
                           >
                             <div className="min-w-0 flex-1">
@@ -504,6 +453,15 @@ function AnalyticsPage() {
                             </label>
                           ))}
                         </div>
+                        {data.a && data.b && (
+                          <button
+                            type="button"
+                            onClick={() => update({ teamA: data.b!.team.id, teamB: data.a!.team.id, fixture: undefined })}
+                            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-analytics-line px-4 text-sm font-bold transition-colors hover:border-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-gold"
+                          >
+                            <GitCompareArrows className="size-4 text-analytics-signal" aria-hidden="true" /> Intercambiar equipos
+                          </button>
+                        )}
                         {data.a && data.b && <Comparison data={data} />}
                       </>
                     )}
@@ -521,77 +479,45 @@ function AnalyticsPage() {
                     </section>
                   )}
                 </>
-              ) : (
-                <section className="mt-6" aria-labelledby="radar-title">
-                  <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <BlockLabel>Rankings descriptivos</BlockLabel>
-                      <h2 id="radar-title" className="mt-1 flex items-center gap-2 font-sans text-xl font-extrabold tracking-tight sm:text-2xl">
-                        <TrendingUp className="size-5 text-analytics-signal" aria-hidden="true" /> Radar Analytics
-                      </h2>
-                      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-analytics-muted">
-                        {filters.window} encuentros disponibles por equipo · muestra completa para cada ranking. Selecciona un equipo para abrir el comparador.
-                      </p>
+              ) : null}
+
+              <section className="mt-6" aria-labelledby="coverage-title">
+                <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <BlockLabel>Corte de información</BlockLabel>
+                    <h2 id="coverage-title" className="mt-1 font-sans text-xl font-extrabold tracking-tight">Cobertura del análisis</h2>
+                  </div>
+                  <span className="rounded-full border border-analytics-line px-3 py-1 text-[11px] font-semibold text-analytics-muted">Solo marcadores confirmados</span>
+                </div>
+                <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                  {[
+                    ["Partidos válidos", String(data.coverage.matches)],
+                    ["Equipos identificados", String(data.coverage.teams)],
+                    ["Desde", day(data.coverage.first)],
+                    ["Último marcador", day(data.coverage.last)],
+                  ].map(([label, value], index) => (
+                    <div key={label} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel p-3 sm:p-4">
+                      <dt className="flex items-center gap-2 text-[11px] font-medium text-analytics-muted">
+                        <span aria-hidden="true" className="font-sans tabular-nums text-[10px] text-analytics-signal">0{index + 1}</span>
+                        {label}
+                      </dt>
+                      <dd className="mt-2 break-words font-sans text-xl font-extrabold tracking-tight text-analytics-ink tabular-nums sm:text-2xl">{value}</dd>
                     </div>
-                    <span className="rounded-full border border-analytics-signal/30 bg-analytics-signal/10 px-3 py-1.5 text-xs font-semibold text-analytics-ink">Histórico · {day(data.coverage.last)}</span>
-                  </div>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {data.radar.map((metric, metricIndex) => {
-                      const max = Math.max(...metric.entries.map((entry) => entry.value), 0);
-                      return (
-                        <article key={metric.id} className={panel}>
-                          <div className="flex items-start justify-between gap-3 border-b border-analytics-line pb-3">
-                            <div className="min-w-0">
-                              <p className="font-sans tabular-nums text-[10px] font-bold uppercase tracking-widest text-analytics-signal">Métrica {String(metricIndex + 1).padStart(2, "0")} · {data.league.name}</p>
-                              <h3 className="mt-1 font-sans text-base font-extrabold leading-tight tracking-tight">{metric.label}</h3>
-                              <p className="mt-1 text-xs text-analytics-muted">{metric.unit === "%" ? "Frecuencia de encuentros" : metric.unit}{metric.lowerIsBetter ? " · menos es mejor" : ""}{metric.leaders > 1 ? ` · ${metric.leaders} equipos empatados en el primer lugar` : ""}</p>
-                            </div>
-                            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-analytics-line bg-white p-1">
-                              <LeagueLogo league={data.league.id} className="size-full" />
-                            </span>
-                          </div>
-                          {metric.entries.length === 0 ? (
-                            <div className="mt-4 rounded-xl border border-dashed border-analytics-line bg-analytics-bg/50 p-4">
-                              <p className="text-sm text-analytics-muted">Muestra insuficiente para este indicador.</p>
-                            </div>
-                          ) : (
-                            <div className="mt-2 divide-y divide-analytics-line/70">
-                              {metric.entries.map((entry, i) => (
-                                <button
-                                  type="button"
-                                  key={entry.team.id}
-                                  onClick={() => {
-                                    setTab("compare");
-                                    update({ teamA: entry.team.id, teamB: undefined, fixture: undefined });
-                                  }}
-                                  className="group grid w-full min-w-0 grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 rounded-lg px-1 py-3 text-left transition-colors hover:bg-analytics-panel-strong focus-visible:outline-2 focus-visible:outline-analytics-signal"
-                                >
-                                  <span className="font-sans tabular-nums text-xs text-analytics-muted tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                                  <span className="min-w-0">
-                                    <span className="block break-words text-sm font-semibold group-hover:text-analytics-signal">{entry.team.name}</span>
-                                    <span className="mt-0.5 block text-[11px] text-analytics-muted">{entry.sample} partidos · hasta {day(entry.last)}</span>
-                                  </span>
-                                  <span className="font-sans text-lg font-extrabold text-analytics-signal tabular-nums">
-                                    {fmt(entry.value, 2)}{metric.unit === "%" ? "%" : ""}
-                                  </span>
-                                  {metric.entries.length > 1 && (
-                                    <span aria-hidden="true" className="col-span-full ml-[30px] h-1 overflow-hidden rounded-full bg-analytics-line/50">
-                                      <span className="analytics-grow block h-full rounded-full bg-analytics-signal/70" style={{ width: `${max > 0 ? (entry.value / max) * 100 : 0}%` }} />
-                                    </span>
-                                  )}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </article>
-                      );
-                    })}
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-analytics-muted">
-                    Rankings descriptivos del archivo, no posiciones oficiales, recomendaciones de apuestas ni probabilidades de resultados futuros. Solo compiten equipos con partidos en la temporada más reciente de la selección. Cambia la condición a local o visitante para estudiar ese rendimiento.
-                  </p>
-                </section>
+                  ))}
+                </dl>
+              </section>
+
+              {data.archive && (
+                <p className="mt-3 text-xs leading-relaxed text-analytics-muted sm:text-sm">
+                  Historial parcial y archivado hasta {day(data.coverage.last)}. La ausencia de partidos posteriores no significa que no se hayan disputado. Para actividad actual consulta <Link to="/resultados" className="font-semibold text-analytics-signal underline underline-offset-2">Resultados</Link>.
+                </p>
               )}
+              {data.coverage.truncated && (
+                <p className="mt-3 text-sm text-analytics-muted">
+                  Se alcanzó el límite de registros recientes de esta consulta; el historial visible es parcial.
+                </p>
+              )}
+
 
               <section className="mt-5 rounded-2xl border border-analytics-line bg-analytics-panel/60 p-4 text-xs leading-relaxed text-analytics-muted sm:p-5">
                 <h2 className="flex items-center gap-2 font-sans text-sm font-extrabold text-analytics-ink">
@@ -792,21 +718,38 @@ function LeagueProfile({ baseline: b, name, last }: { baseline: Baseline; name: 
   );
 }
 
-function VisualDashboard({ data, onTeam }: { data: Analysis; onTeam: (id: number) => void }) {
+function RankingSection({ data, onTeam }: { data: Analysis; onTeam: (id: number) => void }) {
   const metrics = data.radar.filter((m) => m.entries.length > 0);
   const [selected, setSelected] = useState("");
+  const [all, setAll] = useState(false);
   const metric = metrics.find((m) => m.id === selected) ?? metrics[0];
-  if (!metric) return null;
+  if (!metric)
+    return (
+      <section className={panel + " mt-5"} aria-labelledby="radar-title">
+        <BlockLabel>Rankings descriptivos</BlockLabel>
+        <h2 id="radar-title" className="font-display text-3xl font-normal tracking-wide">Radar Analytics</h2>
+        <p className="mt-2 text-sm text-analytics-muted">Ningún equipo reúne {data.filters.window} partidos con estos filtros. Prueba una muestra menor.</p>
+      </section>
+    );
   const suffix = metric.unit === "%" ? "%" : "";
   const max = suffix ? 100 : Math.max(1, ...metric.entries.map((e) => e.value));
   const leader = metric.entries[0];
+  const sorted = [...(data.table ?? [])].sort((x, y) => {
+    const a = x.values[metric.id],
+      b = y.values[metric.id];
+    if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1;
+    return (metric.lowerIsBetter ? a - b : b - a) || x.team.name.localeCompare(y.team.name, "es");
+  });
+  const rows = all ? sorted : sorted.slice(0, 10);
   return (
-    <section className={panel + " mt-5"} aria-labelledby="trends-title">
+    <section className={panel + " mt-5"} aria-labelledby="radar-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <BlockLabel>Centro de inteligencia deportiva</BlockLabel>
-          <h2 id="trends-title" className="mt-1 font-display text-3xl font-normal tracking-wide">Tendencias por equipo</h2>
-          <p className="text-xs text-analytics-muted">Frecuencias observadas, no pronósticos · corte {day(data.coverage.last)}</p>
+          <BlockLabel>Rankings descriptivos</BlockLabel>
+          <h2 id="radar-title" className="mt-1 font-display text-3xl font-normal tracking-wide">Radar Analytics</h2>
+          <p className="text-xs text-analytics-muted">
+            Últimos {data.filters.window} partidos de cada equipo · hasta {day(data.coverage.last)} · frecuencias observadas, no pronósticos
+          </p>
         </div>
         <label className="w-full text-xs font-semibold text-analytics-muted sm:w-72">
           Indicador
@@ -842,62 +785,55 @@ function VisualDashboard({ data, onTeam }: { data: Analysis; onTeam: (id: number
               </span>
             </button>
           ))}
-          <p className="text-xs text-analytics-muted">
-            {leader.sample} partidos por equipo · escala de 0 a {fmt(max, 2)}{suffix}. Selecciona un equipo para comparar.
-          </p>
         </div>
       </div>
-    </section>
-  );
-}
 
-function GoalLines({ a, b, baseline }: { a: NonNullable<Analysis["a"]>; b: NonNullable<Analysis["b"]>; baseline?: Baseline }) {
-  const sides = [a, b];
-  if (sides.some((x) => !x.summary.sample)) return null;
-  const rows: { label: string; hit: (g: Game) => boolean; league: number | null | undefined }[] = [
-    ...GOAL_LINES.map((line) => ({
-      label: `Más de ${line}`,
-      hit: (g: Game) => g.gf + g.ga > line,
-      league: baseline?.lines.find((l) => l.line === line)?.rate,
-    })),
-    { label: "Ambos anotan", hit: (g: Game) => g.gf > 0 && g.ga > 0, league: baseline?.bothScoredRate },
-  ];
-  return (
-    <section className="mt-6" aria-labelledby="lines-title">
-      <h3 id="lines-title" className="font-display text-2xl font-normal tracking-wide">Líneas de gol</h3>
-      <p className="text-xs text-analytics-muted">
-        Partidos que superaron cada línea (Over). El resto quedó por debajo (Under). Compara cada equipo con el promedio de la competición.
-      </p>
-      <table className="mt-3 w-full table-fixed border-separate border-spacing-1 text-center text-xs tabular-nums sm:text-sm">
-        <thead>
-          <tr className="align-bottom">
-            <th scope="col" className="w-[27%] text-left font-semibold text-analytics-muted">Goles del partido</th>
-            {sides.map((x, i) => (
-              <th key={x.team.id} scope="col" className={`break-words border-b-4 px-1 pb-1 font-bold ${i ? "border-analytics-gold" : "border-analytics-signal"}`}>{x.team.name}</th>
-            ))}
-            <th scope="col" className="w-[19%] border-b-4 border-analytics-line pb-1 font-bold">Liga</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.label}>
-              <th scope="row" className="py-2 text-left font-semibold">{row.label}</th>
-              {sides.map((x) => {
-                const n = x.summary.games.filter(row.hit).length;
-                const rate = (n / x.summary.sample) * 100;
-                return (
-                  <td key={x.team.id} className="rounded-md py-2" style={heat(rate)}>
-                    <strong>{fmt(rate)}%</strong> <span className="block text-[11px] sm:inline">{n} de {x.summary.sample}</span>
-                  </td>
-                );
-              })}
-              <td className="rounded-md py-2 font-semibold" style={heat(row.league ?? 0)}>{row.league == null ? "—" : `${fmt(row.league)}%`}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 text-xs text-analytics-muted">
-        Con {a.summary.sample} partidos, uno solo mueve {fmt(100 / a.summary.sample)} puntos porcentuales. Son conteos del pasado, no la probabilidad de que vuelva a ocurrir.
+      {sorted.length > 0 && (
+        <>
+          <h3 className="mt-6 font-sans text-sm font-extrabold">Todos los indicadores por equipo</h3>
+          <p className="text-xs text-analytics-muted">Toca una columna para ordenar o un equipo para compararlo.<span className="lg:hidden"> Desliza la tabla para ver más.</span></p>
+          <div className="mt-2 scroll-pl-40 overflow-x-auto rounded-xl border border-analytics-line sm:scroll-pl-56" tabIndex={0} role="region" aria-label="Tabla de indicadores por equipo">
+            <table data-ranking className="w-full min-w-[860px] border-separate border-spacing-0 text-center text-xs tabular-nums">
+              <thead>
+                <tr>
+                  <th scope="col" className="sticky left-0 z-10 w-28 border-r border-analytics-line bg-white px-2 text-left font-bold min-[380px]:w-36 sm:w-52 sm:px-3">Equipo</th>
+                  {metrics.map((m) => (
+                    <th key={m.id} scope="col" aria-sort={m.id !== metric.id ? "none" : m.lowerIsBetter ? "ascending" : "descending"} className={m.id === metric.id ? "border-b-4 border-analytics-signal" : "border-b-4 border-transparent"}>
+                      <button type="button" title={m.label} onClick={() => setSelected(m.id)} className="min-h-11 w-full px-1 font-bold leading-tight hover:text-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal">
+                        {SHORT[m.id] ?? m.label}
+                      </button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.team.id}>
+                    <th scope="row" className="sticky left-0 z-10 border-r border-t border-analytics-line bg-white text-left">
+                      <button type="button" onClick={() => onTeam(row.team.id)} className="min-h-11 w-full break-words px-2 py-1 text-left sm:px-3 font-semibold hover:text-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal">{row.team.name}</button>
+                    </th>
+                    {metrics.map((m) => {
+                      const value = row.values[m.id];
+                      return (
+                        <td key={m.id} className={`border-t border-white ${m.id === metric.id ? "font-extrabold" : ""}`} style={m.unit === "%" ? heat(value ?? 0) : undefined}>
+                          {fmt(value, m.unit === "%" ? 0 : 2)}{m.unit === "%" && value !== null ? "%" : ""}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {sorted.length > 10 && (
+            <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="mt-3 min-h-11 w-full rounded-xl border border-analytics-line text-sm font-bold hover:border-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal">
+              {all ? "Ver solo 10" : `Ver los ${sorted.length} equipos`}
+            </button>
+          )}
+        </>
+      )}
+      <p className="mt-3 text-xs leading-relaxed text-analytics-muted">
+        No son posiciones oficiales, recomendaciones de apuestas ni probabilidades de resultados futuros. Solo compiten equipos con {data.filters.window} partidos disponibles y actividad en la temporada más reciente de la selección.
       </p>
     </section>
   );
@@ -970,14 +906,14 @@ function Comparison({ data }: { data: Analysis }) {
     ["Goles a favor por partido", s.gfAvg, t.gfAvg],
     ["Goles en contra por partido", s.gaAvg, t.gaAvg],
     ["Porterías a cero", s.cleanSheetRate, t.cleanSheetRate, "%"],
-    ["Partidos con gol anotado", s.scoringRate, t.scoringRate, "%"],
     ["Partidos sin perder", s.unbeatenRate, t.unbeatenRate, "%"],
-    ["Más de 2.5 goles", s.over25Rate, t.over25Rate, "%"],
-    ["Más de 1.5 goles", s.over15Rate, t.over15Rate, "%"],
-    ["Ambos equipos anotan", s.bothScoredRate, t.bothScoredRate, "%"],
-    ["Empates", s.drawRate, t.drawRate, "%"],
-    ["Victorias como local", s.homeWinRate, t.homeWinRate, "%"],
-    ["Victorias como visitante", s.awayWinRate, t.awayWinRate, "%"],
+    // With a venue filter one of these rows would always be empty.
+    ...(data.filters.venue === "all"
+      ? ([
+          ["Victorias como local", s.homeWinRate, t.homeWinRate, "%"],
+          ["Victorias como visitante", s.awayWinRate, t.awayWinRate, "%"],
+        ] as [string, number | null, number | null, string?][])
+      : []),
   ];
 
   return (
@@ -987,7 +923,7 @@ function Comparison({ data }: { data: Analysis }) {
           <article key={team.id} className={`min-w-0 rounded-2xl border border-t-4 bg-analytics-panel p-4 sm:p-5 ${i ? "border-analytics-gold" : "border-analytics-signal"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className={`rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest ${i ? "border-analytics-gold text-analytics-ink" : "border-analytics-signal text-analytics-signal"}`}>
-                Equipo {i ? "B" : "A"}
+                Equipo {i ? "B" : "A"}{data.filters.venue === "split" ? (i ? " · fuera" : " · en casa") : ""}
               </span>
               <span className="text-[11px] text-analytics-muted">Muestra: {x.sample}/{x.requested} · {x.totalAvailable} disponibles</span>
             </div>
@@ -1035,7 +971,9 @@ function Comparison({ data }: { data: Analysis }) {
         ))}
       </div>
       <p className="mt-3 text-xs text-analytics-muted">G = ganado · E = empatado · P = perdido · más reciente primero.</p>
-      <GoalLines a={a} b={b} baseline={data.baseline} />
+      <MarketTable data={data} nameA={a.team.name} nameB={b.team.name} />
+      <OddsCalculator data={data} nameA={a.team.name} nameB={b.team.name} />
+      <ShareComparison data={data} nameA={a.team.name} nameB={b.team.name} />
       <div className="mt-5 grid grid-cols-2 gap-2"><ResultDonut summary={s} name={a.team.name}/><ResultDonut summary={t} name={b.team.name}/></div>
       <div className="mt-3 grid gap-2 md:grid-cols-2"><GoalMatrix summary={s} name={a.team.name}/><GoalMatrix summary={t} name={b.team.name}/></div>
 
@@ -1049,7 +987,9 @@ function Comparison({ data }: { data: Analysis }) {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <details className="mt-6 rounded-xl border border-analytics-line p-3 sm:p-4">
+        <summary className="min-h-8 cursor-pointer text-sm font-extrabold">Estadística completa: totales, rachas y parciales</summary>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {[a, b].map(({ team, summary: x }, i) => (
           <section key={team.id} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-4">
             <div className="flex items-center gap-2">
@@ -1086,6 +1026,7 @@ function Comparison({ data }: { data: Analysis }) {
           </section>
         ))}
       </div>
+      </details>
 
       <section className="mt-5 rounded-xl border border-analytics-signal/30 bg-analytics-signal/5 p-4">
         <h3 className="flex items-center gap-2 font-sans font-extrabold">
