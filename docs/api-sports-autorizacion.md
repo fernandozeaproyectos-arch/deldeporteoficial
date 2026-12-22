@@ -37,4 +37,4 @@ Respuesta por correo de support@api-sports.io a la consulta enviada el 21 de dic
 6. Confirmar que los respaldos de la base anteriores al borrado caducan o se eliminan dentro del plazo. **Pendiente:** verificar la retención real de respaldos en Lovable Cloud.
 7. Eliminar copias locales y cachés.
 
-La migración está en `docs/pending-migrations/analytics-2-fase-1.sql` y **no se ha aplicado**.
+La migración está en `docs/pending-migrations/analytics-2-fase-1.sql` y **sólo se ha aplicado su punto 2**: el público lee 45 días atrás y 15 adelante. Lovable Cloud guarda respaldos diarios.

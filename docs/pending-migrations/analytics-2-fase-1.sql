@@ -1,4 +1,5 @@
--- NO APLICADA. Analytics 2.0, Fase 1: requiere la autorización expresa del propietario.
+-- Analytics 2.0, Fase 1. El punto 2 se aplicó en producción el 23 de diciembre de 2026 (UTC) con ALTER POLICY
+-- sobre «football_fixtures public read». El resto NO está aplicado y requiere autorización del propietario.
 -- Probada en una base temporal con tests/analytics-provider-db.test.mjs.
 -- Antes de aplicarla: respaldo, y revisar «Dependencias» en docs/api-sports-autorizacion.md.
 begin;
