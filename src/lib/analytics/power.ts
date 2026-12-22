@@ -73,6 +73,15 @@ const toResults = (matches: Match[]): Result[] =>
     ag: m.away_score!,
   }));
 
+/** Whole percentages for home win, draw and away win; they always add up to 100. */
+export function matchEstimate(matches: Match[], home: number, away: number) {
+  const model = fit(toResults(matches), matches[0].kickoff_at);
+  const [win, draw] = outcome(...expectedGoals(model, String(home), String(away)));
+  const first = Math.round(100 * win),
+    middle = Math.round(100 * draw);
+  return { home: first, draw: middle, away: 100 - first - middle };
+}
+
 /** `matches`: confirmed results of one competition, newest first. Venue and window filters do not apply. */
 export function powerRanking(matches: Match[]): PowerRow[] {
   if (!matches.length) return [];

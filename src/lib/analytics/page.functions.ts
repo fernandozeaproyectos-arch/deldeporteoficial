@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { analyticsQuery } from "./query";
 
 /** The same archive analysis the public API serves, included in the first HTML. */
@@ -7,6 +8,14 @@ export const analyticsFirstPage = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { getFootballAnalytics } = await import("./football.server");
     return getFootballAnalytics(data);
+  });
+
+/** One match with everything known before kick-off. Null when it is not a public match. */
+export const matchPage = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => z.number().int().positive().max(Number.MAX_SAFE_INTEGER).parse(d))
+  .handler(async ({ data }) => {
+    const { matchCenter } = await import("./match.server");
+    return matchCenter(data);
   });
 
 export type TitleRace = Array<{ league: number; team: string; title: number; asOf: string }>;

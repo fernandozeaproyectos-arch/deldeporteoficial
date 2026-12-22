@@ -1,4 +1,4 @@
-import type { Match } from "./football";
+import { ANALYTICS_LEAGUES, PROVIDER_LEAGUES, type Match } from "./football";
 import { archiveSnapshot, displayName, hash } from "./football.server";
 import { latestResults } from "./public-view";
 
@@ -38,6 +38,50 @@ const SAME_CLUB: Record<number, Record<string, string>> = {
     "Internacional de Bogota": "Internacional de Bogotá", Llaneros: "Llaneros FC", Chico: "Boyacá Chicó", Junior: "Atlético Junior",
   },
 };
+/** Provider name → names used by the open archives; the first one present in the competition wins. */
+const ARCHIVE_NAMES: Record<string, string[]> = {
+  "AEK Athens FC": ["AEK Athens"], "Atletico Madrid": ["Club Atlético de Madrid"], Barcelona: ["FC Barcelona"],
+  "Bayern München": ["FC Bayern München"], "Bodo/Glimt": ["FK Bodø/Glimt", "Bodø/Glimt"], Fenerbahçe: ["Fenerbahce"],
+  Feyenoord: ["Feyenoord Rotterdam"], Galatasaray: ["Galatasaray SK", "Galatasaray"], Inter: ["FC Internazionale Milano"],
+  "Lask Linz": ["LASK Linz"], Lens: ["Racing Club de Lens"], Lille: ["Lille OSC"], Napoli: ["SSC Napoli"],
+  "PSV Eindhoven": ["PSV"], "Paris Saint Germain": ["Paris Saint-Germain"], "Real Betis": ["Real Betis Balompié"],
+  "Sabah FA": ["Sabah"], "Slavia Praha": ["SK Slavia Praha"], "Sporting CP": ["Sporting Clube de Portugal"],
+  Bournemouth: ["AFC Bournemouth"], Brighton: ["Brighton & Hove Albion"], Coventry: ["Coventry City"], Ipswich: ["Ipswich Town"],
+  Leeds: ["Leeds United"], Newcastle: ["Newcastle United"], Tottenham: ["Tottenham Hotspur"],
+  Angers: ["Angers SCO"], Auxerre: ["AJ Auxerre"], "Estac Troyes": ["ES Troyes AC"], "Le Havre": ["Le Havre AC"], Lorient: ["FC Lorient"],
+  Lyon: ["Olympique Lyonnais"], Marseille: ["Olympique de Marseille"], Monaco: ["AS Monaco"], Nice: ["OGC Nice"],
+  Rennes: ["Stade Rennais FC 1901"], Strasbourg: ["RC Strasbourg Alsace"],
+  "1899 Hoffenheim": ["TSG 1899 Hoffenheim"], "Bayer Leverkusen": ["Bayer 04 Leverkusen"], "FSV Mainz 05": ["1. FSV Mainz 05"],
+  "SV Elversberg": ["SV 07 Elversberg"], "Union Berlin": ["1. FC Union Berlin"], "Werder Bremen": ["SV Werder Bremen"],
+  Bologna: ["Bologna FC 1909"], Cagliari: ["Cagliari Calcio"], Como: ["Como 1907"], Fiorentina: ["ACF Fiorentina"],
+  Frosinone: ["Frosinone Calcio"], Lazio: ["SS Lazio"], Lecce: ["US Lecce"], Monza: ["AC Monza"], Parma: ["Parma Calcio 1913"],
+  Sassuolo: ["US Sassuolo Calcio"], Udinese: ["Udinese Calcio"],
+  Alaves: ["Deportivo Alavés"], "Celta Vigo": ["RC Celta de Vigo"], "Deportivo La Coruna": ["RC Deportivo La Coruña"],
+  Espanyol: ["RCD Espanyol de Barcelona"], Levante: ["Levante UD"], Malaga: ["Málaga"], Osasuna: ["CA Osasuna"],
+  "Racing Santander": ["Real Racing Club de Santander"], "Rayo Vallecano": ["Rayo Vallecano de Madrid"],
+  "Real Sociedad": ["Real Sociedad de Fútbol"],
+};
+/** The page's own name and id for a provider club. Null when an archive league does not know it: never guessed. */
+type Identity = (name: string) => { id: number; name: string } | null;
+const identities = new Map<number, Identity>();
+export function clubIdentity(league: number): Identity {
+  const known = identities.get(league) ?? buildIdentity(league);
+  identities.set(league, known);
+  return known;
+}
+function buildIdentity(league: number): Identity {
+  // Archive names carry the ids that visitors may already have shared.
+  const archived = new Map(archiveSnapshot(league).rows.flatMap((r) => [[r.home_team_name, r.home_team_id!], [r.away_team_name, r.away_team_id!]] as [string, number][]));
+  if (PROVIDER_LEAGUES.has(league))
+    return (raw) => {
+      const name = displayName(league, SAME_CLUB[league]?.[raw] ?? raw);
+      return { name, id: archived.get(name) ?? hash(`${league}:${name}`) };
+    };
+  return (raw) => {
+    const name = [raw, displayName(league, raw), ...(ARCHIVE_NAMES[raw] ?? [])].find((n) => archived.has(n));
+    return name === undefined ? null : { name, id: archived.get(name)! };
+  };
+}
 const FIELDS =
   "fixture_id, league_id, season, kickoff_at, status_short, status_long, home_team_id, away_team_id, home_team_name, away_team_name, home_score, away_score, updated_at";
 export type StoredFixture = Match & { status_long: string | null };
@@ -47,19 +91,17 @@ export function currentSeasonRows(league: number, stored: StoredFixture[]) {
   // Scores confirmed only by the backup source are not covered by the API-Sports permission.
   const own = stored.filter((r) => r.season !== null && !r.status_long?.startsWith("ESPN:"));
   const season = Math.max(...own.map((r) => r.season!));
-  // Archive names carry the ids that visitors may already have shared.
-  const archived = new Map(archiveSnapshot(league).rows.map((r) => [r.home_team_name, r.home_team_id!]));
-  const club = (name: string) => displayName(league, SAME_CLUB[league]?.[name] ?? name);
-  const id = (name: string) => archived.get(club(name)) ?? hash(`${league}:${club(name)}`);
+  const club = clubIdentity(league);
   const rows: Match[] = own
     .filter((r) => r.season === season)
     .map(({ status_long: _, ...r }) => ({
       ...r,
-      fixture_id: hash(`partido:${r.fixture_id}`),
-      home_team_id: r.home_team_id === null ? null : id(r.home_team_name),
-      away_team_id: r.away_team_id === null ? null : id(r.away_team_name),
-      home_team_name: club(r.home_team_name),
-      away_team_name: club(r.away_team_name),
+      // Matches to come keep their number: it is the address of their page.
+      fixture_id: r.status_short === "NS" ? r.fixture_id : hash(`partido:${r.fixture_id}`),
+      home_team_id: r.home_team_id === null ? null : club(r.home_team_name)!.id,
+      away_team_id: r.away_team_id === null ? null : club(r.away_team_name)!.id,
+      home_team_name: club(r.home_team_name)!.name,
+      away_team_name: club(r.away_team_name)!.name,
     }));
   if (rows.filter((r) => r.status_short === "FT").length < MIN_MATCHES) return null;
   return { rows, latest: latestResults(rows) };
@@ -90,4 +132,39 @@ export async function currentSeason(league: number): Promise<Current> {
   });
   cache.set(league, { at: Date.now(), value });
   return value;
+}
+
+let next: { at: number; value: Promise<Match[]> } | null = null;
+/** Pure part: matches to come of the archive leagues, with the archive's own clubs. */
+export function upcomingRows(stored: StoredFixture[]): Match[] {
+  return stored.flatMap(({ status_long, ...r }) => {
+    const club = clubIdentity(r.league_id);
+    const home = club(r.home_team_name),
+      away = club(r.away_team_name);
+    if (!home || !away || status_long?.startsWith("ESPN:")) return [];
+    return [{ ...r, home_team_id: home.id, away_team_id: away.id, home_team_name: home.name, away_team_name: away.name }];
+  });
+}
+/** Empty when it cannot be read: the archive analysis never depends on it. */
+export async function upcomingMatches(league: number): Promise<Match[]> {
+  if (!next || Date.now() - next.at >= TTL) {
+    const value = (async () => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data, error } = await supabaseAdmin
+        .from("football_fixtures")
+        .select(FIELDS)
+        .in("league_id", ANALYTICS_LEAGUES.map((l) => l.id).filter((id) => !PROVIDER_LEAGUES.has(id)))
+        .eq("status_short", "NS")
+        .gt("kickoff_at", new Date().toISOString())
+        .order("kickoff_at", { ascending: true })
+        .limit(200);
+      if (error) throw new Error(error.message);
+      return upcomingRows((data ?? []) as unknown as StoredFixture[]);
+    })().catch((error) => {
+      console.error("[analytics] próximos partidos", error);
+      return [];
+    });
+    next = { at: Date.now(), value };
+  }
+  return (await next.value).filter((r) => r.league_id === league);
 }

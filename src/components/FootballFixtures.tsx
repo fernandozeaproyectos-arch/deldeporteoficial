@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { ChartNoAxesColumn } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { MATCH_LEAGUES, matchSlug } from "@/lib/analytics/match-link";
 import { filterByLeague, fixtureLeague } from "@/lib/football-leagues";
 import { isFutureFixture } from "@/lib/football-refresh-policy";
 import {
@@ -283,6 +286,16 @@ export function FixtureRow({ fixture: f }: { fixture: Fixture }) {
       </div>
       {f.status_long?.startsWith("ESPN: ") && (
         <p className="mt-1 text-[11px] text-muted-foreground">Fuente de respaldo: ESPN</p>
+      )}
+      {f.status_short === "NS" && MATCH_LEAGUES.has(f.league_id) && (
+        <Link
+          to="/analytics/partido/$slug"
+          params={{ slug: matchSlug(f.home_team_name, f.away_team_name, f.fixture_id) }}
+          aria-label={`Análisis de ${f.home_team_name} vs. ${f.away_team_name}`}
+          className="mt-1 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <ChartNoAxesColumn className="size-4" aria-hidden="true" /> Ver análisis
+        </Link>
       )}
     </li>
   );

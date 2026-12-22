@@ -169,6 +169,9 @@
 
 /* Analytics: restrained depth and entrance motion, local to this route. */
 .analytics-console {
+  /* The grid below is drawn inside this box. */
+  position: relative;
+  overflow: hidden;
   --analytics-panel: #0E1217;
   --analytics-panel-strong: #171D24;
   --analytics-ink: #FFFFFF;

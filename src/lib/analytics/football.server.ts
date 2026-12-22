@@ -83,8 +83,11 @@ export async function getFootballAnalytics(filters: AnalysisFilters): Promise<Pu
       return publicAnalysis(analysis, "provider", current.latest);
     }
   }
+  // Past seasons have no matches to come.
+  const { upcomingMatches } = await import("./provider.server");
+  const upcoming = PROVIDER_LEAGUES.has(filters.league) ? [] : await upcomingMatches(filters.league);
   return publicAnalysis(
-    buildAnalysis(snapshot.rows, filters, Date.now(), false, snapshot.info, seasonOutlook(filters.league)),
+    buildAnalysis([...snapshot.rows, ...upcoming], filters, Date.now(), false, snapshot.info, seasonOutlook(filters.league)),
     "open",
   );
 }

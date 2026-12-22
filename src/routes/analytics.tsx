@@ -25,13 +25,15 @@ import {
 } from "@/lib/analytics/football";
 import type { PublicAnalysis as Analysis } from "@/lib/analytics/public-view";
 import { analyticsPageFilters, analyticsPageSearch } from "@/lib/analytics/query";
-import { day, fmt, heat } from "@/lib/analytics/format";
+import { day, fmt, heat, kickoffTime } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "@/components/analytics/Club";
 import { SeasonOutlook } from "@/components/analytics/SeasonOutlook";
 import { PowerDuel, PowerRanking } from "@/components/analytics/PowerRanking";
 import { MarketTable, OddsCalculator, ShareComparison } from "@/components/analytics/BettingTools";
+import { matchSlug } from "@/lib/analytics/match-link";
 import { stickyHeader } from "@/lib/site-chrome";
 import { ViewBar, ViewCards, ViewInvite, type AnalyticsView } from "@/components/analytics/ViewSwitch";
+import { GameList } from "@/components/analytics/GameList";
 import { KeepReading } from "@/components/analytics/KeepReading";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
 import { isStale, LEAGUE_SLUGS, leagueBySlug } from "@/lib/analytics/leagues";
@@ -58,15 +60,6 @@ export const Route = createFileRoute("/analytics")({
   component: AnalyticsPage,
 });
 
-const when = (value: string) =>
-  new Intl.DateTimeFormat("es-MX", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/Mexico_City",
-  }).format(new Date(value));
 const panel = "min-w-0 rounded-2xl border border-analytics-line bg-analytics-panel p-4 sm:p-6";
 const control =
   "min-w-0 w-full rounded-xl border border-analytics-line bg-analytics-panel-strong px-2 py-3 text-sm font-semibold sm:px-3 text-analytics-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal";
@@ -422,7 +415,7 @@ function AnalyticsPage() {
             </section>
           ) : (
             <div key={data.league.id} ref={blocks} tabIndex={-1} aria-busy={q.isPlaceholderData} className={`analytics-blocks outline-none transition-opacity ${q.isPlaceholderData ? "opacity-50" : ""}`}>
-              {tab === "trends" && <MatchHub data={data} onTeam={compareTeam} onFixture={id => { openView("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"split"}); }} />}
+              {tab === "trends" && <MatchHub data={data} onTeam={compareTeam} />}
               {tab === "trends" && <PowerRanking data={data} label={<BlockLabel>Índices propios</BlockLabel>} onTeam={compareTeam} />}
               {tab === "trends" && <SeasonOutlook key={data.league.id} data={data} label={<BlockLabel gold>Modelo estadístico</BlockLabel>} onTeam={compareTeam} />}
               {tab === "trends" && <RankingSection data={data} onTeam={compareTeam} />}
@@ -449,7 +442,7 @@ function AnalyticsPage() {
                           >
                             <div className="min-w-0 flex-1">
                               <span className="block break-words text-sm font-bold">{m.home_team_name} vs. {m.away_team_name}</span>
-                              <span className="text-xs text-analytics-muted">{when(m.kickoff_at)}</span>
+                              <span className="text-xs text-analytics-muted">{kickoffTime(m.kickoff_at)}</span>
                             </div>
                             <ChevronRight className="size-4 shrink-0 text-analytics-signal" aria-hidden="true" />
                           </button>
@@ -631,7 +624,7 @@ function AnalyticsPage() {
   );
 }
 
-function MatchHub({ data, onFixture, onTeam }: { data: Analysis; onFixture: (id: number) => void; onTeam: (id: number) => void }) {
+function MatchHub({ data, onTeam }: { data: Analysis; onTeam: (id: number) => void }) {
   const base = data.baseline;
   const rates: Record<string, number | null | undefined> = {
     over25: base?.lines.find((l) => l.line === 2.5)?.rate,
@@ -649,21 +642,22 @@ function MatchHub({ data, onFixture, onTeam }: { data: Analysis; onFixture: (id:
       <div>
         <BlockLabel gold>{data.upcoming.length ? "Match Center" : "Data Lab"}</BlockLabel>
         <h2 className="mt-1 font-display text-3xl font-normal tracking-wide sm:text-4xl">
-          {data.upcoming.length ? "Próximos encuentros disponibles" : data.archive ? "Hallazgos del archivo" : "Hallazgos de la temporada"}
+          {data.upcoming.length ? "Próximos partidos" : data.archive ? "Hallazgos del archivo" : "Hallazgos de la temporada"}
         </h2>
         {data.upcoming.length ? (
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {data.upcoming.slice(0, 6).map((m) => (
-              <button
+              <Link
                 key={m.fixture_id}
-                type="button"
-                onClick={() => onFixture(m.fixture_id)}
+                to="/analytics/partido/$slug"
+                params={{ slug: matchSlug(m.home_team_name, m.away_team_name, m.fixture_id) }}
+                data-match-link
                 className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-3 text-left transition-colors hover:border-analytics-gold focus-visible:outline-2 focus-visible:outline-analytics-gold"
               >
-                <span className="block text-xs text-analytics-muted">{when(m.kickoff_at)}</span>
+                <span className="block text-xs text-analytics-muted">{kickoffTime(m.kickoff_at)}</span>
                 <strong className="my-1 flex flex-wrap items-center gap-x-2 gap-y-1"><Club name={m.home_team_name} /> vs. <Club name={m.away_team_name} /></strong>
-                <span className="text-xs font-semibold text-analytics-gold">Abrir análisis histórico →</span>
-              </button>
+                <span className="text-xs font-semibold text-analytics-gold">Ver análisis del partido →</span>
+              </Link>
             ))}
           </div>
         ) : (
@@ -1208,29 +1202,4 @@ function interpret(an: string, a: Summary, bn: string, b: Summary) {
   if (a.pointsAvg === b.pointsAvg)
     return `Ambos equipos registran ${fmt(a.pointsAvg, 2)} puntos por partido dentro de la muestra de ${a.sample} encuentros. Sus perfiles de goles y porterías a cero permiten ampliar la comparación.`;
   return `${first ? an : bn} registra más puntos por encuentro en esta ventana de ${a.sample} partidos (${fmt(first ? a.pointsAvg : b.pointsAvg, 2)} frente a ${fmt(first ? b.pointsAvg : a.pointsAvg, 2)}). Es una diferencia observada, no una predicción del próximo encuentro.`;
-}
-
-function GameList({ games, name }: { games: Game[]; name: string }) {
-  if (!games.length)
-    return <p className="mt-3 rounded-xl border border-dashed border-analytics-line p-4 text-sm text-analytics-muted">Sin resultados confirmados.</p>;
-  return (
-    <ul className="mt-3 divide-y divide-analytics-line overflow-hidden rounded-xl border border-analytics-line bg-analytics-panel-strong">
-      {games.map((g) => (
-        <li key={g.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 text-sm">
-          <div className="min-w-0">
-            <p className="font-semibold"><Club name={g.opponent} /></p>
-            <p className="mt-0.5 text-xs text-analytics-muted">{day(g.date)} · {g.venue === "home" ? "Local" : "Visitante"}</p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="font-sans text-lg font-extrabold tabular-nums" aria-label={`Marcador desde la perspectiva de ${name}: ${g.gf} a ${g.ga}`}>
-              {g.gf}–{g.ga}
-            </span>
-            <span className={`flex size-7 items-center justify-center rounded-md text-xs font-extrabold text-analytics-result-ink ${g.result === "G" ? "bg-analytics-win" : g.result === "E" ? "bg-analytics-draw" : "bg-analytics-loss"}`}>
-              {g.result}
-            </span>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
 }

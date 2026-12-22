@@ -78,3 +78,12 @@ publica hasta que el 75 % de los equipos tenga 5 partidos. `scripts/backtest-ana
 2,565 partidos, Brier 0.588 frente a 0.635 de las frecuencias de la liga. El Momento no anticipa resultados (r = 0.02) y se
 presenta como descripción. Se descartó un índice de consistencia: no se mantiene entre partidos pares e impares (r = 0.04).
 Si cambian los archivos, repite el script y actualiza las cifras de `PowerRanking.tsx`.
+
+## Páginas de partido (Match Center básico)
+- Dirección: `/analytics/partido/<local>-vs-<visitante>-<id>`. Solo cuenta el número final; la canónica la calcula el servidor. Se enlazan desde Calendario (partidos por jugar de las diez competiciones) y desde Radar.
+- `src/lib/analytics/match.server.ts` lee **un** partido de `football_fixtures` (nunca llama a API-Sports) y solo dentro de la ventana pública de 45 días atrás y 15 adelante, para que nadie recorra el historial partido a partido.
+- Todo se calcula con partidos anteriores, también cuando el partido ya terminó. Los archivos abiertos no guardan la hora, así que se excluye el día completo del partido.
+- Con datos de API-Sports se mantiene el límite de cinco resultados visibles por club.
+- Las ligas europeas toman el calendario de API-Sports y el historial de los archivos abiertos. `clubIdentity` empareja los nombres; un club desconocido no se adivina: la página sale sin análisis y con `noindex`. **Al empezar cada temporada hay que revisar los ascensos** (`tests/analytics-match.test.ts`).
+- Se publica la estimación de local, empate y visitante (Brier 0.5884 frente a 0.6347 de la base, 2,565 partidos). **No** se publican probabilidades del modelo para goles ni marcador exacto: en la misma prueba no mejoraron de forma significativa a la frecuencia de la liga (más de 2.5: −0.0019 ± 0.0032; ambos anotan: −0.0012 ± 0.0027).
+- No hay marcador en vivo en esta página; remite a En Vivo.

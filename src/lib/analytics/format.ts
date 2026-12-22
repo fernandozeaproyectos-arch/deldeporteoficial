@@ -18,3 +18,13 @@ export const heat = (value: number) => ({
 /** Simulations never prove an event impossible or certain, so the ends of the scale stay open. */
 export const chance = (value: number) =>
   value < 0.1 ? "<0.1%" : value > 99.9 ? ">99.9%" : `${fmt(value)}%`;
+/** Kick-off in central Mexico time. */
+export const kickoffTime = (value: string) =>
+  new Intl.DateTimeFormat("es-MX", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/Mexico_City",
+  }).format(new Date(value));
