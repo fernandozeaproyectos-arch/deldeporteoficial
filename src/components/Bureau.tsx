@@ -208,7 +208,21 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
     "Crónicas, vídeos y coberturas de la red de corresponsales de DelDeporte."
   ).slice(0, 160);
   const url = "https://deldeporte.com" + (s ? project(s) : p ? profile(p) : "/corresponsales");
-  const cover = publicImage((s ? projectCover(s) : "") || p?.portrait || p?.cover_url);
+  // Approved share-only artwork: use it only with the exact public source photos.
+  // A new portrait or project cover falls back to the current editorial image.
+  const madridShare =
+    s?.slug === "desde-madrid-con-el-kelbys" &&
+    s.bureau === "el-kelbys" &&
+    s.visible &&
+    p?.slug === "el-kelbys" &&
+    p.visible &&
+    !data?.demo &&
+    publicImage(p.portrait) === "https://deldeporte.com/api/public/bureau-photo/portrait-a6f6474a-3a89-4f3b-86ec-df8e18514060.jpg" &&
+    projectCover(s) === "https://upload.wikimedia.org/wikipedia/commons/0/0e/Estadio_Santiago_Bernab%C3%A9u_Madrid.jpg";
+  const cover = madridShare
+    ? "https://deldeporte.com/red/desde-madrid-con-el-kelbys-og.jpg"
+    : publicImage((s ? projectCover(s) : "") || p?.portrait || p?.cover_url);
+  const shareAlt = "Santiago Bernabéu y el corresponsal EL KELBYS. Estadio: Zoser, CC BY 4.0; montaje DelDeporte.";
   return {
     meta: [
       { title },
@@ -217,6 +231,17 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
       { property: "og:description", content: description },
       { property: "og:url", content: url },
       ...(cover ? [{ property: "og:image", content: cover }] : []),
+      ...(madridShare && cover ? [
+        { property: "og:image:secure_url", content: cover },
+        { property: "og:image:type", content: "image/jpeg" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "675" },
+        { property: "og:image:alt", content: shareAlt },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: cover },
+        { name: "twitter:image:alt", content: shareAlt },
+      ] : []),
       ...(data?.demo ? [{ name: "robots", content: "noindex,nofollow" }] : []),
     ],
     scripts:[{type:"application/ld+json",children:JSON.stringify({
