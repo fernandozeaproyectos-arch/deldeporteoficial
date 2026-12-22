@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import process from "node:process";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { ALLOWED_LEAGUE_IDS, FINISHED_STATUSES, LIVE_STATUSES, TOP_LEAGUE_IDS } from "@/lib/football";
-import { nextScheduledSyncAt } from "@/lib/football-refresh-policy";
+import { activeMinutesLeft, nextScheduledSyncAt, quotaInterval } from "@/lib/football-refresh-policy";
 import { reconcileEspnFixtures, type FallbackFixture } from "@/lib/football-espn-fallback";
 import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 
@@ -12,12 +12,13 @@ import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
  * Única puerta hacia API-Football v3. La ejecuta un cron cada 5 minutos y
  * decide SOLO con datos de Supabase si corresponde llamar al proveedor:
  *
- *   - Agenda: hasta dos consultas diarias (hoy y mañana, hora de México).
+ *   - Agenda: tres consultas diarias (hoy, mañana y ayer, hora de México). La de
+ *     ayer recoge marcadores corregidos y partidos que acabaron tras la medianoche.
  *   - Actualización: solo si existe un partido a 10 min de empezar, en curso
  *     o pendiente de confirmarse como finalizado. Una única consulta agrupada
  *     para todos ellos (nunca una por partido o por liga).
  *   - Intervalos: 5 min con ligas prioritarias, 10 min con ligas secundarias,
- *     sin cupos diarios internos.
+ *     que se alargan hasta 15 min cuando la cuota diaria no alcanza.
  *   - Sin reintentos inmediatos: si falla, se espera al siguiente ciclo.
  *
  * El consumo se registra por día UTC sin limitar el número de consultas.
@@ -27,8 +28,8 @@ import { authorizedRssRequest } from "@/lib/rss-cycle-auth.server";
 const API = "https://v3.football.api-sports.io";
 const OPERATIONAL_TZ = "America/Mexico_City";
 
-function operationalDay(offsetDays = 0): string {
-  const d = new Date(Date.now() + offsetDays * 86_400_000);
+function operationalDay(offsetDays = 0, from = Date.now()): string {
+  const d = new Date(from + offsetDays * 86_400_000);
   return new Intl.DateTimeFormat("en-CA", { timeZone: OPERATIONAL_TZ }).format(d);
 }
 
@@ -175,7 +176,7 @@ function allowed(item: any) {
   return !EXCLUDED_NAME.test(label);
 }
 
-type Relevance = { relevant: boolean; top: boolean };
+type Relevance = { relevant: boolean; top: boolean; day: string };
 
 /**
  * ¿Hay algo que actualizar? Se decide EXCLUSIVAMENTE con Supabase:
@@ -192,6 +193,8 @@ async function relevance(): Promise<Relevance> {
 
   let relevant = false;
   let top = false;
+  // Un partido nocturno sigue en juego después de la medianoche: su fecha es la de ayer.
+  let day = operationalDay();
   for (const row of data ?? []) {
     const short = row.status_short as string;
     if (FINISHED_STATUSES.includes(short)) continue;
@@ -203,9 +206,23 @@ async function relevance(): Promise<Relevance> {
       (short === "NS" && now >= ko - 10 * 60_000 && now <= ko + 180 * 60_000);
     if (!active) continue;
     relevant = true;
+    const matchDay = operationalDay(0, ko);
+    if (matchDay < day) day = matchDay;
     if (TOP_LEAGUE_IDS.includes(Number(row.league_id))) top = true;
   }
-  return { relevant, top };
+  return { relevant, top, day };
+}
+
+/** Tiempo de juego que queda hoy, según la agenda guardada. */
+async function activeMinutes(): Promise<number> {
+  const now = Date.now();
+  const { data } = await supabaseAdmin
+    .from("football_fixtures")
+    .select("kickoff_at")
+    .in("status_short", ["NS", ...LIVE_STATUSES])
+    .gte("kickoff_at", new Date(now - 3 * 3600_000).toISOString())
+    .lte("kickoff_at", new Date(now + 86_400_000).toISOString());
+  return activeMinutesLeft((data ?? []).map((r) => r.kickoff_at), now);
 }
 
 function intervalMinutes(top: boolean): number {
@@ -276,6 +293,12 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
             await upsertFixtures(rows);
             total += rows.length;
           }
+          if (!failed && (await reserve("calendar"))) {
+            // Un fallo aquí no detiene el ciclo: los marcadores de hoy tienen prioridad.
+            const json = await apiGet(`/fixtures?date=${operationalDay(-1)}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`, key);
+            if (json?.__error) actions.push(`yesterday_error:${json.__error}`);
+            else actions.push(`yesterday:${await upsertFixtures((json.response ?? []).filter(allowed).map(mapFixture))}`);
+          }
           if (!failed) {
             await record({ result: `agenda_ok:${total}`, remaining: remainingHeader, calendar: true });
             actions.push(`calendar:${total}`);
@@ -283,14 +306,14 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
         }
 
         // 2) Actualización de marcadores: solo si Supabase dice que hace falta.
-        const { relevant, top } = await relevance();
+        const { relevant, top, day } = await relevance();
         if (!relevant && !force) {
           await record({ result: "sin_partidos_relevantes" });
           await addStandings();
           return Response.json({ ok: true, actions, skipped: "no_relevant_fixtures" });
         }
 
-        const wait = intervalMinutes(top);
+        const wait = quotaInterval(intervalMinutes(top), remainingHeader ?? usage.remaining, await activeMinutes());
         if (!(await reserve("update"))) {
           await record({ result: "error_registro_consulta" });
           return Response.json({ ok: true, actions, skipped: "usage_record_failed" });
@@ -300,7 +323,7 @@ export const Route = createFileRoute("/api/public/hooks/sync-live-football")({
         // UNA sola consulta agrupada: cubre próximos, en vivo, descanso,
         // finalizados y suspendidos del día.
         const json = await apiGet(
-          `/fixtures?date=${operationalDay()}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`,
+          `/fixtures?date=${day}&timezone=${encodeURIComponent(OPERATIONAL_TZ)}`,
           key,
         );
         if (json?.__error) {

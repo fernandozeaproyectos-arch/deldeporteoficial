@@ -9,6 +9,7 @@ Respuesta por correo de support@api-sports.io a la consulta enviada el 21 de dic
 | Publicar resultados seleccionados y análisis editoriales en DelDeporte.com, también con publicidad o patrocinio | Ofrecer exportaciones masivas |
 | Conservar sin límite los agregados no reconstruibles | Permitir que se reconstruya la base de datos |
 
+- **Plan gratuito:** el propietario confirmó el 22 de diciembre de 2026 que la autorización también lo cubre.
 - No exige licencia adicional, pago ni atribución, mientras la suscripción esté vigente.
 - **Al terminar la suscripción:** borrar datos originales, extractos y respaldos en 30 días.
 - **No cubre derechos de terceros:** ligas, clubes, nombres, marcas ni escudos.
@@ -18,8 +19,9 @@ Respuesta por correo de support@api-sports.io a la consulta enviada el 21 de dic
 1. El repositorio es público: nunca guardar en él respuestas, muestras reales ni extractos de API-Sports. Las pruebas usan datos inventados o los archivos abiertos.
 2. Sólo `sync-live-football` llama al proveedor. Ningún visitante genera una consulta.
 3. Todo análisis calculado con datos del proveedor sale por `publicAnalysis(…, "provider", …)`: cinco resultados recientes por club como máximo.
-4. Los archivos abiertos (CC0 y CC BY 4.0) siguen siendo una fuente aparte. No mezclar las dos fuentes en la misma liga y temporada.
-5. ESPN es otra fuente. Esta autorización no la cubre y cada fila debe indicar su procedencia.
+4. Liga MX, MLS, Argentina y Colombia (`PROVIDER_LEAGUES`) leen la temporada actual de `football_fixtures`; si falla, muestran su archivo fechado.
+5. Los archivos abiertos (CC0 y CC BY 4.0) siguen siendo una fuente aparte. No mezclar las dos fuentes en la misma liga y temporada.
+6. ESPN es otra fuente. Esta autorización no la cubre : sus marcadores llevan «ESPN:» en `status_long` y Analytics los descarta.
 
 ## Dependencias de `football_fixtures`
 - **Navegador (clave pública):** En Vivo, Resultados, Calendario, portada y barra de marcadores, todos con `loadFixtures`. Usan de 6 horas a 3 días, salvo Resultados, que pide los 40 últimos.

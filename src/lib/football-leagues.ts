@@ -3,6 +3,9 @@ export const LEAGUE_NAMES: Record<number, string> = { 262: "Liga MX", 140: "LaLi
 const ESPN_LOGO: Record<number, number> = { 262: 22, 140: 15, 39: 23, 2: 2, 3: 2310, 135: 12, 78: 10, 61: 9, 253: 19, 128: 1, 71: 85, 242: 1543 };
 export const leagueLogo = (id: number) => `https://a.espncdn.com/i/leaguelogos/soccer/500/${ESPN_LOGO[id]}.png`;
 
+/** Colombia's standings are stored as 242 and its matches as 239, the provider's id. */
+export const fixtureLeague = (id: number) => (id === 242 ? 239 : id);
+
 export function filterByLeague<T extends { league_id: number }>(fixtures: T[], leagueId: number | null): T[] {
-  return leagueId === null ? fixtures : fixtures.filter((fixture) => fixture.league_id === leagueId);
+  return leagueId === null ? fixtures : fixtures.filter((fixture) => fixture.league_id === fixtureLeague(leagueId));
 }

@@ -82,3 +82,55 @@ test("asking for every team, rival, venue, window and season cannot rebuild the 
   expect(seen.open.size / rows.length).toBeGreaterThan(0.9);
   expect(seen.provider.size / rows.length).toBeLessThan(0.1);
 });
+
+import { currentSeasonRows, type StoredFixture } from "../src/lib/analytics/provider.server";
+import { crestUrl } from "../src/lib/analytics/crests";
+import { analyticsPageFilters } from "../src/lib/analytics/query";
+import { filterByLeague } from "../src/lib/football-leagues";
+import { activeMinutesLeft, quotaInterval } from "../src/lib/football-refresh-policy";
+
+const stored = (i: number, over: Partial<StoredFixture> = {}): StoredFixture => ({
+  fixture_id: 5000 + i, league_id: 262, season: 2026, kickoff_at: new Date(Date.parse("2026-10-01T00:00:00Z") + i * 86_400_000).toISOString(),
+  status_short: "FT", status_long: "Match Finished", home_team_id: 2283, away_team_id: 2278,
+  home_team_name: "Atlas", away_team_name: "Guadalajara Chivas", home_score: 1, away_score: 0, updated_at: "2026-12-11T04:40:02Z", ...over,
+});
+test("the current season keeps shared team links and hides provider identifiers", () => {
+  const out = currentSeasonRows(262, [
+    ...Array.from({ length: 40 }, (_, i) => stored(i)),
+    stored(90, { status_long: "ESPN: Full Time" }), stored(91, { season: 2025 }),
+  ])!;
+  expect(out.rows).toHaveLength(40);
+  const archive = archiveSnapshot(262).rows.find((r) => r.home_team_name === "Atlas Guadalajara")!;
+  expect(out.rows[0].home_team_id).toBe(archive.home_team_id);
+  expect(out.rows[0].away_team_name).toBe("Deportivo Guadalajara");
+  expect(crestUrl(out.rows[0].away_team_name)).not.toBeNull();
+  expect(out.rows.some((r) => r.fixture_id >= 5000 && r.fixture_id < 5100)).toBe(false);
+  expect(out.latest.size).toBe(5);
+  expect(currentSeasonRows(262, [stored(1)])).toBeNull();
+  expect(currentSeasonRows(262, [])).toBeNull();
+});
+test("short seasons open with five matches unless the reader chooses", () => {
+  expect(analyticsPageFilters({ league: 262 }).window).toBe(5);
+  expect(analyticsPageFilters({ league: 262, window: 10 }).window).toBe(10);
+  expect(analyticsPageFilters({ league: 140 }).window).toBe(10);
+});
+test("Colombia's filter finds its matches", () => {
+  expect(filterByLeague([{ league_id: 239 }, { league_id: 262 }], 242)).toEqual([{ league_id: 239 }]);
+});
+test("the free quota always lasts the day and a paid plan keeps its pace", () => {
+  const start = Date.parse("2026-12-26T00:00:00Z");
+  // The busiest possible day: a match under way every single minute.
+  const kickoffs = Array.from({ length: 24 }, (_, h) => new Date(start + h * 3_600_000).toISOString());
+  let remaining = 97, now = start, calls = 0;
+  while (now < start + 86_400_000) {
+    const wait = quotaInterval(5, remaining, activeMinutesLeft(kickoffs, now));
+    expect(wait).toBeLessThanOrEqual(15);
+    remaining--; calls++; now += wait * 60_000;
+  }
+  expect(remaining).toBeGreaterThanOrEqual(0);
+  expect(quotaInterval(5, 7000, 1440)).toBe(5);
+  expect(quotaInterval(5, 97, 400)).toBe(5);
+  expect(quotaInterval(10, null, 1440)).toBe(10);
+  // Overlapping matches are counted once.
+  expect(activeMinutesLeft(["2026-12-26T02:00:00Z", "2026-12-26T02:00:00Z"], start)).toBe(140);
+});

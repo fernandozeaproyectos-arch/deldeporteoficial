@@ -1,4 +1,5 @@
-import type { Analysis, AnalysisFilters } from "./football";
+import type { AnalysisFilters } from "./football";
+import type { PublicAnalysis as Analysis } from "./public-view";
 import { analyticsPageFilters } from "./query";
 import { analyticsFirstPage } from "./page.functions";
 

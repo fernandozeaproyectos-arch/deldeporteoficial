@@ -15,7 +15,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
   ANALYTICS_LEAGUES,
-  type Analysis,
+  PROVIDER_LEAGUES,
   type AnalysisFilters,
   type Summary,
   type Game,
@@ -23,6 +23,7 @@ import {
   type WindowSize,
   type Baseline,
 } from "@/lib/analytics/football";
+import type { PublicAnalysis as Analysis } from "@/lib/analytics/public-view";
 import { analyticsPageFilters, analyticsPageSearch } from "@/lib/analytics/query";
 import { day, fmt, heat } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "@/components/analytics/Club";
@@ -272,18 +273,18 @@ function AnalyticsPage() {
                         Beta
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-analytics-muted">Fútbol · inteligencia de archivo</p>
+                    <p className="mt-0.5 text-xs text-analytics-muted">Fútbol · inteligencia de datos</p>
                   </div>
                 </div>
                 <h1 className="mt-3 max-w-3xl font-display text-3xl font-normal leading-none tracking-wide sm:text-5xl">
                   {own || search.league ? (
-                    <>{league.name}: <span className="text-analytics-gold">{isStale(league.id) ? "estadísticas, goles y rachas" : "estadísticas y probabilidades"}</span></>
+                    <>{league.name}: <span className="text-analytics-gold">{PROVIDER_LEAGUES.has(league.id) || isStale(league.id) ? "estadísticas, goles y rachas" : "estadísticas y probabilidades"}</span></>
                   ) : (
                     <>Inteligencia avanzada <span className="text-analytics-gold">detrás de cada jugada.</span></>
                   )}
                 </h1>
                 <p className="mt-2 max-w-2xl text-xs leading-relaxed text-analytics-muted sm:text-sm">
-                  <strong className="text-analytics-ink">Archivo de resultados, no información en vivo.</strong> <span className="max-[359px]:hidden">Marcadores confirmados de fuentes abiertas.</span>
+                  <strong className="text-analytics-ink">Resultados confirmados, no información en vivo.</strong> <span className="max-[359px]:hidden">{PROVIDER_LEAGUES.has(league.id) ? "Temporada más reciente disponible." : "Marcadores de fuentes abiertas."}</span>
                 </p>
               </div>
               <div className="hidden flex-wrap items-center gap-2 md:flex md:justify-end">
@@ -325,7 +326,9 @@ function AnalyticsPage() {
                         <span className="sr-only">{l.region}</span>
                       </span>
                     </span>
-                    {ARCHIVE_COVERAGE[l.id] && (
+                    {PROVIDER_LEAGUES.has(l.id) ? (
+                      <span className="mt-1 block text-[11px] font-medium text-analytics-muted">Temporada actual</span>
+                    ) : ARCHIVE_COVERAGE[l.id] && (
                       <span className="mt-1 block text-[11px] font-medium text-analytics-muted">
                         Hasta {day(ARCHIVE_COVERAGE[l.id].last + "T12:00:00Z")}
                         {isStale(l.id) && (
@@ -384,7 +387,7 @@ function AnalyticsPage() {
                     })
                   }
                 >
-                  <option value="">Todas</option>
+                  <option value="">{PROVIDER_LEAGUES.has(filters.league) ? "Actual" : "Todas"}</option>
                   {[...new Set([...(data?.seasons ?? []), ...(filters.season ? [filters.season] : [])])].map((n) => (
                     <option key={n} value={n}>
                       {[253, 128, 239].includes(filters.league) ? n : `${n}/${String(n + 1).slice(-2)}`}
@@ -515,9 +518,13 @@ function AnalyticsPage() {
                       <BlockLabel>Historial cruzado</BlockLabel>
                       <h2 className="mt-1 font-sans text-xl font-extrabold tracking-tight sm:text-2xl">Enfrentamientos directos</h2>
                       <p className="mt-1 text-sm text-analytics-muted">Historial de esta competición y temporada seleccionada, sin filtro de localía.</p>
-                      {data.h2h.length ? (
-                        <GameList games={data.h2h} name={data.a.team.name} />
-                      ) : (
+                      {data.visibleResults !== null && data.h2hRecord.sample > 0 && (
+                        <p className="mt-3 text-sm">
+                          <strong>{data.h2hRecord.sample} {data.h2hRecord.sample === 1 ? "partido" : "partidos"}:</strong> {data.h2hRecord.wins} ganados por {data.a.team.name}, {data.h2hRecord.draws} empatados y {data.h2hRecord.losses} ganados por {data.b.team.name}. Goles: {data.h2hRecord.gf}-{data.h2hRecord.ga}.
+                        </p>
+                      )}
+                      {data.h2h.length > 0 && <GameList games={data.h2h} name={data.a.team.name} />}
+                      {data.h2hRecord.sample === 0 && (
                         <p className="mt-4 text-sm text-analytics-muted">No tenemos enfrentamientos directos confirmados entre estos equipos en el historial seleccionado.</p>
                       )}
                     </section>
@@ -579,18 +586,18 @@ function AnalyticsPage() {
                   </p>
                 )}
                 <p className="mt-2">
-                  Archivo consultado: {data.archive?.retrieved ?? "No disponible"} · Último marcador: {day(data.coverage.last)}.
+                  {data.archive ? <>Archivo consultado: {data.archive.retrieved}</> : <>Actualizado: {day(data.coverage.updatedAt)}</>} · Último marcador: {day(data.coverage.last)}.
                 </p>
                 <p className="mt-2">
                   <strong className="text-analytics-ink">+18 · Juego responsable.</strong> Datos históricos, no predicciones ni garantías. No incluyen cuotas, lesiones ni alineaciones.
                 </p>
                 <details className="group mt-2 border-t border-analytics-line">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 font-semibold text-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal [&::-webkit-details-marker]:hidden">
-                    Ver metodología, limitaciones y archivos
+                    Ver metodología, limitaciones y fuentes
                     <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
                   </summary>
                   <div className="space-y-2 pb-1">
-                    <p>{data.methodology} Los archivos pueden omitir jornadas; una racha termina al agotarse el historial disponible y puede ser mayor en la realidad.</p>
+                    <p>{data.methodology} La fuente puede omitir jornadas; una racha termina al agotarse el historial disponible y puede ser mayor en la realidad.</p>
                     <p>Si apuestas, usa estos datos solo como contexto: una muestra corta puede cambiar con un solo partido.</p>
                     {data.archive && (
                       <>
@@ -639,7 +646,7 @@ function MatchHub({ data, onFixture, onTeam }: { data: Analysis; onFixture: (id:
       <div>
         <BlockLabel gold>{data.upcoming.length ? "Match Center" : "Data Lab"}</BlockLabel>
         <h2 className="mt-1 font-display text-3xl font-normal tracking-wide sm:text-4xl">
-          {data.upcoming.length ? "Próximos encuentros disponibles" : "Hallazgos del archivo"}
+          {data.upcoming.length ? "Próximos encuentros disponibles" : data.archive ? "Hallazgos del archivo" : "Hallazgos de la temporada"}
         </h2>
         {data.upcoming.length ? (
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -686,7 +693,7 @@ function MatchHub({ data, onFixture, onTeam }: { data: Analysis; onFixture: (id:
                     {rate != null && <span className="absolute -top-1 h-4 w-0.5 bg-analytics-gold" style={{ left: `${rate}%` }} />}
                   </div>
                   <p className="mt-2 text-xs text-analytics-muted">
-                    {fmt(e.value)}%{rate != null && <> · promedio del archivo {fmt(rate)}%</>}
+                    {fmt(e.value)}%{rate != null && <> · promedio de la liga {fmt(rate)}%</>}
                   </p>
                   <p className="mt-1 text-xs text-analytics-muted">
                     {m.leaders > 1 && `Empatado con ${m.leaders - 1} ${m.leaders === 2 ? "equipo" : "equipos"} más · `}hasta {day(e.last)}
@@ -704,7 +711,7 @@ function MatchHub({ data, onFixture, onTeam }: { data: Analysis; onFixture: (id:
           <p className="mt-4 text-sm text-analytics-muted">Ningún equipo reúne la ventana completa con estos filtros. Prueba una ventana menor.</p>
         )}
         <p className="mt-3 text-xs text-analytics-muted">
-          Línea dorada: promedio de la competición en el mismo archivo. Son conteos de partidos ya jugados, no pronósticos.
+          Línea dorada: promedio de la competición en los mismos partidos. Son conteos de partidos ya jugados, no pronósticos.
         </p>
       </div>
     </section>
@@ -729,7 +736,7 @@ function LeagueProfile({ baseline: b, name, last }: { baseline: Baseline; name: 
       <BlockLabel>Perfil de la competición</BlockLabel>
       <h2 id="league-profile-title" className="mt-1 font-display text-3xl font-normal tracking-wide">Cómo se juega: {name}</h2>
       <p className="text-xs text-analytics-muted">
-        {b.matches} partidos del archivo seleccionado · hasta {day(last)} · frecuencias observadas, no pronósticos
+        {b.matches} partidos analizados · hasta {day(last)} · frecuencias observadas, no pronósticos
       </p>
       <div className="mt-5 grid gap-6 lg:grid-cols-2">
         <div className="min-w-0">
@@ -1042,6 +1049,9 @@ function Comparison({ data }: { data: Analysis }) {
           </article>
         ))}
       </div>
+      {data.visibleResults !== null && (
+        <p className="mt-3 text-xs text-analytics-muted">Se muestran hasta {data.visibleResults} resultados recientes por equipo; los promedios y porcentajes usan toda la muestra indicada.</p>
+      )}
       <p className="mt-3 text-xs text-analytics-muted">G = ganado · E = empatado · P = perdido · más reciente primero.</p>
       <MarketTable data={data} nameA={a.team.name} nameB={b.team.name} />
       <OddsCalculator data={data} nameA={a.team.name} nameB={b.team.name} />

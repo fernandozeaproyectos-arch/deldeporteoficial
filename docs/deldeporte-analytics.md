@@ -1,8 +1,11 @@
 # DelDeporte Analytics Beta histórica
 Inteligencia avanzada detrás de cada jugada.
 
-## Fuente y restricciones de publicación
-El lanzamiento beta **no usa API-Football, ESPN, tablas de resultados de producción, sus credenciales ni llamadas a un proveedor**. El usuario autorizó avanzar con archivos abiertos mientras se solicita por separado permiso para publicar datos del proveedor. No se modifican resultados en vivo, cron, RSS, migraciones ni panel administrativo.
+## Fuentes desde Analytics 2.0
+Liga MX, MLS, Argentina y Colombia muestran la temporada actual con los partidos que el portal ya guarda (API-Sports, ver `api-sports-autorizacion.md`), sin consultas adicionales. Solo cuentan los terminados en 90 minutos. Las demás ligas y las temporadas anteriores siguen con los archivos abiertos descritos abajo; las dos fuentes nunca se mezclan en una temporada.
+
+## Archivos abiertos: fuente y restricciones
+Los archivos **no usan API-Football, ESPN, tablas de resultados de producción, sus credenciales ni llamadas a un proveedor**. El usuario autorizó avanzar con archivos abiertos mientras se solicita por separado permiso para publicar datos del proveedor. No se modifican resultados en vivo, cron, RSS, migraciones ni panel administrativo.
 
 Los diez archivos de `src/lib/analytics/archives/` se iniciaron con OpenFootball (football.json, champions-league y world), cuyas licencias CC0 1.0 se verificaron. Una actualización revisada incorpora resultados de **Jingbifen (jingbifen.net), CC BY 4.0**, únicamente para las cinco primeras divisiones europeas y la fase de liga de Champions 2026/27. Se conserva la atribución a ambas fuentes y se identifican las licencias de cada archivo. Se conservan el repositorio, ruta, hash Git del blob, temporada, conteo importado y registros excluidos por fuente. Se incluyen solo marcadores de fin del tiempo reglamentario y parciales coherentes cuando existen. En formatos de texto se excluyen marcadores explícitos de prórroga o penales. No se guardan calendarios futuros, escudos, gráficos, cuotas ni datos personales. Los datos factuales se atribuyen; CC0 no cubre marcas ni derechos de terceros.
 

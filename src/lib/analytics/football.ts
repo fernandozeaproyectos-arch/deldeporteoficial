@@ -13,6 +13,8 @@ export const ANALYTICS_LEAGUES = [
   { id: 128, name: "Liga Argentina", region: "Argentina" },
   { id: 239, name: "Liga Colombia", region: "Colombia" },
 ] as const;
+/** Their open archives stopped in May 2025: the current season comes from the portal's own match database. */
+export const PROVIDER_LEAGUES: ReadonlySet<number> = new Set([262, 253, 128, 239]);
 export type WindowSize = 5 | 10 | 20;
 /** "split" compares team A at home with team B away; rankings then use every match. */
 export type Venue = "all" | "home" | "away" | "split";
@@ -478,9 +480,9 @@ export function buildAnalysis(
       updatedAt: latest,
       truncated,
     },
-    source: archive ? (archive.license === "CC0-1.0" ? "OpenFootball · archivos históricos de resultados (CC0-1.0)." : "OpenFootball (CC0-1.0) y Jingbifen (CC BY 4.0) · resultados de archivo.") : "Historial de resultados analizado.",
+    source: archive ? (archive.license === "CC0-1.0" ? "OpenFootball · archivos históricos de resultados (CC0-1.0)." : "OpenFootball (CC0-1.0) y Jingbifen (CC BY 4.0) · resultados de archivo.") : "Resultados de la temporada actual guardados por DelDeporte, con datos de API-Sports.",
     methodology:
-      "Solo partidos FT con ambos marcadores e IDs válidos. Ventanas de encuentros disponibles en esta competición; no incluye prórrogas ni penales. Local/visita se refiere a la designación del archivo. Los parciales solo se calculan con marcadores de medio tiempo válidos. Los datos faltantes no se estiman.",
+      "Solo partidos FT con ambos marcadores e IDs válidos. Ventanas de encuentros disponibles en esta competición; no incluye prórrogas ni penales. Local/visita se refiere a la designación de la fuente. Los parciales solo se calculan con marcadores de medio tiempo válidos. Los datos faltantes no se estiman.",
   };
 }
 export type Analysis = ReturnType<typeof buildAnalysis>;

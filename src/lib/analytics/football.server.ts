@@ -1,6 +1,7 @@
-// Analytics Beta is deliberately isolated from the production football feed.
-// Only checked-in, independently sourced, licensed archives are served by this route.
-import { buildAnalysis, type AnalysisFilters, type ArchiveInfo, type Match, type Outlook } from "./football";
+// Two sources, never mixed in one season: checked-in open archives, and for PROVIDER_LEAGUES the
+// portal's match database (API-Sports, see docs/api-sports-autorizacion.md) through publicAnalysis.
+import { publicAnalysis, type PublicAnalysis } from "./public-view";
+import { PROVIDER_LEAGUES, buildAnalysis, type AnalysisFilters, type ArchiveInfo, type Match, type Outlook } from "./football";
 import outlooks from "./outlook.json";
 import a2 from "./archives/2.json";
 import a39 from "./archives/39.json";
@@ -15,7 +16,7 @@ import a262 from "./archives/262.json";
 
 const archives: Record<number, { license: string; retrieved: string; sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number; license?: string }>; rows: Array<Array<string | number | null>> }> = { 2:a2,39:a39,61:a61,78:a78,128:a128,135:a135,140:a140,239:a239,253:a253,262:a262 };
 const snapshots = new Map<number, { rows: Match[]; info: ArchiveInfo }>();
-function hash(value: string) {
+export function hash(value: string) {
   let h = 2166136261;
   for (const c of value) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return (h >>> 0) % 2147483646 + 1;
@@ -69,7 +70,21 @@ export function seasonOutlook(league: number): Outlook | null {
   const rows = found.rows.map((r) => ({ ...r, name: displayName(league, r.name) }));
   return { ...found, rows, ids: Object.fromEntries(found.rows.map((r) => [displayName(league, r.name), hash(league + ":" + r.name)])) };
 }
-export async function getFootballAnalytics(filters: AnalysisFilters) {
+/** Archived seasons stay selectable; they are never mixed with the current one. */
+export async function getFootballAnalytics(filters: AnalysisFilters): Promise<PublicAnalysis> {
   const snapshot = archiveSnapshot(filters.league);
-  return buildAnalysis(snapshot.rows, filters, Date.now(), false, snapshot.info, seasonOutlook(filters.league));
+  const old = [...new Set(snapshot.rows.map((r) => r.season!))];
+  if (PROVIDER_LEAGUES.has(filters.league) && !old.includes(filters.season!)) {
+    const { currentSeason } = await import("./provider.server");
+    const current = await currentSeason(filters.league);
+    if (current) {
+      const analysis = buildAnalysis(current.rows, filters, Date.now());
+      analysis.seasons = [...new Set([...analysis.seasons, ...old])].sort((a, b) => b - a);
+      return publicAnalysis(analysis, "provider", current.latest);
+    }
+  }
+  return publicAnalysis(
+    buildAnalysis(snapshot.rows, filters, Date.now(), false, snapshot.info, seasonOutlook(filters.league)),
+    "open",
+  );
 }

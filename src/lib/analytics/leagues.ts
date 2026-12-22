@@ -1,4 +1,4 @@
-import { ANALYTICS_LEAGUES } from "./football";
+import { ANALYTICS_LEAGUES, PROVIDER_LEAGUES } from "./football";
 import { ARCHIVE_COVERAGE } from "./archive-catalog";
 import { day } from "./format";
 
@@ -28,7 +28,7 @@ const BASE = "https://deldeporte.com";
 const HUB = {
   title: "DelDeporte Analytics | Comparador y análisis de fútbol",
   description:
-    "Compara equipos, analiza rendimiento, goles, rachas y tendencias de archivos históricos de fútbol, con fecha de corte y fuente.",
+    "Compara equipos, analiza rendimiento, goles, rachas y tendencias de diez competiciones de fútbol, con fecha de corte y fuente.",
   og: "DelDeporte Analytics",
   ogDescription: "Inteligencia avanzada detrás de cada jugada.",
   url: `${BASE}/analytics`,
@@ -40,7 +40,13 @@ export function analyticsHead(league?: number) {
   const cut = found && day(ARCHIVE_COVERAGE[found.id].last + "T12:00:00Z");
   const text = !found
     ? HUB
-    : isStale(found.id)
+    : PROVIDER_LEAGUES.has(found.id)
+      ? {
+          title: `${found.name}: estadísticas, goles y rachas | DelDeporte Analytics`,
+          description: `Estadísticas de ${found.name} por equipo en la temporada más reciente: puntos, goles, rachas y comparador con 17 mercados.`,
+          url: `${BASE}/analytics/${LEAGUE_SLUGS[found.id]}`,
+        }
+      : isStale(found.id)
       ? {
           title: `${found.name}: estadísticas, goles y rachas | DelDeporte Analytics`,
           description: `Estadísticas de ${found.name} por equipo: puntos, goles, rachas y enfrentamientos directos. Archivo histórico con marcadores hasta el ${cut}.`,

@@ -27,7 +27,7 @@ export function LeagueSummary({ data, label }: { data: Analysis; label: ReactNod
       </h2>
       <div className="mt-3 max-w-3xl space-y-2 text-sm leading-relaxed sm:text-base">
         <p>
-          El archivo de {data.league.name} con estos filtros reúne {b.matches} partidos, con un promedio de{" "}
+          Con estos filtros, el análisis de {data.league.name} reúne {b.matches} partidos, con un promedio de{" "}
           {fmt(b.goalsAvg, 2)} goles. El último marcador es del {day(data.coverage.last)}.
         </p>
         <p>

@@ -3,10 +3,9 @@
 -- Antes de aplicarla: respaldo, y revisar «Dependencias» en docs/api-sports-autorizacion.md.
 begin;
 
--- 1. Procedencia y marcador de los 90 minutos. Lo anterior a esta migración queda como NULL:
---    puede venir de API-Sports o del respaldo de ESPN y no se puede afirmar cuál.
+-- 1. Marcador de los 90 minutos y descanso. NULL en lo guardado antes de esta migración.
+--    La procedencia ya consta: el respaldo de ESPN escribe «ESPN: …» en status_long.
 alter table public.football_fixtures
-  add column if not exists source text check (source in ('api-sports', 'espn')),
   add column if not exists home_regulation integer check (home_regulation >= 0),
   add column if not exists away_regulation integer check (away_regulation >= 0),
   add column if not exists half_home integer check (half_home >= 0),
@@ -66,7 +65,7 @@ grant select, insert, update on public.data_providers, public.analytics_aggregat
 grant select on public.data_purges to service_role;
 
 -- 6. Borrado por fin de suscripción. Por defecto sólo cuenta; nunca actúa con la suscripción vigente.
---    Las filas sin procedencia conocida se tratan como del proveedor.
+--    Borra la tabla completa: API-Sports creó todas las filas y ESPN sólo actualiza su marcador.
 create or replace function public.purge_provider_data(_provider text, _dry_run boolean default true)
 returns table (would_delete bigint, deleted bigint, remaining bigint, due date)
 language plpgsql security definer set search_path = '' as $$
@@ -75,11 +74,11 @@ begin
   if _provider <> 'api-sports' then raise exception 'Proveedor sin procedimiento de borrado: %', _provider; end if;
   select p.ended_on, p.purge_due into _ended, _due from public.data_providers p where p.provider = _provider for update;
   if not found then raise exception 'Proveedor desconocido: %', _provider; end if;
-  select count(*) into _n from public.football_fixtures f where f.source is distinct from 'espn';
+  select count(*) into _n from public.football_fixtures f;
   if _dry_run then return query select _n, 0::bigint, _n, _due; return; end if;
   if _ended is null or _ended > current_date then raise exception 'La suscripción sigue vigente: no se borra nada'; end if;
-  delete from public.football_fixtures f where f.source is distinct from 'espn';
-  select count(*) into _left from public.football_fixtures f where f.source is distinct from 'espn';
+  delete from public.football_fixtures f where true;
+  select count(*) into _left from public.football_fixtures f;
   insert into public.data_purges(provider, deleted_rows, remaining_rows) values (_provider, _n, _left);
   return query select _n, _n, _left, _due;
 end $$;

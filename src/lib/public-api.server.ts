@@ -5,7 +5,7 @@ import {
   PUBLIC_ARTICLE_FIELDS,
   presentPublicArticle,
 } from "./article-projection";
-import { LEAGUE_ORDER } from "./football-leagues";
+import { LEAGUE_ORDER, fixtureLeague } from "./football-leagues";
 import type { articleQuerySchema, fixturesQuerySchema } from "./public-api";
 import type { z } from "zod";
 import type { CategorySlug } from "./categories";
@@ -86,7 +86,7 @@ export async function listPublicFixtures(input: z.infer<typeof fixturesQuerySche
   const now = new Date();
   const limit = input.limit ?? (input.view === "calendar" ? 100 : input.view === "results" ? 40 : 60);
   let query = publicClient().from("football_fixtures").select(FIXTURE_FIELDS);
-  if (input.league !== undefined) query = query.eq("league_id", input.league);
+  if (input.league !== undefined) query = query.eq("league_id", fixtureLeague(input.league));
 
   if (input.view === "results") {
     query = query

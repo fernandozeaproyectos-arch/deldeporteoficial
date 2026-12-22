@@ -3,6 +3,12 @@
  * Crests are trademarks of each club: they only identify it and are not covered by the data licences.
  */
 const CREST_IDS: Record<string, number> = {
+  Atlante: 226,
+  "Cúcuta Deportivo": 6101,
+  "Estudiantes de Río Cuarto": 19685,
+  "Gimnasia de Mendoza": 11972,
+  "Internacional de Bogotá": 7445,
+  "Jaguares de Córdoba": 10309,
   "1. FC Heidenheim 1846": 6418,
   "1. FC Köln": 122,
   "1. FC Union Berlin": 598,

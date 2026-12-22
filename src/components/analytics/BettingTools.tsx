@@ -120,15 +120,15 @@ export function OddsCalculator({ data, nameA, nameB }: Sides) {
     [nameA, market.a.rate, "bg-analytics-signal", `${market.a.hits} de ${market.a.of} partidos`],
     [nameB, market.b.rate, "bg-analytics-gold", `${market.b.hits} de ${market.b.of} partidos`],
     ...(league
-      ? ([["Promedio de la liga", market.leagueA, "bg-analytics-draw", "archivo seleccionado"]] as [
+      ? ([["Promedio de la liga", market.leagueA, "bg-analytics-draw", "partidos analizados"]] as [
           string,
           number | null,
           string,
           string,
         ][])
       : ([
-          ["Liga, condición de A", market.leagueA, "bg-analytics-draw", "archivo seleccionado"],
-          ["Liga, condición de B", market.leagueB, "bg-analytics-draw", "archivo seleccionado"],
+          ["Liga, condición de A", market.leagueA, "bg-analytics-draw", "partidos analizados"],
+          ["Liga, condición de B", market.leagueB, "bg-analytics-draw", "partidos analizados"],
         ] as [string, number | null, string, string][])),
   ];
   return (
@@ -146,7 +146,7 @@ export function OddsCalculator({ data, nameA, nameB }: Sides) {
         </h3>
         <p className="mt-1 max-w-3xl text-sm text-analytics-muted">
           Escribe la cuota de tu casa y mira qué probabilidad lleva implícita junto a lo que ocurrió
-          en el archivo.
+          en los partidos analizados.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-semibold text-analytics-muted">
@@ -307,7 +307,7 @@ async function drawCard({ data, nameA, nameB }: Sides): Promise<Blob | null> {
     "#B4BDC6",
   );
   text(
-    `Datos: ${data.archive?.license === "CC0-1.0" ? "OpenFootball (CC0)" : "OpenFootball (CC0) y Jingbifen, jingbifen.net (CC BY 4.0)"} · +18 · deldeporte.com/analytics`,
+    `Datos: ${!data.archive ? "API-Sports" : data.archive.license === "CC0-1.0" ? "OpenFootball (CC0)" : "OpenFootball (CC0) y Jingbifen, jingbifen.net (CC BY 4.0)"} · +18 · deldeporte.com/analytics`,
     70,
     1025,
     `500 22px ${body}`,

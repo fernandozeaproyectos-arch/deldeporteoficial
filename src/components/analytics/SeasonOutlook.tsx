@@ -81,8 +81,10 @@ export function SeasonOutlook({
           {label}
           {title}
           <p className="mt-2 max-w-3xl text-sm text-analytics-muted">
-            Sin probabilidades para {data.league.name}: su archivo termina el{" "}
-            {day(data.archive ? data.coverage.last : null)} y no incluye la temporada actual.
+            Sin probabilidades para {data.league.name}:{" "}
+            {data.archive
+              ? `su archivo termina el ${day(data.coverage.last)} y no incluye la temporada actual.`
+              : "nuestro modelo todavía no contempla su formato de torneos y eliminatorias."}{" "}
             Preferimos no mostrar una cifra antes que inventarla.
           </p>
         </div>

@@ -18,11 +18,13 @@ export function publicAnalysis(analysis: Analysis, source: "open" | "provider", 
     gf: analysis.h2h.reduce((s, g) => s + g.gf, 0),
     ga: analysis.h2h.reduce((s, g) => s + g.ga, 0),
   };
-  if (source === "open") return { ...analysis, h2hRecord };
+  if (source === "open") return { ...analysis, h2hRecord, visibleResults: null as number | null };
   const pick = (games: Summary["games"]) => games.filter((g) => latest.has(g.id)).slice(0, VISIBLE_RESULTS);
   const side = (p: Analysis["a"]) => p && { ...p, summary: { ...p.summary, games: pick(p.summary.games) } };
-  return { ...analysis, a: side(analysis.a), b: side(analysis.b), h2h: pick(analysis.h2h), h2hRecord };
+  return { ...analysis, a: side(analysis.a), b: side(analysis.b), h2h: pick(analysis.h2h), h2hRecord, visibleResults: VISIBLE_RESULTS as number | null };
 }
+
+export type PublicAnalysis = ReturnType<typeof publicAnalysis>;
 
 /** Ids of the latest results of every club in the newest season of a competition. */
 export function latestResults(rows: ReadonlyArray<{ fixture_id: number; season: number | null; kickoff_at: string; status_short: string; home_team_id: number | null; away_team_id: number | null }>) {

@@ -3,7 +3,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { filterByLeague } from "@/lib/football-leagues";
+import { filterByLeague, fixtureLeague } from "@/lib/football-leagues";
 import { isFutureFixture } from "@/lib/football-refresh-policy";
 import {
   type BoardState,
@@ -29,7 +29,7 @@ type Mode = "live" | "results" | "calendar" | "board";
 async function loadFixtures(mode: Mode, leagueId: number | null = null): Promise<Fixture[]> {
   const now = new Date();
   let q = supabase.from("football_fixtures").select(FIELDS);
-  if (leagueId !== null) q = q.eq("league_id", leagueId);
+  if (leagueId !== null) q = q.eq("league_id", fixtureLeague(leagueId));
   if (mode === "board") {
     q = q
       .gte("kickoff_at", new Date(now.getTime() - 6 * 3600_000).toISOString())

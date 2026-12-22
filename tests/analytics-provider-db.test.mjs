@@ -9,8 +9,8 @@ const as = async (role, sql) => {
   try { return (await db.query(sql)).rows; } finally { await db.exec("reset role"); }
 };
 const count = async (role) => Number((await as(role, "select count(*) n from public.football_fixtures"))[0].n);
-const add = (id, days, source) => db.exec(`insert into public.football_fixtures(fixture_id, league_id, kickoff_at, source)
-  values (${id}, 262, now() + interval '${days} days', ${source ? `'${source}'` : "null"})`);
+const add = (id, days) => db.exec(`insert into public.football_fixtures(fixture_id, league_id, kickoff_at)
+  values (${id}, 262, now() + interval '${days} days')`);
 
 before(async () => {
   await db.exec("create role anon; create role authenticated; create role service_role bypassrls;");
@@ -19,8 +19,7 @@ before(async () => {
   const sql = readFileSync("docs/pending-migrations/analytics-2-fase-1.sql", "utf8");
   await db.exec(sql);
   await db.exec(sql); // Applying it twice must be harmless.
-  await add(1, -400, "api-sports"); await add(2, -46, null); await add(3, -10, "api-sports");
-  await add(4, 2, "espn"); await add(5, 40, "api-sports");
+  for (const [i, days] of [-400, -46, -10, 2, 40].entries()) await add(i + 1, days);
 });
 after(() => db.close());
 
@@ -46,14 +45,14 @@ test("aggregates cannot carry the matches they came from", async () => {
 });
 test("the purge refuses an active subscription, counts first, then deletes and leaves proof", async () => {
   const run = (dry) => as("service_role", `select * from public.purge_provider_data('api-sports', ${dry})`);
-  assert.equal(Number((await run(true))[0].would_delete), 4);
+  assert.equal(Number((await run(true))[0].would_delete), 5);
   assert.equal(await count("service_role"), 5);
   await assert.rejects(run(false), /sigue vigente/);
   await as("service_role", "update public.data_providers set ended_on = current_date where provider = 'api-sports'");
   const [r] = await run(false);
-  assert.deepEqual([Number(r.deleted), Number(r.remaining)], [4, 0]);
+  assert.deepEqual([Number(r.deleted), Number(r.remaining)], [5, 0]);
   assert.equal((await as("service_role", "select (purge_due - ended_on) d from public.data_providers"))[0].d, 30);
-  assert.equal(await count("service_role"), 1);
-  assert.equal(Number((await as("service_role", "select deleted_rows n from public.data_purges"))[0].n), 4);
+  assert.equal(await count("service_role"), 0);
+  assert.equal(Number((await as("service_role", "select deleted_rows n from public.data_purges"))[0].n), 5);
   assert.equal((await as("service_role", "select * from public.analytics_aggregates")).length, 1);
 });

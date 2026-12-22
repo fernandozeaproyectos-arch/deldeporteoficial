@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ANALYTICS_LEAGUES } from "./football";
+import { ANALYTICS_LEAGUES, PROVIDER_LEAGUES } from "./football";
 export const analyticsQuery = z
   .object({
     league: z.coerce
@@ -35,5 +35,8 @@ export function analyticsPageSearch(input: Record<string, unknown>) {
 /** Browser-only search parsing: invalid filters fall back to defaults, while
  * the public API retains its strict schema for direct requests. */
 export function analyticsPageFilters(input: Record<string, unknown>) {
-  return analyticsQuery.parse(analyticsPageSearch(input));
+  const filters = analyticsQuery.parse(analyticsPageSearch(input));
+  // Their stored season is still short: with ten matches most clubs would drop out of the rankings.
+  if (input.window === undefined && PROVIDER_LEAGUES.has(filters.league)) filters.window = 5;
+  return filters;
 }
