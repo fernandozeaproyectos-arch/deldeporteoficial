@@ -22,6 +22,8 @@ import {
   type Game,
   type Venue,
   type WindowSize,
+  type Baseline,
+  GOAL_LINES,
 } from "@/lib/analytics/football";
 import { analyticsPageFilters, analyticsPageSearch } from "@/lib/analytics/query";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
@@ -67,6 +69,16 @@ const when = (value: string) =>
 const panel = "min-w-0 rounded-2xl border border-analytics-line bg-analytics-panel p-4 sm:p-6";
 const control =
   "min-w-0 w-full rounded-xl border border-analytics-line bg-analytics-panel-strong px-3 py-3 text-sm font-semibold text-analytics-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal";
+const LATEST_CUT = Math.max(...Object.values(ARCHIVE_COVERAGE).map((c) => Date.parse(c.last)));
+/** An archive more than four months behind the newest one is flagged, not hidden. */
+const isStale = (league: number) =>
+  !!ARCHIVE_COVERAGE[league] &&
+  LATEST_CUT - Date.parse(ARCHIVE_COVERAGE[league].last) > 120 * 86_400_000;
+/** Sequential brand-green scale for heat maps; 0–100 intensity. */
+const heat = (value: number) => ({
+  background: `color-mix(in srgb, #098926 ${value > 90 ? 100 : Math.round(4 + value * 0.9)}%, #FFFFFF)`,
+  color: value > 90 ? "#FFFFFF" : "#0E1217",
+});
 const sectionLabel = "text-[11px] font-extrabold uppercase tracking-[0.18em] text-analytics-signal";
 
 async function requestAnalytics(filters: AnalysisFilters): Promise<Analysis> {
@@ -98,25 +110,25 @@ function AnalyticsPage() {
       <SiteHeader />
       <main className="min-w-0 bg-analytics-bg text-analytics-ink">
         <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-7">
-          <section className="analytics-hero analytics-rise relative overflow-hidden rounded-2xl border border-analytics-line px-4 py-5 sm:px-7 sm:py-6">
+          <section className="analytics-console analytics-rise relative overflow-hidden rounded-2xl border border-analytics-line px-4 py-5 sm:px-7 sm:py-6">
             <div className="relative grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-analytics-signal/40 bg-analytics-signal/10 text-analytics-signal">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-analytics-gold/60 bg-analytics-gold/10 text-analytics-gold">
                     <Activity className="size-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-extrabold tracking-tight">DelDeporte Analytics</p>
-                      <span className="rounded-full border border-analytics-signal/40 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-analytics-signal">
+                      <span className="rounded-full border border-analytics-gold/60 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-analytics-gold">
                         Beta
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-analytics-muted">Fútbol · inteligencia de archivo</p>
                   </div>
                 </div>
-                <h1 className="mt-5 max-w-3xl font-display text-3xl font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-5xl">
-                  Inteligencia avanzada <span className="text-analytics-signal">detrás de cada jugada.</span>
+                <h1 className="mt-5 max-w-3xl font-display text-4xl font-normal leading-none tracking-wide sm:text-6xl">
+                  Inteligencia avanzada <span className="text-analytics-gold">detrás de cada jugada.</span>
                 </h1>
                 <p className="mt-3 max-w-2xl text-sm leading-relaxed text-analytics-muted sm:text-base">
                   Rendimiento, tendencias y comparativas construidas únicamente con marcadores confirmados.
@@ -128,7 +140,7 @@ function AnalyticsPage() {
                 </span>
                 <Link
                   to="/resultados"
-                  className="flex items-center gap-1.5 rounded-full border border-analytics-signal/50 bg-analytics-signal/10 px-3 py-2 text-xs font-bold text-analytics-signal transition-colors hover:bg-analytics-signal hover:text-analytics-signal-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal"
+                  className="flex items-center gap-1.5 rounded-full border border-analytics-signal bg-analytics-signal px-3 py-2 text-xs font-bold text-analytics-signal-ink transition-colors hover:bg-analytics-signal/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal"
                 >
                   Resultados <ArrowUpRight className="size-4" aria-hidden="true" />
                 </Link>
@@ -184,6 +196,11 @@ function AnalyticsPage() {
                     {ARCHIVE_COVERAGE[l.id] && (
                       <span className="mt-2 block border-t border-analytics-line/70 pt-2 text-[11px] font-medium text-analytics-muted">
                         Hasta {day(ARCHIVE_COVERAGE[l.id].last + "T12:00:00Z")}
+                        {isStale(l.id) && (
+                          <span className="mt-1 flex items-center gap-1.5 font-semibold text-analytics-ink">
+                            <span aria-hidden="true" className="size-1.5 rounded-full bg-analytics-gold" /> Archivo antiguo
+                          </span>
+                        )}
                       </span>
                     )}
                   </button>
@@ -279,6 +296,9 @@ function AnalyticsPage() {
             </section>
           ) : (
             <>
+              {tab === "trends" && <MatchHub data={data} onFixture={id => { setTab("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"all"}); }} />}
+              {tab === "trends" && data.baseline?.matches > 0 && <LeagueProfile baseline={data.baseline} name={data.league.name} last={data.coverage.last} />}
+              {tab === "trends" && <VisualDashboard data={data} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
               <section className="mt-6" aria-labelledby="coverage-title">
                 <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
                   <div>
@@ -296,7 +316,7 @@ function AnalyticsPage() {
                   ].map(([label, value], index) => (
                     <div key={label} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel p-3 sm:p-4">
                       <dt className="flex items-center gap-2 text-[11px] font-medium text-analytics-muted">
-                        <span aria-hidden="true" className="font-mono text-[10px] text-analytics-signal">0{index + 1}</span>
+                        <span aria-hidden="true" className="font-sans tabular-nums text-[10px] text-analytics-signal">0{index + 1}</span>
                         {label}
                       </dt>
                       <dd className="mt-2 break-words font-sans text-xl font-extrabold tracking-tight text-analytics-ink tabular-nums sm:text-2xl">{value}</dd>
@@ -417,7 +437,7 @@ function AnalyticsPage() {
                         {filters.window} encuentros disponibles por equipo · muestra completa para cada ranking. Selecciona un equipo para abrir el comparador.
                       </p>
                     </div>
-                    <span className="rounded-full border border-analytics-signal/30 bg-analytics-signal/10 px-3 py-1.5 text-xs font-semibold text-analytics-signal">Histórico · {day(data.coverage.last)}</span>
+                    <span className="rounded-full border border-analytics-signal/30 bg-analytics-signal/10 px-3 py-1.5 text-xs font-semibold text-analytics-ink">Histórico · {day(data.coverage.last)}</span>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
                     {data.radar.map((metric, metricIndex) => {
@@ -426,9 +446,9 @@ function AnalyticsPage() {
                         <article key={metric.id} className={panel}>
                           <div className="flex items-start justify-between gap-3 border-b border-analytics-line pb-3">
                             <div className="min-w-0">
-                              <p className="font-mono text-[10px] font-bold tracking-widest text-analytics-signal">MÉTRICA {String(metricIndex + 1).padStart(2, "0")}</p>
+                              <p className="font-sans tabular-nums text-[10px] font-bold tracking-widest text-analytics-signal">MÉTRICA {String(metricIndex + 1).padStart(2, "0")}</p>
                               <h3 className="mt-1 font-sans text-base font-extrabold leading-tight tracking-tight">{metric.label}</h3>
-                              <p className="mt-1 text-xs text-analytics-muted">{metric.unit === "%" ? "Frecuencia de encuentros" : metric.unit}</p>
+                              <p className="mt-1 text-xs text-analytics-muted">{metric.unit === "%" ? "Frecuencia de encuentros" : metric.unit}{metric.lowerIsBetter ? " · menos es mejor" : ""}{metric.leaders > 1 ? ` · ${metric.leaders} equipos empatados en el primer lugar` : ""}</p>
                             </div>
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-analytics-line bg-analytics-panel-strong text-analytics-signal">
                               <BarChart3 className="size-4" aria-hidden="true" />
@@ -450,7 +470,7 @@ function AnalyticsPage() {
                                   }}
                                   className="group grid w-full min-w-0 grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 rounded-lg px-1 py-3 text-left transition-colors hover:bg-analytics-panel-strong focus-visible:outline-2 focus-visible:outline-analytics-signal"
                                 >
-                                  <span className="font-mono text-xs text-analytics-muted tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                                  <span className="font-sans tabular-nums text-xs text-analytics-muted tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                                   <span className="min-w-0">
                                     <span className="block break-words text-sm font-semibold group-hover:text-analytics-signal">{entry.team.name}</span>
                                     <span className="mt-0.5 block text-[11px] text-analytics-muted">{entry.sample} partidos · hasta {day(entry.last)}</span>
@@ -472,7 +492,7 @@ function AnalyticsPage() {
                     })}
                   </div>
                   <p className="mt-3 text-xs leading-relaxed text-analytics-muted">
-                    Rankings descriptivos del archivo, no posiciones oficiales, recomendaciones de apuestas ni probabilidades de resultados futuros. Cambia la condición a local o visitante para estudiar ese rendimiento.
+                    Rankings descriptivos del archivo, no posiciones oficiales, recomendaciones de apuestas ni probabilidades de resultados futuros. Solo compiten equipos con partidos en la temporada más reciente de la selección. Cambia la condición a local o visitante para estudiar ese rendimiento.
                   </p>
                 </section>
               )}
@@ -486,6 +506,9 @@ function AnalyticsPage() {
                 </p>
                 <p className="mt-2">
                   Archivo consultado el {data.archive?.retrieved ?? "No disponible"}; último marcador {day(data.coverage.last)}. Los indicadores describen el pasado; no predicen el resultado futuro.
+                </p>
+                <p className="mt-2">
+                  <strong className="text-analytics-ink">+18 · Juego responsable.</strong> Si apuestas, usa estos datos solo como contexto: no incluyen cuotas, lesiones ni alineaciones, y una muestra corta puede cambiar con un solo partido.
                 </p>
                 {data.archive && (
                   <div className="mt-3 space-y-2 border-t border-analytics-line pt-3">
@@ -508,6 +531,332 @@ function AnalyticsPage() {
       </main>
       <SiteFooter />
     </div>
+  );
+}
+
+function MatchHub({ data, onFixture }: { data: Analysis; onFixture: (id: number) => void }) {
+  const base = data.baseline;
+  const rates: Record<string, number | null | undefined> = {
+    over25: base?.lines.find((l) => l.line === 2.5)?.rate,
+    btts: base?.bothScoredRate,
+    clean: base?.cleanSheetRate,
+  };
+  const phrase: Record<string, string> = {
+    over25: "con más de 2.5 goles",
+    btts: "con gol de ambos equipos",
+    clean: "sin recibir gol",
+  };
+  const findings = data.radar.filter((m) => m.id in phrase && m.entries.length);
+  return (
+    <section className="analytics-console relative mt-5 min-w-0 overflow-hidden rounded-2xl border border-analytics-line p-4 sm:p-6">
+      <div>
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-analytics-gold">
+          {data.upcoming.length ? "Match Center" : "Data Lab"}
+        </p>
+        <h2 className="mt-1 font-display text-3xl font-normal tracking-wide sm:text-4xl">
+          {data.upcoming.length ? "Próximos encuentros disponibles" : "Hallazgos del archivo"}
+        </h2>
+        {data.upcoming.length ? (
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {data.upcoming.slice(0, 6).map((m) => (
+              <button
+                key={m.fixture_id}
+                type="button"
+                onClick={() => onFixture(m.fixture_id)}
+                className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-3 text-left transition-colors hover:border-analytics-gold focus-visible:outline-2 focus-visible:outline-analytics-gold"
+              >
+                <span className="block text-xs text-analytics-muted">{when(m.kickoff_at)}</span>
+                <strong className="block break-words">{m.home_team_name} vs. {m.away_team_name}</strong>
+                <span className="text-xs font-semibold text-analytics-gold">Abrir análisis histórico →</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 max-w-3xl text-sm text-analytics-muted">
+            No hay próximos encuentros en esta consulta. Esto no confirma que no haya partidos programados: revisa el{" "}
+            <Link to="/calendario" className="font-semibold text-analytics-gold underline underline-offset-2">calendario</Link>.
+            El radar y el comparador siguen disponibles.
+          </p>
+        )}
+        {findings.length ? (
+          <div className="mt-4 grid gap-2 sm:grid-cols-3">
+            {findings.map((m) => {
+              const e = m.entries[0];
+              const rate = rates[m.id];
+              return (
+                <article key={m.id} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-4">
+                  <p className="text-xs font-semibold text-analytics-muted">{m.label}</p>
+                  <p className="mt-2 font-display text-5xl leading-none tabular-nums">
+                    {Math.round((e.value * e.sample) / 100)}
+                    <span className="text-2xl text-analytics-muted"> de {e.sample}</span>
+                  </p>
+                  <p className="mt-2 break-words text-sm">
+                    <strong>{e.team.name}</strong> {phrase[m.id]}.
+                  </p>
+                  <div aria-hidden="true" className="relative mt-3 h-2 rounded-full bg-analytics-line">
+                    <span className="analytics-grow block h-full rounded-full bg-analytics-signal" style={{ width: `${e.value}%` }} />
+                    {rate != null && <span className="absolute -top-1 h-4 w-0.5 bg-analytics-gold" style={{ left: `${rate}%` }} />}
+                  </div>
+                  <p className="mt-2 text-xs text-analytics-muted">
+                    {fmt(e.value)}%{rate != null && <> · promedio del archivo {fmt(rate)}%</>}
+                  </p>
+                  <p className="mt-1 text-xs text-analytics-muted">
+                    {m.leaders > 1 && `Empatado con ${m.leaders - 1} ${m.leaders === 2 ? "equipo" : "equipos"} más · `}hasta {day(e.last)}
+                  </p>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-analytics-muted">Ningún equipo reúne la ventana completa con estos filtros. Prueba una ventana menor.</p>
+        )}
+        <p className="mt-3 text-xs text-analytics-muted">
+          Línea dorada: promedio de la competición en el mismo archivo. Son conteos de partidos ya jugados, no pronósticos.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function LeagueProfile({ baseline: b, name, last }: { baseline: Baseline; name: string; last: string | null }) {
+  const max = Math.max(1, ...b.scores.flat());
+  const label = (n: number) => (n === 5 ? "5+" : String(n));
+  const top = b.scores
+    .flatMap((row, h) => row.map((n, a) => ({ h, a, n })))
+    .filter((x) => x.h < 5 && x.a < 5 && x.n > 0)
+    .sort((x, y) => y.n - x.n)
+    .slice(0, 3);
+  const outcome: [string, number, string][] = [
+    ["Local", b.homeWinRate ?? 0, "bg-analytics-signal"],
+    ["Empate", b.drawRate ?? 0, "bg-analytics-draw"],
+    ["Visitante", b.awayWinRate ?? 0, "bg-analytics-gold"],
+  ];
+  return (
+    <section className={panel + " mt-5"} aria-labelledby="league-profile-title">
+      <p className={sectionLabel}>Perfil de la competición</p>
+      <h2 id="league-profile-title" className="mt-1 font-display text-3xl font-normal tracking-wide">Cómo se juega: {name}</h2>
+      <p className="text-xs text-analytics-muted">
+        {b.matches} partidos del archivo seleccionado · hasta {day(last)} · frecuencias observadas, no pronósticos
+      </p>
+      <div className="mt-5 grid gap-6 lg:grid-cols-2">
+        <div className="min-w-0">
+          <h3 className="font-sans text-sm font-extrabold">Resultado final</h3>
+          <div aria-hidden="true" className="mt-2 flex h-4 gap-0.5">
+            {outcome.map(([k, v, c]) => <span key={k} className={`h-full rounded-sm ${c}`} style={{ width: `${v}%` }} />)}
+          </div>
+          <dl className="mt-2 grid grid-cols-3 gap-2">
+            {outcome.map(([k, v, c]) => (
+              <div key={k}>
+                <dt className="flex items-center gap-1.5 text-xs text-analytics-muted"><span aria-hidden="true" className={`size-2 rounded-full ${c}`} />{k}</dt>
+                <dd className="font-display text-3xl tabular-nums">{fmt(v)}%</dd>
+              </div>
+            ))}
+          </dl>
+          <h3 className="mt-5 font-sans text-sm font-extrabold">Total de goles por partido</h3>
+          <p className="text-xs text-analytics-muted">Promedio: {fmt(b.goalsAvg, 2)} goles · ambos equipos anotan: {fmt(b.bothScoredRate)}%</p>
+          <dl className="mt-3 space-y-2.5">
+            {b.lines.map(({ line, rate }) => (
+              <div key={line} className="grid grid-cols-[88px_minmax(0,1fr)_52px] items-center gap-2 text-xs sm:text-sm">
+                <dt className="font-semibold">Más de {line}</dt>
+                <dd aria-hidden="true" className="h-2.5 rounded-full bg-analytics-line/50"><span className="analytics-grow block h-full rounded-full bg-analytics-signal" style={{ width: `${rate ?? 0}%` }} /></dd>
+                <dd className="text-right font-extrabold tabular-nums">{fmt(rate)}%</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="min-w-0">
+          <h3 className="font-sans text-sm font-extrabold">Mapa de calor de marcadores</h3>
+          <p className="text-xs text-analytics-muted">Porcentaje de partidos con cada marcador. Filas: goles del local; columnas: goles del visitante.</p>
+          <table className="mt-3 w-full table-fixed border-separate border-spacing-0.5 text-center text-[11px] tabular-nums sm:text-xs">
+            <caption className="sr-only">Frecuencia de marcadores finales en {b.matches} partidos</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="text-[10px] font-semibold text-analytics-muted">L \ V</th>
+                {b.scores.map((_, a) => <th key={a} scope="col" className="py-1 font-bold">{label(a)}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {b.scores.map((row, h) => (
+                <tr key={h}>
+                  <th scope="row" className="font-bold">{label(h)}</th>
+                  {row.map((n, a) => (
+                    <td key={a} title={`${label(h)}-${label(a)}: ${n} de ${b.matches} partidos`} className="rounded py-2.5 font-semibold" style={heat((n / max) * 100)}>
+                      {n ? fmt((n / b.matches) * 100) : "–"}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-analytics-muted">
+            Más repetidos: {top.map((x) => `${x.h}-${x.a} (${x.n} partidos)`).join(" · ")}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function VisualDashboard({ data, onTeam }: { data: Analysis; onTeam: (id: number) => void }) {
+  const metrics = data.radar.filter((m) => m.entries.length > 0);
+  const [selected, setSelected] = useState("");
+  const metric = metrics.find((m) => m.id === selected) ?? metrics[0];
+  if (!metric) return null;
+  const suffix = metric.unit === "%" ? "%" : "";
+  const max = suffix ? 100 : Math.max(1, ...metric.entries.map((e) => e.value));
+  const leader = metric.entries[0];
+  return (
+    <section className={panel + " mt-5"} aria-labelledby="trends-title">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className={sectionLabel}>Centro de inteligencia deportiva</p>
+          <h2 id="trends-title" className="mt-1 font-display text-3xl font-normal tracking-wide">Tendencias por equipo</h2>
+          <p className="text-xs text-analytics-muted">Frecuencias observadas, no pronósticos · corte {day(data.coverage.last)}</p>
+        </div>
+        <label className="w-full text-xs font-semibold text-analytics-muted sm:w-72">
+          Indicador
+          <select className={control + " mt-1"} value={metric.id} onChange={(e) => setSelected(e.target.value)}>
+            {metrics.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col justify-center rounded-xl border border-analytics-line border-l-4 border-l-analytics-signal bg-analytics-panel p-4">
+          <p className="text-xs text-analytics-muted">
+            {metric.leaders > 1 ? `Uno de ${metric.leaders} equipos empatados en el primer lugar` : "Primer equipo del ranking"}
+          </p>
+          <p className="mt-2 break-words font-display text-3xl">{leader.team.name}</p>
+          <p className="mt-1 font-display text-6xl leading-none text-analytics-signal tabular-nums">{fmt(leader.value, 2)}{suffix}</p>
+          <p className="mt-2 text-xs text-analytics-muted">
+            {suffix ? `${Math.round((leader.value * leader.sample) / 100)} de ${leader.sample} partidos` : `${metric.unit} · ${leader.sample} partidos`}
+            {metric.lowerIsBetter && " · menos es mejor"}
+          </p>
+        </div>
+        <div className="min-w-0 space-y-2">
+          {metric.entries.map((e, i) => (
+            <button key={e.team.id} type="button" onClick={() => onTeam(e.team.id)} className="block w-full min-w-0 rounded-lg p-1.5 text-left hover:bg-analytics-panel-strong focus-visible:outline-2 focus-visible:outline-analytics-signal">
+              <span className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="min-w-0 break-words font-semibold">{e.team.name}</span>
+                <strong className="shrink-0 tabular-nums">{fmt(e.value, 2)}{suffix}</strong>
+              </span>
+              <span className="mt-1 block h-3 overflow-hidden rounded bg-analytics-line/50">
+                <span key={metric.id} className={"analytics-grow block h-full rounded " + (i === 0 ? "bg-analytics-signal" : "bg-analytics-gold")} style={{ width: `${Math.max(0, Math.min(100, (e.value / max) * 100))}%` }} />
+              </span>
+            </button>
+          ))}
+          <p className="text-xs text-analytics-muted">
+            {leader.sample} partidos por equipo · escala de 0 a {fmt(max, 2)}{suffix}. Selecciona un equipo para comparar.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function GoalLines({ a, b, baseline }: { a: NonNullable<Analysis["a"]>; b: NonNullable<Analysis["b"]>; baseline?: Baseline }) {
+  const sides = [a, b];
+  if (sides.some((x) => !x.summary.sample)) return null;
+  const rows: { label: string; hit: (g: Game) => boolean; league: number | null | undefined }[] = [
+    ...GOAL_LINES.map((line) => ({
+      label: `Más de ${line}`,
+      hit: (g: Game) => g.gf + g.ga > line,
+      league: baseline?.lines.find((l) => l.line === line)?.rate,
+    })),
+    { label: "Ambos anotan", hit: (g: Game) => g.gf > 0 && g.ga > 0, league: baseline?.bothScoredRate },
+  ];
+  return (
+    <section className="mt-6" aria-labelledby="lines-title">
+      <h3 id="lines-title" className="font-display text-2xl font-normal tracking-wide">Líneas de gol</h3>
+      <p className="text-xs text-analytics-muted">
+        Partidos que superaron cada línea (Over). El resto quedó por debajo (Under). Compara cada equipo con el promedio de la competición.
+      </p>
+      <table className="mt-3 w-full table-fixed border-separate border-spacing-1 text-center text-xs tabular-nums sm:text-sm">
+        <thead>
+          <tr className="align-bottom">
+            <th scope="col" className="w-[27%] text-left font-semibold text-analytics-muted">Goles del partido</th>
+            {sides.map((x, i) => (
+              <th key={x.team.id} scope="col" className={`break-words border-b-4 px-1 pb-1 font-bold ${i ? "border-analytics-gold" : "border-analytics-signal"}`}>{x.team.name}</th>
+            ))}
+            <th scope="col" className="w-[19%] border-b-4 border-analytics-line pb-1 font-bold">Liga</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row" className="py-2 text-left font-semibold">{row.label}</th>
+              {sides.map((x) => {
+                const n = x.summary.games.filter(row.hit).length;
+                const rate = (n / x.summary.sample) * 100;
+                return (
+                  <td key={x.team.id} className="rounded-md py-2" style={heat(rate)}>
+                    <strong>{fmt(rate)}%</strong> <span className="block text-[11px] sm:inline">{n} de {x.summary.sample}</span>
+                  </td>
+                );
+              })}
+              <td className="rounded-md py-2 font-semibold" style={heat(row.league ?? 0)}>{row.league == null ? "—" : `${fmt(row.league)}%`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-analytics-muted">
+        Con {a.summary.sample} partidos, uno solo mueve {fmt(100 / a.summary.sample)} puntos porcentuales. Son conteos del pasado, no la probabilidad de que vuelva a ocurrir.
+      </p>
+    </section>
+  );
+}
+
+function GoalMatrix({ summary, name }: { summary: Summary; name: string }) {
+  if (!summary.games.length) return null;
+  const games = [...summary.games].reverse();
+  return (
+    <article className="min-w-0 rounded-xl border border-analytics-line p-3 sm:p-4">
+      <h3 className="break-words font-sans text-sm font-bold">{name} · mapa de goles</h3>
+      <div className="mt-3 grid grid-cols-5 gap-1">
+        {games.map((g) => (
+          <div key={g.id} title={`${g.opponent} · ${g.gf}-${g.ga} · ${day(g.date)}`} className="rounded p-2 text-center text-sm font-bold tabular-nums" style={heat(Math.min(g.gf + g.ga, 5) * 20)}>
+            {g.gf + g.ga}
+            <span className="block text-[11px] font-normal">{g.gf}-{g.ga}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex items-center gap-1 text-[11px] text-analytics-muted">
+        <span className="mr-1">Goles totales</span>
+        {[0, 1, 2, 3, 4, 5].map((n) => (
+          <span key={n} className="flex h-5 w-6 items-center justify-center rounded-sm font-semibold" style={heat(n * 20)}>{n === 5 ? "5+" : n}</span>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-analytics-muted">Debajo, el marcador visto desde el equipo. De más antiguo a más reciente.</p>
+    </article>
+  );
+}
+
+function ResultDonut({ summary, name }: { summary: Summary; name: string }) {
+  if (!summary.sample) return null;
+  const parts: [string, number, string][] = [
+    ["Ganados", summary.wins, "#098926"],
+    ["Empatados", summary.draws, "#DE9300"],
+    ["Perdidos", summary.losses, "#0E1217"],
+  ];
+  return (
+    <article className="min-w-0 rounded-xl border border-analytics-line p-3 sm:p-4">
+      <h3 className="break-words font-sans text-sm font-bold">{name}</h3>
+      <svg viewBox="0 0 140 140" className="mx-auto mt-2 w-full max-w-40" role="img" aria-label={`${name}: ${parts.map(([k, n]) => `${n} ${k.toLowerCase()}`).join(", ")}`}>
+        {parts.map(([k, n, color], i) => {
+          const share = (n / summary.sample) * 100;
+          const start = (parts.slice(0, i).reduce((sum, p) => sum + p[1], 0) / summary.sample) * 100;
+          // A small surface gap separates segments unless one fills the ring.
+          const length = share === 100 ? 100 : Math.max(0, share - 1);
+          return n ? <circle key={k} cx="70" cy="70" r="55" pathLength="100" fill="none" stroke={color} strokeWidth="14" strokeDasharray={`${length} ${100 - length}`} strokeDashoffset={-start} transform="rotate(-90 70 70)" /> : null;
+        })}
+        <text x="70" y="74" textAnchor="middle" fontSize="28" fill="currentColor" className="font-display">{fmt(summary.winRate)}%</text>
+        <text x="70" y="90" textAnchor="middle" fontSize="11" fill="currentColor">Victorias</text>
+      </svg>
+      <ul className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs">
+        {parts.map(([k, n, color]) => (
+          <li key={k} className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />{k} {n}</li>
+        ))}
+      </ul>
+    </article>
   );
 }
 
@@ -537,9 +886,9 @@ function Comparison({ data }: { data: Analysis }) {
     <>
       <div className="mt-5 grid gap-3 md:grid-cols-2">
         {[a, b].map(({ team, summary: x }, i) => (
-          <article key={team.id} className={`min-w-0 rounded-2xl border bg-analytics-panel-strong p-4 sm:p-5 ${i ? "border-analytics-gold/50" : "border-analytics-signal/50"}`}>
+          <article key={team.id} className={`min-w-0 rounded-2xl border border-t-4 bg-analytics-panel p-4 sm:p-5 ${i ? "border-analytics-gold" : "border-analytics-signal"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={`rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest ${i ? "border-analytics-gold/50 text-analytics-gold" : "border-analytics-signal/50 text-analytics-signal"}`}>
+              <span className={`rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest ${i ? "border-analytics-gold text-analytics-ink" : "border-analytics-signal text-analytics-signal"}`}>
                 Equipo {i ? "B" : "A"}
               </span>
               <span className="text-[11px] text-analytics-muted">Muestra: {x.sample}/{x.requested} · {x.totalAvailable} disponibles</span>
@@ -551,7 +900,7 @@ function Comparison({ data }: { data: Analysis }) {
             <dl className="mt-4 grid grid-cols-3 gap-2 border-y border-analytics-line py-4">
               <div className="min-w-0">
                 <dt className="text-[10px] leading-tight text-analytics-muted">Puntos / partido</dt>
-                <dd className={`mt-1 font-sans text-2xl font-extrabold tabular-nums ${i ? "text-analytics-gold" : "text-analytics-signal"}`}>{fmt(x.pointsAvg, 2)}</dd>
+                <dd className={`mt-1 font-sans text-2xl font-extrabold tabular-nums ${i ? "text-analytics-ink" : "text-analytics-signal"}`}>{fmt(x.pointsAvg, 2)}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-[10px] leading-tight text-analytics-muted">Victorias</dt>
@@ -588,6 +937,9 @@ function Comparison({ data }: { data: Analysis }) {
         ))}
       </div>
       <p className="mt-3 text-xs text-analytics-muted">G = ganado · E = empatado · P = perdido · más reciente primero.</p>
+      <GoalLines a={a} b={b} baseline={data.baseline} />
+      <div className="mt-5 grid grid-cols-2 gap-2"><ResultDonut summary={s} name={a.team.name}/><ResultDonut summary={t} name={b.team.name}/></div>
+      <div className="mt-3 grid gap-2 md:grid-cols-2"><GoalMatrix summary={s} name={a.team.name}/><GoalMatrix summary={t} name={b.team.name}/></div>
 
       <div className="mt-6">
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -705,7 +1057,7 @@ function Metric({ label, a, b, suffix = "" }: { label: string; a: number | null;
       <div className="mb-2 grid grid-cols-[52px_minmax(0,1fr)_52px] items-center gap-2 text-xs sm:grid-cols-[80px_minmax(0,1fr)_80px] sm:text-sm">
         <span className="font-extrabold text-analytics-signal tabular-nums">{fmt(a, 2)}{a === null ? "" : suffix}</span>
         <span className="break-words text-center leading-tight text-analytics-muted">{label}</span>
-        <span className="text-right font-extrabold text-analytics-gold tabular-nums">{fmt(b, 2)}{b === null ? "" : suffix}</span>
+        <span className="text-right font-extrabold text-analytics-ink tabular-nums">{fmt(b, 2)}{b === null ? "" : suffix}</span>
       </div>
       {comparable ? (
         <div aria-hidden="true" className="grid grid-cols-2 gap-1.5">

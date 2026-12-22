@@ -86,6 +86,21 @@ export type ArchiveInfo = {
   retrieved: string;
   sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number; license?: "CC-BY-4.0" }>;
 };
+/** Observed base rates of the selected archive: context for team samples, never a forecast. */
+export type Baseline = {
+  matches: number;
+  goalsAvg: number | null;
+  homeWinRate: number | null;
+  drawRate: number | null;
+  awayWinRate: number | null;
+  bothScoredRate: number | null;
+  /** Share of team appearances (for the selected venue) without conceding. */
+  cleanSheetRate: number | null;
+  lines: Array<{ line: number; rate: number | null }>;
+  /** Regulation-time scorelines, [home][away]; index 5 groups five or more goals. */
+  scores: number[][];
+};
+export const GOAL_LINES = [0.5, 1.5, 2.5, 3.5, 4.5] as const;
 export type AnalysisFilters = {
   league: number;
   window: WindowSize;
@@ -220,6 +235,44 @@ export function summarize(games: Game[], window: WindowSize): Summary {
     away,
   };
 }
+export function leagueBaseline(matches: Match[], venue: Venue = "all"): Baseline {
+  const valid = matches.filter((m) => validScore(m.home_score) && validScore(m.away_score));
+  const n = valid.length;
+  const scores = Array.from({ length: 6 }, () => Array<number>(6).fill(0));
+  let goals = 0,
+    homeWins = 0,
+    draws = 0,
+    both = 0,
+    homeClean = 0,
+    awayClean = 0;
+  for (const m of valid) {
+    const h = m.home_score!,
+      a = m.away_score!;
+    goals += h + a;
+    if (h > a) homeWins++;
+    if (h === a) draws++;
+    if (h > 0 && a > 0) both++;
+    if (a === 0) homeClean++;
+    if (h === 0) awayClean++;
+    scores[Math.min(h, 5)][Math.min(a, 5)]++;
+  }
+  const clean =
+    venue === "home" ? homeClean : venue === "away" ? awayClean : homeClean + awayClean;
+  return {
+    matches: n,
+    goalsAvg: average(goals, n),
+    homeWinRate: percent(homeWins, n),
+    drawRate: percent(draws, n),
+    awayWinRate: percent(n - homeWins - draws, n),
+    bothScoredRate: percent(both, n),
+    cleanSheetRate: percent(clean, venue === "all" ? 2 * n : n),
+    lines: GOAL_LINES.map((line) => ({
+      line,
+      rate: percent(valid.filter((m) => m.home_score! + m.away_score! > line).length, n),
+    })),
+    scores,
+  };
+}
 export function buildAnalysis(
   rows: Match[],
   filters: AnalysisFilters,
@@ -294,7 +347,18 @@ export function buildAnalysis(
           a.team.id,
         ).slice(0, filters.window)
       : [];
+  // Relegated or absent teams must not rank with months-old samples beside current ones.
+  const latestSeason = historical.reduce<number | null>(
+    (max, m) => (m.season !== null && (max === null || m.season > max) ? m.season : max),
+    null,
+  );
+  const active = new Set(
+    historical
+      .filter((m) => latestSeason === null || m.season === latestSeason)
+      .flatMap((m) => [m.home_team_id!, m.away_team_id!]),
+  );
   const eligible = catalog
+    .filter((team) => active.has(team.id))
     .map(team => ({ team, summary: summarize(teamGames(historical, team.id, filters.venue), filters.window) }))
     .filter(t => t.summary.sample >= filters.window);
   const byPoints = [...eligible].sort((a,b) =>
@@ -316,13 +380,35 @@ export function buildAnalysis(
     { id:"firstHalf", label:"Gol en primera mitad", unit:"%", key:"firstHalfGoalRate", asc:false },
     { id:"secondHalf", label:"Gol en segunda mitad", unit:"%", key:"secondHalfGoalRate", asc:false },
   ] as const;
-  const radar = metricSpecs.map(m => ({
-    id:m.id,label:m.label,unit:m.unit,
-    entries:eligible.filter(t => t.summary[m.key] !== null &&
-      (!(m.id === "firstHalf" || m.id === "secondHalf") || t.summary.halfSample === filters.window))
-      .sort((a,b) => (m.asc ? 1 : -1) * (a.summary[m.key]! - b.summary[m.key]!) || a.team.name.localeCompare(b.team.name,"es"))
-      .slice(0,5).map(t => ({team:t.team,value:t.summary[m.key]!,sample:t.summary.sample,first:t.summary.first,last:t.summary.last})),
-  }));
+  const radar = metricSpecs.map((m) => {
+    const ranked = eligible
+      .filter(
+        (t) =>
+          t.summary[m.key] !== null &&
+          (!(m.id === "firstHalf" || m.id === "secondHalf") ||
+            t.summary.halfSample === filters.window),
+      )
+      .sort(
+        (a, b) =>
+          (m.asc ? 1 : -1) * (a.summary[m.key]! - b.summary[m.key]!) ||
+          a.team.name.localeCompare(b.team.name, "es"),
+      );
+    return {
+      id: m.id,
+      label: m.label,
+      unit: m.unit,
+      lowerIsBetter: m.asc,
+      /** Teams sharing the leading value; alphabetical order is not a tie-break. */
+      leaders: ranked.filter((t) => t.summary[m.key] === ranked[0].summary[m.key]).length,
+      entries: ranked.slice(0, 5).map((t) => ({
+        team: t.team,
+        value: t.summary[m.key]!,
+        sample: t.summary.sample,
+        first: t.summary.first,
+        last: t.summary.last,
+      })),
+    };
+  });
   const latest = historical.reduce<string | null>(
     (s, r) => (!s || r.updated_at > s ? r.updated_at : s),
     null,
@@ -337,6 +423,7 @@ export function buildAnalysis(
     h2h,
     ranking,
     radar,
+    baseline: leagueBaseline(historical, filters.venue),
     archive,
     upcoming,
     fixture: fixture ?? null,

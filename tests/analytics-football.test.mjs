@@ -6,6 +6,7 @@ import {
   teamGames,
   summarize,
   buildAnalysis,
+  leagueBaseline,
 } from "../src/lib/analytics/football.ts";
 import { analyticsQuery, analyticsPageSearch, analyticsPageFilters } from "../src/lib/analytics/query.ts";
 const now = Date.parse("2026-12-21T18:00:00Z");
@@ -216,4 +217,34 @@ test("updated European competitions use licensed, deduplicated recent rows with 
     }
   }
   for (const id of [262, 128, 239, 253]) assert.equal(archiveSnapshot(id).info.license, "CC0-1.0");
+});
+
+test("league baseline counts observed scorelines and goal lines, with venue-aware clean sheets", () => {
+  const rows = confirmedMatches([
+    make(1, { home_score: 2, away_score: 0 }),
+    make(2, { home_score: 1, away_score: 1 }),
+    make(3, { home_score: 0, away_score: 6 }),
+    make(4, { home_score: 3, away_score: 0 }),
+  ], now);
+  const all = leagueBaseline(rows);
+  assert.deepEqual([all.matches, all.goalsAvg, all.homeWinRate, all.drawRate, all.awayWinRate], [4, 3.25, 50, 25, 25]);
+  assert.equal(all.bothScoredRate, 25);
+  assert.deepEqual(all.lines.map((l) => l.rate), [100, 100, 50, 25, 25]);
+  assert.equal(all.scores[0][5], 1);
+  assert.equal(all.scores.flat().reduce((a, b) => a + b, 0), 4);
+  assert.deepEqual(["all", "home", "away"].map((v) => leagueBaseline(rows, v).cleanSheetRate), [37.5, 50, 25]);
+  assert.equal(leagueBaseline([]).goalsAvg, null);
+});
+
+test("rankings exclude teams absent from the latest season and disclose ties", () => {
+  const rows = [
+    ...Array.from({ length: 5 }, (_, i) => make(i + 1)),
+    ...Array.from({ length: 5 }, (_, i) => make(i + 300, { season: 2025, home_team_id: 8, away_team_id: 9, home_team_name: "Old", away_team_name: "Older", home_score: 9 })),
+  ];
+  const data = buildAnalysis(rows, base, now);
+  for (const m of data.radar) assert.ok(m.entries.every((e) => [1, 2].includes(e.team.id)));
+  assert.equal(data.radar.find((m) => m.id === "over25").leaders, 2);
+  assert.equal(data.radar.find((m) => m.id === "form").leaders, 1);
+  assert.equal(data.radar.find((m) => m.id === "firstHalf").leaders, 0);
+  assert.ok(buildAnalysis(rows, { ...base, season: 2025 }, now).radar[0].entries.some((e) => e.team.id === 8));
 });

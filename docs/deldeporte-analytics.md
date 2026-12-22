@@ -36,3 +36,6 @@ Fuente verificada: https://github.com/marksixdata/football-basketball-results (R
 
 ## Siguiente evolución
 Verificar licencia actual antes de integrar datos del proveedor. Guardar fuente, licencia, periodo y fecha de vigencia por dataset. Si se actualizan los archivos abiertos, validar conteos y fechas de corte, preservar versiones, no combinar con datos de permiso pendiente. Integrar próximos partidos, lesiones, alineaciones, NFL y NBA solo con fuentes comprobadas; no hacer pasar datos históricos por actualidad.
+
+## Contexto estadístico (fase 1 visual)
+La respuesta de la API añade `baseline`: tasas observadas de la competición en la misma selección (resultado, promedio de goles, líneas 0.5 a 4.5, ambos anotan, porterías a cero y matriz de marcadores). Sirve para contextualizar la muestra de cada equipo; no es una probabilidad futura ni incorpora cuotas. Cada ranking informa `leaders` (equipos empatados en el primer lugar) y `lowerIsBetter`. Solo compiten equipos con partidos en la temporada más reciente de la selección, para no mezclar equipos descendidos con muestras antiguas. Un archivo con más de cuatro meses de retraso frente al más reciente se marca como «Archivo antiguo».
