@@ -20,7 +20,7 @@ export function RecentPublishedNews({ articles }: { articles: ArticleRow[] }) {
             <li key={article.id} className="min-w-0 border-b border-border">
               <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block py-3">
                 <span className="flex flex-wrap items-center gap-1.5"><span className="text-[10px] font-bold uppercase tracking-widest text-primary">{CATEGORY_MAP[article.category]?.name ?? article.category}</span><FootballTag region={article.region} /></span>
-                <h3 className="mt-0.5 break-words text-sm font-semibold leading-snug group-hover:text-primary">{article.title}</h3>
+                <h3 className="mt-0.5 break-words font-sans text-[15px] font-semibold leading-snug tracking-tight group-hover:text-primary">{article.title}</h3>
                 <time dateTime={article.published_at} className="mt-1 block text-xs text-muted-foreground">
                   {formatHeadlineDate(article.published_at)}
                 </time>

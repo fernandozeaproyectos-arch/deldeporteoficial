@@ -19,6 +19,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { SmartCover } from "@/components/SmartCover";
+import { showsBreaking } from "@/lib/news-priority";
 import { ArticleTypeBadge } from "@/components/ArticleTypeBadge";
 import { GalleryLightbox } from "@/components/GalleryLightbox";
 import {sportsEntities} from "@/lib/sports-entities";
@@ -427,7 +428,10 @@ function ArticlePage() {
               {cat?.name}
             </Link>
           </div>
-          <ArticleTypeBadge type={article.article_type} size="md" />
+          {/* "Noticia" no aporta nada y "Última hora" sólo vale mientras lo es. */}
+          {article.article_type !== "noticia" && (article.article_type !== "breaking" || showsBreaking(article)) && (
+            <ArticleTypeBadge type={article.article_type} size="md" />
+          )}
           {isStoryTheme(article.story_theme) && (
             <Link to="/categoria/$slug" params={{ slug: "historias" }}
               className="rounded border border-border px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground">

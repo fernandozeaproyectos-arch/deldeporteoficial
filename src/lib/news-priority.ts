@@ -179,6 +179,28 @@ export function isBreakingEligible(ageHours: number | null): boolean {
   return ageHours !== null && ageHours >= -2 && ageHours <= 3;
 }
 
+const URGENT =
+  / (ultima hora|ultimo momento|urgente|bombazo|oficial|oficializo|oficializa|confirmado|confirma|confirmo|anuncia|anuncio|renuncia|renuncio|dimite|dimitio|destituye|destituyo|destituido|despide|despidio|despedido|cesado|muere|murio|fallece|fallecio|lesion|lesiona|lesiono|lesionado|operado|suspendido|suspenden|sancionado|sancionan|detenido|detienen|asaltaron) /;
+const TIMELESS =
+  /^ (los|las) (\w+ )?(mejores|peores|partidos|fichajes|datos|claves|jugadores|equipos) | (uno por uno|mapa de|todos los|todas las|estos son|estos han sido|en la era de|historia de|en la historia|donde ver|que es|quien es|asi fue|asi es|informe|ranking|estadisticas) /;
+
+/** Un titular urgente cuenta un hecho nuevo; preguntas, listas y repasos nunca lo son. */
+export function isUrgentHeadline(title: string): boolean {
+  if (/[¿?]/.test(title)) return false;
+  const text = norm(title);
+  return URGENT.test(text) && !TIMELESS.test(text);
+}
+
+/**
+ * ¿La nota debe mostrar "Última hora" ahora? Si la marcó una persona, durante
+ * 24 horas; si la marcó el ciclo automático, sólo con un titular urgente y 6 horas.
+ */
+export function showsBreaking(article: { title: string; published_at: string; automated?: boolean }, nowMs = Date.now()): boolean {
+  const age = (nowMs - Date.parse(article.published_at)) / 3_600_000;
+  if (!Number.isFinite(age)) return false;
+  return article.automated ? age <= 6 && isUrgentHeadline(article.title) : age <= 24;
+}
+
 export function ageHoursOf(iso?: string | null): number | null {
   if (!iso) return null;
   const ts = Date.parse(iso);

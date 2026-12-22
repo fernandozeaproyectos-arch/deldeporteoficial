@@ -30,6 +30,8 @@ interface Props {
   /** Optional mosaic replacement; other lists retain their text-card fallback. */
   onCoverUnavailable?: () => void;
   coverFallback?: ReactNode;
+  /** On phones, a small photo beside the headline instead of a full-width card. */
+  row?: boolean;
 }
 
 const ArchiveTag = () => (
@@ -61,7 +63,7 @@ function ArticleTextCard({ article }: Props) {
   return (
     <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block border-b border-border py-4">
       <span className="flex flex-wrap items-center gap-1.5"><span className="text-xs font-bold uppercase text-primary">{CATEGORY_MAP[article.category]?.name ?? article.category}</span><FootballTag region={article.region} /></span>
-      <h3 className="mt-2 break-words font-display text-xl group-hover:text-primary">{article.title}</h3>
+      <h3 className="mt-2 break-words font-sans font-bold leading-snug tracking-tight text-lg group-hover:text-primary">{article.title}</h3>
       <time dateTime={article.published_at} className="mt-2 block text-xs text-muted-foreground">{formatDate(article.published_at)}</time>
     </Link>
   );
@@ -78,7 +80,7 @@ function VideoCoverPlaceholder({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function ArticleCardContent({ article, size = "md", videoPreviewUnavailable = false }: Props & { videoPreviewUnavailable?: boolean }) {
+function ArticleCardContent({ article, size = "md", row = false, videoPreviewUnavailable = false }: Props & { videoPreviewUnavailable?: boolean }) {
   const cat = CATEGORY_MAP[article.category];
   const isArchive = Boolean((article as any).is_archive_recovery);
   // Every card is a story: only special formats (video, analysis, result…) need a badge.
@@ -161,7 +163,7 @@ function ArticleCardContent({ article, size = "md", videoPreviewUnavailable = fa
             <FootballTag region={article.region} />
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="xs" />}
           </div>
-          <h4 className="mt-1 font-display text-base leading-tight group-hover:text-primary transition-colors break-words">
+          <h4 className="mt-1 font-sans font-bold leading-snug tracking-tight text-[15px] group-hover:text-primary transition-colors break-words">
             {article.title}
           </h4>
           <div className="mt-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -174,12 +176,12 @@ function ArticleCardContent({ article, size = "md", videoPreviewUnavailable = fa
   }
 
   return (
-    <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-secondary">
+    <Link to="/noticia/$slug" params={{ slug: article.slug }} className={`group ${row ? "flex gap-3 sm:block" : "block"}`}>
+      <div className={`relative overflow-hidden rounded-md bg-secondary ${row ? "aspect-[4/3] w-28 shrink-0 self-start sm:aspect-[16/10] sm:w-full" : "aspect-[16/10]"}`}>
         <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-          {videoPreviewUnavailable ? <VideoCoverPlaceholder compact={false} /> : <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />}
+          {videoPreviewUnavailable ? <VideoCoverPlaceholder compact={row} /> : <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />}
         </div>
-        <div className="absolute inset-x-3 top-3 flex flex-wrap gap-1.5">
+        <div className={`absolute inset-x-3 top-3 flex-wrap gap-1.5 ${row ? "hidden sm:flex" : "flex"}`}>
           <span className="bg-primary/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
             {cat?.short ?? article.category}
           </span>
@@ -187,12 +189,21 @@ function ArticleCardContent({ article, size = "md", videoPreviewUnavailable = fa
           {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
         </div>
       </div>
-      <h3 className="mt-3 font-display text-lg leading-tight group-hover:text-primary transition-colors break-words">
+      <div className="min-w-0">
+      {row && (
+        <div className="flex flex-wrap items-center gap-1.5 sm:hidden">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-primary">{cat?.short ?? article.category}</span>
+          <FootballTag region={article.region} />
+          {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="xs" />}
+        </div>
+      )}
+      <h3 className={`font-sans font-bold leading-snug tracking-tight group-hover:text-primary transition-colors break-words ${row ? "mt-1 text-[15px] sm:mt-3 sm:text-[17px]" : "mt-3 text-[17px]"}`}>
         {article.title}
       </h3>
       <div className="mt-1 flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
         {formatDate(article.published_at)}
         {isArchive && <ArchiveTag />}
+      </div>
       </div>
     </Link>
   );

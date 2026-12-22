@@ -161,7 +161,7 @@ function Cards({
               coverFallback={a.video_url ? (
                 <>
                   <VideoEmbed url={a.video_url} dispatch title={a.title} />
-                  <h3 className="mt-3 font-display text-lg leading-tight break-words">
+                  <h3 className="mt-3 font-sans font-bold leading-snug tracking-tight text-[17px] break-words">
                     <a className="hover:text-primary" href={"/noticia/" + a.slug}>{a.title}</a>
                   </h3>
                 </>

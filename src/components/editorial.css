@@ -799,7 +799,7 @@
   .ed-project-hero { min-height: clamp(300px, 74vw, 420px); }
   .ed-project-hero-copy { padding: 18px; }
   .ed-project-hero-copy h1 { font-size: clamp(36px, 9vw, 61px); }
-  .ed-project-feed { scroll-margin-top: 290px; }
+  .ed-project-feed { scroll-margin-top: 130px; }
 }
 @media (max-width: 380px) {
   .ed-profile-identity { padding: 13px; }

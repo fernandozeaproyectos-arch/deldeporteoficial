@@ -1,6 +1,6 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast } from "lucide-react";
+import { ChevronDown, ChevronRight, MessageCircle, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { PUBLIC_NAV_CATEGORIES } from "@/lib/public-sections";
@@ -18,6 +18,7 @@ import "./utility-nav.css";
 import "./site-header.css";
 import { FootballRegions } from "./FootballRegions";
 import { ScoreBar } from "./ScoreBar";
+import { openChat } from "@/lib/site-chrome";
 
 export function SiteHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -25,6 +26,9 @@ export function SiteHeader() {
   const [footballOpen, setFootballOpen] = useState(false);
   const footballRef = useRef<HTMLElement>(null);
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const tucked = useTucked();
+  const { railRef, more, showMore } = useRail(pathname);
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const authWrapRef = useRef<HTMLDivElement>(null);
@@ -88,11 +92,13 @@ export function SiteHeader() {
   }
 
   return (
-    <header ref={footballRef} className="site-header sticky top-0 z-50 bg-background/95 backdrop-blur-xl shadow-sm">
+    <header ref={footballRef} className="site-header">
+      {/* On phones and tablets only this bar stays while reading; the tools scroll away with the page. */}
+      <div data-site-bar data-tucked={tucked && !searchOpen && !footballOpen} className="site-header__bar">
       <div className="border-b border-border">
-        <div className="site-header__row mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3">
+        <div className="site-header__row mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4">
           <Link to="/" className="flex shrink-0 items-center">
-            <img src={logo.url} alt="DelDeporte.com" className="site-header__logo h-12 w-auto object-contain sm:h-14 md:h-[4.125rem]" loading="eager" />
+            <img src={logo.url} alt="DelDeporte.com" className="site-header__logo w-auto object-contain" loading="eager" />
           </Link>
 
           <nav aria-label="Navegación principal" className="site-header__nav">
@@ -144,6 +150,12 @@ export function SiteHeader() {
             >
               {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </button>
+            {!pathname.startsWith("/chat") && (
+              <button type="button" onClick={openChat} aria-label="Abrir chat en vivo" className="site-header__chat">
+                <MessageCircle className="size-4" aria-hidden="true" />
+                {!user && <span>Chat</span>}
+              </button>
+            )}
 
             {searchOpen && q.trim().length >= 2 && (
               <div className="absolute right-0 top-full mt-2 w-[min(92vw,420px)] max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-popover shadow-elegant z-50">
@@ -252,14 +264,9 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {contributor && (
-        <a href="/mi-redaccion" className="flex min-h-12 items-center justify-center gap-2 bg-primary px-3 text-base font-bold text-primary-foreground">
-          <LayoutDashboard className="size-5" aria-hidden="true" /> Mi redacción
-        </a>
-      )}
       {/* Mobile category nav */}
       <div className="site-header__mobile-nav border-b border-border">
-        <nav aria-label="Navegación principal" className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
+        <nav ref={railRef} aria-label="Navegación principal" className="site-header__rail mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
           {PUBLIC_NAV_CATEGORIES.map((c) => (
             <span key={c.slug} className="contents">
             {c.slug === "otros-deportes" && <Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link>}
@@ -280,6 +287,11 @@ export function SiteHeader() {
             </span>
           ))}
         </nav>
+        {more && (
+          <button type="button" onClick={showMore} aria-label="Ver más secciones" className="site-header__more">
+            <ChevronRight className="size-5" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {footballOpen && (
@@ -289,8 +301,6 @@ export function SiteHeader() {
           </div>
         </nav>
       )}
-
-      <UtilityNav availability={availability} />
 
       {/* Mobile search drawer */}
       {searchOpen && (
@@ -308,8 +318,18 @@ export function SiteHeader() {
           </form>
         </div>
       )}
+      </div>
+
+      {contributor && (
+        <a href="/mi-redaccion" className="flex min-h-12 items-center justify-center gap-2 bg-primary px-3 text-base font-bold text-primary-foreground">
+          <LayoutDashboard className="size-5" aria-hidden="true" /> Mi redacción
+        </a>
+      )}
+      <div className="site-header__tools">
+      <UtilityNav availability={availability} />
 
       <ScoreBar />
+      </div>
     </header>
   );
 }
@@ -391,4 +411,48 @@ function useDebounce<T>(value: T, ms: number) {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
+}
+
+/** True while the reader moves down the page: the logo row steps aside until they scroll back up. */
+function useTucked() {
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 160) setTucked(false);
+      else if (Math.abs(y - last) < 8) return;
+      else setTucked(y > last);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return tucked;
+}
+
+/** The section row on small screens: keeps the current section in view and says when there is more. */
+function useRail(pathname: string) {
+  const railRef = useRef<HTMLElement>(null);
+  const [more, setMore] = useState(true);
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const check = () => setMore(rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 8);
+    check();
+    rail.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      rail.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+  useEffect(() => {
+    const rail = railRef.current;
+    const active = rail?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!rail || !active) return;
+    rail.scrollLeft += active.getBoundingClientRect().left - rail.getBoundingClientRect().left - 48;
+  }, [pathname]);
+  const showMore = () => railRef.current?.scrollBy({ left: railRef.current.clientWidth * 0.7, behavior: "smooth" });
+  return { railRef, more, showMore };
 }

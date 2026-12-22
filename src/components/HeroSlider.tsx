@@ -77,7 +77,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
               key={a.id}
               to="/noticia/$slug"
               params={{ slug: a.slug }}
-              className="group relative flex min-h-[420px] w-full shrink-0 flex-col justify-end md:min-h-[480px] lg:min-h-[540px]"
+              className="group relative flex min-h-[360px] w-full shrink-0 flex-col justify-end md:min-h-[480px] lg:min-h-[540px]"
             >
               {(i === index || i === (index + 1) % count || i === (index + count - 1) % count) && <SmartCover
                 src={a.image_url}
@@ -89,7 +89,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
                 className="absolute inset-0 transition-transform duration-[1.2s] group-hover:scale-105"
               />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-              <div className="relative mt-40 p-5 pb-10 md:mt-52 md:p-7 md:pb-10">
+              <div className="relative mt-28 p-5 pb-10 md:mt-52 md:p-7 md:pb-10">
                 <div className="mb-3 flex flex-wrap items-center gap-2"><span className="inline-flex w-fit items-center gap-2 bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />

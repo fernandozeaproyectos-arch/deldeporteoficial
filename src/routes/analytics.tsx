@@ -28,6 +28,7 @@ import { day, fmt, heat } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "@/components/analytics/Club";
 import { SeasonOutlook } from "@/components/analytics/SeasonOutlook";
 import { MarketTable, OddsCalculator, ShareComparison } from "@/components/analytics/BettingTools";
+import { stickyHeader } from "@/lib/site-chrome";
 import { ViewBar, ViewCards, ViewInvite, type AnalyticsView } from "@/components/analytics/ViewSwitch";
 import { KeepReading } from "@/components/analytics/KeepReading";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
@@ -229,7 +230,7 @@ function AnalyticsPage() {
   const openView = (next: AnalyticsView) => {
     setTab(next);
     requestAnimationFrame(() => {
-      const header = document.querySelector("header")?.offsetHeight ?? 0;
+      const header = stickyHeader()?.offsetHeight ?? 0;
       const top = blocks.current?.getBoundingClientRect().top ?? 0;
       if (top >= header) return;
       blocks.current?.focus({ preventScroll: true });

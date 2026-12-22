@@ -47,6 +47,7 @@ import {
   editorialScore,
   ageHoursOf,
   isBreakingEligible,
+  isUrgentHeadline,
   clasicoWindow,
   isClasicoTopic,
   mentionsClasicoClub,
@@ -1128,7 +1129,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
 
     const intendedArticleType = ["analisis", "claves"].includes(ctx.kind)
       ? "analisis"
-      : isBreakingEligible(ctx.ageHours)
+      : isBreakingEligible(ctx.ageHours) && isUrgentHeadline(clean.title)
       ? "breaking"
       : ctx.kind === "resultado"
         ? "resultado"

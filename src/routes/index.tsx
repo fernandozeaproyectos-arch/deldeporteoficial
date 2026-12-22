@@ -179,9 +179,11 @@ function Home() {
   // Más deportes reúne también el motociclismo en un único bloque.
   const otrosDeportes = categoryItems(sectionCategories("otros-deportes"), 4);
   const paired = pairHomeCategories(nba.length, tenis.length);
-  // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua.
+  // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua, sin repetir
+  // lo que la portada ya muestra en su sección.
+  const inSections = new Set([...futbol, ...f1, ...nfl, ...nba, ...tenis, ...otrosDeportes].map((a) => a.id));
   const sidebar = scored
-    .filter((s) => s.age <= 24 && !prominentIds.has(s.a.id))
+    .filter((s) => s.age <= 24 && !prominentIds.has(s.a.id) && !inSections.has(s.a.id))
     .sort((x, y) => x.age - y.age)
     .slice(0, 7)
     .map((s) => s.a);
@@ -213,12 +215,12 @@ function Home() {
             {sliderArticles.length > 0 && <section className="mx-auto max-w-[1400px] px-4 pt-6">
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className={related.length > 0 ? "lg:col-span-8" : "lg:col-span-12"}>
-                  <div className="min-h-[420px] md:min-h-[480px] lg:min-h-[540px]">
+                  <div className="min-h-[360px] md:min-h-[480px] lg:min-h-[540px]">
                     <HeroSlider articles={sliderArticles} />
                   </div>
                 </div>
                 {related.length > 0 && <aside className="lg:col-span-4">
-                  <div className="flex h-[420px] md:h-[480px] lg:h-[540px] flex-col rounded-lg border border-border bg-card">
+                  <div className="flex lg:h-[540px] flex-col rounded-lg border border-border bg-card">
                     <h3 className="border-b border-border px-4 py-3 font-display text-sm font-bold uppercase tracking-widest text-primary">
                       Lo más importante
                     </h3>
@@ -227,20 +229,22 @@ function Home() {
                         <CoverBoundary><Link
                           to="/noticia/$slug"
                           params={{ slug: leadStory.slug }}
-                          className="block border-b border-border p-3 hover:bg-secondary/60 transition"
+                          className="flex gap-3 border-b border-border p-3 hover:bg-secondary/60 transition lg:block"
                         >
-                          <div className="mb-2 aspect-video w-full overflow-hidden rounded">
+                          <div className="aspect-video w-20 shrink-0 self-start overflow-hidden rounded lg:mb-2 lg:w-full">
                             <ArticleCardImage article={leadStory} />
                           </div>
+                          <div className="min-w-0">
                           <div className="text-[10px] font-bold uppercase tracking-widest text-primary flex flex-wrap items-center gap-1.5">
                             {CATEGORY_MAP[leadStory.category]?.short ?? leadStory.category}
                             <FootballTag region={leadStory.region} />
                           </div>
-                          <h4 className="mt-1 font-display text-base leading-snug break-words hover:text-primary">
+                          <h4 className="mt-0.5 font-sans text-[15px] font-bold leading-snug tracking-tight break-words lg:mt-1 lg:text-[17px] hover:text-primary">
                             {leadStory.title}
                           </h4>
                           <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
                             {formatHomeDate(leadStory.published_at)}
+                          </div>
                           </div>
                         </Link></CoverBoundary>
                       )}
@@ -252,13 +256,13 @@ function Home() {
                               params={{ slug: a.slug }}
                               className="flex gap-3 p-3 hover:bg-secondary/60 transition"
                             >
-                              <div className="aspect-video w-20 shrink-0 overflow-hidden rounded"><ArticleCardImage article={a} /></div>
+                              <div className="aspect-video w-20 shrink-0 self-start overflow-hidden rounded"><ArticleCardImage article={a} /></div>
                               <div className="min-w-0">
                                 <div className="text-[10px] font-bold uppercase tracking-widest text-primary flex flex-wrap items-center gap-1.5">
                                   {CATEGORY_MAP[a.category]?.short ?? a.category}
                                   <FootballTag region={a.region} />
                                 </div>
-                                <h4 className="mt-0.5 text-sm font-semibold leading-snug break-words hover:text-primary">
+                                <h4 className="mt-0.5 font-sans text-[15px] font-semibold leading-snug tracking-tight lg:text-sm break-words hover:text-primary">
                                   {a.title}
                                 </h4>
                                  <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -374,9 +378,9 @@ function CategoryMosaic({ articles, onCoverUnavailable, compact = false, classNa
   className?: string;
 }) {
   return (
-    <div className={`grid gap-6 ${mosaicColumns(articles.length, compact)} ${className}`}>
-      {articles.map((article) => (
-        <ArticleCard key={mosaicCoverKey(article)} article={article} size="md"
+    <div className={`grid gap-4 sm:gap-6 ${mosaicColumns(articles.length, compact)} ${className}`}>
+      {articles.map((article, index) => (
+        <ArticleCard key={mosaicCoverKey(article)} article={article} size="md" row={index > 0}
           onCoverUnavailable={() => onCoverUnavailable(article)} />
       ))}
     </div>
@@ -394,7 +398,7 @@ function SectionTitle({ title, slug, subtitle }: { title: string; slug?: string;
         <Link
           to="/categoria/$slug"
           params={{ slug }}
-          className="text-xs font-bold uppercase tracking-widest text-primary hover:underline"
+          className="shrink-0 whitespace-nowrap text-xs font-bold uppercase tracking-widest text-primary hover:underline"
         >
           Ver todo →
         </Link>

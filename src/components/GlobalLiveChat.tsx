@@ -6,6 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { LiveChat } from "./LiveChat";
 import { getLiveChatTopic } from "@/lib/chat.functions";
+import { onOpenChat, stickyHeader } from "@/lib/site-chrome";
 
 const STORAGE_KEY = "dd_chat_open";
 const NOTIFIED_KEY = "dd_chat_notified_events";
@@ -22,6 +23,8 @@ export function GlobalLiveChat() {
       if (v === "1") setOpen(true);
     } catch {}
   }, []);
+
+  useEffect(() => onOpenChat(() => setOpen(true)), []);
 
   useEffect(() => {
     if (!mounted) return;
@@ -66,7 +69,7 @@ export function GlobalLiveChat() {
   useEffect(() => {
     if (!mounted || !open) return;
     const compute = () => {
-      const header = document.querySelector("header");
+      const header = stickyHeader();
       const bottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
       setMaxH(Math.max(320, window.innerHeight - bottom - 24));
     };
@@ -84,17 +87,18 @@ export function GlobalLiveChat() {
 
   return (
     <>
+      {/* En móvil y tableta el chat se abre desde el encabezado: aquí taparía la lectura. */}
       {/* En posiciones móvil, el acceso queda en el flujo junto al pie, sin tapar estadísticas. */}
       {!open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir chat en vivo"
-          className={`${pathname === "/posiciones" ? "mx-4 my-4 px-4 py-3 lg:fixed lg:bottom-4 lg:right-4 lg:m-0" : "fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 h-12 w-12 justify-center p-0 sm:bottom-4 sm:right-4 sm:h-auto sm:w-auto sm:px-4 sm:py-3"} z-50 inline-flex items-center gap-2 rounded-full bg-primary text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90`}
+          className={`${pathname === "/posiciones" ? "mx-4 my-4 px-4 py-3 lg:fixed lg:bottom-4 lg:right-4 lg:m-0" : "fixed bottom-4 right-4 px-4 py-3 max-[1099.98px]:hidden"} z-50 inline-flex items-center gap-2 rounded-full bg-primary text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90`}
         >
           <MessageCircle className="h-5 w-5" />
-          <span className={pathname === "/posiciones" ? "inline" : "hidden sm:inline"}>Chat en vivo</span>
-          <span aria-hidden="true" className={`${pathname === "/posiciones" ? "ml-1" : "absolute right-1.5 top-1.5 sm:static sm:ml-1"} inline-flex h-2 w-2 rounded-full bg-white animate-pulse`} />
+          <span>Chat en vivo</span>
+          <span aria-hidden="true" className={`ml-1 inline-flex h-2 w-2 rounded-full bg-white animate-pulse`} />
         </button>
       )}
 

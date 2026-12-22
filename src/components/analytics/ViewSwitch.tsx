@@ -81,7 +81,7 @@ export function ViewBar({ view, onChange, after, until }: { view: AnalyticsView;
   }, [after, until]);
   if (!shown) return null;
   return (
-    <div data-view-bar role="group" aria-label="Cambiar de vista" className="analytics-rise fixed bottom-4 left-3 right-24 z-40 grid grid-cols-2 gap-1 rounded-full border border-[#2C353F] bg-[#0E1217] p-1 shadow-xl sm:right-60 lg:left-1/2 lg:right-auto lg:w-96 lg:-translate-x-1/2">
+    <div data-view-bar role="group" aria-label="Cambiar de vista" className="analytics-rise fixed bottom-4 inset-x-3 z-40 grid grid-cols-2 gap-1 rounded-full border border-[#2C353F] bg-[#0E1217] p-1 shadow-xl sm:left-1/2 sm:right-auto sm:w-96 sm:-translate-x-1/2">
       {VIEWS.map(({ id, name, Icon }) => (
         <button
           key={id}
