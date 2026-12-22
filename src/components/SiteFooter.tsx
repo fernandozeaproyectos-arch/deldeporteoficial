@@ -1,11 +1,12 @@
 import { TalentLink } from "./TalentBanner";
 import { Link } from "@tanstack/react-router";
-import { Instagram, Mail, Rss } from "lucide-react";
+import { ChevronDown, Instagram, Mail, Rss } from "lucide-react";
 import { PUBLIC_CATEGORIES } from "@/lib/public-sections";
+import type { ReactNode } from "react";
 import logo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
 
 const heading = "mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground";
-const item = "inline-block py-1 hover:text-primary lg:py-0.5";
+const item = "inline-flex min-h-11 items-center py-1 hover:text-primary md:min-h-0 lg:py-0.5";
 const icon =
   "inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary";
 
@@ -19,14 +20,14 @@ function TikTokIcon() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-12 border-t border-border bg-card">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-6 px-4 py-6 lg:py-5 md:grid-cols-[1.3fr_1.4fr_1fr] lg:gap-x-10">
+    <footer className="mt-8 border-t border-border bg-card pb-20 md:mt-12 lg:pb-0">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 md:gap-y-6 md:py-6 lg:py-5 md:grid-cols-[1.3fr_1.4fr_1fr] lg:gap-x-10">
         <div className="col-span-2 min-w-0 md:col-span-1">
-          <img src={logo.url} alt="DelDeporte.com" className="h-11 w-auto max-w-full object-contain" />
-          <p className="mt-2 text-sm text-muted-foreground">
+          <img src={logo.url} alt="DelDeporte.com" className="h-9 md:h-11 w-auto max-w-full object-contain" />
+          <p className="mt-1 text-xs text-muted-foreground md:mt-2 md:text-sm">
             Información deportiva y cobertura internacional.
           </p>
-          <ul className="mt-3 flex flex-wrap gap-1.5">
+          <ul className="mt-2 flex flex-wrap gap-1.5 md:mt-3">
             <li>
               <a className={icon} href="mailto:contacto@deldeporte.com" aria-label="Correo: contacto@deldeporte.com" title="contacto@deldeporte.com">
                 <Mail className="h-4 w-4" aria-hidden="true" />
@@ -49,28 +50,17 @@ export function SiteFooter() {
             </li>
           </ul>
         </div>
-        <nav aria-label="Deportes" className="col-span-2 min-w-0 md:col-span-1">
+        <div className="col-span-2 divide-y divide-border border-y border-border md:hidden">
+          <FooterDisclosure title="Deportes"><SportsLinks /></FooterDisclosure>
+          <FooterDisclosure title="El medio"><MediaLinks /></FooterDisclosure>
+        </div>
+        <nav aria-label="Deportes" className="hidden min-w-0 md:block">
           <h4 className={heading}>Deportes</h4>
-          <ul className="grid grid-cols-2 gap-x-4 text-sm">
-            {PUBLIC_CATEGORIES.map((c) => (
-              <li key={c.slug}>
-                <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>
-                  {c.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <SportsLinks />
         </nav>
-        <nav aria-label="El medio" className="col-span-2 min-w-0 md:col-span-1">
+        <nav aria-label="El medio" className="hidden min-w-0 md:block">
           <h4 className={heading}>El medio</h4>
-          <ul className="text-sm">
-            <li><Link to="/quienes-somos" className={item}>Quiénes somos</Link></li>
-            <li><Link to="/revista" className={item}>Revista digital</Link></li>
-            <li><Link to="/mediakit" className={item}>Media Kit</Link></li>
-            <li><TalentLink origin="footer" className={item}>Únete al equipo</TalentLink></li>
-            <li><Link to="/contacto" className={item}>Contacto</Link></li>
-            <li><Link to="/estandares-editoriales" className={item}>Estándares editoriales</Link></li>
-          </ul>
+          <MediaLinks />
         </nav>
       </div>
       <div className="border-t border-border">
@@ -78,7 +68,7 @@ export function SiteFooter() {
           <span>
             © {new Date().getFullYear()} DelDeporte.com — Todos los derechos reservados. DelDeporte Media · Razón social responsable de la línea editorial.
           </span>
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-0 lg:shrink-0">
             <Link to="/politica-de-privacidad" className="py-1 transition-colors hover:text-foreground">
               Política de Privacidad
             </Link>
@@ -90,5 +80,48 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  );
+}
+
+function FooterDisclosure({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown className="h-4 w-4 shrink-0 text-primary transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <nav aria-label={title} className="pb-2">{children}</nav>
+    </details>
+  );
+}
+
+function SportsLinks() {
+  return (
+    <ul className="grid grid-cols-2 gap-x-4 text-sm">
+      {PUBLIC_CATEGORIES.filter((c) => c.slug !== "otros-deportes").map((c) => (
+        <li key={c.slug}>
+          <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>{c.name}</Link>
+        </li>
+      ))}
+      <li><Link to="/analytics" className={item}>Analytics</Link></li>
+      {PUBLIC_CATEGORIES.filter((c) => c.slug === "otros-deportes").map((c) => (
+        <li key={c.slug}>
+          <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>{c.name}</Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MediaLinks() {
+  return (
+    <ul className="grid grid-cols-2 gap-x-4 text-sm md:block">
+      <li><Link to="/quienes-somos" className={item}>Quiénes somos</Link></li>
+      <li><Link to="/revista" className={item}>Revista digital</Link></li>
+      <li><Link to="/mediakit" className={item}>Media Kit</Link></li>
+      <li><TalentLink origin="footer" className={item}>Únete al equipo</TalentLink></li>
+      <li><Link to="/contacto" className={item}>Contacto</Link></li>
+      <li><Link to="/estandares-editoriales" className={item}>Estándares editoriales</Link></li>
+    </ul>
   );
 }

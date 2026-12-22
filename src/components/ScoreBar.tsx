@@ -17,7 +17,7 @@ export function ScoreBar() {
 
   if (!isLoading && shown.length === 0) {
     return (
-      <div className="border-y border-border bg-card">
+      <div className={`${!isError && pending.length === 0 ? "hidden md:block " : ""}border-y border-border bg-card`}>
         <div className="mx-auto max-w-[1400px] px-4 py-2.5 text-xs text-muted-foreground">
           {isError ? "No pudimos actualizar los marcadores" : pending.length > 0 ? "Marcadores pendientes de actualización" : "No hay eventos en vivo en este momento"}
         </div>

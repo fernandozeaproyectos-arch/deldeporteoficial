@@ -90,11 +90,11 @@ export function GlobalLiveChat() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Abrir chat en vivo"
-          className={`${pathname === "/posiciones" ? "mx-4 my-4 lg:fixed lg:bottom-4 lg:right-4 lg:m-0" : "fixed bottom-4 right-4"} z-50 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90`}
+          className={`${pathname === "/posiciones" ? "mx-4 my-4 px-4 py-3 lg:fixed lg:bottom-4 lg:right-4 lg:m-0" : "fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 h-12 w-12 justify-center p-0 sm:bottom-4 sm:right-4 sm:h-auto sm:w-auto sm:px-4 sm:py-3"} z-50 inline-flex items-center gap-2 rounded-full bg-primary text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90`}
         >
           <MessageCircle className="h-5 w-5" />
           <span className={pathname === "/posiciones" ? "inline" : "hidden sm:inline"}>Chat en vivo</span>
-          <span className="ml-1 inline-flex h-2 w-2 rounded-full bg-white animate-pulse" />
+          <span aria-hidden="true" className={`${pathname === "/posiciones" ? "ml-1" : "absolute right-1.5 top-1.5 sm:static sm:ml-1"} inline-flex h-2 w-2 rounded-full bg-white animate-pulse`} />
         </button>
       )}
 

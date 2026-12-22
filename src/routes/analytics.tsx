@@ -529,33 +529,46 @@ function AnalyticsPage() {
               )}
 
 
-              <section className="mt-5 rounded-2xl border border-analytics-line bg-analytics-panel/60 p-4 text-xs leading-relaxed text-analytics-muted sm:p-5">
+              <section className="mt-4 min-w-0 rounded-2xl border border-analytics-line bg-analytics-panel/60 p-3 text-xs leading-relaxed text-analytics-muted sm:mt-5 sm:p-5">
                 <h2 className="flex items-center gap-2 font-sans text-sm font-extrabold text-analytics-ink">
-                  <Info className="size-4 text-analytics-signal" aria-hidden="true" /> Fuente y metodología
+                  <Info className="size-4 shrink-0 text-analytics-signal" aria-hidden="true" /> Fuente y metodología
                 </h2>
-                <p className="mt-2">
-                  {data.source} {data.methodology} Los archivos pueden omitir jornadas; una racha termina al agotarse el historial disponible y puede ser mayor en la realidad.
-                </p>
-                <p className="mt-2">
-                  Archivo consultado el {data.archive?.retrieved ?? "No disponible"}; último marcador {day(data.coverage.last)}. Los indicadores describen el pasado; no predicen el resultado futuro.
-                </p>
-                <p className="mt-2">
-                  <strong className="text-analytics-ink">+18 · Juego responsable.</strong> Si apuestas, usa estos datos solo como contexto: no incluyen cuotas, lesiones ni alineaciones, y una muestra corta puede cambiar con un solo partido.
-                </p>
+                <p className="mt-2">{data.source}</p>
                 {data.archive && (
-                  <div className="mt-3 space-y-2 border-t border-analytics-line pt-3">
-                    <p>
-                      Fuentes: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">CC0 1.0</a>
-                      {data.archive.license !== "CC0-1.0" && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">CC BY 4.0</a> · Datos: <a href="https://jingbifen.net" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">Jingbifen (jingbifen.net)</a>. Fechas convertidas de Beijing a la jornada europea; nombres normalizados y registros repetidos excluidos.</>}{" "}Escudos: marcas de cada club, solo con fines de identificación
-                      · datos de archivo, no de la API de resultados en vivo.
-                    </p>
-                    {data.archive.sources.map((src) => (
-                      <p key={`${src.repo}/${src.path}/${src.blob}`} className="break-words">
-                        <a target="_blank" rel="noreferrer" href={`https://github.com/${src.repo}/blob/${src.license ? "HEAD" : "master"}/${src.path}`} className="text-analytics-signal underline underline-offset-2">{src.repo} / {src.path}</a> · {src.rows} marcadores incorporados de {src.totalEntries} registros {src.license ? "de la competición; CC BY 4.0" : "del archivo; CC0"}
-                      </p>
-                    ))}
-                  </div>
+                  <p className="mt-1 break-words">
+                    Licencias: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">CC0 1.0</a>
+                    {data.archive.license !== "CC0-1.0" && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">CC BY 4.0</a> · <a href="https://jingbifen.net" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">Jingbifen (jingbifen.net)</a></>}
+                  </p>
                 )}
+                <p className="mt-2">
+                  Archivo consultado: {data.archive?.retrieved ?? "No disponible"} · Último marcador: {day(data.coverage.last)}.
+                </p>
+                <p className="mt-2">
+                  <strong className="text-analytics-ink">+18 · Juego responsable.</strong> Datos históricos, no predicciones ni garantías. No incluyen cuotas, lesiones ni alineaciones.
+                </p>
+                <details className="group mt-2 border-t border-analytics-line">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 font-semibold text-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal [&::-webkit-details-marker]:hidden">
+                    Ver metodología, limitaciones y archivos
+                    <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div className="space-y-2 pb-1">
+                    <p>{data.methodology} Los archivos pueden omitir jornadas; una racha termina al agotarse el historial disponible y puede ser mayor en la realidad.</p>
+                    <p>Si apuestas, usa estos datos solo como contexto: una muestra corta puede cambiar con un solo partido.</p>
+                    {data.archive && (
+                      <>
+                        <p>
+                          {data.archive.license !== "CC0-1.0" && <>Fechas convertidas de Beijing a la jornada europea; nombres normalizados y registros repetidos excluidos.{" "}</>}
+                          Escudos: marcas de cada club, solo con fines de identificación · datos de archivo, no de la API de resultados en vivo.
+                        </p>
+                        {data.archive.sources.map((src) => (
+                          <p key={`${src.repo}/${src.path}/${src.blob}`} className="break-words">
+                            <a target="_blank" rel="noreferrer" href={`https://github.com/${src.repo}/blob/${src.license ? "HEAD" : "master"}/${src.path}`} className="text-analytics-signal underline underline-offset-2">{src.repo} / {src.path}</a> · {src.rows} marcadores incorporados de {src.totalEntries} registros {src.license ? "de la competición; CC BY 4.0" : "del archivo; CC0"}
+                          </p>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                </details>
               </section>
             </div>
           )}
