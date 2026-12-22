@@ -4,6 +4,7 @@ import worker from '../.output/server/index.mjs';
 const call = (path, method = 'GET') => worker.fetch(new Request('https://deldeporte.com' + path, { method }), {}, { waitUntil() {} });
 for (const path of [
   '/analytics',
+  '/analytics?v=2',
   '/analytics?utm_source=chatgpt.com',
   '/analytics?league=262&window=10&utm_source=chatgpt.com&fbclid=abc',
   '/analytics?league=999&utm_campaign=invalid&window=99',
@@ -13,6 +14,12 @@ for (const path of [
   const html = await res.text();
   assert.equal(res.status, 200, path);
   assert.ok(html.includes('Radar Analytics'), `Missing Analytics markup: ${path}`);
+  const socialImage = 'https://deldeporte.com/analytics-og.jpg';
+  for (const [attribute, key] of [['property', 'og:image'], ['name', 'twitter:image']]) {
+    const tags = (html.match(/<meta\b[^>]*>/g) ?? []).filter(tag => tag.includes(attribute + '="' + key + '"'));
+    assert.equal(tags.length, 1, 'Expected one ' + key + ' tag: ' + path);
+    assert.ok(tags[0].includes('content="' + socialImage + '"'), 'Missing Analytics thumbnail: ' + path);
+  }
   assert.ok(html.includes('Inteligencia avanzada detrás de cada jugada.'), path);
   assert.ok(!html.includes('This page didn'), path);
   console.log('PASS', path);
