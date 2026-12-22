@@ -3,7 +3,7 @@ import { mergeHomeFeed } from "./home-feed";
 import { createServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import type { CategorySlug } from "./categories";
-import { classifyFootball, footballRegion } from "./football-region";
+import { footballLabel, footballRegion } from "./football-region";
 import { sectionCategories } from "./public-sections";
 import {
   ARTICLE_CARD_FIELDS,
@@ -128,7 +128,7 @@ const CARD_FIELDS = `${ARTICLE_CARD_FIELDS}, source_url` as const;
 const sanitizeCard = (row: any): ArticleRow => {
   const { source_url, ...card } = row;
   const clean = sanitizeRow(card);
-  return row.category === "futbol" ? { ...clean, region: classifyFootball({ ...clean, source_url }) } : clean;
+  return row.category === "futbol" ? { ...clean, region: footballLabel({ ...clean, source_url }) } : clean;
 };
 
 export const getHomeFeed = createServerFn({ method: "GET" }).handler(async () => {
@@ -202,7 +202,7 @@ async function footballIndex() {
       throw Error("No se pudo cargar el archivo");
     }
     for (const row of data ?? []) {
-      const region = classifyFootball(sanitizeArticleRow(row));
+      const region = footballLabel(sanitizeArticleRow(row));
       if (region) byRegion.set(region, [...(byRegion.get(region) ?? []), row.id]);
     }
   }

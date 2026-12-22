@@ -4,6 +4,8 @@ import { finishRun, reconcileRuns } from "@/lib/rss-log.server";
 import { restoreCoverDeferredArticles } from "@/lib/cover-visibility-repair.server";
 import { loadCoverRegistry, hydrateCoverFingerprints } from "@/lib/cover-registry.server";
 import { repairPublishedCovers } from "@/lib/cover-repair.server";
+import { repairFootballCategories } from "@/lib/category-repair.server";
+import { confirmFootball } from "@/lib/sport-category";
 import type { ImageCandidate } from "@/lib/cover-image";
 import { appendArticleVideos, type ArticleVideo } from "@/lib/article-video";
 import { articleDetailProblems } from "@/lib/article-details";
@@ -875,6 +877,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
 
   const coverRegistry = await loadCoverRegistry(supabaseAdmin);
   const finishMaintenance=()=>runRssMaintenance(window,[
+    async()=>{runStats.repaired+=await repairFootballCategories(supabaseAdmin,assertLease);},
     async()=>{runStats.repaired+=await hydrateCoverFingerprints(supabaseAdmin,coverRegistry,assertLease);},
     async()=>{runStats.repaired+=await restoreCoverDeferredArticles(supabaseAdmin,coverRegistry,assertLease);},
     async()=>{runStats.repaired+=await repairPublishedCovers(supabaseAdmin,coverRegistry,assertLease);},
@@ -1110,7 +1113,11 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
       `${clean.title} ${clean.excerpt} ${clean.content.slice(0, 1600)}`,
       ctx.category,
     );
-    const finalCategory = decision.category ?? detectSportCategory(clean.content) ?? ctx.category;
+    const detectedCategory = decision.category ?? detectSportCategory(clean.content) ?? ctx.category;
+    // Fútbol sólo con una prueba clara; ante la duda, Más deportes.
+    const finalCategory = detectedCategory === "futbol"
+      ? confirmFootball({ ...clean, source_url: source.link })
+      : detectedCategory;
     if (!decision.confident && decision.category !== ctx.category) {
       reasons.push("categoría ambigua: requiere revisión");
     }

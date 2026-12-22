@@ -1,7 +1,9 @@
+import { confirmFootball } from "./sport-category";
+
 /**
  * Country or competition label of a football story. Stories do not store it, so it is derived from
- * the headline, the summary and the section of the source URL. With no clear signal there is no
- * label: a missing label is better than a wrong one.
+ * the headline, the summary and the section of the source URL. Football with no clear country or
+ * competition in the list is «Internacional»; stories of other sports have no label.
  */
 type Region = { slug: string; name: string; image: string | null; group: "competicion" | "pais" };
 const flag = (code: string) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/countries/500/${code}.png&w=40&h=40`;
@@ -26,6 +28,7 @@ export const FOOTBALL_REGIONS = [
   { slug: "uruguay", name: "Uruguay", image: flag("uru"), group: "pais" },
   { slug: "estados-unidos", name: "Estados Unidos", image: flag("usa"), group: "pais" },
   { slug: "portugal", name: "Portugal", image: flag("por"), group: "pais" },
+  { slug: "internacional", name: "Internacional", image: null, group: "pais" },
 ] as const satisfies readonly Region[];
 export type FootballRegion = (typeof FOOTBALL_REGIONS)[number]["slug"];
 const BY_SLUG = new Map<string, Region>(FOOTBALL_REGIONS.map((r) => [r.slug, r]));
@@ -52,7 +55,7 @@ const COMPETITIONS: [FootballRegion | "otro", RegExp][] = [
 const COUNTRIES: [FootballRegion, RegExp][] = [
   ["mexico", words("Liga ?MX(?: Femenil)?|LigaMX|LIGA MX|Liguilla|Liga (?:de )?Expansion|[Ff]utbol mexicano|FMF|Selecci[o]n [Mm]exicana|[Ee]l Tri(?: [Ff]emenil)?|Chivas|CHIVAS|Rebano Sagrado|Club America|Aguilas del America|Ame[Ii]rica [Ff]emenil|(?:el|al|del|El) America(?! (?:de Cali|Mineiro))|Cruz Azul|CRUZ AZUL|La Maquina|Pumas(?: UNAM)?|Tigres|TIGRES|Rayad[oa]s|Monterrey|Toluca|Pachuca|Tuzos|Santos Laguna|Atlas|Club Leon|Leon FC|Puebla|Necaxa|Queretaro|Gallos Blancos|Xolos|Tijuana|Mazatlan|Atletico (?:de )?San Luis|Bravos de Juarez|FC Juarez|Atlante|Guadalajara|Estadio Azteca|[Tt]orneo mexicano|Mexico")],
   ["argentina", words("Boca Juniors|Boca|Xeneize|River Plate|River|Millonario|Racing Club|Racing(?! (?:de )?(?:Santander|Ferrol))|La Academia|Independiente(?: Rivadavia)?(?! (?:Santa Fe|Medellin|del Valle))|Rojo|San Lorenzo|Ciclon|Rosario Central|Newell'?s(?: Old Boys)?|Estudiantes(?: de La Plata)?|Pincha|Gimnasia(?: de La Plata)?|Velez(?: Sarsfield)?|Huracan|Lanus|Banfield|Talleres|Belgrano|Instituto|Godoy Cruz|Platense|Tigre|Defensa y Justicia|Argentinos Juniors|Barracas Central|Deportivo Riestra|Riestra|Sarmiento|Aldosivi|Atletico Tucuman|Central Cordoba|Union de Santa Fe|Colon|Chacarita|Ferro|Quilmes|Almirante Brown|San Martin de (?:San Juan|Tucuman)|Berazategui|Torneo (?:Clausura|Apertura) 20\\d\\d|Copa Argentina|Trofeo de Campeones|Liga Profesional|Primera Nacional|Reducido|AFA|Scaloneta|[Ss]eleccion [Aa]rgentina|[Ff]utbol argentino|Argentina")],
-  ["espana", words("LaLiga|La Liga(?! MX| BetPlay| Profesional)|LALIGA|[Ss]uperliga [Ee]spanola|Florentino Perez|Valdebebas|Laporta|Copa del Rey|Supercopa de Espana|RFEF|Liga F|[Rr]eal Madrid(?: Castilla)?|REAL MADRID|el Madrid|El Madrid|del Madrid|al Madrid|Merengue|FC Barcelona|Barcelona|Barca|BARCA|Blaugrana|Camp Nou|Bernabeu|Atletico de Madrid|Atletico Madrid|El Atletico|el Atletico|Atleti|Colchonero|Athletic(?: Club| de Bilbao| Bilbao)?|San Mames|Real Sociedad|Sevilla|Real Betis|Betis|Valencia|Mestalla|Villarreal|Celta(?: de Vigo)?|Espanyol|Osasuna|Alaves|Getafe|Girona|Mallorca|Rayo Vallecano|Levante|Elche|Oviedo|Malaga|Racing de Santander|Deportivo de La Coruna|La Coruna|Depor|Riazor|Las Palmas|Granada|Cadiz|Zaragoza|Sporting de Gijon|Leganes|Pichichi|La Roja|[Ss]eleccion [Ee]spanola|[Ff]utbol espanol|Espana")],
+  ["espana", words("LaLiga|La Liga(?! MX| BetPlay| Profesional)|LALIGA|[Ss]uperliga [Ee]spanola|Florentino Perez|Valdebebas|(?:Raul )?Asencio|ASENCIO|Endrick|ENDRICK|Vinicius|VINICIUS|Mbappe|MBAPPE|Cubarsi|Lamine Yamal|Laporta|Copa del Rey|Supercopa de Espana|RFEF|Liga F|[Rr]eal Madrid(?: Castilla)?|REAL MADRID|el Madrid|El Madrid|del Madrid|al Madrid|Merengue|FC Barcelona|Barcelona|Barca|BARCA|Blaugrana|Camp Nou|Bernabeu|Atletico de Madrid|Atletico Madrid|El Atletico|el Atletico|Atleti|Colchonero|Athletic(?: Club| de Bilbao| Bilbao)?|San Mames|Real Sociedad|Sevilla|Real Betis|Betis|Valencia|Mestalla|Villarreal|Celta(?: de Vigo)?|Espanyol|Osasuna|Alaves|Getafe|Girona|Mallorca|Rayo Vallecano|Levante|Elche|Oviedo|Malaga|Racing de Santander|Deportivo de La Coruna|La Coruna|Depor|Riazor|Las Palmas|Granada|Cadiz|Zaragoza|Sporting de Gijon|Leganes|Pichichi|La Roja|[Ss]eleccion [Ee]spanola|[Ff]utbol espanol|Espana")],
   ["inglaterra", words("Premier League|Premier|FA Cup|Carabao(?: Cup)?|EFL|Championship|Manchester (?:City|United)|Man(?:chester)? City|Man United|(?<!Atlanta |Minnesota |D\\.C\\. )United|Old Trafford|Liverpool|Anfield|Arsenal(?! de Sarandi)|Chelsea|Tottenham(?: Hotspur)?|Spurs|Newcastle|Aston Villa|Everton|West Ham|Brighton|Crystal Palace|Fulham|Brentford|Bournemouth|Nottingham Forest|Leeds|Wolves|Wolverhampton|Leicester|Southampton|Sunderland|Burnley|Ipswich|Wembley|Inglaterra")],
   ["italia", words("Serie A|Calcio|Coppa Italia|Copa Italia|Juventus|Juve|Inter de Milan|Inter Milan|Inter(?! (?:de )?(?:Miami|Porto Alegre))|AC Milan|Milan|Napoli|Napoles|Roma|Lazio|Atalanta|Fiorentina|Bologna|Bolonia|Torino|Udinese|Genoa|Cagliari|Parma|Como 1907|el Como|Lecce|Verona|Azzurra|Italia")],
   ["alemania", words("Bundesliga|DFB(?:-Pokal)?|Copa de Alemania|Bayern(?: (?:de )?Mun(?:ich|chen))?|Munich|Borussia (?:Dortmund|Monchengladbach)|Dortmund|Bayer(?: 04)? Leverkusen|Leverkusen|RB Leipzig|Leipzig|Stuttgart|Eintracht(?: Frankfurt)?|Werder Bremen|Wolfsburg?o?|Schalke(?: 04)?|Hamburgo|Union Berlin|Hoffenheim|Friburgo|Alemania")],
@@ -155,4 +158,9 @@ export function classifyFootball(article: {
     }
   const best = [...score].sort((a, b) => b[1] - a[1] || first.get(a[0])! - first.get(b[0])!)[0];
   return best && best[1] >= 2 && best[0] !== "otro" ? (best[0] as FootballRegion) : null;
+}
+
+/** Label shown to readers: every story confirmed as football gets one. */
+export function footballLabel(article: Parameters<typeof classifyFootball>[0]): FootballRegion | null {
+  return confirmFootball(article) === "futbol" ? (classifyFootball(article) ?? "internacional") : null;
 }

@@ -98,7 +98,7 @@ export function isDisplayable(a: DisplayCandidate): boolean {
   if (/\b(?:am[eé]rica|chivas|barcelona|madrid)\s+protagonizan\b/i.test(title)) return false;
 
   // Categoría evidentemente incompatible con el tema del titular.
-  if (a.category) {
+  if (a.category && a.category !== "otros-deportes") {
     const detected = detectSportCategory(`${title} ${a.excerpt ?? ""}`);
     if (detected && detected !== a.category) return false;
   }

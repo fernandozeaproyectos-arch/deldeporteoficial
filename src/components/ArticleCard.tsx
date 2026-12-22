@@ -64,7 +64,8 @@ function ArticleTextCard({ article }: Props) {
 function ArticleCardContent({ article, size = "md" }: Props) {
   const cat = CATEGORY_MAP[article.category];
   const isArchive = Boolean((article as any).is_archive_recovery);
-  const showTypeBadge = article.article_type && article.article_type !== "breaking";
+  // Every card is a story: only special formats (video, analysis, result…) need a badge.
+  const showTypeBadge = article.article_type && !["breaking", "noticia"].includes(article.article_type);
   if (size === "hero") {
     return (
       <Link

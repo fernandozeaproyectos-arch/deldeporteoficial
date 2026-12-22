@@ -1099,7 +1099,8 @@ export function reviewPublication(input: {
       reasons.push("Mezcla varios deportes sin un tema predominante claro.");
     } else {
       const dominant = detectSportCategory(body);
-      if (dominant && dominant !== input.category) {
+      // Más deportes es el destino de lo dudoso: admite cualquier deporte.
+      if (dominant && dominant !== input.category && input.category !== "otros-deportes") {
         reasons.push(`El contenido es de ${dominant} y la categoría guardada es ${input.category}.`);
       }
     }
