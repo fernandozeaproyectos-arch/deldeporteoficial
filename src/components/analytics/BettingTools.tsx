@@ -3,6 +3,8 @@ import { Calculator, Download, Link2, Share2 } from "lucide-react";
 import type { Analysis } from "@/lib/analytics/football";
 import type { Market, MarketGroup } from "@/lib/analytics/markets";
 import { day, fmt, heat } from "@/lib/analytics/format";
+import { crestUrl } from "@/lib/analytics/crests";
+import { Club, TeamCrest } from "./Club";
 import { impliedProbability } from "@/lib/analytics/odds";
 
 const field =
@@ -54,6 +56,7 @@ export function MarketTable({ data, nameA, nameB }: Sides) {
                 scope="col"
                 className={`break-words border-b-4 px-1 pb-1 font-bold ${i ? "border-analytics-gold" : "border-analytics-signal"}`}
               >
+                <TeamCrest name={name} className="mx-auto mb-1 size-8" />
                 {name}
               </th>
             ))}
@@ -184,7 +187,8 @@ export function OddsCalculator({ data, nameA, nameB }: Sides) {
             <div key={label}>
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <dt className="min-w-0 break-words font-semibold">
-                  {label} <span className="font-normal text-xs text-analytics-muted">· {note}</span>
+                  {label === nameA || label === nameB ? <Club name={label} /> : label}{" "}
+                  <span className="font-normal text-xs text-analytics-muted">· {note}</span>
                 </dt>
                 <dd className="shrink-0 font-display text-2xl leading-none tabular-nums">
                   {pct(value)}
@@ -219,7 +223,20 @@ function shareText({ data, nameA, nameB }: Sides) {
   return `${nameA} vs. ${nameB} (${data.league.name})\n${line("win")}\n${line("over25")}\n${line("btts")}\nHistórico hasta ${day(data.coverage.last)}, no es pronóstico.`;
 }
 
-function drawCard({ data, nameA, nameB }: Sides): Promise<Blob | null> {
+/** Bitmap for the shared image; the card is still produced when a crest cannot be read. */
+async function crestBitmap(name: string) {
+  const url = crestUrl(name);
+  if (!url) return null;
+  try {
+    const res = await fetch(url.replace("w=96&h=96", "w=240&h=240"));
+    return res.ok ? await createImageBitmap(await res.blob()) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function drawCard({ data, nameA, nameB }: Sides): Promise<Blob | null> {
+  const crests = await Promise.all([crestBitmap(nameA), crestBitmap(nameB)]);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1080;
   const c = canvas.getContext("2d")!;
@@ -248,8 +265,24 @@ function drawCard({ data, nameA, nameB }: Sides): Promise<Blob | null> {
   c.fillRect(0, 0, 1080, 1080);
   text("DELDEPORTE ANALYTICS", 70, 110, `46px ${title}`, "#DE9300");
   text(data.league.name, 70, 160, `600 30px ${body}`, "#B4BDC6");
-  text(nameA, 70, 270, `84px ${title}`, "#FFFFFF");
-  text(`vs. ${nameB}`, 70, 360, `84px ${title}`, "#FFFFFF");
+  text(nameA, 70, 270, `84px ${title}`, "#FFFFFF", "left", 600);
+  text(`vs. ${nameB}`, 70, 360, `84px ${title}`, "#FFFFFF", "left", 600);
+  crests.forEach((image, i) => {
+    if (!image) return;
+    const x = 700 + i * 165;
+    c.fillStyle = "#FFFFFF";
+    c.beginPath();
+    c.roundRect(x, 215, 145, 145, 20);
+    c.fill();
+    const k = 121 / Math.max(image.width, image.height);
+    c.drawImage(
+      image,
+      x + 72.5 - (image.width * k) / 2,
+      287.5 - (image.height * k) / 2,
+      image.width * k,
+      image.height * k,
+    );
+  });
   c.fillStyle = "#098926";
   c.fillRect(70, 285, 90, 6);
   c.fillStyle = "#DE9300";

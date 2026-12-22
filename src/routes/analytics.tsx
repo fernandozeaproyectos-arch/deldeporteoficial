@@ -26,6 +26,8 @@ import {
 } from "@/lib/analytics/football";
 import { analyticsPageFilters, analyticsPageSearch } from "@/lib/analytics/query";
 import { day, fmt, heat } from "@/lib/analytics/format";
+import { Club, TeamCrest } from "@/components/analytics/Club";
+import { SeasonOutlook } from "@/components/analytics/SeasonOutlook";
 import { MarketTable, OddsCalculator, ShareComparison } from "@/components/analytics/BettingTools";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
 
@@ -228,7 +230,7 @@ function AnalyticsPage() {
                   Inteligencia avanzada <span className="text-analytics-gold">detrás de cada jugada.</span>
                 </h1>
                 <p className="mt-2 max-w-2xl text-xs leading-relaxed text-analytics-muted sm:text-sm">
-                  <strong className="text-analytics-ink">Archivo de resultados, no información en vivo.</strong> Marcadores confirmados de fuentes abiertas; no son pronósticos.
+                  <strong className="text-analytics-ink">Archivo de resultados, no información en vivo.</strong> Marcadores confirmados de fuentes abiertas.
                 </p>
               </div>
               <div className="hidden flex-wrap items-center gap-2 md:flex md:justify-end">
@@ -379,6 +381,7 @@ function AnalyticsPage() {
           ) : (
             <div key={data.league.id} aria-busy={q.isPlaceholderData} className={`analytics-blocks transition-opacity ${q.isPlaceholderData ? "opacity-50" : ""}`}>
               {tab === "trends" && <MatchHub data={data} onFixture={id => { setTab("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"split"}); }} />}
+              {tab === "trends" && <SeasonOutlook key={data.league.id} data={data} label={<BlockLabel gold>Modelo estadístico</BlockLabel>} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
               {tab === "trends" && <RankingSection data={data} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
               {tab === "trends" && data.baseline?.matches > 0 && <LeagueProfile baseline={data.baseline} name={data.league.name} last={data.coverage.last} />}
               {tab === "compare" ? (
@@ -536,7 +539,7 @@ function AnalyticsPage() {
                   <div className="mt-3 space-y-2 border-t border-analytics-line pt-3">
                     <p>
                       Fuentes: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">CC0 1.0</a>
-                      {data.archive.license !== "CC0-1.0" && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">CC BY 4.0</a> · Datos: <a href="https://jingbifen.net" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">Jingbifen (jingbifen.net)</a>. Fechas convertidas de Beijing a la jornada europea; nombres normalizados y registros repetidos excluidos.</>}
+                      {data.archive.license !== "CC0-1.0" && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">CC BY 4.0</a> · Datos: <a href="https://jingbifen.net" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">Jingbifen (jingbifen.net)</a>. Fechas convertidas de Beijing a la jornada europea; nombres normalizados y registros repetidos excluidos.</>}{" "}Escudos: marcas de cada club, solo con fines de identificación
                       · datos de archivo, no de la API de resultados en vivo.
                     </p>
                     {data.archive.sources.map((src) => (
@@ -587,7 +590,7 @@ function MatchHub({ data, onFixture }: { data: Analysis; onFixture: (id: number)
                 className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-3 text-left transition-colors hover:border-analytics-gold focus-visible:outline-2 focus-visible:outline-analytics-gold"
               >
                 <span className="block text-xs text-analytics-muted">{when(m.kickoff_at)}</span>
-                <strong className="block break-words">{m.home_team_name} vs. {m.away_team_name}</strong>
+                <strong className="my-1 flex flex-wrap items-center gap-x-2 gap-y-1"><Club name={m.home_team_name} /> vs. <Club name={m.away_team_name} /></strong>
                 <span className="text-xs font-semibold text-analytics-gold">Abrir análisis histórico →</span>
               </button>
             ))}
@@ -611,9 +614,12 @@ function MatchHub({ data, onFixture }: { data: Analysis; onFixture: (id: number)
                     <CountUp value={Math.round((e.value * e.sample) / 100)} />
                     <span className="text-2xl text-analytics-muted"> de {e.sample}</span>
                   </p>
-                  <p className="mt-2 break-words text-sm">
-                    <strong>{e.team.name}</strong> {phrase[m.id]}.
-                  </p>
+                  <div className="mt-3 flex items-center gap-3">
+                    <TeamCrest name={e.team.name} className="size-10" />
+                    <p className="min-w-0 break-words text-sm">
+                      <strong>{e.team.name}</strong> {phrase[m.id]}.
+                    </p>
+                  </div>
                   <div aria-hidden="true" className="relative mt-3 h-2 rounded-full bg-analytics-line">
                     <span className="analytics-grow block h-full rounded-full bg-analytics-signal" style={{ width: `${e.value}%` }} />
                     {rate != null && <span className="absolute -top-1 h-4 w-0.5 bg-analytics-gold" style={{ left: `${rate}%` }} />}
@@ -766,7 +772,7 @@ function RankingSection({ data, onTeam }: { data: Analysis; onTeam: (id: number)
           <p className="text-xs text-analytics-muted">
             {metric.leaders > 1 ? `Uno de ${metric.leaders} equipos empatados en el primer lugar` : "Primer equipo del ranking"}
           </p>
-          <p className="mt-2 break-words font-display text-3xl">{leader.team.name}</p>
+          <p className="mt-2 font-display text-3xl"><Club name={leader.team.name} crest="size-12" /></p>
           <p className="mt-1 font-display text-6xl leading-none text-analytics-signal tabular-nums"><CountUp value={leader.value} digits={2} />{suffix}</p>
           <p className="mt-2 text-xs text-analytics-muted">
             {suffix ? `${Math.round((leader.value * leader.sample) / 100)} de ${leader.sample} partidos` : `${metric.unit} · ${leader.sample} partidos`}
@@ -777,7 +783,7 @@ function RankingSection({ data, onTeam }: { data: Analysis; onTeam: (id: number)
           {metric.entries.map((e, i) => (
             <button key={e.team.id} type="button" onClick={() => onTeam(e.team.id)} className="block w-full min-w-0 rounded-lg p-1.5 text-left hover:bg-analytics-panel-strong focus-visible:outline-2 focus-visible:outline-analytics-signal">
               <span className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="min-w-0 break-words font-semibold">{e.team.name}</span>
+                <Club name={e.team.name} className="font-semibold" />
                 <strong className="shrink-0 tabular-nums">{fmt(e.value, 2)}{suffix}</strong>
               </span>
               <span className="mt-1 block h-3 overflow-hidden rounded bg-analytics-line/50">
@@ -810,7 +816,7 @@ function RankingSection({ data, onTeam }: { data: Analysis; onTeam: (id: number)
                 {rows.map((row) => (
                   <tr key={row.team.id}>
                     <th scope="row" className="sticky left-0 z-10 border-r border-t border-analytics-line bg-white text-left">
-                      <button type="button" onClick={() => onTeam(row.team.id)} className="min-h-11 w-full break-words px-2 py-1 text-left sm:px-3 font-semibold hover:text-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal">{row.team.name}</button>
+                      <button type="button" onClick={() => onTeam(row.team.id)} className="min-h-11 w-full break-words px-2 py-1 text-left sm:px-3 font-semibold hover:text-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal"><Club name={row.team.name} /></button>
                     </th>
                     {metrics.map((m) => {
                       const value = row.values[m.id];
@@ -844,7 +850,7 @@ function GoalMatrix({ summary, name }: { summary: Summary; name: string }) {
   const games = [...summary.games].reverse();
   return (
     <article className="min-w-0 rounded-xl border border-analytics-line p-3 sm:p-4">
-      <h3 className="break-words font-sans text-sm font-bold">{name} · mapa de goles</h3>
+      <h3 className="font-sans text-sm font-bold"><Club name={name} /> <span className="font-normal text-analytics-muted">· mapa de goles</span></h3>
       <div className="mt-3 grid grid-cols-5 gap-1">
         {games.map((g) => (
           <div key={g.id} title={`${g.opponent} · ${g.gf}-${g.ga} · ${day(g.date)}`} className="rounded p-2 text-center text-sm font-bold tabular-nums" style={heat(Math.min(g.gf + g.ga, 5) * 20)}>
@@ -873,7 +879,7 @@ function ResultDonut({ summary, name }: { summary: Summary; name: string }) {
   ];
   return (
     <article className="min-w-0 rounded-xl border border-analytics-line p-3 sm:p-4">
-      <h3 className="break-words font-sans text-sm font-bold">{name}</h3>
+      <h3 className="font-sans text-sm font-bold"><Club name={name} /></h3>
       <svg viewBox="0 0 140 140" className="mx-auto mt-2 w-full max-w-40" role="img" aria-label={`${name}: ${parts.map(([k, n]) => `${n} ${k.toLowerCase()}`).join(", ")}`}>
         {parts.map(([k, n, color], i) => {
           const share = (n / summary.sample) * 100;
@@ -927,7 +933,7 @@ function Comparison({ data }: { data: Analysis }) {
               </span>
               <span className="text-[11px] text-analytics-muted">Muestra: {x.sample}/{x.requested} · {x.totalAvailable} disponibles</span>
             </div>
-            <h3 className="mt-3 break-words font-sans text-xl font-extrabold tracking-tight sm:text-2xl">{team.name}</h3>
+            <h3 className="mt-3 break-words font-sans text-xl font-extrabold tracking-tight sm:text-2xl"><Club name={team.name} crest="size-12" className="gap-3" /></h3>
             <p className="mt-1 text-xs text-analytics-muted">{day(x.first)} – {day(x.last)}</p>
             {x.sample < x.requested && <p className="mt-2 text-xs font-semibold text-analytics-muted">Historial insuficiente para la ventana completa.</p>}
 
@@ -994,7 +1000,7 @@ function Comparison({ data }: { data: Analysis }) {
           <section key={team.id} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-4">
             <div className="flex items-center gap-2">
               <span aria-hidden="true" className={`size-2 rounded-full ${i ? "bg-analytics-gold" : "bg-analytics-signal"}`} />
-              <h3 className="break-words font-sans font-extrabold">{team.name}</h3>
+              <h3 className="font-sans font-extrabold"><Club name={team.name} /></h3>
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
               {[
@@ -1050,7 +1056,7 @@ function Comparison({ data }: { data: Analysis }) {
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         {[a, b].map((x) => (
           <section key={x.team.id} className="min-w-0">
-            <h3 className="break-words font-sans font-extrabold">Últimos partidos de {x.team.name}</h3>
+            <h3 className="flex items-center gap-2 break-words font-sans font-extrabold"><TeamCrest name={x.team.name} className="size-7" /> Últimos partidos de {x.team.name}</h3>
             <GameList games={x.summary.games} name={x.team.name} />
           </section>
         ))}
@@ -1133,7 +1139,7 @@ function GameList({ games, name }: { games: Game[]; name: string }) {
       {games.map((g) => (
         <li key={g.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 text-sm">
           <div className="min-w-0">
-            <p className="break-words font-semibold">{g.opponent}</p>
+            <p className="font-semibold"><Club name={g.opponent} /></p>
             <p className="mt-0.5 text-xs text-analytics-muted">{day(g.date)} · {g.venue === "home" ? "Local" : "Visitante"}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">

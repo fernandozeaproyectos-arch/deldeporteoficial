@@ -1,6 +1,7 @@
 // Analytics Beta is deliberately isolated from the production football feed.
 // Only checked-in, independently sourced, licensed archives are served by this route.
-import { buildAnalysis, type AnalysisFilters, type ArchiveInfo, type Match } from "./football";
+import { buildAnalysis, type AnalysisFilters, type ArchiveInfo, type Match, type Outlook } from "./football";
+import outlooks from "./outlook.json";
 import a2 from "./archives/2.json";
 import a39 from "./archives/39.json";
 import a61 from "./archives/61.json";
@@ -61,7 +62,14 @@ export function archiveSnapshot(league: number) {
   snapshots.set(league, snapshot);
   return snapshot;
 }
+/** Null when the archive does not cover the current season: no estimate is better than an invented one. */
+export function seasonOutlook(league: number): Outlook | null {
+  const found = (outlooks as Record<string, Omit<Outlook, "ids">>)[league];
+  if (!found) return null;
+  const rows = found.rows.map((r) => ({ ...r, name: displayName(league, r.name) }));
+  return { ...found, rows, ids: Object.fromEntries(found.rows.map((r) => [displayName(league, r.name), hash(league + ":" + r.name)])) };
+}
 export async function getFootballAnalytics(filters: AnalysisFilters) {
   const snapshot = archiveSnapshot(filters.league);
-  return buildAnalysis(snapshot.rows, filters, Date.now(), false, snapshot.info);
+  return buildAnalysis(snapshot.rows, filters, Date.now(), false, snapshot.info, seasonOutlook(filters.league));
 }

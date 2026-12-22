@@ -1,3 +1,4 @@
+import type { OutlookRow } from "./outlook-model";
 import { appearances, compareMarkets } from "./markets";
 /** Analytics is observational: only confirmed regulation-time results are comparable. */
 export const ANALYTICS_LEAGUES = [
@@ -87,6 +88,15 @@ export type ArchiveInfo = {
   license: "CC0-1.0" | "CC0-1.0 + CC-BY-4.0";
   retrieved: string;
   sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number; license?: "CC-BY-4.0" }>;
+};
+/** Model estimate for the rest of the season; `ids` links each club to the comparator. */
+export type Outlook = {
+  season: number;
+  asOf: string;
+  runs: number;
+  kind: "league" | "champions";
+  rows: OutlookRow[];
+  ids: Record<string, number>;
 };
 /** Observed base rates of the selected archive: context for team samples, never a forecast. */
 export type Baseline = {
@@ -281,6 +291,7 @@ export function buildAnalysis(
   now: number,
   truncated = false,
   archive: ArchiveInfo | null = null,
+  outlook: Outlook | null = null,
 ) {
   const league = ANALYTICS_LEAGUES.find((l) => l.id === filters.league);
   if (!league) throw Error("Competición no disponible");
@@ -455,6 +466,7 @@ export function buildAnalysis(
     markets,
     table,
     archive,
+    outlook,
     upcoming,
     fixture: fixture ?? null,
     requestedFixtureUnavailable: filters.fixture !== undefined && !fixture,

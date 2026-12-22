@@ -48,3 +48,14 @@ Cada bloque muestra la competición activa y permite cambiarla sin perder la pos
 - Calculadora de cuotas: convierte la cuota que escribe el visitante (decimal o americana con signo) en probabilidad implícita. No se guarda ni se envía, no usa cuotas de terceros y no recomienda apostar.
 - `table` (API): todos los equipos con ventana completa. La muestra por defecto es de 10 partidos.
 - Los nombres se muestran con un estilo único (`displayName`); los identificadores conservan el nombre de la fuente. La imagen para compartir incluye la atribución CC BY 4.0 cuando corresponde.
+
+## Título y descenso (estimación)
+- Es la única sección con probabilidades futuras y se presenta como estimación de un modelo, separada de las frecuencias observadas.
+- `outlook-model.ts`: modelo de goles Poisson (ataque, defensa y localía, con más peso a lo reciente y corrección por muestra corta) y 20.000 simulaciones de los partidos pendientes. Semilla fija.
+- Tras actualizar los archivos hay que ejecutar `npx tsx scripts/build-analytics-outlook.ts`; una prueba falla si `outlook.json` quedó desfasado.
+- Validación: 1.789 partidos predichos solo con datos anteriores, pérdida logarítmica 0,990 frente a 1,059 de las frecuencias base. Corte del 21-dic-2025 en cinco ligas: Brier de título 0,012 (azar 0,049) y de descenso 0,060 (azar 0,117). Es una sola temporada.
+- Límites: ignora lesiones, fichajes, sanciones y calendario; desempata por diferencia de goles; los marcadores ausentes del archivo se simulan. En Champions los rivales pendientes se sortean porque la fuente no incluye el calendario.
+- Liga MX, MLS, Argentina y Colombia no tienen estimación: su archivo no cubre la temporada actual.
+
+## Escudos
+`crests.ts` relaciona cada club con el mismo CDN que usa el portal. Son marcas de cada club y no están cubiertas por las licencias de datos. Sin escudo verificado: La Equidad y Envigado FC (se muestran iniciales).

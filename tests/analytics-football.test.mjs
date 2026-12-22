@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -299,4 +300,49 @@ test("the sortable table lists every ranked team and agrees with the radar", () 
   assert.equal(data.table.length, 2);
   for (const m of data.radar) for (const e of m.entries) assert.equal(data.table.find((t) => t.team.id === e.team.id).values[m.id], e.value);
   assert.equal(data.table[0].values.firstHalf, null);
+});
+
+test("season outlook is reproducible, adds up and only covers current seasons", async () => {
+  const { seasonOutlook, archiveSnapshot } = await import("../src/lib/analytics/football.server.ts");
+  const { buildLeague } = await import("../scripts/build-analytics-outlook.ts");
+  const { OUTLOOK_RULES } = await import("../src/lib/analytics/outlook-model.ts");
+  const stored = JSON.parse(readFileSync("src/lib/analytics/outlook.json", "utf8"));
+  // Fails when an archive is updated without regenerating the outlook.
+  assert.deepEqual(buildLeague(61), stored[61]);
+  const near = (rows, key, total) => assert.ok(Math.abs(rows.reduce((n, r) => n + r[key], 0) - total) < 1.5, key);
+  for (const { id } of ANALYTICS_LEAGUES) {
+    const o = seasonOutlook(id);
+    const rule = OUTLOOK_RULES[id];
+    assert.equal(o !== null, id in OUTLOOK_RULES);
+    if (!o) continue;
+    const { rows } = archiveSnapshot(id);
+    assert.equal(o.asOf, rows.map((r) => r.kickoff_at.slice(0, 10)).sort().at(-1));
+    near(o.rows, "title", 100);
+    near(o.rows, "top", rule.kind === "league" ? 400 : 800);
+    near(o.rows, "down", rule.kind === "league" ? rule.relegated * 100 : 1200);
+    for (const r of o.rows) {
+      const games = rows.filter((m) => m.season === o.season && [m.home_team_id, m.away_team_id].includes(o.ids[r.name]));
+      assert.equal(games.length, r.played, r.name);
+      const points = games.reduce((n, m) => n + (m.home_score === m.away_score ? 1 : (m.home_score > m.away_score) === (m.home_team_id === o.ids[r.name]) ? 3 : 0), 0);
+      assert.equal(points, r.points, r.name);
+      assert.ok(r.expected >= r.points);
+    }
+  }
+});
+
+test("a decided season gives certain outcomes", async () => {
+  const { simulate } = await import("../src/lib/analytics/outlook-model.ts");
+  const teams = ["A", "B", "C", "D", "E", "F"];
+  const results = teams.flatMap((h, i) => teams.filter((a) => a !== h).map((a) => ({ season: 1, date: "2026-01-01", home: h, away: a, hg: i < teams.indexOf(a) ? 2 : 0, ag: i < teams.indexOf(a) ? 0 : 1 })));
+  const rows = simulate(results, 1, { kind: "league", relegated: 1, playoff: 1 }, 50);
+  assert.deepEqual(rows.filter((r) => r.title).map((r) => [r.name, r.title]), [["A", 100]]);
+  assert.deepEqual(rows.filter((r) => r.down).map((r) => [r.name, r.down]), [["F", 100]]);
+  assert.deepEqual(rows.filter((r) => r.playoff).map((r) => r.name), ["E"]);
+});
+
+test("every club of the archives has a crest, except two without a verified one", async () => {
+  const { archiveSnapshot } = await import("../src/lib/analytics/football.server.ts");
+  const { crestUrl } = await import("../src/lib/analytics/crests.ts");
+  const missing = new Set(ANALYTICS_LEAGUES.flatMap(({ id }) => archiveSnapshot(id).rows.flatMap((r) => [r.home_team_name, r.away_team_name])).filter((n) => !crestUrl(n)));
+  assert.deepEqual([...missing].sort(), ["Envigado FC", "La Equidad"]);
 });
