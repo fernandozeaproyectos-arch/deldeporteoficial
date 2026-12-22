@@ -9,6 +9,8 @@ import { Globe2, ArrowUpRight } from "lucide-react";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { VideoEmbed } from "./VideoEmbed";
+import { hasReadyCover } from "@/lib/cover-delivery";
+import { isFallbackCover } from "@/lib/cover-fallback";
 import { directory } from "@/lib/bureau.functions";
 import type { Person, Series, Directory, Story } from "@/lib/bureau";
 import { notFound } from "@tanstack/react-router";
@@ -49,6 +51,26 @@ export function BureauHome() {
         stories={data.stories.filter((item) => item.bureau === p.slug && !item.stream).slice(0, 3)}
         demo={data.demo}
       />
+    </section>
+  );
+}
+/** ElKelbys at a glance for other sections: profile and three latest pieces, without live polling. */
+export function BureauPreview({ enabled }: { enabled: boolean }) {
+  const { data } = useQuery({ ...bureauQuery, enabled, refetchInterval: false, staleTime: 300_000, refetchOnWindowFocus: false });
+  const p = data?.people.find((x) => x.slug === "el-kelbys");
+  if (!enabled || !data || !p) return null;
+  const stories = data.stories.filter((item) => item.bureau === p.slug && !item.stream);
+  // Pieces with a real photograph first; a bare player says little at a glance.
+  const covered = (x: Story) => !!x.image_url && hasReadyCover(x) && !isFallbackCover(x.image_url);
+  const latest = [...stories.filter(covered), ...stories.filter((x) => !covered(x))].slice(0, 3);
+  return (
+    <section data-bureau-preview className="bureau mt-10" aria-label={p.name}>
+      {data.demo && <Demo />}
+      <Hero p={p} s={data.projects.find((x) => x.bureau === p.slug)} compact />
+      <Cards home strip stories={latest} demo={data.demo} />
+      <a className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#098926] px-5 text-sm font-bold text-white" href={profile(p)}>
+        Ver todo de {p.name} <ArrowUpRight className="size-4" aria-hidden="true" />
+      </a>
     </section>
   );
 }
@@ -111,15 +133,18 @@ function Cards({
   stories,
   demo,
   home = false,
+  strip = false,
 }: {
   stories: Story[];
   demo: boolean;
   home?: boolean;
+  /** One sliding row on phones. */
+  strip?: boolean;
 }) {
   return (
-    <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className={strip ? "mt-4 flex snap-x gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:gap-5 lg:grid-cols-3" : "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
       {stories.map((a) => (
-        <article key={a.id} className="min-w-0">
+        <article key={a.id} className={strip ? "w-[78%] min-w-0 shrink-0 snap-start sm:w-auto" : "min-w-0"}>
           <p className="text-xs font-bold text-primary">
             <a href={"/corresponsales/" + a.bureau}>{a.signature}</a> · {a.kind}{" "}
             {a.topic && " · " + a.topic}

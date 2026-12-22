@@ -9,7 +9,6 @@ import {
   ChevronRight,
   GitCompareArrows,
   Info,
-  TrendingUp,
 } from "lucide-react";
 import { leagueLogo } from "@/lib/football-leagues";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -29,6 +28,8 @@ import { day, fmt, heat } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "@/components/analytics/Club";
 import { SeasonOutlook } from "@/components/analytics/SeasonOutlook";
 import { MarketTable, OddsCalculator, ShareComparison } from "@/components/analytics/BettingTools";
+import { ViewBar, ViewCards, ViewInvite, type AnalyticsView } from "@/components/analytics/ViewSwitch";
+import { KeepReading } from "@/components/analytics/KeepReading";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
 
 export const Route = createFileRoute("/analytics")({
@@ -176,7 +177,7 @@ async function requestAnalytics(filters: AnalysisFilters): Promise<Analysis> {
 function AnalyticsPage() {
   const filters = analyticsPageFilters(Route.useSearch());
   const navigate = Route.useNavigate();
-  const [tab, setTab] = useState<"compare" | "trends">(
+  const [tab, setTab] = useState<AnalyticsView>(
     // A shared comparison opens directly in the comparator.
     filters.teamA || filters.fixture ? "compare" : "trends",
   );
@@ -192,6 +193,24 @@ function AnalyticsPage() {
     refetchOnWindowFocus: false,
   });
   const data = q.data;
+  const cards = useRef<HTMLDivElement>(null);
+  const blocks = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLDivElement>(null);
+  /** Opens a view and, when the reader is further down, takes them to its start. */
+  const openView = (next: AnalyticsView) => {
+    setTab(next);
+    requestAnimationFrame(() => {
+      const header = document.querySelector("header")?.offsetHeight ?? 0;
+      const top = blocks.current?.getBoundingClientRect().top ?? 0;
+      if (top >= header) return;
+      blocks.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: top + window.scrollY - header, behavior: "instant" });
+    });
+  };
+  const compareTeam = (id: number) => {
+    openView("compare");
+    update({ teamA: id, teamB: undefined, fixture: undefined });
+  };
   const strip = useRef<HTMLDivElement>(null);
   // Centre the active league inside its strip without moving the page.
   useEffect(() => {
@@ -230,7 +249,7 @@ function AnalyticsPage() {
                   Inteligencia avanzada <span className="text-analytics-gold">detrás de cada jugada.</span>
                 </h1>
                 <p className="mt-2 max-w-2xl text-xs leading-relaxed text-analytics-muted sm:text-sm">
-                  <strong className="text-analytics-ink">Archivo de resultados, no información en vivo.</strong> Marcadores confirmados de fuentes abiertas.
+                  <strong className="text-analytics-ink">Archivo de resultados, no información en vivo.</strong> <span className="max-[359px]:hidden">Marcadores confirmados de fuentes abiertas.</span>
                 </p>
               </div>
               <div className="hidden flex-wrap items-center gap-2 md:flex md:justify-end">
@@ -287,26 +306,10 @@ function AnalyticsPage() {
             </div>
           </section>
 
+          <ViewCards ref={cards} view={tab} onChange={openView} />
+
           <section className="mt-3 rounded-2xl border border-analytics-line p-3 sm:p-4" aria-label="Configuración del análisis">
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-analytics-line bg-analytics-bg p-1" aria-label="Vista de análisis">
-              <button
-                type="button"
-                aria-pressed={tab === "compare"}
-                onClick={() => setTab("compare")}
-                className={`flex min-w-0 items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-analytics-signal sm:text-sm ${tab === "compare" ? "bg-analytics-signal text-analytics-signal-ink" : "text-analytics-muted hover:bg-analytics-panel-strong hover:text-analytics-ink"}`}
-              >
-                <GitCompareArrows className="size-4 shrink-0" aria-hidden="true" /> Comparador
-              </button>
-              <button
-                type="button"
-                aria-pressed={tab === "trends"}
-                onClick={() => setTab("trends")}
-                className={`flex min-w-0 items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-analytics-signal sm:text-sm ${tab === "trends" ? "bg-analytics-signal text-analytics-signal-ink" : "text-analytics-muted hover:bg-analytics-panel-strong hover:text-analytics-ink"}`}
-              >
-                <TrendingUp className="size-4 shrink-0" aria-hidden="true" /> Radar Analytics
-              </button>
-            </div>
-            <div className="mt-3 grid grid-cols-[1fr_1.15fr_1fr] gap-2 sm:grid-cols-3 sm:gap-3">
+            <div className="grid grid-cols-[1fr_1.15fr_1fr] gap-2 sm:grid-cols-3 sm:gap-3">
               <label className="min-w-0 text-xs font-semibold text-analytics-muted">
                 Últimos partidos
                 <select
@@ -379,11 +382,14 @@ function AnalyticsPage() {
               </button>
             </section>
           ) : (
-            <div key={data.league.id} aria-busy={q.isPlaceholderData} className={`analytics-blocks transition-opacity ${q.isPlaceholderData ? "opacity-50" : ""}`}>
-              {tab === "trends" && <MatchHub data={data} onFixture={id => { setTab("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"split"}); }} />}
-              {tab === "trends" && <SeasonOutlook key={data.league.id} data={data} label={<BlockLabel gold>Modelo estadístico</BlockLabel>} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
-              {tab === "trends" && <RankingSection data={data} onTeam={(id) => { setTab("compare"); update({teamA:id, teamB:undefined, fixture:undefined}); }} />}
+            <div key={data.league.id} ref={blocks} tabIndex={-1} aria-busy={q.isPlaceholderData} className={`analytics-blocks outline-none transition-opacity ${q.isPlaceholderData ? "opacity-50" : ""}`}>
+              {tab === "trends" && <MatchHub data={data} onTeam={compareTeam} onFixture={id => { openView("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"split"}); }} />}
+              {tab === "trends" && <SeasonOutlook key={data.league.id} data={data} label={<BlockLabel gold>Modelo estadístico</BlockLabel>} onTeam={compareTeam} />}
+              {tab === "trends" && <RankingSection data={data} onTeam={compareTeam} />}
               {tab === "trends" && data.baseline?.matches > 0 && <LeagueProfile baseline={data.baseline} name={data.league.name} last={data.coverage.last} />}
+              {tab === "trends" && data.teams.length > 1 && (
+                <ViewInvite title="¿Tienes un partido en mente?" text="Enfrenta a dos equipos: 17 mercados, calculadora de cuotas e historial entre ambos." action="Abrir el Comparador" onClick={() => openView("compare")} />
+              )}
               {tab === "compare" ? (
                 <>
                   {data.upcoming.length > 0 && (
@@ -481,6 +487,7 @@ function AnalyticsPage() {
                       )}
                     </section>
                   )}
+                  <ViewInvite title={`¿Y el resto de ${data.league.name}?`} text="Hallazgos, camino al título y ranking de todos los equipos." action="Ver toda la liga" onClick={() => openView("trends")} />
                 </>
               ) : null}
 
@@ -552,7 +559,10 @@ function AnalyticsPage() {
               </section>
             </div>
           )}
+          {/* After the analysis settles: a short loading page would fetch the news too early. */}
+          <div ref={more}>{!q.isPending && <KeepReading />}</div>
         </div>
+        <ViewBar view={tab} onChange={openView} after={cards} until={more} />
       </main>
       <SiteFooter />
     </div>
@@ -560,7 +570,7 @@ function AnalyticsPage() {
   );
 }
 
-function MatchHub({ data, onFixture }: { data: Analysis; onFixture: (id: number) => void }) {
+function MatchHub({ data, onFixture, onTeam }: { data: Analysis; onFixture: (id: number) => void; onTeam: (id: number) => void }) {
   const base = data.baseline;
   const rates: Record<string, number | null | undefined> = {
     over25: base?.lines.find((l) => l.line === 2.5)?.rate,
@@ -608,7 +618,7 @@ function MatchHub({ data, onFixture }: { data: Analysis; onFixture: (id: number)
               const e = m.entries[0];
               const rate = rates[m.id];
               return (
-                <article key={m.id} className="min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-4">
+                <article key={m.id} className="flex min-w-0 flex-col rounded-xl border border-analytics-line bg-analytics-panel-strong p-4">
                   <p className="text-xs font-semibold text-analytics-muted">{m.label}</p>
                   <p className="mt-2 font-display text-5xl leading-none tabular-nums">
                     <CountUp value={Math.round((e.value * e.sample) / 100)} />
@@ -630,6 +640,11 @@ function MatchHub({ data, onFixture }: { data: Analysis; onFixture: (id: number)
                   <p className="mt-1 text-xs text-analytics-muted">
                     {m.leaders > 1 && `Empatado con ${m.leaders - 1} ${m.leaders === 2 ? "equipo" : "equipos"} más · `}hasta {day(e.last)}
                   </p>
+                  <div className="mt-auto pt-3">
+                    <button type="button" onClick={() => onTeam(e.team.id)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-analytics-gold px-3 text-sm font-bold text-analytics-gold transition-colors hover:bg-analytics-gold hover:text-[#0E1217] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-gold">
+                      <GitCompareArrows className="size-4 shrink-0" aria-hidden="true" /> Comparar: {e.team.name}
+                    </button>
+                  </div>
                 </article>
               );
             })}
