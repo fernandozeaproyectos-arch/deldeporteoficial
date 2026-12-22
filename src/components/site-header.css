@@ -1,0 +1,146 @@
+/* Shared navigation states: green only on hover, selected category or open menu. */
+.site-header {
+  --nav-ink: #112b42;
+  --nav-signal: var(--primary);
+}
+.dark .site-header { --nav-ink: var(--foreground); }
+.site-header__nav { display: none; }
+.site-header__link,
+.site-header__football-toggle {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--nav-ink);
+  background: transparent;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: .015em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color .18s ease, background-color .18s ease;
+}
+.site-header__link::after {
+  position: absolute;
+  inset-inline: 9px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  content: "";
+  background: var(--nav-signal);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform .18s ease;
+}
+.site-header__link.active,
+.site-header__link[aria-current="page"],
+.site-header__football-toggle[aria-expanded="true"] {
+  color: var(--nav-signal);
+  background: color-mix(in oklch, var(--nav-signal) 7%, var(--background));
+}
+.site-header__link.active::after,
+.site-header__link[aria-current="page"]::after { transform: scaleX(1); }
+@media (hover: hover) {
+  .site-header__link:hover,
+  .site-header__football-toggle:hover {
+    color: var(--nav-signal);
+    background: color-mix(in oklch, var(--nav-signal) 5%, var(--background));
+  }
+  .site-header__link:hover::after { transform: scaleX(1); }
+}
+.site-header__link:focus-visible,
+.site-header__football-toggle:focus-visible,
+.site-header__auth-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.site-header__search-input:focus {
+  outline: 2px solid color-mix(in oklch, var(--nav-signal) 24%, transparent);
+  outline-offset: 1px;
+}
+
+@media (min-width: 1100px) {
+  .site-header__row {
+    max-width: 1560px;
+    justify-content: flex-start;
+    gap: clamp(8px, .9vw, 14px);
+    padding: 7px 16px;
+  }
+  .site-header__logo {
+    height: clamp(46px, 3.5vw, 54px);
+    width: auto;
+  }
+  .site-header__nav {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 1px;
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .site-header__item {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 1px;
+  }
+  .site-header__link {
+    min-height: 40px;
+    padding-inline: clamp(5px, .53vw, 9px);
+    font-size: clamp(12px, .92vw, 13px);
+  }
+  .site-header__link::after { inset-inline: 6px; }
+  .site-header__football-toggle {
+    width: 27px;
+    min-height: 36px;
+    padding: 0;
+    margin-inline-start: -4px;
+  }
+  .site-header__football-toggle svg { width: 14px; height: 14px; }
+  .site-header__search {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 19rem;
+    margin-inline-start: auto;
+  }
+  .site-header__search-form,
+  .site-header__search-field,
+  .site-header__search-input { width: 100%; min-width: 0; }
+  .site-header__search-input {
+    height: 36px;
+    font-size: 13px;
+    transition: border-color .18s, background-color .18s;
+  }
+  .site-header__auth {
+    flex: 0 0 auto;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .site-header__auth:empty { display: none; }
+  .site-header__auth-button {
+    flex: none;
+    gap: 5px;
+    min-height: 36px;
+    padding-inline: 9px;
+    font-size: 12px;
+    color: var(--nav-ink);
+    white-space: nowrap;
+  }
+  .site-header__auth-button svg { flex: none; }
+  .site-header__username { max-width: clamp(4.5rem, 7vw, 7rem); }
+  .site-header__mobile-nav { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header__link, .site-header__link::after,
+  .site-header__football-toggle, .site-header__search-input { transition: none; }
+}

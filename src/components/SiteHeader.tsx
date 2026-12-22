@@ -15,6 +15,7 @@ import { activeLive, social } from "@/lib/dispatch-media";
 import { boardState, isStale } from "@/lib/football";
 import { useBoard } from "./FootballFixtures";
 import "./utility-nav.css";
+import "./site-header.css";
 import { FootballRegions } from "./FootballRegions";
 import { ScoreBar } from "./ScoreBar";
 
@@ -87,28 +88,28 @@ export function SiteHeader() {
   }
 
   return (
-    <header ref={footballRef} className="sticky top-0 z-50 bg-background/95 backdrop-blur-xl shadow-sm">
+    <header ref={footballRef} className="site-header sticky top-0 z-50 bg-background/95 backdrop-blur-xl shadow-sm">
       <div className="border-b border-border">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3">
+        <div className="site-header__row mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-3">
           <Link to="/" className="flex shrink-0 items-center">
-            <img src={logo.url} alt="DelDeporte.com" className="h-12 w-auto object-contain sm:h-14 md:h-[4.125rem]" loading="eager" />
+            <img src={logo.url} alt="DelDeporte.com" className="site-header__logo h-12 w-auto object-contain sm:h-14 md:h-[4.125rem]" loading="eager" />
           </Link>
 
-          <nav className="hidden xl:flex items-center gap-0.5 flex-1 justify-center">
+          <nav aria-label="Navegación principal" className="site-header__nav">
             {PUBLIC_NAV_CATEGORIES.map((c) => (
-              <span key={c.slug} className="contents">
-              {c.slug === "otros-deportes" && <Link to="/analytics" search={{}} className="relative rounded px-2.5 py-2 text-[13px] font-bold uppercase tracking-wide text-primary hover:bg-primary/10">Analytics</Link>}
+              <span key={c.slug} className="site-header__item">
+              {c.slug === "otros-deportes" && <Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link>}
               <Link
                 key={c.slug}
                 to="/categoria/$slug"
                 params={{ slug: c.slug }}
-                className="relative rounded px-2.5 py-2 text-[13px] font-bold uppercase tracking-wide text-foreground/80 transition-colors hover:text-primary [&.active]:text-primary"
+                className="site-header__link"
                 activeProps={{ className: "active" }}
               >
                 {c.short}
               </Link>
               {c.slug === "futbol" && (
-                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label="Fútbol por país y competición" className="-ml-2.5 rounded p-2 text-foreground/80 hover:bg-secondary hover:text-primary">
+                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label="Fútbol por país y competición" className="site-header__football-toggle">
                   <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
               )}
@@ -116,9 +117,9 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <div ref={wrapRef} className="relative flex items-center gap-2">
-            <form onSubmit={submit} className="hidden md:flex items-center">
-              <div className="relative">
+          <div ref={wrapRef} className="site-header__search relative flex items-center gap-2">
+            <form onSubmit={submit} className="site-header__search-form hidden md:flex items-center">
+              <div className="site-header__search-field relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <input
                   ref={inputRef}
@@ -129,8 +130,9 @@ export function SiteHeader() {
                   }}
                   onFocus={() => setSearchOpen(true)}
                   type="search"
-                  placeholder="Buscar noticias, equipos, pilotos…"
-                  className="w-56 lg:w-72 rounded-full border border-border bg-secondary/60 pl-8 pr-3 py-2 text-sm outline-none transition focus:bg-background focus:border-primary focus:w-80"
+                  placeholder="Buscar noticias…"
+                  aria-label="Buscar noticias, equipos, pilotos"
+                  className="site-header__search-input w-56 lg:w-72 rounded-full border border-border bg-secondary/60 pl-8 pr-3 py-2 text-sm outline-none transition focus:bg-background focus:border-primary"
                 />
               </div>
             </form>
@@ -184,17 +186,19 @@ export function SiteHeader() {
           </div>
 
           {/* Auth / Panel button */}
-          <div ref={authWrapRef} className="relative flex items-center gap-1.5">
+          <div ref={authWrapRef} className="site-header__auth relative flex items-center gap-1.5">
             {user ? (
               <>
                 <button
                   type="button"
                   onClick={() => setAuthOpen((v) => !v)}
-                  className="flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-sm font-semibold hover:bg-secondary transition"
+                  className="site-header__auth-button flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-sm font-semibold hover:bg-secondary transition"
                   aria-label="Menú de usuario"
+                  aria-expanded={authOpen}
+                  title={user.email}
                 >
                   <User className="h-4 w-4" />
-                  <span className="hidden sm:inline max-w-[8rem] truncate">{user.email?.split("@")[0]}</span>
+                  <span className="site-header__username hidden sm:inline max-w-[8rem] truncate">{user.email?.split("@")[0]}</span>
                 </button>
                 <button
                   type="button"
@@ -202,7 +206,7 @@ export function SiteHeader() {
                     await supabase.auth.signOut();
                     navigate({ to: "/" });
                   }}
-                  className="flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-secondary transition"
+                  className="site-header__auth-button flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-secondary transition"
                   aria-label="Cerrar sesión"
                   title="Cerrar sesión"
                 >
@@ -254,27 +258,28 @@ export function SiteHeader() {
         </a>
       )}
       {/* Mobile category nav */}
-      <div className="xl:hidden border-b border-border">
-        <div className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
+      <div className="site-header__mobile-nav border-b border-border">
+        <nav aria-label="Navegación principal" className="mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
           {PUBLIC_NAV_CATEGORIES.map((c) => (
             <span key={c.slug} className="contents">
-            {c.slug === "otros-deportes" && <Link to="/analytics" search={{}} className="whitespace-nowrap rounded px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-primary hover:bg-primary/10">Analytics</Link>}
+            {c.slug === "otros-deportes" && <Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link>}
             <Link
               key={c.slug}
               to="/categoria/$slug"
               params={{ slug: c.slug }}
-              className="whitespace-nowrap rounded px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground/80 hover:bg-secondary hover:text-primary"
+              className="site-header__link"
+              activeProps={{ className: "active" }}
             >
               {c.short}
             </Link>
             {c.slug === "futbol" && (
-                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label="Fútbol por país y competición" className="-ml-3 min-w-9 shrink-0 rounded px-2 text-foreground/80 hover:bg-secondary hover:text-primary">
+                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label="Fútbol por país y competición" className="site-header__football-toggle min-w-9 shrink-0 rounded px-2">
                   <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
               )}
             </span>
           ))}
-        </div>
+        </nav>
       </div>
 
       {footballOpen && (
