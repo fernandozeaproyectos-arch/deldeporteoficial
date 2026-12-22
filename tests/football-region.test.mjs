@@ -12,7 +12,6 @@ const cases = [
   ["México jugará un amistoso ante Colombia en Dallas", "amistoso"],
   ["El Racing de Santander golea al Oviedo", "espana"],
   ["Racing venció a Boca en los penales", "argentina"],
-  ["América de Cali es campeón", "colombia"],
   ["Inter Miami golea con Messi", "estados-unidos"],
   ["Inter de Porto Alegre, al borde del descenso", "brasil"],
   ["Bayern Munich sufre su primera derrota en Bundesliga", "alemania"],
@@ -62,4 +61,9 @@ test("Arabia Saudita has its own label; Uruguay and Portugal no longer do", () =
   assert.equal(label("Alemania despierta ante Países Bajos", "En otro partido ganó Portugal"), "alemania");
   assert.equal(label("Vinicius iguala un récord de Cristiano Ronaldo en el Real Madrid"), "espana");
   assert.equal(label("Peñarol le ganó el clásico a Nacional de Montevideo"), null);
+});
+
+test("Colombia has no label and its stories are international", () => {
+  assert.equal(footballRegion("colombia"), null);
+  assert.equal(classifyFootball({ title: "Atlético Nacional ganó la Liga BetPlay" }), null);
 });

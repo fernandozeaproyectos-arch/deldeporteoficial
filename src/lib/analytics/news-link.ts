@@ -1,4 +1,4 @@
-import type { FootballRegion } from "@/lib/football-region";
+import { isColombian, type FootballRegion } from "@/lib/football-region";
 import { REGION_LEAGUE } from "./leagues";
 
 /**
@@ -290,7 +290,7 @@ export type NewsLink = { league: number; clubs: { id: number; name: string }[] }
 
 /** At most two clubs, in the order they are named. Null when the link would not be about the story. */
 export function newsLink(story: { title?: string | null; excerpt?: string | null }, region: FootballRegion | null | undefined): NewsLink | null {
-  const league = region ? REGION_LEAGUE[region] : undefined;
+  const league = region === "internacional" ? (isColombian(story) ? 239 : undefined) : region ? REGION_LEAGUE[region] : undefined;
   if (!league) return null;
   const title = strip(story.title ?? ""),
     all = `${title}. ${strip(story.excerpt ?? "")}`;

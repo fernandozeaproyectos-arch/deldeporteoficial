@@ -24,7 +24,6 @@ export const FOOTBALL_REGIONS = [
   { slug: "francia", name: "Francia", image: flag("fra"), group: "pais" },
   { slug: "argentina", name: "Argentina", image: flag("arg"), group: "pais" },
   { slug: "brasil", name: "Brasil", image: flag("bra"), group: "pais" },
-  { slug: "colombia", name: "Colombia", image: flag("col"), group: "pais" },
   { slug: "estados-unidos", name: "Estados Unidos", image: flag("usa"), group: "pais" },
   { slug: "arabia-saudita", name: "Arabia Saudita", image: flag("ksa"), group: "pais" },
   { slug: "internacional", name: "Internacional", image: null, group: "pais" },
@@ -60,7 +59,6 @@ const COUNTRIES: [FootballRegion, RegExp][] = [
   ["alemania", words("Bundesliga|DFB(?:-Pokal)?|Copa de Alemania|Bayern(?: (?:de )?Mun(?:ich|chen))?|Munich|Borussia (?:Dortmund|Monchengladbach)|Dortmund|Bayer(?: 04)? Leverkusen|Leverkusen|RB Leipzig|Leipzig|Stuttgart|Eintracht(?: Frankfurt)?|Werder Bremen|Wolfsburg?o?|Schalke(?: 04)?|Hamburgo|Union Berlin|Hoffenheim|Friburgo|Alemania")],
   ["francia", words("Ligue 1|Copa de Francia|Paris Saint[- ]Germain|PSG|Olympique (?:de )?(?:Marsella|Marseille|Lyon|Lyonnais)|Marsella|Lyon|Monaco|Lille|Niza|Rennes|Lens|Estrasburgo|Nantes|Les Bleus|Francia")],
   ["brasil", words("Brasileirao|Brasileirao Serie A|Copa do Brasil|Copa de Brasil|Palmeiras|Flamengo|Corinthians|Sao Paulo|Fluminense|Botafogo|Vasco da Gama|Gremio|Inter de Porto Alegre|Internacional de Porto Alegre|Cruzeiro|Atletico Mineiro|Santos|el Bahia|el Fortaleza|Chapecoense|Neymar|Canarinha|Verdeamarela|Brasil")],
-  ["colombia", words("Liga BetPlay|BetPlay|Atletico Nacional|Millonarios|America de Cali|Deportivo Cali|Junior de Barranquilla|Independiente Santa Fe|Independiente Medellin|Once Caldas|Deportes Tolima|[Ss]eleccion Colombia|Colombia")],
   ["estados-unidos", words("MLS(?: Cup)?|Major League Soccer|Inter (?:de )?Miami|Miami|LA Galaxy|LAFC|Los Angeles FC|Atlanta United|New York City FC|Red Bull New York|Seattle Sounders|Leagues Cup|NWSL|USMNT|Estados Unidos")],
   ["arabia-saudita", words("Saudi Pro League|Roshn Saudi League|Liga (?:de )?Arabia(?: Saudit?a| Saudi)?|Liga (?:[Ss]audi|[Aa]rabe)|[Ff]utbol (?:[Ss]audi|[Aa]rabe)|Arabia Saudi(?:ta)?|Al[- ]?(?:Nassr|Hilal|Ittihad|Ahli|Qadsiah|Qadisiyah|Qadsia|Shabab|Ettifaq|Taawoun|Fateh|Khaleej|Fayha)")],
 ];
@@ -68,6 +66,7 @@ const COUNTRIES: [FootballRegion, RegExp][] = [
 const STARS: [FootballRegion, RegExp][] = [["arabia-saudita", words("Cristiano Ronaldo|CR7|(?:Julian )?(?<!Luis )Quinones")]];
 /** Read one by one, so that two of them mentioned in passing do not outweigh the country of the story. */
 const UNLABELLED: [string, RegExp][] = [
+  ["otro-colombia", words("Liga BetPlay|BetPlay|Atletico Nacional|Millonarios|America de Cali|Deportivo Cali|Junior de Barranquilla|Independiente Santa Fe|Independiente Medellin|Once Caldas|Deportes Tolima|[Ss]eleccion Colombia|Colombia")],
   ["otro-uruguay", words("Penarol|Aurinegro|Nacional de (?:Montevideo|Uruguay)|Danubio|Defensor Sporting|[Ff]utbol uruguayo|[Ss]eleccion uruguaya|Uruguay")],
   ["otro-portugal", words("Primeira Liga|Liga (?:de )?Portugal|Benfica|FC Porto|el Porto|El Porto|Sporting (?:de )?(?:Lisboa|CP)|Braga|Portugal|Federacion [Pp]ortuguesa|[Ss]eleccion (?:lusa|portuguesa)|[Ss]eleccionado portugues")],
 ];
@@ -108,11 +107,9 @@ const SECTIONS: [RegExp, FootballRegion, number][] = [
   [/^(?:record|mediotiempo|posta|excelsior|eluniversal)\.com(?:\.mx)?\//, "mexico", 1.5],
 ];
 
-export function classifyFootball(article: {
-  title?: string | null;
-  excerpt?: string | null;
-  source_url?: string | null;
-}): FootballRegion | null {
+type Story = { title?: string | null; excerpt?: string | null; source_url?: string | null };
+/** Strongest country or competition of a story, including the countries without a label («otro…»). */
+function strongest(article: Story): string | null {
   let path = "";
   try {
     const url = new URL(article.source_url ?? "");
@@ -164,8 +161,15 @@ export function classifyFootball(article: {
       break;
     }
   const best = [...score].sort((a, b) => b[1] - a[1] || first.get(a[0])! - first.get(b[0])!)[0];
-  return best && best[1] >= 2 && !best[0].startsWith("otro") ? (best[0] as FootballRegion) : null;
+  return best && best[1] >= 2 ? best[0] : null;
 }
+
+export function classifyFootball(article: Story): FootballRegion | null {
+  const best = strongest(article);
+  return best && !best.startsWith("otro") ? (best as FootballRegion) : null;
+}
+/** Colombia has statistics in Analytics but no label in the menu. */
+export const isColombian = (article: Story) => strongest(article) === "otro-colombia";
 
 /** Label shown to readers: every story confirmed as football gets one. */
 export function footballLabel(article: Parameters<typeof classifyFootball>[0]): FootballRegion | null {

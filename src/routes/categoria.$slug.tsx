@@ -1,7 +1,6 @@
 import { archiveLinks } from "@/lib/archive-links";
 import { CORRESPONDENT_REGION, SPORTS_CATEGORY_PAGE_SIZE } from "@/lib/sports-category-pagination";
 import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
-import { Fragment } from "react";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { listArticleCards, listFootballRegion, listStories } from "@/lib/articles.functions";
 import { StoriesHub } from "@/components/StoriesHub";
@@ -161,8 +160,6 @@ function SportPage() {
   const featured = articles[0];
   const rest = articles.slice(1);
   const first = page === 1 && slug === "futbol";
-  // Two complete rows of stories before the correspondent.
-  const lead = first && selected === CORRESPONDENT_REGION ? 6 : rest.length;
   const analytics = first && <HomeAnalytics league={region ? REGION_LEAGUE[region.slug as keyof typeof REGION_LEAGUE] : undefined} className="mt-8" />;
 
   return (
@@ -200,18 +197,12 @@ function SportPage() {
               </div>
             )}
             {analytics}
-            {[rest.slice(0, lead), rest.slice(lead)].map((group, i) => (
-              <Fragment key={i}>
-                {i === 1 && first && selected === CORRESPONDENT_REGION && <BureauPreview enabled />}
-                {group.length > 0 && (
-                  <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-                    {group.map((a) => (
-                      <ArticleCard key={a.id} article={a} size="md" />
-                    ))}
-                  </div>
-                )}
-              </Fragment>
-            ))}
+            <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {rest.map((a) => (
+                <ArticleCard key={a.id} article={a} size="md" />
+              ))}
+            </div>
+            {first && selected === CORRESPONDENT_REGION && <BureauPreview enabled />}
           </>
         )}
         {(page > 1 || data.hasMore) && (

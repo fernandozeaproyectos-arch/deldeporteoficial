@@ -44,3 +44,8 @@ test("no link when the statistics would be of another team, another match or out
   ])
     expect([title, link(title)]).toEqual([title, null]);
 });
+
+test("Colombian stories keep their link although the country has no label", () => {
+  expect(newsLink({ title: "Atlético Nacional ganó la Liga BetPlay" }, "internacional")?.league).toBe(239);
+  expect(newsLink({ title: "Peñarol, campeón de Uruguay" }, "internacional")).toBeNull();
+});

@@ -27,7 +27,6 @@ export const REGION_LEAGUE: Partial<Record<FootballRegion, number>> = {
   francia: 61,
   "estados-unidos": 253,
   argentina: 128,
-  colombia: 239,
 };
 export const leagueBySlug = (slug: string | undefined) =>
   ANALYTICS_LEAGUES.find((l) => LEAGUE_SLUGS[l.id] === slug);
