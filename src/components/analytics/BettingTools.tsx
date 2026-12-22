@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
 import { Calculator, Download, Link2, Share2 } from "lucide-react";
 import type { Analysis } from "@/lib/analytics/football";
 import type { Market, MarketGroup } from "@/lib/analytics/markets";
@@ -321,14 +322,13 @@ export function ShareComparison(props: Sides) {
   if (!data.markets?.length || !data.a?.summary.sample || !data.b?.summary.sample) return null;
   const url = () => {
     const q = new URLSearchParams({
-      league: String(data.league.id),
       window: String(data.filters.window),
       venue: data.filters.venue,
       teamA: String(data.a!.team.id),
       teamB: String(data.b!.team.id),
     });
     if (data.filters.season) q.set("season", String(data.filters.season));
-    return `${window.location.origin}/analytics?${q}`;
+    return `${window.location.origin}/analytics/${LEAGUE_SLUGS[data.league.id]}?${q}`;
   };
   const copy = async () => {
     try {

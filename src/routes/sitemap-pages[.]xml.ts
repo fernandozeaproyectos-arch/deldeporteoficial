@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { loadBureau } from "@/lib/bureau.server";
 import { getTalentSettings } from "@/lib/talent.functions";
 import { PUBLIC_CATEGORIES, publicSection } from "@/lib/public-sections";
+import { analyticsEntries, regionEntries } from "@/lib/sitemap-pages";
 import type { CategorySlug } from "@/lib/categories";
 
 const BASE_URL = "https://deldeporte.com";
@@ -12,13 +13,23 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const { data: latest, error } = await supabaseAdmin
+        const now = new Date().toISOString();
+        const [{ data: latest, error }, football] = await Promise.all([supabaseAdmin
           .from("articles")
           .select("published_at, category, article_type")
           .eq("status", "published")
           .order("published_at", { ascending: false })
-          .lte("published_at", new Date().toISOString())
-          .limit(500);
+          .lte("published_at", now)
+          .limit(500),
+          supabaseAdmin
+            .from("articles")
+            .select("title, excerpt, source_url, published_at")
+            .eq("status", "published")
+            .eq("category", "futbol")
+            .lte("published_at", now)
+            .order("published_at", { ascending: false })
+            .limit(1000),
+        ]);
         if (error) return new Response(null, { status: 503 });
 
         const latestOverall = latest?.[0]?.published_at as string | undefined;
@@ -50,6 +61,10 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
         if(latest?.some(row=>row.article_type==="video"))push("/videos");
         push("/posiciones");
         push("/", latestOverall, "hourly", "1.0");
+        push("/noticias", latestOverall, "hourly", "0.8");
+        for (const e of analyticsEntries()) push(e.path, e.lastmod, "weekly", "0.8");
+        // Without this query the rest of the map is still valid.
+        for (const e of regionEntries(football.data ?? [])) push(e.path, e.lastmod, "daily", "0.7");
         for (const p of [
           "/quienes-somos",
           "/contacto",

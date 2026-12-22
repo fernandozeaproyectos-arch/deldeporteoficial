@@ -52,6 +52,8 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedMiRedaccionRouteImport } from './routes/_authenticated/mi-redaccion'
 import { Route as AuthenticatedMisEstadisticasRouteImport } from './routes/_authenticated/mis-estadisticas'
+import { Route as AnalyticsIndexRouteImport } from './routes/analytics.index'
+import { Route as AnalyticsLigaRouteImport } from './routes/analytics.$liga'
 import { Route as ApiDispatchUploadRouteImport } from './routes/api/dispatch-upload'
 import { Route as ArchivoSitemapPageRouteImport } from './routes/archivo-sitemap.$page'
 import { Route as AutorStevenCudrizRouteImport } from './routes/autor.steven-cudriz'
@@ -322,6 +324,16 @@ const AuthenticatedMisEstadisticasRoute =
     path: '/mis-estadisticas',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AnalyticsIndexRoute = AnalyticsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AnalyticsRoute,
+} as any)
+const AnalyticsLigaRoute = AnalyticsLigaRouteImport.update({
+  id: '/$liga',
+  path: '/$liga',
+  getParentRoute: () => AnalyticsRoute,
+} as any)
 const ApiDispatchUploadRoute = ApiDispatchUploadRouteImport.update({
   id: '/api/dispatch-upload',
   path: '/api/dispatch-upload',
@@ -606,7 +618,7 @@ const AuthenticatedAdminArticulosIdEditarRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/analytics': typeof AnalyticsRoute
+  '/analytics': typeof AnalyticsRouteWithChildren
   '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
   '/calendario': typeof CalendarioRoute
@@ -647,6 +659,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
+  '/analytics/$liga': typeof AnalyticsLigaRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
@@ -654,6 +667,7 @@ export interface FileRoutesByFullPath {
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
+  '/analytics/': typeof AnalyticsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/articulos': typeof AuthenticatedAdminArticulosRoute
@@ -701,7 +715,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/analytics': typeof AnalyticsRoute
   '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
   '/calendario': typeof CalendarioRoute
@@ -741,6 +754,7 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
+  '/analytics/$liga': typeof AnalyticsLigaRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
@@ -748,6 +762,7 @@ export interface FileRoutesByTo {
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
+  '/analytics': typeof AnalyticsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/articulos': typeof AuthenticatedAdminArticulosRoute
@@ -797,7 +812,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/analytics': typeof AnalyticsRoute
+  '/analytics': typeof AnalyticsRouteWithChildren
   '/auth': typeof AuthRoute
   '/buscar': typeof BuscarRoute
   '/calendario': typeof CalendarioRoute
@@ -838,6 +853,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/_authenticated/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
+  '/analytics/$liga': typeof AnalyticsLigaRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
@@ -845,6 +861,7 @@ export interface FileRoutesById {
   '/corresponsales_/$slug': typeof CorresponsalesSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
+  '/analytics/': typeof AnalyticsIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/articulos': typeof AuthenticatedAdminArticulosRoute
@@ -935,6 +952,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/mi-redaccion'
     | '/mis-estadisticas'
+    | '/analytics/$liga'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
@@ -942,6 +960,7 @@ export interface FileRouteTypes {
     | '/corresponsales/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
+    | '/analytics/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/articulos'
@@ -989,7 +1008,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/analytics'
     | '/auth'
     | '/buscar'
     | '/calendario'
@@ -1029,6 +1047,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/mi-redaccion'
     | '/mis-estadisticas'
+    | '/analytics/$liga'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
@@ -1036,6 +1055,7 @@ export interface FileRouteTypes {
     | '/corresponsales/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
+    | '/analytics'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/articulos'
@@ -1125,6 +1145,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/mi-redaccion'
     | '/_authenticated/mis-estadisticas'
+    | '/analytics/$liga'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
@@ -1132,6 +1153,7 @@ export interface FileRouteTypes {
     | '/corresponsales_/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
+    | '/analytics/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/articulos'
@@ -1181,7 +1203,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  AnalyticsRoute: typeof AnalyticsRoute
+  AnalyticsRoute: typeof AnalyticsRouteWithChildren
   AuthRoute: typeof AuthRoute
   BuscarRoute: typeof BuscarRoute
   CalendarioRoute: typeof CalendarioRoute
@@ -1564,6 +1586,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/mis-estadisticas'
       preLoaderRoute: typeof AuthenticatedMisEstadisticasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/analytics/': {
+      id: '/analytics/'
+      path: '/'
+      fullPath: '/analytics/'
+      preLoaderRoute: typeof AnalyticsIndexRouteImport
+      parentRoute: typeof AnalyticsRoute
+    }
+    '/analytics/$liga': {
+      id: '/analytics/$liga'
+      path: '/$liga'
+      fullPath: '/analytics/$liga'
+      preLoaderRoute: typeof AnalyticsLigaRouteImport
+      parentRoute: typeof AnalyticsRoute
     }
     '/api/dispatch-upload': {
       id: '/api/dispatch-upload'
@@ -1970,10 +2006,24 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface AnalyticsRouteChildren {
+  AnalyticsLigaRoute: typeof AnalyticsLigaRoute
+  AnalyticsIndexRoute: typeof AnalyticsIndexRoute
+}
+
+const AnalyticsRouteChildren: AnalyticsRouteChildren = {
+  AnalyticsLigaRoute: AnalyticsLigaRoute,
+  AnalyticsIndexRoute: AnalyticsIndexRoute,
+}
+
+const AnalyticsRouteWithChildren = AnalyticsRoute._addFileChildren(
+  AnalyticsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  AnalyticsRoute: AnalyticsRoute,
+  AnalyticsRoute: AnalyticsRouteWithChildren,
   AuthRoute: AuthRoute,
   BuscarRoute: BuscarRoute,
   CalendarioRoute: CalendarioRoute,

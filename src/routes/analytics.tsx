@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useMatches, useParams } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
@@ -31,32 +31,26 @@ import { MarketTable, OddsCalculator, ShareComparison } from "@/components/analy
 import { ViewBar, ViewCards, ViewInvite, type AnalyticsView } from "@/components/analytics/ViewSwitch";
 import { KeepReading } from "@/components/analytics/KeepReading";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
+import { isStale, LEAGUE_SLUGS, leagueBySlug } from "@/lib/analytics/leagues";
+import type { FirstAnalysis } from "@/lib/analytics/first-analysis";
+import type { TitleRace } from "@/lib/analytics/page.functions";
+import { LeagueSummary, TitleRaces } from "@/components/analytics/LeagueSummary";
 
+/** Frame shared by /analytics and /analytics/<liga>: it stays mounted between
+ * competitions. Titles, canonicals and first data live in the child routes. */
 export const Route = createFileRoute("/analytics")({
   validateSearch: analyticsPageSearch,
   head: () => ({
     meta: [
-      { title: "DelDeporte Analytics | Comparador y análisis de fútbol" },
-      {
-        name: "description",
-        content:
-          "Compara equipos, analiza rendimiento, goles, rachas y tendencias de archivos históricos de fútbol, con fecha de corte y fuente.",
-      },
-      { property: "og:title", content: "DelDeporte Analytics" },
-      { property: "og:description", content: "Inteligencia avanzada detrás de cada jugada." },
-      { property: "og:url", content: "https://deldeporte.com/analytics" },
       { property: "og:image", content: "https://deldeporte.com/analytics-og.jpg" },
       { property: "og:image:secure_url", content: "https://deldeporte.com/analytics-og.jpg" },
       { property: "og:image:type", content: "image/jpeg" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "675" },
       { property: "og:image:alt", content: "DelDeporte Analytics: estadísticas, tendencias y análisis deportivo." },
-      { name: "twitter:title", content: "DelDeporte Analytics" },
-      { name: "twitter:description", content: "Inteligencia avanzada detrás de cada jugada." },
       { name: "twitter:image", content: "https://deldeporte.com/analytics-og.jpg" },
       { name: "twitter:image:alt", content: "DelDeporte Analytics: estadísticas, tendencias y análisis deportivo." },
     ],
-    links: [{ rel: "canonical", href: "https://deldeporte.com/analytics" }],
   }),
   component: AnalyticsPage,
 });
@@ -73,11 +67,6 @@ const when = (value: string) =>
 const panel = "min-w-0 rounded-2xl border border-analytics-line bg-analytics-panel p-4 sm:p-6";
 const control =
   "min-w-0 w-full rounded-xl border border-analytics-line bg-analytics-panel-strong px-2 py-3 text-sm font-semibold sm:px-3 text-analytics-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal";
-const LATEST_CUT = Math.max(...Object.values(ARCHIVE_COVERAGE).map((c) => Date.parse(c.last)));
-/** An archive more than four months behind the newest one is flagged, not hidden. */
-const isStale = (league: number) =>
-  !!ARCHIVE_COVERAGE[league] &&
-  LATEST_CUT - Date.parse(ARCHIVE_COVERAGE[league].last) > 120 * 86_400_000;
 const SHORT: Record<string, string> = {
   form: "Puntos", attack: "Goles a favor", defense: "Goles en contra", over25: "Más de 2.5", btts: "Ambos anotan",
   draw: "Empates", clean: "Sin recibir", unbeaten: "Sin perder", firstHalf: "Gol 1.er T", secondHalf: "Gol 2.º T",
@@ -132,10 +121,18 @@ function BlockLabel({ children, gold = false }: { children: string; gold?: boole
   );
 }
 
+let hydrated = false;
+
 /** Counts up to a figure; assistive technology and reduced motion get the final value. */
 function CountUp({ value, digits = 0 }: { value: number; digits?: number }) {
-  const [shown, setShown] = useState(0);
+  // The first HTML already shows the figure; counting starts with later changes.
+  const [shown, setShown] = useState(() => (hydrated ? 0 : value));
+  const first = useRef(!hydrated);
   useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setShown(value);
       return;
@@ -186,18 +183,39 @@ async function requestAnalytics(filters: AnalysisFilters): Promise<Analysis> {
 }
 
 function AnalyticsPage() {
-  const filters = analyticsPageFilters(Route.useSearch());
+  const search = Route.useSearch();
+  const { liga } = useParams({ strict: false });
+  const own = leagueBySlug(liga);
+  const filters = analyticsPageFilters(own ? { ...search, league: own.id } : search);
+  const league = ANALYTICS_LEAGUES.find((l) => l.id === filters.league)!;
   const navigate = Route.useNavigate();
+  const loaded = useMatches({
+    select: (matches) => matches.at(-1)?.loaderData as { first?: FirstAnalysis; races?: TitleRace } | undefined,
+  });
+  const first = loaded?.first;
+  useEffect(() => {
+    hydrated = true;
+  }, []);
   const [tab, setTab] = useState<AnalyticsView>(
     // A shared comparison opens directly in the comparator.
     filters.teamA || filters.fixture ? "compare" : "trends",
   );
-  const update = (values: Partial<AnalysisFilters>) =>
-    navigate({ search: (old) => ({ ...old, ...values }), replace: true, resetScroll: false });
+  const update = ({ league: next = filters.league, ...values }: Partial<AnalysisFilters>) =>
+    // The hub keeps its address until a competition is chosen.
+    !own && search.league === undefined && next === filters.league
+      ? navigate({ to: "/analytics", search: (old) => ({ ...old, ...values }), replace: true, resetScroll: false })
+      : navigate({
+          to: "/analytics/$liga",
+          params: { liga: LEAGUE_SLUGS[next] },
+          search: (old) => ({ ...old, ...values, league: undefined }),
+          replace: true,
+          resetScroll: false,
+        });
   const q = useQuery({
     queryKey: ["sports-analytics", filters],
     queryFn: () => requestAnalytics(filters),
     staleTime: 120_000,
+    initialData: first && JSON.stringify(first.filters) === JSON.stringify(filters) ? first.data : undefined,
     // Keep the page height (and scroll) while another competition loads.
     placeholderData: keepPreviousData,
     retry: false,
@@ -226,7 +244,7 @@ function AnalyticsPage() {
   // Centre the active league inside its strip without moving the page.
   useEffect(() => {
     const row = strip.current;
-    const active = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+    const active = row?.querySelector<HTMLElement>("[aria-current=page]");
     if (row && active) row.scrollLeft = active.offsetLeft - (row.clientWidth - active.clientWidth) / 2;
   }, [filters.league]);
   const changeLeague = (league: number) =>
@@ -257,7 +275,11 @@ function AnalyticsPage() {
                   </div>
                 </div>
                 <h1 className="mt-3 max-w-3xl font-display text-3xl font-normal leading-none tracking-wide sm:text-5xl">
-                  Inteligencia avanzada <span className="text-analytics-gold">detrás de cada jugada.</span>
+                  {own || search.league ? (
+                    <>{league.name}: <span className="text-analytics-gold">{isStale(league.id) ? "estadísticas, goles y rachas" : "estadísticas y probabilidades"}</span></>
+                  ) : (
+                    <>Inteligencia avanzada <span className="text-analytics-gold">detrás de cada jugada.</span></>
+                  )}
                 </h1>
                 <p className="mt-2 max-w-2xl text-xs leading-relaxed text-analytics-muted sm:text-sm">
                   <strong className="text-analytics-ink">Archivo de resultados, no información en vivo.</strong> <span className="max-[359px]:hidden">Marcadores confirmados de fuentes abiertas.</span>
@@ -283,13 +305,14 @@ function AnalyticsPage() {
               {ANALYTICS_LEAGUES.map((l) => {
                 const active = filters.league === l.id;
                 return (
-                  <button
+                  <Link
                     key={l.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      changeLeague(l.id);
-                    }}
+                    to="/analytics/$liga"
+                    params={{ liga: LEAGUE_SLUGS[l.id] }}
+                    search={{ window: search.window, venue: search.venue }}
+                    replace
+                    resetScroll={false}
+                    aria-current={active ? "page" : undefined}
                     className={`group flex w-28 shrink-0 flex-col items-center justify-start rounded-xl border px-2 py-2.5 text-center xl:w-auto motion-safe:transition-all motion-safe:hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal ${active ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel hover:border-analytics-signal/60 hover:bg-analytics-panel-strong"}`}
                   >
                     <span className="flex flex-col items-center gap-1.5">
@@ -311,7 +334,7 @@ function AnalyticsPage() {
                         )}
                       </span>
                     )}
-                  </button>
+                  </Link>
                 );
               })}
             </div>
@@ -501,6 +524,9 @@ function AnalyticsPage() {
                   <ViewInvite title={`¿Y el resto de ${data.league.name}?`} text="Hallazgos, camino al título y ranking de todos los equipos." action="Ver toda la liga" onClick={() => openView("trends")} />
                 </>
               ) : null}
+
+              {tab === "trends" && <LeagueSummary data={data} label={<BlockLabel>En pocas palabras</BlockLabel>} />}
+              {tab === "trends" && !own && !!loaded?.races?.length && <TitleRaces races={loaded.races} />}
 
               <section className="mt-6" aria-labelledby="coverage-title">
                 <div className="mb-3 flex flex-wrap items-end justify-between gap-2">

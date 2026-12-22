@@ -5,6 +5,7 @@ import { restoreCoverDeferredArticles } from "@/lib/cover-visibility-repair.serv
 import { loadCoverRegistry, hydrateCoverFingerprints } from "@/lib/cover-registry.server";
 import { repairPublishedCovers } from "@/lib/cover-repair.server";
 import { repairFootballCategories } from "@/lib/category-repair.server";
+import { announceNewArticles } from "@/lib/indexnow.server";
 import { confirmFootball } from "@/lib/sport-category";
 import type { ImageCandidate } from "@/lib/cover-image";
 import { appendArticleVideos, type ArticleVideo } from "@/lib/article-video";
@@ -877,6 +878,7 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
 
   const coverRegistry = await loadCoverRegistry(supabaseAdmin);
   const finishMaintenance=()=>runRssMaintenance(window,[
+    async()=>{await announceNewArticles(supabaseAdmin);},
     async()=>{runStats.repaired+=await repairFootballCategories(supabaseAdmin,assertLease);},
     async()=>{runStats.repaired+=await hydrateCoverFingerprints(supabaseAdmin,coverRegistry,assertLease);},
     async()=>{runStats.repaired+=await restoreCoverDeferredArticles(supabaseAdmin,coverRegistry,assertLease);},

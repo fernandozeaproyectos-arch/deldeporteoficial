@@ -20,13 +20,15 @@ for (const path of ['/contacto', '/quienes-somos', '/politica-de-privacidad']) {
 for (const path of [
   '/analytics',
   '/analytics?v=2',
+  '/analytics/liga-mx',
+  '/analytics/liga-mx?window=20&utm_source=chatgpt.com',
   '/analytics?utm_source=chatgpt.com',
   '/analytics?league=262&window=10&utm_source=chatgpt.com&fbclid=abc',
   '/analytics?league=999&utm_campaign=invalid&window=99',
   '/analytics?league=262&teamA=-1&gclid=abc',
 ]) {
   const res = await call(path);
-  const html = await res.text();
+  const html = (await res.text()).replaceAll('<!-- -->', '');
   assert.equal(res.status, 200, path);
   assert.ok(html.includes('Radar Analytics'), `Missing Analytics markup: ${path}`);
   const socialImage = 'https://deldeporte.com/analytics-og.jpg';
@@ -35,7 +37,11 @@ for (const path of [
     assert.equal(tags.length, 1, 'Expected one ' + key + ' tag: ' + path);
     assert.ok(tags[0].includes('content="' + socialImage + '"'), 'Missing Analytics thumbnail: ' + path);
   }
-  assert.ok(html.includes('Inteligencia avanzada detrás de cada jugada.'), path);
+  const canonical = [...html.matchAll(/rel="canonical" href="([^"]*)"/g)].map(m => m[1]);
+  const liga = /liga-mx|league=262/.test(path) ? 'liga-mx' : null;
+  assert.deepEqual(canonical, ['https://deldeporte.com/analytics' + (liga ? '/' + liga : '')], 'Canonical: ' + path);
+  assert.ok(html.includes(liga ? 'Liga MX: estadísticas, goles y rachas' : 'Inteligencia avanzada detrás de cada jugada.'), path);
+  assert.ok(html.includes(liga ? 'Liga MX en cifras' : 'Champions League en cifras'), 'Figures missing without JavaScript: ' + path);
   assert.ok(!html.includes('This page didn'), path);
   console.log('PASS', path);
 }

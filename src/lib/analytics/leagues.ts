@@ -1,0 +1,84 @@
+import { ANALYTICS_LEAGUES } from "./football";
+import { ARCHIVE_COVERAGE } from "./archive-catalog";
+import { day } from "./format";
+
+/** Public address of each competition: /analytics/<slug>. Published URLs, do not rename. */
+export const LEAGUE_SLUGS: Record<number, string> = {
+  2: "champions-league",
+  262: "liga-mx",
+  140: "laliga",
+  39: "premier-league",
+  135: "serie-a",
+  78: "bundesliga",
+  61: "ligue-1",
+  253: "mls",
+  128: "liga-argentina",
+  239: "liga-colombia",
+};
+export const leagueBySlug = (slug: string | undefined) =>
+  ANALYTICS_LEAGUES.find((l) => LEAGUE_SLUGS[l.id] === slug);
+
+const LATEST_CUT = Math.max(...Object.values(ARCHIVE_COVERAGE).map((c) => Date.parse(c.last)));
+/** An archive more than four months behind the newest one is flagged, not hidden. */
+export const isStale = (league: number) =>
+  !!ARCHIVE_COVERAGE[league] &&
+  LATEST_CUT - Date.parse(ARCHIVE_COVERAGE[league].last) > 120 * 86_400_000;
+
+const BASE = "https://deldeporte.com";
+const HUB = {
+  title: "DelDeporte Analytics | Comparador y análisis de fútbol",
+  description:
+    "Compara equipos, analiza rendimiento, goles, rachas y tendencias de archivos históricos de fútbol, con fecha de corte y fuente.",
+  og: "DelDeporte Analytics",
+  ogDescription: "Inteligencia avanzada detrás de cada jugada.",
+  url: `${BASE}/analytics`,
+};
+
+/** Title, description, canonical and breadcrumb of the hub or of one competition. */
+export function analyticsHead(league?: number) {
+  const found = ANALYTICS_LEAGUES.find((l) => l.id === league);
+  const cut = found && day(ARCHIVE_COVERAGE[found.id].last + "T12:00:00Z");
+  const text = !found
+    ? HUB
+    : isStale(found.id)
+      ? {
+          title: `${found.name}: estadísticas, goles y rachas | DelDeporte Analytics`,
+          description: `Estadísticas de ${found.name} por equipo: puntos, goles, rachas y enfrentamientos directos. Archivo histórico con marcadores hasta el ${cut}.`,
+          url: `${BASE}/analytics/${LEAGUE_SLUGS[found.id]}`,
+        }
+      : {
+          title: `${found.name}: estadísticas y probabilidades de título | DelDeporte Analytics`,
+          description: `Estadísticas de ${found.name} por equipo: forma, goles, rachas, comparador y probabilidad estimada de título. Marcadores hasta el ${cut}.`,
+          url: `${BASE}/analytics/${LEAGUE_SLUGS[found.id]}`,
+        };
+  const og = "og" in text ? text.og : text.title;
+  const ogDescription = "ogDescription" in text ? text.ogDescription : text.description;
+  return {
+    meta: [
+      { title: text.title },
+      { name: "description", content: text.description },
+      { property: "og:title", content: og },
+      { property: "og:description", content: ogDescription },
+      { property: "og:url", content: text.url },
+      { name: "twitter:title", content: og },
+      { name: "twitter:description", content: ogDescription },
+    ],
+    links: [{ rel: "canonical", href: text.url }],
+    scripts: found
+      ? [
+          {
+            type: "application/ld+json",
+            children: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Inicio", item: `${BASE}/` },
+                { "@type": "ListItem", position: 2, name: "Analytics", item: HUB.url },
+                { "@type": "ListItem", position: 3, name: found.name, item: text.url },
+              ],
+            }),
+          },
+        ]
+      : [],
+  };
+}

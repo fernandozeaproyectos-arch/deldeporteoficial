@@ -59,3 +59,10 @@ Cada bloque muestra la competición activa y permite cambiarla sin perder la pos
 
 ## Escudos
 `crests.ts` relaciona cada club con el mismo CDN que usa el portal. Son marcas de cada club y no están cubiertas por las licencias de datos. Sin escudo verificado: La Equidad y Envigado FC (se muestran iniciales).
+
+## Indexación
+
+- Cada competición tiene su página: `/analytics/<liga>` (`src/lib/analytics/leagues.ts`). Son direcciones publicadas: no renombrarlas. `/analytics?league=` sigue funcionando y apunta a la página de la liga como canónica.
+- El servidor incluye el análisis en el primer HTML; los cambios posteriores usan la API pública.
+- `sitemap-pages.xml` lista Analytics, sus ligas y las etiquetas de Fútbol con cinco notas o más entre las 1.000 más recientes.
+- El ciclo de noticias avisa a IndexNow de las notas publicadas en las últimas 48 horas (`src/lib/indexnow.server.ts`). La clave de `public/` es pública por diseño; el registro de lo avisado está en `app_secrets` (`indexnow:announced-v1`).
