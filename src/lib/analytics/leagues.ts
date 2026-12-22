@@ -1,6 +1,7 @@
 import { ANALYTICS_LEAGUES, PROVIDER_LEAGUES } from "./football";
 import { ARCHIVE_COVERAGE } from "./archive-catalog";
 import { day } from "./format";
+import type { FootballRegion } from "@/lib/football-region";
 
 /** Public address of each competition: /analytics/<slug>. Published URLs, do not rename. */
 export const LEAGUE_SLUGS: Record<number, string> = {
@@ -14,6 +15,19 @@ export const LEAGUE_SLUGS: Record<number, string> = {
   253: "mls",
   128: "liga-argentina",
   239: "liga-colombia",
+};
+/** Competition with statistics behind each football label of the portal. */
+export const REGION_LEAGUE: Partial<Record<FootballRegion, number>> = {
+  champions: 2,
+  mexico: 262,
+  espana: 140,
+  inglaterra: 39,
+  italia: 135,
+  alemania: 78,
+  francia: 61,
+  "estados-unidos": 253,
+  argentina: 128,
+  colombia: 239,
 };
 export const leagueBySlug = (slug: string | undefined) =>
   ANALYTICS_LEAGUES.find((l) => LEAGUE_SLUGS[l.id] === slug);

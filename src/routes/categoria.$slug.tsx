@@ -1,6 +1,7 @@
 import { archiveLinks } from "@/lib/archive-links";
-import { SPORTS_CATEGORY_PAGE_SIZE } from "@/lib/sports-category-pagination";
+import { CORRESPONDENT_REGION, SPORTS_CATEGORY_PAGE_SIZE } from "@/lib/sports-category-pagination";
 import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
+import { Fragment } from "react";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { listArticleCards, listFootballRegion, listStories } from "@/lib/articles.functions";
 import { StoriesHub } from "@/components/StoriesHub";
@@ -11,6 +12,9 @@ import { FootballRegions } from "@/components/FootballRegions";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
+import { BureauPreview, bureauQuery } from "@/components/Bureau";
+import { HomeAnalytics, homeRacesQuery } from "@/components/HomeAnalytics";
+import { REGION_LEAGUE } from "@/lib/analytics/leagues";
 import { LiveScores } from "@/components/LiveScores";
 
 const VALID = ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias", "otros-deportes"] as const;
@@ -55,7 +59,13 @@ export const Route = createFileRoute("/categoria/$slug")({
       return {page:deps.page,empty:!result.articles.length,region:undefined};
     }
     const region=params.slug==="futbol"?deps.region:undefined;
-    const result=await context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug,deps.page,region));
+    const first=params.slug==="futbol"&&deps.page===1;
+    // prefetchQuery never throws: the section opens even when these blocks cannot load.
+    const [result]=await Promise.all([
+      context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug,deps.page,region)),
+      first?context.queryClient.prefetchQuery(homeRacesQuery):null,
+      first&&region===CORRESPONDENT_REGION?context.queryClient.prefetchQuery(bureauQuery):null,
+    ]);
     if(deps.page>1&&!result.articles.length)throw notFound();
     return {page:deps.page,empty:!result.articles.length,region};
   },
@@ -150,6 +160,10 @@ function SportPage() {
   const articles = data.articles;
   const featured = articles[0];
   const rest = articles.slice(1);
+  const first = page === 1 && slug === "futbol";
+  // Two complete rows of stories before the correspondent.
+  const lead = first && selected === CORRESPONDENT_REGION ? 6 : rest.length;
+  const analytics = first && <HomeAnalytics league={region ? REGION_LEAGUE[region.slug as keyof typeof REGION_LEAGUE] : undefined} className="mt-8" />;
 
   return (
     <div className="min-h-screen">
@@ -173,6 +187,7 @@ function SportPage() {
           </div>
         )}
 
+        {articles.length === 0 && analytics}
         {articles.length === 0 ? (
           <div className="mt-12 rounded border border-border bg-card p-10 text-center text-muted-foreground">
             {region ? `Todavía no hay notas recientes con la etiqueta ${region.name}. Prueba con otra.` : "Aún no hay noticias en esta sección. Vuelve pronto."}
@@ -184,11 +199,19 @@ function SportPage() {
                 <ArticleCard article={featured} size="hero" />
               </div>
             )}
-            <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-              {rest.map((a) => (
-                <ArticleCard key={a.id} article={a} size="md" />
-              ))}
-            </div>
+            {analytics}
+            {[rest.slice(0, lead), rest.slice(lead)].map((group, i) => (
+              <Fragment key={i}>
+                {i === 1 && first && selected === CORRESPONDENT_REGION && <BureauPreview enabled />}
+                {group.length > 0 && (
+                  <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+                    {group.map((a) => (
+                      <ArticleCard key={a.id} article={a} size="md" />
+                    ))}
+                  </div>
+                )}
+              </Fragment>
+            ))}
           </>
         )}
         {(page > 1 || data.hasMore) && (

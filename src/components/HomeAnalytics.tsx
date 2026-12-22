@@ -23,18 +23,19 @@ const everyday = (name: string) => (name.includes("Internazionale") ? "Inter" : 
 const DAY = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "UTC" });
 
 /** Home invitation to Analytics, led by real figures from the season model when they are available. */
-export function HomeAnalytics() {
+export function HomeAnalytics({ league, className = "mx-auto mt-10 max-w-[1400px] px-4" }: { /** Competition of the section it is shown in: it goes first. */ league?: number; className?: string }) {
   const { data } = useQuery(homeRacesQuery);
-  const races = SHOWN.flatMap((id) => data?.find((r) => r.league === id) ?? []);
+  const shown = league && data?.some((r) => r.league === league) ? [league, ...SHOWN.filter((id) => id !== league)].slice(0, 3) : SHOWN;
+  const races = shown.flatMap((id) => data?.find((r) => r.league === id) ?? []);
   const asOf = races.map((r) => r.asOf).sort()[0];
   return (
-    <section data-home-analytics className="mx-auto mt-10 max-w-[1400px] px-4" aria-labelledby="home-analytics">
+    <section data-home-analytics className={className} aria-labelledby="home-analytics">
       <div className="analytics-console relative overflow-hidden rounded-2xl p-5 sm:p-7 lg:grid lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-8">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-widest text-analytics-gold">DelDeporte Analytics</p>
           <h2 id="home-analytics" className="mt-2 font-display text-3xl leading-none tracking-wide sm:text-4xl">¿Quién va a ganar la liga?</h2>
           <p className="mt-2 max-w-[44ch] text-sm text-analytics-muted sm:text-base">Favoritos, rachas y comparador de equipos con 17 mercados y calculadora de cuotas.</p>
-          <div className="mt-4 hidden flex-wrap gap-2 lg:flex"><Actions /></div>
+          <div className="mt-4 hidden flex-wrap gap-2 lg:flex"><Actions league={league} /></div>
         </div>
         {races.length > 0 && (
           <div className="mt-4 min-w-0 lg:mt-0">
@@ -59,22 +60,29 @@ export function HomeAnalytics() {
             </p>
           </div>
         )}
-        <div className="mt-4 grid gap-2 sm:flex lg:hidden"><Actions /></div>
+        <div className="mt-4 grid gap-2 sm:flex lg:hidden"><Actions league={league} /></div>
       </div>
     </section>
   );
 }
 
-function Actions() {
+function Actions({ league }: { league?: number }) {
+  const name = ANALYTICS_LEAGUES.find((l) => l.id === league)?.name;
   const base = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-gold";
   return (
     <>
       <Link to="/analytics" search={{}} className={`${base} bg-analytics-signal text-white hover:brightness-110`}>
         <TrendingUp className="size-4" aria-hidden="true" /> Entrar a Analytics <ArrowRight className="size-4" aria-hidden="true" />
       </Link>
-      <Link to="/analytics/$liga" params={{ liga: "laliga" }} search={COMPARE} className={`${base} border border-analytics-gold text-analytics-gold hover:bg-white/5`}>
-        <GitCompareArrows className="size-4" aria-hidden="true" /> Comparar dos equipos
-      </Link>
+      {league && name && league !== 140 ? (
+        <Link to="/analytics/$liga" params={{ liga: LEAGUE_SLUGS[league] }} search={{}} className={`${base} border border-analytics-gold text-analytics-gold hover:bg-white/5`}>
+          <GitCompareArrows className="size-4" aria-hidden="true" /> Estadísticas de {name}
+        </Link>
+      ) : (
+        <Link to="/analytics/$liga" params={{ liga: "laliga" }} search={COMPARE} className={`${base} border border-analytics-gold text-analytics-gold hover:bg-white/5`}>
+          <GitCompareArrows className="size-4" aria-hidden="true" /> Comparar dos equipos
+        </Link>
+      )}
     </>
   );
 }

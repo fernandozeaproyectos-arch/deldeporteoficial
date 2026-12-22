@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SPORTS_CATEGORY_PAGE_SIZE, sportsPageWindow } from "../src/lib/sports-category-pagination.ts";
+import { SPORTS_CATEGORY_PAGE_SIZE, regionPages, regionPageWindow, sportsPageWindow } from "../src/lib/sports-category-pagination.ts";
 
 test("a full sports page leaves complete rows after its hero", () => {
   assert.equal(SPORTS_CATEGORY_PAGE_SIZE, 61);
@@ -17,4 +17,16 @@ test("consecutive sport and regional pages have no overlaps or gaps", () => {
     assert.deepEqual(rows.slice(start, endExclusive + 1).slice(0, SPORTS_CATEGORY_PAGE_SIZE), rows.slice(start, endExclusive));
   }
   assert.deepEqual(results, rows);
+});
+
+test("Spain gives four rows to the correspondent without losing or repeating a story", () => {
+  assert.deepEqual(regionPageWindow("mexico", 2), sportsPageWindow(2));
+  assert.equal(regionPages("mexico", 61), 1);
+  assert.equal(regionPages("espana", 0), 0);
+  assert.equal(regionPageWindow("espana", 1).endExclusive, SPORTS_CATEGORY_PAGE_SIZE - 12);
+  for (const total of [5, 49, 50, 110, 111, 200]) {
+    const all = Array.from({ length: total }, (_, i) => i);
+    const seen = Array.from({ length: regionPages("espana", total) }, (_, i) => regionPageWindow("espana", i + 1)).flatMap((w) => all.slice(w.start, w.endExclusive));
+    assert.deepEqual(seen, all);
+  }
 });

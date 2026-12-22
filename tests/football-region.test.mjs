@@ -47,3 +47,19 @@ test("labels are unique and unknown ones are rejected", () => {
   assert.equal(footballRegion("mexico").name, "México");
   for (const bad of ["constructor", "", null, 3, "MEXICO"]) assert.equal(footballRegion(bad), null);
 });
+
+test("Arabia Saudita has its own label; Uruguay and Portugal no longer do", () => {
+  const label = (title, excerpt = "") => classifyFootball({ title, excerpt });
+  assert.equal(footballRegion("uruguay"), null);
+  assert.equal(footballRegion("portugal"), null);
+  assert.equal(footballRegion("arabia-saudita")?.name, "Arabia Saudita");
+  assert.equal(label("Así fue el gol 989 de Cristiano Ronaldo en el triunfo del Al-Nassr"), "arabia-saudita");
+  assert.equal(label("Cristiano Ronaldo vuelve a marcar y se acerca a los mil goles"), "arabia-saudita");
+  assert.equal(label("Julián Quiñones, líder de goleo de la liga saudí"), "arabia-saudita");
+  assert.equal(label("Julián Quiñones, convocado a la Selección Mexicana"), "mexico");
+  assert.equal(label("Cristiano Ronaldo marca un gol con Portugal"), null);
+  assert.equal(label("Federación Portuguesa abre expediente disciplinario a Cristiano Ronaldo por abandono de selección"), null);
+  assert.equal(label("Alemania despierta ante Países Bajos", "En otro partido ganó Portugal"), "alemania");
+  assert.equal(label("Vinicius iguala un récord de Cristiano Ronaldo en el Real Madrid"), "espana");
+  assert.equal(label("Peñarol le ganó el clásico a Nacional de Montevideo"), null);
+});

@@ -1,4 +1,5 @@
 import type { FootballRegion } from "@/lib/football-region";
+import { REGION_LEAGUE } from "./leagues";
 
 /**
  * Link from a football story to the statistics of the club or competition it is about.
@@ -257,18 +258,6 @@ const CLUBS: Record<number, [id: number, name: string, pattern: string][]> = {
     [750572632, "Gallos Blancos", "Gallos Blancos|Queretaro"],
   ],
 };
-const LEAGUE: Partial<Record<FootballRegion, number>> = {
-  champions: 2,
-  mexico: 262,
-  espana: 140,
-  inglaterra: 39,
-  italia: 135,
-  alemania: 78,
-  francia: 61,
-  "estados-unidos": 253,
-  argentina: 128,
-  colombia: 239,
-};
 /** The competition itself is the subject, even when no club is named. */
 const COMPETITION: Record<number, RegExp> = {
   2: /Champions|Liga de Campeones/i,
@@ -301,7 +290,7 @@ export type NewsLink = { league: number; clubs: { id: number; name: string }[] }
 
 /** At most two clubs, in the order they are named. Null when the link would not be about the story. */
 export function newsLink(story: { title?: string | null; excerpt?: string | null }, region: FootballRegion | null | undefined): NewsLink | null {
-  const league = region ? LEAGUE[region] : undefined;
+  const league = region ? REGION_LEAGUE[region] : undefined;
   if (!league) return null;
   const title = strip(story.title ?? ""),
     all = `${title}. ${strip(story.excerpt ?? "")}`;
