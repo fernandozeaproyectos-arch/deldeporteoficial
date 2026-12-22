@@ -1,5 +1,5 @@
 import {privateRoute} from "@/lib/editorial-seo";
-import { HOME_SOCIAL_IMAGE } from "@/lib/social-preview";
+import { HOME_SOCIAL_IMAGE, HOME_SOCIAL_TITLE, HOME_SOCIAL_DESCRIPTION } from "@/lib/social-preview";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -116,11 +116,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: HOME_SOCIAL_IMAGE },
       { name: "theme-color", content: "#1a8a3d" },
       { title: "DelDeporte.com — Fútbol, F1, NBA, Tenis, NFL y MotoGP" },
-      { property: "og:title", content: "DelDeporte.com — Tu portal deportivo en español" },
-      { name: "twitter:title", content: "DelDeporte.com — Tu portal deportivo en español" },
+      { property: "og:title", content: HOME_SOCIAL_TITLE },
+      { name: "twitter:title", content: HOME_SOCIAL_TITLE },
       { name: "description", content: "Noticias deportivas en tiempo real: cobertura del fútbol internacional, Fórmula 1, NBA, tenis y mucho más. Marcadores en vivo, análisis y la voz de los hinchas." },
-      { property: "og:description", content: "Noticias deportivas en tiempo real: fútbol, F1, NBA, tenis y más. Marcadores en vivo y análisis al instante." },
-      { name: "twitter:description", content: "Noticias deportivas en tiempo real: fútbol, F1, NBA, tenis y más." },
+      { property: "og:description", content: HOME_SOCIAL_DESCRIPTION },
+      { name: "twitter:description", content: HOME_SOCIAL_DESCRIPTION },
       ...(gscToken ? [{ name: "google-site-verification", content: gscToken }] : []),
       ...(bingToken ? [{ name: "msvalidate.01", content: bingToken }] : []),
     ],

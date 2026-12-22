@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import worker from '../.output/server/index.mjs';
 const call = (path, method = 'GET') => worker.fetch(new Request('https://deldeporte.com' + path, { method }), {}, { waitUntil() {} });
-const imageAsset = JSON.parse(await readFile(new URL('../src/assets/deldeporte-social-1200x630.jpg.asset.json', import.meta.url), 'utf8'));
-const homeImage = new URL(imageAsset.url, 'https://deldeporte.com').href;
+const homeImage = 'https://deldeporte.com/deldeporte-social-v2.jpg';
+const homeArt = await readFile(new URL('../public/deldeporte-social-v2.jpg', import.meta.url));
+assert.ok(homeArt[0] === 0xff && homeArt[1] === 0xd8, 'Home thumbnail must be JPEG');
 for (const path of ['/contacto', '/quienes-somos', '/politica-de-privacidad']) {
   const res = await call(path);
   assert.equal(res.status, 200, path);

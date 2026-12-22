@@ -23,7 +23,7 @@ import { CATEGORY_MAP } from "@/lib/categories";
 import { PUBLIC_CATEGORIES, sectionCategories } from "@/lib/public-sections";
 import { editorialScore } from "@/lib/news-priority";
 import { isDisplayable } from "@/lib/display-quality";
-import { HOME_SOCIAL_IMAGE, HOME_SOCIAL_IMAGE_ALT } from "@/lib/social-preview";
+import { HOME_SOCIAL_IMAGE, HOME_SOCIAL_IMAGE_ALT, HOME_SOCIAL_TITLE, HOME_SOCIAL_DESCRIPTION } from "@/lib/social-preview";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -76,12 +76,8 @@ export const Route = createFileRoute("/")({
         content:
           "Portal de noticias deportivas con cobertura 24/7: fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP. Marcadores y resultados de fútbol en directo.",
       },
-      { property: "og:title", content: "DelDeporte.com — Tu portal deportivo" },
-      {
-        property: "og:description",
-        content:
-          "Cobertura de fútbol, F1, NBA, tenis y más con resultados actualizados.",
-      },
+      { property: "og:title", content: HOME_SOCIAL_TITLE },
+      { property: "og:description", content: HOME_SOCIAL_DESCRIPTION },
       { property: "og:url", content: "https://deldeporte.com/" },
       { property: "og:type", content: "website" },
       { property: "og:image", content: HOME_SOCIAL_IMAGE },
@@ -91,6 +87,8 @@ export const Route = createFileRoute("/")({
       { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: HOME_SOCIAL_IMAGE_ALT },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: HOME_SOCIAL_TITLE },
+      { name: "twitter:description", content: HOME_SOCIAL_DESCRIPTION },
       { name: "twitter:image", content: HOME_SOCIAL_IMAGE },
       { name: "twitter:image:alt", content: HOME_SOCIAL_IMAGE_ALT },
     ],
