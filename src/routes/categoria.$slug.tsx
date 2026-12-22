@@ -1,4 +1,5 @@
 import { archiveLinks } from "@/lib/archive-links";
+import { SPORTS_CATEGORY_PAGE_SIZE } from "@/lib/sports-category-pagination";
 import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { listArticleCards, listFootballRegion, listStories } from "@/lib/articles.functions";
@@ -19,7 +20,7 @@ const catQuery = (slug: CategorySlug, page:number, region?:string) =>
     queryKey: ["category", slug,page,region??""],
     queryFn: () => region
       ? listFootballRegion({ data: { region, page } })
-      : listArticleCards({ data: { category: slug, limit: 60,page } }),
+      : listArticleCards({ data: { category: slug, limit: SPORTS_CATEGORY_PAGE_SIZE,page } }),
   });
 
 /** Historias: selección editorial transversal en la URL de siempre. */

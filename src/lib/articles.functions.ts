@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { CategorySlug } from "./categories";
 import { footballLabel, footballRegion } from "./football-region";
 import { sectionCategories } from "./public-sections";
+import { SPORTS_CATEGORY_PAGE_SIZE, sportsPageWindow } from "./sports-category-pagination";
 import {
   ARTICLE_CARD_FIELDS,
   PUBLIC_ARTICLE_FIELDS,
@@ -166,13 +167,15 @@ export const listArticleCards = createServerFn({ method: "GET" })
   .inputValidator((d: { category?: CategorySlug; limit?: number; page?:number }) => d)
   .handler(async ({ data }) => {
     const page=Number.isInteger(data.page)&&data.page!>0&&data.page!<=10000?data.page!:1;
-    const size=Number.isInteger(data.limit)?Math.min(Math.max(data.limit!,1),60):30;
+    const maxSize = data.category && data.page ? SPORTS_CATEGORY_PAGE_SIZE : 60;
+    const size=Number.isInteger(data.limit)?Math.min(Math.max(data.limit!,1),maxSize):30;
+    const { start, endExclusive } = sportsPageWindow(page, size);
     let q = supabase
       .from("articles")
       .select(CARD_FIELDS, data.category && data.page ? {count:"exact"} : {})
       .eq("status", "published").lte("published_at",new Date().toISOString())
       .order("published_at", { ascending: false })
-      .order("id",{ascending:false}).range((page-1)*size,page*size);
+      .order("id",{ascending:false}).range(start,endExclusive);
     if (data.category) q = q.in("category", sectionCategories(data.category) as never);
     const { data: rows, error, count } = await q;
     if (error) {
@@ -216,9 +219,10 @@ export const listFootballRegion = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     if (!footballRegion(data.region)) throw Error("Etiqueta no válida");
     const page = Number.isInteger(data.page) && data.page! > 0 && data.page! <= 10000 ? data.page! : 1;
-    const size = 60;
+    const size = SPORTS_CATEGORY_PAGE_SIZE;
+    const { start, endExclusive } = sportsPageWindow(page, size);
     const all = (await footballIndex()).get(data.region) ?? [];
-    const ids = all.slice((page - 1) * size, page * size);
+    const ids = all.slice(start, endExclusive);
     const pages = Math.ceil(all.length / size);
     if (!ids.length) return { pages, articles: [] as ArticleRow[], hasMore: false };
     const { data: rows, error } = await supabase.from("articles").select(CARD_FIELDS)

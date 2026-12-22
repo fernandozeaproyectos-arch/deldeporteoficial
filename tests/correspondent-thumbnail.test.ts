@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test";
 import { encode, decode } from "jpeg-js";
+import { encode as encodePng } from "fast-png";
 import { downloadTikTokThumbnail, tiktokThumbnailUrl, downloadYoutubeThumbnail, youtubeThumbnailSources, storeCorrespondentThumbnail } from "../src/lib/correspondent-thumbnail.server";
 
 const short = "https://www.youtube.com/shorts/mu-tIi_fzHs";
@@ -129,4 +130,26 @@ test("TikTok invalid JPEG and live URLs are not stored", async () => {
   let calls=0;
   expect(await downloadTikTokThumbnail(tik,(async()=>++calls===1?metadata(tiktokMeta(cdn)):image(new Uint8Array([1,2,3]))) as typeof fetch)).toBeNull();
   expect(await downloadTikTokThumbnail("https://www.tiktok.com/@corresponsal/live",(async()=>{throw Error("must not fetch");}) as typeof fetch)).toBeNull();
+});
+
+test("TikTok accepts verified JPEG bytes with a generic CDN MIME and converts a bounded RGB PNG", async () => {
+  for (const [bytes, mime] of [
+    [jpeg(240, 426), "application/octet-stream"],
+    [encodePng({width: 240, height: 426, channels: 3, depth: 8, data: new Uint8Array(240 * 426 * 3).fill(95)}), "image/png"],
+  ] as const) {
+    let calls = 0;
+    const thumbnail = await downloadTikTokThumbnail(tik, (async () =>
+      ++calls === 1 ? metadata(tiktokMeta(cdn)) : new Response(new Uint8Array(bytes), {headers: {"content-type": mime}})
+    ) as typeof fetch);
+    expect(thumbnail?.source).toBe(tik);
+    expect(decode(thumbnail!.bytes).width).toBe(240);
+  }
+});
+test("TikTok rejects an HTML MIME even if it contains JPEG bytes and rejects CDN lookalikes", async () => {
+  let calls = 0;
+  expect(await downloadTikTokThumbnail(tik, (async () => ++calls === 1
+    ? metadata(tiktokMeta(cdn))
+    : new Response(new Uint8Array(jpeg(240, 426)), {headers: {"content-type": "text/html"}})) as typeof fetch)).toBeNull();
+  expect(tiktokThumbnailUrl("https://tiktokcdn.com.evil.invalid/cover.jpg")).toBeNull();
+  expect(tiktokThumbnailUrl("https://tiktokcdn.com/cover.jpg")).toBe("https://tiktokcdn.com/cover.jpg");
 });

@@ -1,4 +1,6 @@
 import { social } from "./dispatch-media";
+import { decode as decodePng } from "fast-png";
+import { encode as encodeJpeg } from "jpeg-js";
 import { imageDimensions } from "./cover-image";
 import { cleanPhoto, PHOTO_LIMIT } from "./private-photo.server";
 
@@ -34,13 +36,13 @@ async function boundedBody(response: Response, limit: number): Promise<Buffer | 
   return Buffer.concat(chunks, size);
 }
 
-async function boundedJpeg(response: Response, vertical = false): Promise<Uint8Array | null> {
+async function boundedJpeg(response: Response): Promise<Uint8Array | null> {
   if (!/^image\/jpeg(?:;|$)/i.test(response.headers.get("content-type") ?? "")) return null;
   const bytes = await boundedBody(response, PHOTO_LIMIT);
   if (!bytes) return null;
   const dim = imageDimensions(bytes);
   // YouTube returns a tiny generic placeholder when a resolution is unavailable.
-  if (!dim || dim.type !== "jpeg" || (vertical ? Math.min(dim.width, dim.height) < 180 || Math.max(dim.width, dim.height) < 320 : dim.width < 320 || dim.height < 180)) return null;
+  if (!dim || dim.type !== "jpeg" || (dim.width < 320 || dim.height < 180)) return null;
   return cleanPhoto(bytes.toString("base64"));
 }
 
@@ -72,9 +74,36 @@ export function tiktokThumbnailUrl(value: unknown): string | null {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password || url.port ||
-        !/^(?:[a-z0-9-]+\.)+(?:tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com)$/i.test(url.hostname)) return null;
+        !/^(?:[a-z0-9-]+\.)*(?:tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com)$/i.test(url.hostname)) return null;
     return url.href;
   } catch { return null; }
+}
+
+/** The provider can label valid JPEGs generically or return a PNG cover.
+ * Keep the same byte/dimension limits and store only freshly encoded JPEG pixels. */
+async function boundedTikTokPhoto(response: Response): Promise<Uint8Array | null> {
+  const mime = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  if (!["", "image/jpeg", "image/jpg", "image/pjpeg", "image/png", "application/octet-stream"].includes(mime)) return null;
+  const bytes = await boundedBody(response, PHOTO_LIMIT);
+  if (!bytes) return null;
+  const dim = imageDimensions(bytes);
+  if (!dim || Math.min(dim.width, dim.height) < 180 || Math.max(dim.width, dim.height) < 320 ||
+      dim.width > 4096 || dim.height > 4096 || dim.width * dim.height > 4_000_000) return null;
+  if (dim.type === "jpeg" && mime !== "image/png") return cleanPhoto(bytes.toString("base64"));
+  if (dim.type !== "png" || !["", "image/png", "application/octet-stream"].includes(mime)) return null;
+  // Only standard, non-interlaced RGB/RGBA images at 8-bit depth.
+  if (bytes.length < 33 || bytes[24] !== 8 || ![2, 6].includes(bytes[25]!) || bytes[28] !== 0) return null;
+  const png = decodePng(bytes);
+  if (png.width !== dim.width || png.height !== dim.height || png.depth !== 8 ||
+      ![3, 4].includes(png.channels) || png.data.length !== dim.width * dim.height * png.channels) return null;
+  const rgba = new Uint8Array(dim.width * dim.height * 4);
+  for (let i = 0, j = 0; i < png.data.length; i += png.channels, j += 4) {
+    const alpha = png.channels === 4 ? png.data[i + 3]! / 255 : 1;
+    for (let c = 0; c < 3; c++) rgba[j + c] = Math.round(png.data[i + c]! * alpha + 255 * (1 - alpha));
+    rgba[j + 3] = 255;
+  }
+  const encoded = encodeJpeg({ width: dim.width, height: dim.height, data: rgba }, 88).data;
+  return encoded.length <= PHOTO_LIMIT ? encoded : null;
 }
 
 export async function downloadTikTokThumbnail(
@@ -96,9 +125,9 @@ export async function downloadTikTokThumbnail(
     const source = tiktokThumbnailUrl(meta.thumbnail_url);
     if (!source) return null;
     const picture = await doFetch(source, {
-      headers: { accept: "image/jpeg" }, redirect: "error", signal: AbortSignal.timeout(3500),
+      headers: { accept: "image/jpeg, image/png" }, redirect: "error", signal: AbortSignal.timeout(3500),
     });
-    const bytes = await boundedJpeg(picture, true);
+    const bytes = await boundedTikTokPhoto(picture);
     // The CDN URL may expire or contain a signed query; store only verified pixels
     // and provenance of the exact canonical TikTok video, never the signed URL.
     return bytes ? { bytes, source: media.url } : null;

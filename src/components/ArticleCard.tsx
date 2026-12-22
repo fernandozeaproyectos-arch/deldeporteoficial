@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CirclePlay } from "lucide-react";
 import { CoverBoundary } from "./CoverBoundary";
 import { hasReadyCover } from "@/lib/cover-delivery";
 import { Link } from "@tanstack/react-router";
@@ -38,11 +39,16 @@ const ArchiveTag = () => (
 );
 
 export function ArticleCard(props: Props) {
-  if (!hasReadyCover(props.article)) return props.coverFallback ?? <ArticleTextCard {...props} />;
+  // An original video without a verified poster stays accessible and retains its card layout.
+  // A mosaic that supplies its own replacement callback keeps that behavior on image failure.
+  const fallback = props.coverFallback ?? (props.article.article_type === "video"
+    ? <ArticleCardContent {...props} videoPreviewUnavailable />
+    : <ArticleTextCard {...props} />);
+  if (!hasReadyCover(props.article)) return fallback;
   return (
     <CoverBoundary
       key={`${props.article.id}:${props.article.image_url}`}
-      fallback={props.onCoverUnavailable ? null : (props.coverFallback ?? <ArticleTextCard {...props} />)}
+      fallback={props.onCoverUnavailable ? null : fallback}
       onUnavailable={props.onCoverUnavailable}
     >
       <ArticleCardContent {...props} />
@@ -61,7 +67,18 @@ function ArticleTextCard({ article }: Props) {
   );
 }
 
-function ArticleCardContent({ article, size = "md" }: Props) {
+function VideoCoverPlaceholder({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white"
+      style={{ background: "linear-gradient(135deg, #112b42 5%, #143e3b 68%, #176335 100%)" }}>
+      <CirclePlay aria-hidden="true" className={compact ? "size-7" : "size-12 sm:size-14"} strokeWidth={1.5} />
+      {!compact && <span className="text-xs font-semibold">Ver video</span>}
+      {!compact && <span className="text-[10px] text-white/85">Miniatura no disponible</span>}
+    </div>
+  );
+}
+
+function ArticleCardContent({ article, size = "md", videoPreviewUnavailable = false }: Props & { videoPreviewUnavailable?: boolean }) {
   const cat = CATEGORY_MAP[article.category];
   const isArchive = Boolean((article as any).is_archive_recovery);
   // Every card is a story: only special formats (video, analysis, result…) need a badge.
@@ -74,7 +91,7 @@ function ArticleCardContent({ article, size = "md" }: Props) {
         className="group relative block overflow-hidden rounded-lg shadow-elegant min-h-[420px] md:min-h-[560px]"
       >
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-105">
-          <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />
+          {videoPreviewUnavailable ? <VideoCoverPlaceholder compact={false} /> : <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />}
         </div>
         <div className="absolute inset-0 gradient-hero" />
         <div className="relative flex h-full min-h-[420px] md:min-h-[560px] flex-col justify-end p-6 md:p-10">
@@ -102,7 +119,7 @@ function ArticleCardContent({ article, size = "md" }: Props) {
       <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block">
         <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-secondary">
           <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-            <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />
+            {videoPreviewUnavailable ? <VideoCoverPlaceholder compact={false} /> : <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />}
           </div>
           <div className="absolute inset-x-3 top-3 flex flex-wrap gap-1.5">
             <span className="bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
@@ -133,7 +150,7 @@ function ArticleCardContent({ article, size = "md" }: Props) {
       >
         <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded bg-card">
           <div className="absolute inset-0 transition-transform group-hover:scale-105">
-            <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />
+            {videoPreviewUnavailable ? <VideoCoverPlaceholder compact /> : <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />}
           </div>
         </div>
         <div className="min-w-0">
@@ -160,7 +177,7 @@ function ArticleCardContent({ article, size = "md" }: Props) {
     <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block">
       <div className="relative aspect-[16/10] overflow-hidden rounded-md bg-secondary">
         <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-          <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />
+          {videoPreviewUnavailable ? <VideoCoverPlaceholder compact={false} /> : <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />}
         </div>
         <div className="absolute inset-x-3 top-3 flex flex-wrap gap-1.5">
           <span className="bg-primary/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
