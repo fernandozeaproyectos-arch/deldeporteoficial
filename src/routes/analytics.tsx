@@ -28,6 +28,7 @@ import { analyticsPageFilters, analyticsPageSearch } from "@/lib/analytics/query
 import { day, fmt, heat } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "@/components/analytics/Club";
 import { SeasonOutlook } from "@/components/analytics/SeasonOutlook";
+import { PowerDuel, PowerRanking } from "@/components/analytics/PowerRanking";
 import { MarketTable, OddsCalculator, ShareComparison } from "@/components/analytics/BettingTools";
 import { stickyHeader } from "@/lib/site-chrome";
 import { ViewBar, ViewCards, ViewInvite, type AnalyticsView } from "@/components/analytics/ViewSwitch";
@@ -422,6 +423,7 @@ function AnalyticsPage() {
           ) : (
             <div key={data.league.id} ref={blocks} tabIndex={-1} aria-busy={q.isPlaceholderData} className={`analytics-blocks outline-none transition-opacity ${q.isPlaceholderData ? "opacity-50" : ""}`}>
               {tab === "trends" && <MatchHub data={data} onTeam={compareTeam} onFixture={id => { openView("compare"); update({fixture:id,teamA:undefined,teamB:undefined,venue:"split"}); }} />}
+              {tab === "trends" && <PowerRanking data={data} label={<BlockLabel>Índices propios</BlockLabel>} onTeam={compareTeam} />}
               {tab === "trends" && <SeasonOutlook key={data.league.id} data={data} label={<BlockLabel gold>Modelo estadístico</BlockLabel>} onTeam={compareTeam} />}
               {tab === "trends" && <RankingSection data={data} onTeam={compareTeam} />}
               {tab === "trends" && data.baseline?.matches > 0 && <LeagueProfile baseline={data.baseline} name={data.league.name} last={data.coverage.last} />}
@@ -513,6 +515,7 @@ function AnalyticsPage() {
                       </>
                     )}
                   </section>
+                  <PowerDuel data={data} label={<BlockLabel>Índices propios</BlockLabel>} />
                   {data.a && data.b && (
                     <section className={panel + " mt-5"}>
                       <BlockLabel>Historial cruzado</BlockLabel>

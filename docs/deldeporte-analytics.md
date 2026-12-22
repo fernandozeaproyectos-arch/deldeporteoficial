@@ -69,3 +69,12 @@ Cada bloque muestra la competición activa y permite cambiarla sin perder la pos
 - El servidor incluye el análisis en el primer HTML; los cambios posteriores usan la API pública.
 - `sitemap-pages.xml` lista Analytics, sus ligas y las etiquetas de Fútbol con cinco notas o más entre las 1.000 más recientes.
 - El ciclo de noticias avisa a IndexNow de las notas publicadas en las últimas 48 horas (`src/lib/indexnow.server.ts`). La clave de `public/` es pública por diseño; el registro de lo avisado está en `app_secrets` (`indexnow:announced-v1`).
+
+## Power Ranking e índices propios
+
+`src/lib/analytics/power.ts` deriva Power, Ataque, Defensa y Momento del mismo modelo de goles de la temporada
+(`outlook-model.ts`). Usa todos los partidos confirmados de la competición, no los filtros de muestra ni condición, y no se
+publica hasta que el 75 % de los equipos tenga 5 partidos. `scripts/backtest-analytics-power.ts` lo valida sin datos futuros:
+2,565 partidos, Brier 0.588 frente a 0.635 de las frecuencias de la liga. El Momento no anticipa resultados (r = 0.02) y se
+presenta como descripción. Se descartó un índice de consistencia: no se mantiene entre partidos pares e impares (r = 0.04).
+Si cambian los archivos, repite el script y actualiza las cifras de `PowerRanking.tsx`.

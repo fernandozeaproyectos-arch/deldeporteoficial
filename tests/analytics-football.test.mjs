@@ -9,6 +9,7 @@ import {
   buildAnalysis,
   leagueBaseline,
 } from "../src/lib/analytics/football.ts";
+import { outcome, powerRanking } from "../src/lib/analytics/power.ts";
 import { impliedProbability } from "../src/lib/analytics/odds.ts";
 import { analyticsQuery, analyticsPageSearch, analyticsPageFilters } from "../src/lib/analytics/query.ts";
 const now = Date.parse("2026-12-21T18:00:00Z");
@@ -345,4 +346,38 @@ test("every club of the archives has a crest, except two without a verified one"
   const { crestUrl } = await import("../src/lib/analytics/crests.ts");
   const missing = new Set(ANALYTICS_LEAGUES.flatMap(({ id }) => archiveSnapshot(id).rows.flatMap((r) => [r.home_team_name, r.away_team_name])).filter((n) => !crestUrl(n)));
   assert.deepEqual([...missing].sort(), ["Envigado FC", "La Equidad"]);
+});
+
+/** Double round robin: club 1 beats everyone 3-0, club 6 always loses, the rest draw 1-1. */
+const tournament = () => {
+  let i = 0;
+  const rows = [];
+  for (let h = 1; h <= 6; h++)
+    for (let a = 1; a <= 6; a++) {
+      if (h === a) continue;
+      const [home_score, away_score] = h === 1 || a === 6 ? [3, 0] : a === 1 || h === 6 ? [0, 3] : [1, 1];
+      rows.push(make(++i, { home_team_id: h, away_team_id: a, home_team_name: "T" + h, away_team_name: "T" + a, home_score, away_score }));
+    }
+  return rows;
+};
+test("power ranking orders clubs by strength, keeps 100 as average and needs a minimum sample", () => {
+  const rows = powerRanking(confirmedMatches(tournament(), now));
+  assert.equal(rows[0].name, "T1");
+  assert.equal(rows.at(-1).name, "T6");
+  assert.ok(rows[0].attack > 100 && rows[0].defence > 100 && rows.at(-1).attack < 100 && rows.at(-1).defence < 100);
+  assert.ok(rows.every((r) => r.power > 0 && r.power < 100 && r.sample === 10));
+  assert.deepEqual(powerRanking([]), []);
+  assert.deepEqual(powerRanking(confirmedMatches([make(1), make(2)], now)), []);
+  // Only two of six clubs reach the minimum: no partial table.
+  const few = confirmedMatches([...tournament().slice(0, 5), ...[70, 71, 72, 73, 74].map((i) => make(i))], now);
+  assert.deepEqual(powerRanking(few), []);
+  const [w, d, l] = outcome(1.4, 1.1);
+  assert.ok(Math.abs(w + d + l - 1) < 1e-9 && w > l);
+});
+test("power ranking ignores window and venue, and never sees matches after a selected fixture", () => {
+  const rows = tournament();
+  const power = (over) => buildAnalysis(rows, { ...base, ...over }, now).power;
+  assert.deepEqual(power({ window: 5 }), power({ window: 20, venue: "home" }));
+  const later = make(99, { kickoff_at: new Date(now + 86400000).toISOString(), home_team_id: 6, away_team_id: 1, home_score: 9 });
+  assert.deepEqual(powerRanking(confirmedMatches([...rows, later], now)), powerRanking(confirmedMatches(rows, now)));
 });

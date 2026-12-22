@@ -1,5 +1,6 @@
 import type { OutlookRow } from "./outlook-model";
 import { appearances, compareMarkets } from "./markets";
+import { powerRanking } from "./power";
 /** Analytics is observational: only confirmed regulation-time results are comparable. */
 export const ANALYTICS_LEAGUES = [
   { id: 2, name: "Champions League", region: "Europa" },
@@ -469,6 +470,7 @@ export function buildAnalysis(
     table,
     archive,
     outlook,
+    power: powerRanking(historical),
     upcoming,
     fixture: fixture ?? null,
     requestedFixtureUnavailable: filters.fixture !== undefined && !fixture,

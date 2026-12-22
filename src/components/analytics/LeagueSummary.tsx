@@ -41,6 +41,12 @@ export function LeagueSummary({ data, label }: { data: Analysis; label: ReactNod
             partidos: {fmt(leader.value, 2)} puntos por encuentro.
           </p>
         )}
+        {data.power[0] && (
+          <p>
+            {data.power[0].name} encabeza el Power Ranking DelDeporte con {fmt(data.power[0].power)} puntos de 100, una
+            estimación propia que ajusta los resultados según el rival.
+          </p>
+        )}
         {best && (
           <p>
             Nuestro modelo estima en {chance(best.title)} la probabilidad de título de {best.name}, con marcadores hasta el{" "}
