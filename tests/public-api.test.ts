@@ -79,3 +79,15 @@ describe("API pública: respuesta segura", () => {
     });
   });
 });
+
+describe("API pública: parámetros de la app móvil", () => {
+  it("filtra noticias por tipo y rechaza tipos desconocidos", () => {
+    expect(articleQuerySchema.parse({ type: "video" }).type).toBe("video");
+    expect(() => articleQuerySchema.parse({ type: "borrador" })).toThrow();
+  });
+  it("acepta un día y la zona horaria del teléfono en el calendario", () => {
+    expect(fixturesQuerySchema.parse({ view: "calendar", date: "2026-12-24", tz: "360" })).toMatchObject({ date: "2026-12-24", tz: 360 });
+    expect(() => fixturesQuerySchema.parse({ date: "24/12/2026" })).toThrow();
+    expect(() => fixturesQuerySchema.parse({ date: "2026-12-24", tz: "9999" })).toThrow();
+  });
+});

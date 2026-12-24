@@ -74,6 +74,7 @@ import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authen
 import { Route as AnalyticsPartidoSlugRouteImport } from './routes/analytics_.partido.$slug'
 import { Route as ApiPublicIndexRouteImport } from './routes/api/public.index'
 import { Route as ApiPublicArticleImageRouteImport } from './routes/api/public/article-image'
+import { Route as ApiPublicCorrespondentsRouteImport } from './routes/api/public/correspondents'
 import { Route as ApiSocialInstagramCallbackRouteImport } from './routes/api/social/instagram-callback'
 import { Route as ApiSocialTiktokCallbackRouteImport } from './routes/api/social/tiktok-callback'
 import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos_.nuevo'
@@ -441,6 +442,11 @@ const ApiPublicArticleImageRoute = ApiPublicArticleImageRouteImport.update({
   path: '/api/public/article-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCorrespondentsRoute = ApiPublicCorrespondentsRouteImport.update({
+  id: '/api/public/correspondents',
+  path: '/api/public/correspondents',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSocialInstagramCallbackRoute =
   ApiSocialInstagramCallbackRouteImport.update({
     id: '/api/social/instagram-callback',
@@ -685,6 +691,7 @@ export interface FileRoutesByFullPath {
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/analytics/partido/$slug': typeof AnalyticsPartidoSlugRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
+  '/api/public/correspondents': typeof ApiPublicCorrespondentsRoute
   '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
   '/api/social/tiktok-callback': typeof ApiSocialTiktokCallbackRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -781,6 +788,7 @@ export interface FileRoutesByTo {
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/analytics/partido/$slug': typeof AnalyticsPartidoSlugRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
+  '/api/public/correspondents': typeof ApiPublicCorrespondentsRoute
   '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
   '/api/social/tiktok-callback': typeof ApiSocialTiktokCallbackRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -881,6 +889,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/analytics_/partido/$slug': typeof AnalyticsPartidoSlugRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
+  '/api/public/correspondents': typeof ApiPublicCorrespondentsRoute
   '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
   '/api/social/tiktok-callback': typeof ApiSocialTiktokCallbackRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -981,6 +990,7 @@ export interface FileRouteTypes {
     | '/admin/usuarios'
     | '/analytics/partido/$slug'
     | '/api/public/article-image'
+    | '/api/public/correspondents'
     | '/api/social/instagram-callback'
     | '/api/social/tiktok-callback'
     | '/admin/'
@@ -1077,6 +1087,7 @@ export interface FileRouteTypes {
     | '/admin/usuarios'
     | '/analytics/partido/$slug'
     | '/api/public/article-image'
+    | '/api/public/correspondents'
     | '/api/social/instagram-callback'
     | '/api/social/tiktok-callback'
     | '/admin'
@@ -1176,6 +1187,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/usuarios'
     | '/analytics_/partido/$slug'
     | '/api/public/article-image'
+    | '/api/public/correspondents'
     | '/api/social/instagram-callback'
     | '/api/social/tiktok-callback'
     | '/_authenticated/admin/'
@@ -1264,6 +1276,7 @@ export interface RootRouteChildren {
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   AnalyticsPartidoSlugRoute: typeof AnalyticsPartidoSlugRoute
   ApiPublicArticleImageRoute: typeof ApiPublicArticleImageRoute
+  ApiPublicCorrespondentsRoute: typeof ApiPublicCorrespondentsRoute
   ApiSocialInstagramCallbackRoute: typeof ApiSocialInstagramCallbackRoute
   ApiSocialTiktokCallbackRoute: typeof ApiSocialTiktokCallbackRoute
   ApiPublicIndexRoute: typeof ApiPublicIndexRoute
@@ -1754,6 +1767,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicArticleImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/correspondents': {
+      id: '/api/public/correspondents'
+      path: '/api/public/correspondents'
+      fullPath: '/api/public/correspondents'
+      preLoaderRoute: typeof ApiPublicCorrespondentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/social/instagram-callback': {
       id: '/api/social/instagram-callback'
       path: '/api/social/instagram-callback'
@@ -2093,6 +2113,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   AnalyticsPartidoSlugRoute: AnalyticsPartidoSlugRoute,
   ApiPublicArticleImageRoute: ApiPublicArticleImageRoute,
+  ApiPublicCorrespondentsRoute: ApiPublicCorrespondentsRoute,
   ApiSocialInstagramCallbackRoute: ApiSocialInstagramCallbackRoute,
   ApiSocialTiktokCallbackRoute: ApiSocialTiktokCallbackRoute,
   ApiPublicIndexRoute: ApiPublicIndexRoute,

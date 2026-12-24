@@ -41,13 +41,15 @@ export async function listPublicArticles(input: z.infer<typeof articleQuerySchem
   const offset = (input.page - 1) * input.limit;
   let query = publicClient()
     .from("articles")
-    .select(ARTICLE_CARD_FIELDS)
+    .select(`${ARTICLE_CARD_FIELDS}, video_url, video_provider, is_live`)
     .eq("status", "published")
     .lte("published_at", new Date().toISOString())
     .order("published_at", { ascending: false })
     .order("id", { ascending: false })
     .range(offset, offset + input.limit);
 
+  if (input.type === "live") query = query.or("is_live.eq.true,article_type.eq.live");
+  else if (input.type) query = query.eq("article_type", input.type as never);
   // «historias» es una selección editorial transversal, no una disciplina.
   if (input.category === "historias") query = query.not("story_theme", "is", null);
   // Una sección devuelve también las disciplinas integradas en ella (MotoGP en
@@ -95,10 +97,14 @@ export async function listPublicFixtures(input: z.infer<typeof fixturesQuerySche
       .order("kickoff_at", { ascending: false })
       .limit(limit);
   } else if (input.view === "calendar") {
-    const start = new Date(now).setHours(0, 0, 0, 0);
+    // Con date: ese día en la zona horaria del cliente (tz = getTimezoneOffset). Sin date: hoy y dos días más.
+    const start = input.date
+      ? Date.parse(input.date + "T00:00:00Z") + (input.tz ?? 0) * 60_000
+      : new Date(now).setHours(0, 0, 0, 0);
+    const days = input.date ? 1 : 3;
     query = query
       .gte("kickoff_at", new Date(start).toISOString())
-      .lt("kickoff_at", new Date(start + 3 * 86_400_000).toISOString())
+      .lt("kickoff_at", new Date(start + days * 86_400_000).toISOString())
       .order("kickoff_at", { ascending: true })
       .limit(limit);
   } else {
@@ -113,7 +119,7 @@ export async function listPublicFixtures(input: z.infer<typeof fixturesQuerySche
   if (error) throw new Error("No se pudieron consultar los partidos públicos.");
   return {
     fixtures: data ?? [],
-    filters: { view: input.view, league: input.league ?? null },
+    filters: { view: input.view, league: input.league ?? null, date: input.date ?? null },
     updatedAt: new Date().toISOString(),
   };
 }

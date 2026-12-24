@@ -16,9 +16,11 @@ export const Route = createFileRoute("/api/public/")({
         readOnly: true,
         baseUrl: "https://deldeporte.com",
         endpoints: [
-          { method: "GET", path: "/api/public/articles", parameters: "category, q, page, limit" },
+          { method: "GET", path: "/api/public/articles", parameters: "category, q, page, limit, type=video|live|galeria|podcast" },
           { method: "GET", path: "/api/public/articles/{slug}" },
-          { method: "GET", path: "/api/public/football/fixtures", parameters: "view=calendar|results|live, league, limit" },
+          { method: "GET", path: "/api/public/football/fixtures", parameters: "view=calendar|results|live, league, limit, date=YYYY-MM-DD, tz" },
+          { method: "GET", path: "/api/public/correspondents" },
+          { method: "GET", path: "/api/public/analytics/football", parameters: "league, window, venue, season, teamA, teamB, fixture" },
           { method: "GET", path: "/api/public/football/standings", parameters: "league" },
           { method: "GET", path: "/api/public/chat/messages", parameters: "limit (máximo 80)" },
           { method: "GET", path: "/api/public/live/football", parameters: "group=futbol" },
