@@ -53,6 +53,7 @@ export const articleQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
+  type: z.enum(["video", "live", "galeria", "podcast"]).optional(),
 });
 
 export const articleSlugSchema = z.string().trim().min(1).max(200).regex(/^[a-zA-Z0-9-]+$/);
@@ -61,6 +62,9 @@ export const fixturesQuerySchema = z.object({
   view: z.enum(["calendar", "results", "live"]).default("calendar"),
   league: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
+  /** Día del calendario (YYYY-MM-DD) para view=calendar; zona horaria con tz (minutos, getTimezoneOffset). */
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  tz: z.coerce.number().int().min(-840).max(840).optional(),
 });
 
 export const standingsQuerySchema = z.object({
