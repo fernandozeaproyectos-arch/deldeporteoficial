@@ -1,0 +1,423 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- el cliente de Supabase de servidor no tiene tipos generados para estas tablas (mismo patrón que el resto de src/lib/social) */
+// Social Media Studio: lotes de vídeos programados automáticamente en la cola
+// social_posts (la misma que publica el proceso de cada minuto). Solo servidor.
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { KINDS, validateDraft, type Draft, type MediaRef } from "./core";
+import { insertInto, reorder, slots, type Plan } from "./studio";
+
+const db = supabaseAdmin as any;
+const MIGRATION =
+  "Falta aplicar en Supabase la migración supabase/migrations/20261224000100_social_studio_analytics.sql";
+
+function check(error: any, what: string) {
+  if (!error) return;
+  if (
+    ["42P01", "42703", "PGRST204", "PGRST205"].includes(error.code) ||
+    /does not exist|schema cache|column/i.test(error.message ?? "")
+  )
+    throw Error(MIGRATION);
+  throw Error(what);
+}
+
+export type Target = { kind: Draft["kind"]; options: Draft["options"] };
+export type StudioItem = {
+  media: MediaRef;
+  caption: string;
+  title?: string;
+  hash?: string;
+  captions?: Partial<Record<"instagram" | "tiktok", string>>;
+  duration?: number;
+};
+
+/** Publicaciones del panel que ya usan alguno de estos archivos (por huella). */
+export async function duplicates(hashes: string[]) {
+  if (!hashes.length) return [];
+  const r = await db
+    .from("social_posts")
+    .select("file_hash,platform,status,scheduled_at,title")
+    .in("file_hash", hashes)
+    .neq("status", "cancelled")
+    .limit(500);
+  check(r.error, "No se pudieron comprobar duplicados");
+  return r.data as {
+    file_hash: string;
+    platform: string;
+    status: string;
+    scheduled_at: string;
+    title: string | null;
+  }[];
+}
+
+function validateTargets(targets: Target[]) {
+  const platforms = new Set<string>();
+  for (const t of targets) {
+    if (!KINDS[t.kind]) throw Error("Formato desconocido");
+    const p = KINDS[t.kind].platform;
+    if (platforms.has(p)) throw Error("Elige un solo formato por red");
+    platforms.add(p);
+  }
+}
+
+/** Crea un lote o añade vídeos a uno existente (al final o desde una fecha). */
+export async function scheduleBatch(input: {
+  userId: string;
+  batchId?: string;
+  name: string;
+  bureau: string | null;
+  targets: Target[];
+  plan: Plan;
+  mode: "append" | "insert";
+  insertFrom?: string;
+  items: StudioItem[];
+  now?: number;
+}) {
+  const now = input.now ?? Date.now();
+  validateTargets(input.targets);
+  if (input.bureau) {
+    const b = await db.from("bureaus").select("slug").eq("slug", input.bureau).maybeSingle();
+    if (!b.data) throw Error("Corresponsal no encontrado");
+  }
+  // Cada vídeo debe ser válido para cada red antes de guardar nada.
+  for (const [i, it] of input.items.entries())
+    for (const t of input.targets) {
+      const caption = it.captions?.[KINDS[t.kind].platform] ?? it.caption;
+      const errors = validateDraft({
+        kind: t.kind,
+        caption,
+        media: [it.media],
+        options: t.options,
+      });
+      if (errors.length)
+        throw Error(`Vídeo ${i + 1} (${KINDS[t.kind].label}): ${errors.join(". ")}`);
+    }
+
+  let batchId = input.batchId;
+  if (batchId) {
+    const r = await db
+      .from("social_batches")
+      .update({
+        name: input.name,
+        bureau: input.bureau,
+        targets: input.targets,
+        time_zone: input.plan.timeZone,
+        per_day: input.plan.perDay,
+        times: input.plan.times,
+        updated_at: new Date(now).toISOString(),
+      })
+      .eq("id", batchId)
+      .select("id")
+      .maybeSingle();
+    check(r.error, "No se pudo actualizar la programación");
+    if (!r.data) throw Error("Programación no encontrada");
+  } else {
+    const r = await db
+      .from("social_batches")
+      .insert({
+        name: input.name,
+        bureau: input.bureau,
+        targets: input.targets,
+        time_zone: input.plan.timeZone,
+        per_day: input.plan.perDay,
+        times: input.plan.times,
+        start_date: input.plan.startDate,
+        created_by: input.userId,
+      })
+      .select("id")
+      .single();
+    check(r.error, "No se pudo crear la programación");
+    batchId = r.data.id as string;
+  }
+
+  // Huecos ya ocupados del lote (un hueco = un vídeo, aunque vaya a dos redes).
+  const existing = await groupsOf(batchId!);
+  let dates: number[];
+  let moved: { id: string; at: number }[] = [];
+  if (input.mode === "insert" && input.insertFrom) {
+    const r = insertInto(
+      input.plan,
+      existing.filter((g) => g.status === "scheduled").map((g) => ({ id: g.id, at: g.at })),
+      input.items.length,
+      Date.parse(input.insertFrom),
+      now,
+    );
+    dates = r.newSlots;
+    moved = r.moved;
+  } else {
+    const last = existing.reduce((a, g) => Math.max(a, g.at), -Infinity);
+    dates = slots(input.plan, input.items.length, {
+      after: Number.isFinite(last) ? last : undefined,
+      now,
+    });
+  }
+  if (dates[dates.length - 1] > now + 400 * 86400_000)
+    throw Error("La programación pasaría de 400 días: reduce los vídeos o sube los vídeos por día");
+
+  const rows = input.items.flatMap((it, i) => {
+    const group = crypto.randomUUID();
+    return input.targets.map((t) => ({
+      platform: KINDS[t.kind].platform,
+      kind: t.kind,
+      caption: it.captions?.[KINDS[t.kind].platform] ?? it.caption,
+      media: [it.media],
+      options: t.options,
+      status: "scheduled",
+      scheduled_at: new Date(dates[i]).toISOString(),
+      bureau: input.bureau,
+      created_by: input.userId,
+      batch_id: batchId,
+      group_id: group,
+      title: it.title?.slice(0, 200) || null,
+      file_hash: it.hash ?? null,
+      duration_s: it.duration ?? null,
+    }));
+  });
+  for (let i = 0; i < rows.length; i += 200) {
+    const r = await db.from("social_posts").insert(rows.slice(i, i + 200));
+    check(r.error, "No se pudieron guardar las publicaciones");
+  }
+  for (const m of moved)
+    await db
+      .from("social_posts")
+      .update({ scheduled_at: new Date(m.at).toISOString() })
+      .eq("group_id", m.id)
+      .eq("status", "scheduled");
+  return {
+    batchId: batchId!,
+    created: input.items.length,
+    moved: moved.length,
+    first: new Date(dates[0]).toISOString(),
+    last: new Date(dates[dates.length - 1]).toISOString(),
+  };
+}
+
+/** Vídeos (grupos) de un lote con su estado por red. */
+async function groupsOf(batchId: string) {
+  const r = await db
+    .from("social_posts")
+    .select("id,group_id,platform,status,scheduled_at")
+    .eq("batch_id", batchId)
+    .limit(3000);
+  check(r.error, "No se pudo leer la programación");
+  const m = new Map<string, { id: string; at: number; status: string }>();
+  for (const p of r.data ?? []) {
+    const id = p.group_id ?? p.id;
+    const g = m.get(id);
+    const at = Date.parse(p.scheduled_at);
+    if (!g) m.set(id, { id, at, status: p.status });
+    else if (p.status === "scheduled") g.status = "scheduled";
+  }
+  return [...m.values()];
+}
+
+export async function batchBureau(batchId: string) {
+  const r = await db.from("social_batches").select("bureau").eq("id", batchId).maybeSingle();
+  check(r.error, "No se pudo leer la programación");
+  return (r.data?.bureau ?? null) as string | null;
+}
+
+/** ¿Todas estas publicaciones pertenecen a este corresponsal? */
+export async function groupsBelong(groupIds: string[], bureau: string) {
+  const r = await db.from("social_posts").select("bureau").in("group_id", groupIds).limit(2000);
+  check(r.error, "No se pudo comprobar");
+  return (r.data ?? []).length > 0 && (r.data ?? []).every((p: any) => p.bureau === bureau);
+}
+
+export async function listBatches(bureau: string | null) {
+  let q = db
+    .from("social_batches")
+    .select("id,name,bureau,targets,time_zone,per_day,times,start_date,paused,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (bureau) q = q.eq("bureau", bureau);
+  const b = await q;
+  check(b.error, "No se pudieron leer las programaciones");
+  const ids = (b.data ?? []).map((x: any) => x.id);
+  const posts = ids.length
+    ? await db
+        .from("social_posts")
+        .select(
+          "id,batch_id,group_id,platform,kind,status,scheduled_at,published_at,title,caption,media,permalink,error,attempts,priority,thumb",
+        )
+        .in("batch_id", ids)
+        .order("scheduled_at", { ascending: true })
+        .limit(5000)
+    : { data: [], error: null };
+  check(posts.error, "No se pudieron leer las publicaciones");
+  return (b.data ?? []).map((x: any) => ({
+    ...x,
+    posts: (posts.data ?? []).filter((p: any) => p.batch_id === x.id),
+  })) as BatchRow[];
+}
+
+export async function setPaused(batchId: string, paused: boolean) {
+  const r = await db
+    .from("social_batches")
+    .update({ paused, updated_at: new Date().toISOString() })
+    .eq("id", batchId);
+  check(r.error, "No se pudo cambiar la programación");
+}
+
+/** Reordena los vídeos pendientes del lote conservando las mismas fechas. */
+export async function reorderBatch(batchId: string, order: string[]) {
+  const pending = (await groupsOf(batchId)).filter((g) => g.status === "scheduled");
+  const plan = reorder(
+    pending.map((g) => ({ id: g.id, at: g.at })),
+    order,
+  );
+  for (const p of plan)
+    await db
+      .from("social_posts")
+      .update({ scheduled_at: new Date(p.at).toISOString() })
+      .eq("group_id", p.id)
+      .eq("status", "scheduled");
+  return plan.length;
+}
+
+/** Publicación prioritaria: sale en el siguiente minuto; el resto del lote sigue igual. */
+export async function publishNow(groupId: string) {
+  const r = await db
+    .from("social_posts")
+    .update({ scheduled_at: new Date().toISOString(), priority: true })
+    .eq("group_id", groupId)
+    .eq("status", "scheduled")
+    .select("id");
+  check(r.error, "No se pudo adelantar la publicación");
+  return (r.data ?? []).map((x: any) => x.id as string);
+}
+
+/** Edición masiva de vídeos pendientes: texto, hashtags al final o nueva fecha de uno. */
+export async function bulkEdit(input: {
+  groupIds: string[];
+  caption?: string;
+  appendHashtags?: string[];
+  platform?: "instagram" | "tiktok";
+  scheduledAt?: string;
+}) {
+  const { withHashtags } = await import("./studio");
+  const r = await db
+    .from("social_posts")
+    .select("id,platform,caption,group_id")
+    .in("group_id", input.groupIds)
+    .eq("status", "scheduled")
+    .limit(2000);
+  check(r.error, "No se pudieron leer las publicaciones");
+  let n = 0;
+  for (const p of r.data ?? []) {
+    if (input.platform && p.platform !== input.platform) continue;
+    const patch: Record<string, unknown> = {};
+    let caption = input.caption ?? p.caption;
+    if (input.appendHashtags?.length) caption = withHashtags(caption, input.appendHashtags);
+    if (caption !== p.caption) patch.caption = caption.slice(0, 2200);
+    if (input.scheduledAt && input.groupIds.length === 1)
+      patch.scheduled_at = new Date(input.scheduledAt).toISOString();
+    if (Object.keys(patch).length) {
+      await db
+        .from("social_posts")
+        .update({ ...patch, updated_at: new Date().toISOString() })
+        .eq("id", p.id);
+      n++;
+    }
+  }
+  return n;
+}
+
+/** Cancela vídeos pendientes de un lote (no toca lo ya publicado). */
+export async function cancelGroups(groupIds: string[]) {
+  const r = await db
+    .from("social_posts")
+    .update({ status: "cancelled" })
+    .in("group_id", groupIds)
+    .eq("status", "scheduled");
+  check(r.error, "No se pudo cancelar");
+}
+
+/** Vincula publicaciones hechas fuera del panel para medirlas (sin volver a publicarlas). */
+export async function claimMedia(input: {
+  userId: string;
+  platform: "instagram" | "tiktok";
+  bureau: string | null;
+  items: {
+    id: string;
+    kind: string;
+    caption: string;
+    thumb: string | null;
+    permalink: string | null;
+    published_at: string;
+  }[];
+}) {
+  const rows = input.items.map((m) => ({
+    platform: input.platform,
+    kind: KINDS[m.kind as Draft["kind"]]
+      ? m.kind
+      : input.platform === "tiktok"
+        ? "tiktok_video"
+        : "reel",
+    caption: m.caption ?? "",
+    media: [],
+    options: {},
+    status: "published",
+    scheduled_at: m.published_at,
+    published_at: m.published_at,
+    media_id: m.id,
+    external_id: m.id,
+    permalink: m.permalink,
+    thumb: m.thumb,
+    bureau: input.bureau,
+    origin: "imported",
+    created_by: input.userId,
+  }));
+  if (!rows.length) return 0;
+  const r = await db.from("social_posts").insert(rows);
+  check(r.error, "No se pudieron vincular las publicaciones (quizá alguna ya estaba vinculada)");
+  return rows.length;
+}
+
+export async function setBaseline(input: {
+  bureau: string;
+  startsOn: string;
+  note?: string;
+  followers?: Record<string, number>;
+  userId: string;
+}) {
+  const r = await db.from("social_baselines").upsert({
+    bureau: input.bureau,
+    starts_on: input.startsOn,
+    note: input.note ?? null,
+    followers: input.followers ?? {},
+    updated_by: input.userId,
+    updated_at: new Date().toISOString(),
+  });
+  check(r.error, "No se pudo guardar la fecha base");
+}
+
+export type BatchPost = {
+  id: string;
+  batch_id: string;
+  group_id: string | null;
+  platform: "instagram" | "tiktok";
+  kind: string;
+  status: string;
+  scheduled_at: string;
+  published_at: string | null;
+  title: string | null;
+  caption: string;
+  media: { bucket: string; path: string; type: string }[];
+  permalink: string | null;
+  error: string | null;
+  attempts: number;
+  priority: boolean;
+  thumb: string | null;
+};
+export type BatchRow = {
+  id: string;
+  name: string;
+  bureau: string | null;
+  targets: { kind: string; options: Record<string, string | number | boolean | string[]> }[];
+  time_zone: string;
+  per_day: number;
+  times: string[];
+  start_date: string;
+  paused: boolean;
+  created_at: string;
+  posts: BatchPost[];
+};

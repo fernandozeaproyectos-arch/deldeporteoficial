@@ -64,6 +64,8 @@ function AdminLayout() {
     {allowed(roles, "instagram") && <NavGroup label="Redes sociales">
       <NavItem to="/admin/redes" icon={<Share2 className="h-4 w-4" />}>Centro de redes</NavItem>
       <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>
+      <AnchorItem href="/studio" icon={<Share2 className="h-4 w-4" />}>Social Media Studio</AnchorItem>
+      {isAdmin && <AnchorItem href="/estadisticas-redes" icon={<BarChart3 className="h-4 w-4" />}>Estadísticas de redes</AnchorItem>}
     </NavGroup>}
     {isAdmin && <NavGroup label="Negocio y crecimiento">
       <BusinessItem modulo="portal" icon={<Activity className="h-4 w-4" />}>Estadísticas del portal</BusinessItem>

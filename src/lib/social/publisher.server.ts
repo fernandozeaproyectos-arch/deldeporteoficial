@@ -101,6 +101,13 @@ export async function processQueue(opts: { only?: string; max?: number; now?: nu
     .order("scheduled_at", { ascending: true })
     .limit(opts.max ?? 5);
   if (opts.only) q = q.eq("id", opts.only);
+  else {
+    // Los lotes en pausa no publican (lo ya aceptado por la red sí termina su proceso).
+    const paused = await db.from("social_batches").select("id").eq("paused", true).limit(200);
+    const ids = (paused.data ?? []).map((r: { id: string }) => r.id);
+    if (!paused.error && ids.length)
+      q = q.or(`batch_id.is.null,batch_id.not.in.(${ids.join(",")}),status.neq.scheduled`);
+  }
   const { data, error } = await q;
   if (error) throw Error("No se pudo leer la cola de publicaciones");
   const results: { id: string; status: string; error?: string }[] = [];

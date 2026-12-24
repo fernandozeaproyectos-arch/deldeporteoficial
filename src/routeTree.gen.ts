@@ -50,8 +50,10 @@ import { Route as VideosRouteImport } from './routes/videos'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedEstadisticasRedesRouteImport } from './routes/_authenticated/estadisticas-redes'
 import { Route as AuthenticatedMiRedaccionRouteImport } from './routes/_authenticated/mi-redaccion'
 import { Route as AuthenticatedMisEstadisticasRouteImport } from './routes/_authenticated/mis-estadisticas'
+import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AnalyticsIndexRouteImport } from './routes/analytics.index'
 import { Route as AnalyticsLigaRouteImport } from './routes/analytics.$liga'
 import { Route as ApiDispatchUploadRouteImport } from './routes/api/dispatch-upload'
@@ -314,6 +316,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEstadisticasRedesRoute =
+  AuthenticatedEstadisticasRedesRouteImport.update({
+    id: '/estadisticas-redes',
+    path: '/estadisticas-redes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMiRedaccionRoute =
   AuthenticatedMiRedaccionRouteImport.update({
     id: '/mi-redaccion',
@@ -326,6 +334,11 @@ const AuthenticatedMisEstadisticasRoute =
     path: '/mis-estadisticas',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AnalyticsIndexRoute = AnalyticsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -669,8 +682,10 @@ export interface FileRoutesByFullPath {
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/estadisticas-redes': typeof AuthenticatedEstadisticasRedesRoute
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/analytics/$liga': typeof AnalyticsLigaRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
@@ -766,8 +781,10 @@ export interface FileRoutesByTo {
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/estadisticas-redes': typeof AuthenticatedEstadisticasRedesRoute
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/analytics/$liga': typeof AnalyticsLigaRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
@@ -867,8 +884,10 @@ export interface FileRoutesById {
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/_authenticated/estadisticas-redes': typeof AuthenticatedEstadisticasRedesRoute
   '/_authenticated/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/_authenticated/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
+  '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/analytics/$liga': typeof AnalyticsLigaRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
@@ -968,8 +987,10 @@ export interface FileRouteTypes {
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/admin'
+    | '/estadisticas-redes'
     | '/mi-redaccion'
     | '/mis-estadisticas'
+    | '/studio'
     | '/analytics/$liga'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
@@ -1065,8 +1086,10 @@ export interface FileRouteTypes {
     | '/videos'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
+    | '/estadisticas-redes'
     | '/mi-redaccion'
     | '/mis-estadisticas'
+    | '/studio'
     | '/analytics/$liga'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
@@ -1165,8 +1188,10 @@ export interface FileRouteTypes {
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
+    | '/_authenticated/estadisticas-redes'
     | '/_authenticated/mi-redaccion'
     | '/_authenticated/mis-estadisticas'
+    | '/_authenticated/studio'
     | '/analytics/$liga'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
@@ -1599,6 +1624,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/estadisticas-redes': {
+      id: '/_authenticated/estadisticas-redes'
+      path: '/estadisticas-redes'
+      fullPath: '/estadisticas-redes'
+      preLoaderRoute: typeof AuthenticatedEstadisticasRedesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mi-redaccion': {
       id: '/_authenticated/mi-redaccion'
       path: '/mi-redaccion'
@@ -1611,6 +1643,13 @@ declare module '@tanstack/react-router' {
       path: '/mis-estadisticas'
       fullPath: '/mis-estadisticas'
       preLoaderRoute: typeof AuthenticatedMisEstadisticasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/studio': {
+      id: '/_authenticated/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof AuthenticatedStudioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/analytics/': {
@@ -2033,14 +2072,18 @@ const AuthenticatedAdminRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
+  AuthenticatedEstadisticasRedesRoute: typeof AuthenticatedEstadisticasRedesRoute
   AuthenticatedMiRedaccionRoute: typeof AuthenticatedMiRedaccionRoute
   AuthenticatedMisEstadisticasRoute: typeof AuthenticatedMisEstadisticasRoute
+  AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
+  AuthenticatedEstadisticasRedesRoute: AuthenticatedEstadisticasRedesRoute,
   AuthenticatedMiRedaccionRoute: AuthenticatedMiRedaccionRoute,
   AuthenticatedMisEstadisticasRoute: AuthenticatedMisEstadisticasRoute,
+  AuthenticatedStudioRoute: AuthenticatedStudioRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

@@ -11,6 +11,9 @@ async function run() {
     // Lecturas periódicas de los vídeos de corresponsales (evolución de vistas).
     const { snapshotAssigned } = await import("@/lib/social/bureau-stats.server");
     await snapshotAssigned().catch(() => console.error("[social-publish] snapshots failed"));
+    // Seguidores de las cuentas una vez al día (para el antes y después).
+    const { snapshotAccounts } = await import("@/lib/social/analytics.server");
+    await snapshotAccounts().catch(() => console.error("[social-publish] account snapshot failed"));
     return Response.json(queue, {
       headers: { "Cache-Control": "no-store" },
     });

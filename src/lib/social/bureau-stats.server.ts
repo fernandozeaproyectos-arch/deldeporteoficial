@@ -96,6 +96,22 @@ export async function takeSnapshots(rows: PostRow[], opts: { force?: boolean; ma
             const m = parseMetricList(
               await igInsights(auth.token, r.media_id, "views,reach,likes,comments,shares,saved"),
             );
+            // Tiempo de reproducción y total de interacciones: solo existen en reels.
+            if (r.kind === "reel")
+              try {
+                Object.assign(
+                  m,
+                  parseMetricList(
+                    await igInsights(
+                      auth.token,
+                      r.media_id,
+                      "ig_reels_avg_watch_time,ig_reels_video_view_total_time,total_interactions",
+                    ),
+                  ),
+                );
+              } catch {
+                /* Instagram no da estas métricas para todas las publicaciones */
+              }
             out.push({
               platform: "instagram",
               media_id: r.media_id,
@@ -106,6 +122,13 @@ export async function takeSnapshots(rows: PostRow[], opts: { force?: boolean; ma
               comments: n(m.comments),
               shares: n(m.shares),
               saves: n(m.saved),
+              ...(r.kind === "reel"
+                ? {
+                    avg_watch_ms: n(m.ig_reels_avg_watch_time),
+                    total_watch_ms: n(m.ig_reels_video_view_total_time),
+                    interactions: n(m.total_interactions),
+                  }
+                : {}),
             });
             if (!r.thumb) {
               const info = await igGet(r.media_id, auth.token, {
@@ -151,6 +174,12 @@ export async function takeSnapshots(rows: PostRow[], opts: { force?: boolean; ma
             shares: n(v.share_count),
             saves: null,
           });
+          if (typeof v.duration === "number")
+            await db
+              .from("social_posts")
+              .update({ duration_s: v.duration })
+              .eq("id", r.id)
+              .is("duration_s", null);
           if (v.cover_image_url && v.cover_image_url !== r.thumb)
             await db.from("social_posts").update({ thumb: v.cover_image_url }).eq("id", r.id);
         }
@@ -159,7 +188,14 @@ export async function takeSnapshots(rows: PostRow[], opts: { force?: boolean; ma
       errors.push("TikTok: " + (e instanceof Error ? e.message : "sin respuesta"));
     }
   }
-  if (out.length) await db.from("social_metric_snapshots").insert(out);
+  if (out.length) {
+    const saved = await db.from("social_metric_snapshots").insert(out);
+    // Sin la migración del Studio todavía no existen las columnas nuevas.
+    if (saved.error)
+      await db
+        .from("social_metric_snapshots")
+        .insert(out.map(({ avg_watch_ms, total_watch_ms, interactions, ...rest }) => rest));
+  }
   return errors;
 }
 
@@ -244,10 +280,11 @@ export async function bureauVideoReport(bureau: string, force = false): Promise<
 
 /** Para el cron: lecturas de los vídeos asignados publicados en los últimos 30 días. */
 export async function snapshotAssigned(max = 20) {
+  // Todas las publicaciones recientes (con o sin corresponsal) para tener histórico
+  // también de las cuentas completas; las lecturas siguen siendo cada 15 minutos.
   const { data } = await db
     .from("social_posts")
     .select(POST_FIELDS)
-    .not("bureau", "is", null)
     .eq("status", "published")
     .not("media_id", "is", null)
     .gte("published_at", new Date(Date.now() - 30 * DAY).toISOString())

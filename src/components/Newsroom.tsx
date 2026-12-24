@@ -874,6 +874,8 @@ export function Newsroom({ staff = false, loadStaffDesk, initialSection }: { sta
             <div className="grid md:grid-cols-[15rem_minmax(0,1fr)] gap-5">
               <aside>
                 {!staff && <button onClick={() => choose("")}>+ Nuevo contenido</button>}
+                {!staff && <a className="block" href="/studio">Subir vídeos a redes (Studio)</a>}
+                {!staff && <a className="block" href="/estadisticas-redes">Estadísticas de mis vídeos en redes</a>}
                 {staff && data.admin && (
                   <a className="block" href={"/mis-estadisticas"}>
                     Ver estadísticas
