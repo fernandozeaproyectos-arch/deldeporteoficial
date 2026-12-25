@@ -28,25 +28,47 @@ async function cached(platform: string, ids: string[]) {
   return new Map<string, any>((data ?? []).map((r: any) => [r.media_id, r]));
 }
 
+/** Reels que se muestran con cifras detalladas. */
+const REELS = 24;
+
+/**
+ * Publicaciones recientes hasta reunir suficientes reels: la cuenta publica
+ * muchas fotos de noticias al día y los reels quedan más abajo.
+ */
+async function recentWithReels(token: string) {
+  const items: any[] = [];
+  let after: string | undefined;
+  for (let page = 0; page < 4; page++) {
+    const r = await igRecentMedia(token, page ? 50 : 24, after);
+    items.push(...r.items);
+    if (items.filter((m) => m.media_product_type === "REELS").length >= REELS || !r.next) break;
+    after = r.next;
+  }
+  return items;
+}
+
 export async function instagramOverview(now = Date.now()) {
   const auth = await instagramToken();
   if (!auth) return { connected: false as const };
   const { token, accountId } = auth;
   const [profile, recent, stories, limit, account] = await Promise.all([
     igProfile(token),
-    igRecentMedia(token, 24),
+    recentWithReels(token),
     igStories(token),
     igPublishingLimit(token),
     igAccountInsights(token, accountId, 28, now),
   ]);
 
-  const media = [...stories.map((s) => ({ ...s, media_product_type: "STORY" })), ...recent.items];
+  const media = [...stories.map((s) => ({ ...s, media_product_type: "STORY" })), ...recent];
   const cache = await cached(
     "instagram",
     media.map((m) => String(m.id)),
   );
   const fresh: any[] = [];
-  const detailed = media.slice(0, DETAILED + stories.length);
+  // Cifras detalladas: primero los reels, luego las historias y unas pocas fotos.
+  const reels = media.filter((m) => m.media_product_type === "REELS").slice(0, REELS);
+  const others = media.filter((m) => m.media_product_type !== "REELS").slice(0, DETAILED);
+  const detailed = [...reels, ...others];
   await Promise.all(
     detailed.map(async (m) => {
       const id = String(m.id);

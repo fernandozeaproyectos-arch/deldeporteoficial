@@ -1389,7 +1389,12 @@ const IG_TOTALS: [string, string][] = [
   ["saves", "Guardados"],
 ];
 
+/** Pestaña de la tabla de Instagram a la que pertenece cada tipo de publicación. */
+const viewOf = (type: string) =>
+  type === "REELS" ? "reels" : type === "STORY" ? "stories" : "posts";
+
 function Stats({ state }: { state: Status }) {
+  const [igView, setIgView] = useState<"reels" | "stories" | "posts">("reels");
   const igFn = useServerFn(instagramInsights);
   const ttFn = useServerFn(tiktokInsights);
   const igOn =
@@ -1466,31 +1471,76 @@ function Stats({ state }: { state: Status }) {
             {ig.account.followers.length > 1 && (
               <Bars title="Nuevos seguidores por día" points={ig.account.followers} />
             )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold">Publicaciones</h3>
+              <div className="inline-flex rounded-lg bg-secondary p-1 text-xs font-semibold">
+                {(
+                  [
+                    ["reels", "Reels"],
+                    ["stories", "Historias"],
+                    ["posts", "Fotos y carruseles"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button
+                    key={k}
+                    onClick={() => setIgView(k)}
+                    className={
+                      "rounded-md px-3 py-1.5 " +
+                      (igView === k ? "bg-background shadow" : "text-muted-foreground")
+                    }
+                  >
+                    {l} ({ig.media.filter((m) => viewOf(m.type) === k).length})
+                  </button>
+                ))}
+              </div>
+            </div>
             <MediaTable
-              rows={ig.media.map((m) => ({
-                id: m.id,
-                thumb: m.thumb,
-                title: m.caption,
-                type:
-                  m.type === "REELS"
-                    ? "Reel"
-                    : m.type === "STORY"
-                      ? "Historia"
-                      : m.type === "CAROUSEL_ALBUM"
-                        ? "Carrusel"
-                        : "Foto",
-                at: m.at,
-                link: m.permalink,
-                cols: [
-                  m.metrics?.views ?? null,
-                  m.metrics?.reach ?? null,
-                  m.metrics?.likes ?? m.likes,
-                  m.metrics?.comments ?? m.comments,
-                  m.metrics?.shares ?? null,
-                  m.metrics?.saved ?? null,
-                ],
-              }))}
-              heads={["Vistas", "Alcance", "Me gusta", "Coment.", "Compart.", "Guard."]}
+              rows={ig.media
+                .filter((m) => viewOf(m.type) === igView)
+                .map((m) => ({
+                  id: m.id,
+                  thumb: m.thumb,
+                  title: m.caption,
+                  type:
+                    m.type === "REELS"
+                      ? "Reel"
+                      : m.type === "STORY"
+                        ? "Historia"
+                        : m.type === "CAROUSEL_ALBUM"
+                          ? "Carrusel"
+                          : "Foto",
+                  at: m.at,
+                  link: m.permalink,
+                  cols: [
+                    m.metrics?.views ?? null,
+                    m.metrics?.reach ?? null,
+                    m.metrics?.likes ?? m.likes,
+                    m.metrics?.comments ?? m.comments,
+                    m.metrics?.shares ?? null,
+                    m.metrics?.saved ?? null,
+                    ...(igView === "reels"
+                      ? [
+                          m.metrics?.ig_reels_avg_watch_time != null
+                            ? Math.round(m.metrics.ig_reels_avg_watch_time / 100) / 10
+                            : null,
+                        ]
+                      : []),
+                  ],
+                }))}
+              heads={[
+                "Vistas",
+                "Alcance",
+                "Me gusta",
+                "Coment.",
+                "Compart.",
+                "Guard.",
+                ...(igView === "reels" ? ["T. medio (s)"] : []),
+              ]}
+              empty={
+                igView === "reels"
+                  ? "No hay reels entre las últimas publicaciones de la cuenta."
+                  : undefined
+              }
             />
           </>
         )}
@@ -1577,6 +1627,7 @@ function Bars({ title, points }: { title: string; points: { day: string; value: 
 function MediaTable({
   rows,
   heads,
+  empty,
 }: {
   rows: {
     id: string;
@@ -1588,8 +1639,10 @@ function MediaTable({
     cols: (number | null)[];
   }[];
   heads: string[];
+  empty?: string;
 }) {
-  if (!rows.length) return <p className="text-sm text-muted-foreground">Sin publicaciones.</p>;
+  if (!rows.length)
+    return <p className="text-sm text-muted-foreground">{empty ?? "Sin publicaciones."}</p>;
   return (
     <div className="overflow-x-auto rounded-lg border bg-background">
       <table className="w-full text-sm">
