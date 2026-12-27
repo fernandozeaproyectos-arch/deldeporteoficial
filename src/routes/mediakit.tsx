@@ -1,3 +1,6 @@
+import { lp } from "@/lib/i18n/paths";
+import { pageLinks } from "@/lib/i18n/seo";
+import { tr } from "@/lib/i18n/core";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -19,19 +22,19 @@ import logoVerticalAsset from "@/assets/deldeporte-logo-vertical.png.asset.json"
 export const Route = createFileRoute("/mediakit")({
   component: MediaKitPage,
   head: () => ({
-    links: [{ rel: "canonical", href: "https://deldeporte.com/mediakit" }],
+    links: pageLinks("https://deldeporte.com/mediakit"),
     meta: [
-      { title: "Media Kit 2026 | DelDeporte.com" },
+      { title: tr("Media Kit 2026 | DelDeporte.com") },
       {
         name: "description",
         content:
-          "Media Kit oficial de DelDeporte.com — audiencia, formatos publicitarios y tarifario premium para marcas deportivas en México y LATAM.",
+          tr("Media Kit oficial de DelDeporte.com — audiencia, formatos publicitarios y tarifario premium para marcas deportivas en México y LATAM."),
       },
-      { property: "og:title", content: "Media Kit 2026 — DelDeporte.com" },
+      { property: "og:title", content: tr("Media Kit 2026 — DelDeporte.com") },
       {
         property: "og:description",
         content:
-          "Portal deportivo 24/7. Cobertura de fútbol, F1, NBA, tenis, NFL y MotoGP. Descarga el Media Kit en PDF.",
+          tr("Portal deportivo 24/7. Cobertura de fútbol, F1, NBA, tenis, NFL y MotoGP. Descarga el Media Kit en PDF."),
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -214,7 +217,7 @@ async function generatePdf() {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     set("text", C.softWhite);
-    doc.text("DELDEPORTE.COM  ·  MEDIA KIT 2026", M, H - 10);
+    doc.text(tr("DELDEPORTE.COM  ·  MEDIA KIT 2026"), M, H - 10);
     doc.text(`${String(n).padStart(2, "0")} / ${String(TOTAL).padStart(2, "0")}`, W - M, H - 10, { align: "right" });
   };
 
@@ -234,7 +237,7 @@ async function generatePdf() {
     doc.setFontSize(7.5);
     set("text", C.softWhite);
     doc.text(leftKicker.toUpperCase(), M, 17);
-    doc.text("DELDEPORTE.COM", W - M, 17, { align: "right" });
+    doc.text(tr("DELDEPORTE.COM"), W - M, 17, { align: "right" });
   };
 
   const kicker = (num: string, label: string, y: number, n: number) => {
@@ -285,7 +288,7 @@ async function generatePdf() {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9);
   set("text", C.white);
-  doc.text("MEDIA KIT  ·  EDICIÓN 2026", M, 22);
+  doc.text(tr("MEDIA KIT  ·  EDICIÓN 2026"), M, 22);
 
   // Centered logo (large)
   const logoW = 130;
@@ -295,7 +298,7 @@ async function generatePdf() {
   // Massive headline
   doc.setFont("helvetica", "bold");
   set("text", C.white);
-  const heroLines = ["Cobertura deportiva", "en tiempo real", "para marcas que", "juegan en serio."];
+  const heroLines = [tr("Cobertura deportiva"), tr("en tiempo real"), tr("para marcas que"), tr("juegan en serio.")];
   const heroSize = 32;
   doc.setFontSize(heroSize);
   heroLines.forEach((ln, i) => doc.text(ln, M, 120 + i * 14));
@@ -305,7 +308,7 @@ async function generatePdf() {
   doc.setFontSize(12);
   set("text", C.softWhite);
   const sub = doc.splitTextToSize(
-    "Portal deportivo digital 24/7 — fútbol, F1, NBA, tenis y más. México y LATAM.",
+    tr("Portal deportivo digital 24/7 — fútbol, F1, NBA, tenis y más. México y LATAM."),
     W - M * 2 - 30,
   );
   doc.text(sub, M, 195);
@@ -315,9 +318,9 @@ async function generatePdf() {
   const cardH = 42;
   const cardW = (W - M * 2 - 8) / 3;
   const cards: [string, string][] = [
-    ["AUDIENCIA", "Hinchas y aficionados en México y LATAM"],
-    ["FORMATO", "Editorial, en vivo, video y podcast"],
-    ["PRESENCIA", "Web, redes, newsletter y eventos"],
+    ["AUDIENCIA", tr("Hinchas y aficionados en México y LATAM")],
+    ["FORMATO", tr("Editorial, en vivo, video y podcast")],
+    ["PRESENCIA", tr("Web, redes, newsletter y eventos")],
   ];
   cards.forEach((c, i) => {
     const x = M + i * (cardW + 4);
@@ -371,21 +374,21 @@ async function generatePdf() {
   // PÁGINA 2 — QUIÉNES SOMOS (GREEN)
   // =====================================================================
   doc.addPage();
-  interiorHeader("Manifiesto  ·  DelDeporte.com", 2);
-  kicker("01", "Quiénes somos", 45, 2);
-  const y2 = displayH("Cobertura deportiva hecha con criterio editorial.", 58, 3, 30);
+  interiorHeader(tr("Manifiesto  ·  DelDeporte.com"), 2);
+  kicker("01", tr("Quiénes somos"), 45, 2);
+  const y2 = displayH(tr("Cobertura deportiva hecha con criterio editorial."), 58, 3, 30);
   let y = lead(
-    "DelDeporte.com es un portal deportivo digital con cobertura ininterrumpida 24/7, especializado en las disciplinas de mayor audiencia en México y LATAM. Combinamos velocidad informativa, contenido multimedia y experiencias interactivas en vivo para conectar a marcas con audiencias que viven el deporte en tiempo real.",
+    tr("DelDeporte.com es un portal deportivo digital con cobertura ininterrumpida 24/7, especializado en las disciplinas de mayor audiencia en México y LATAM. Combinamos velocidad informativa, contenido multimedia y experiencias interactivas en vivo para conectar a marcas con audiencias que viven el deporte en tiempo real."),
     y2 + 12,
     W - M * 2,
   );
 
   y += 12;
   const pillars: [string, string, [number, number, number]][] = [
-    ["Editorial", "Estándar profesional. Sin clickbait.", C.navy],
-    ["Verificación", "Política de fact-checking y correcciones pública.", C.green],
-    ["Transparencia", "Contenido patrocinado siempre etiquetado.", C.amber],
-    ["Enfoque", "Historias útiles para audiencias apasionadas.", C.navyDeep],
+    [tr("Editorial"), tr("Estándar profesional. Sin clickbait."), C.navy],
+    [tr("Verificación"), tr("Política de fact-checking y correcciones pública."), C.green],
+    [tr("Transparencia"), tr("Contenido patrocinado siempre etiquetado."), C.amber],
+    [tr("Enfoque"), tr("Historias útiles para audiencias apasionadas."), C.navyDeep],
   ];
   const pW = (W - M * 2 - 6) / 2;
   const pH = 44;
@@ -400,15 +403,15 @@ async function generatePdf() {
   // PÁGINA 3 — AUDIENCIA (NAVY)
   // =====================================================================
   doc.addPage();
-  interiorHeader("Audiencia  ·  DelDeporte.com", 3);
-  kicker("02", "A quién llegamos", 45, 3);
-  const y3 = displayH("Una audiencia que vive el deporte.", 58, 2, 30);
-  lead("Hinchas, aficionados y compradores deportivos en México y LATAM.", y3 + 10);
+  interiorHeader(tr("Audiencia  ·  DelDeporte.com"), 3);
+  kicker("02", tr("A quién llegamos"), 45, 3);
+  const y3 = displayH(tr("Una audiencia que vive el deporte."), 58, 2, 30);
+  lead(tr("Hinchas, aficionados y compradores deportivos en México y LATAM."), y3 + 10);
 
   const stats: [string, string, [number, number, number]][] = [
-    ["Bajo solicitud", "métricas de audiencia", C.navy],
-    ["Bajo solicitud", "usuarios únicos", C.green],
-    ["10K – 20K", "pico día de partido", C.amber],
+    [tr("Bajo solicitud"), tr("métricas de audiencia"), C.navy],
+    [tr("Bajo solicitud"), tr("usuarios únicos"), C.green],
+    ["10K – 20K", tr("pico día de partido"), C.amber],
     ["3K – 4K", "promedio diario", C.navy],
     ["2:30 – 3:30", "min. tiempo promedio", C.green],
     ["Instagram", "@deldeporte.oficial", C.amber],
@@ -440,15 +443,15 @@ async function generatePdf() {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   set("text", C.white);
-  doc.text("Perfil de audiencia", M, dy);
+  doc.text(tr("Perfil de audiencia"), M, dy);
   set("draw", C.softWhite);
   doc.setLineWidth(0.2);
   doc.line(M, dy + 4, W - M, dy + 4);
   const demo: [string, string][] = [
-    ["EDAD", "18 – 55 años"],
-    ["GÉNERO", "72% H · 28% M"],
-    ["INTERÉS", "Fútbol, F1, NBA"],
-    ["PAÍS", "MX · LATAM"],
+    ["EDAD", tr("18 – 55 años")],
+    [tr("GÉNERO"), "72% H · 28% M"],
+    [tr("INTERÉS"), tr("Fútbol, F1, NBA")],
+    [tr("PAÍS"), tr("MX · LATAM")],
   ];
   const dW = (W - M * 2) / demo.length;
   demo.forEach((d, i) => {
@@ -469,15 +472,15 @@ async function generatePdf() {
   // PÁGINA 4 — DIFERENCIADORES (GREEN)
   // =====================================================================
   doc.addPage();
-  interiorHeader("Por qué elegirnos  ·  DelDeporte.com", 4);
-  kicker("03", "Diferenciadores", 45, 4);
-  const y4 = displayH("Cuatro razones por las que las marcas invierten con nosotros.", 58, 3, 28);
+  interiorHeader(tr("Por qué elegirnos  ·  DelDeporte.com"), 4);
+  kicker("03", tr("Diferenciadores"), 45, 4);
+  const y4 = displayH(tr("Cuatro razones por las que las marcas invierten con nosotros."), 58, 3, 28);
 
   const diffs: [string, string, [number, number, number]][] = [
-    ["Marcador en vivo", "Resultados en tiempo real y calendario integrado de eventos globales.", C.green],
-    ["Chat en vivo", "Engagement altísimo durante partidos — la audiencia permanece más tiempo.", C.navy],
-    ["Multimedia propio", "Galerías, video y podcasts originales que amplían el patrocinio de marca.", C.amber],
-    ["Macro-eventos", "Grandes torneos, GP de F1, Playoffs — cobertura con formatos dedicados.", C.navyDeep],
+    [tr("Marcador en vivo"), tr("Resultados en tiempo real y calendario integrado de eventos globales."), C.green],
+    [tr("Chat en vivo"), tr("Engagement altísimo durante partidos — la audiencia permanece más tiempo."), C.navy],
+    [tr("Multimedia propio"), tr("Galerías, video y podcasts originales que amplían el patrocinio de marca."), C.amber],
+    ["Macro-eventos", tr("Grandes torneos, GP de F1, Playoffs — cobertura con formatos dedicados."), C.navyDeep],
   ];
   const dCardW = (W - M * 2 - 6) / 2;
   const dCardH = 52;
@@ -495,13 +498,13 @@ async function generatePdf() {
   RATE_TABLES.forEach((t, idx) => {
     const pageNum = 5 + idx;
     doc.addPage();
-    interiorHeader(`Tarifario ${t.kicker}  ·  DelDeporte.com`, pageNum);
+    interiorHeader(tr("Tarifario {0}  ·  DelDeporte.com", [t.kicker]), pageNum);
     kicker(`04.${t.kicker}`, t.title, 45, pageNum);
     const yT = displayH(`${t.title}.`, 58, 2, 30);
     lead(
       idx === 0
-        ? "Formatos, precios de referencia y detalle de inclusiones. Todo en USD, sin IVA."
-        : "Precios de referencia en USD. Tarifa final vía propuesta comercial firmada.",
+        ? tr("Formatos, precios de referencia y detalle de inclusiones. Todo en USD, sin IVA.")
+        : tr("Precios de referencia en USD. Tarifa final vía propuesta comercial firmada."),
       yT + 10,
     );
 
@@ -545,12 +548,12 @@ async function generatePdf() {
       doc.setFontSize(8);
       set("text", C.softWhite);
       doc.text(
-        "Precios en USD. IVA no incluido. Descuentos por compromisos trimestrales y anuales.",
+        tr("Precios en USD. IVA no incluido. Descuentos por compromisos trimestrales y anuales."),
         M,
         legalY,
       );
       if (idx === RATE_TABLES.length - 1 && legalY + 6 < H - 20) {
-        doc.text("Tarifas actualizadas — vigentes desde 2026.", M, legalY + 6);
+        doc.text(tr("Tarifas actualizadas — vigentes desde 2026."), M, legalY + 6);
       }
     }
     interiorFooter(pageNum);
@@ -571,13 +574,13 @@ async function generatePdf() {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
   set("text", C.softWhite);
-  doc.text("CONVERSEMOS  ·  DELDEPORTE.COM", M, 17);
-  doc.text("DELDEPORTE.COM", W - M, 17, { align: "right" });
+  doc.text(tr("CONVERSEMOS  ·  DELDEPORTE.COM"), M, 17);
+  doc.text(tr("DELDEPORTE.COM"), W - M, 17, { align: "right" });
 
-  kicker("05", "Contacto", 45, 2);
-  const y10 = displayH("Construyamos una campaña que valga la pena ver.", 58, 3, 30);
+  kicker("05", tr("Contacto"), 45, 2);
+  const y10 = displayH(tr("Construyamos una campaña que valga la pena ver."), 58, 3, 30);
   lead(
-    "Diseñamos paquetes a la medida para campañas de temporada, patrocinios de evento y alianzas anuales. Cuéntanos tu objetivo — te enviamos una propuesta.",
+    tr("Diseñamos paquetes a la medida para campañas de temporada, patrocinios de evento y alianzas anuales. Cuéntanos tu objetivo — te enviamos una propuesta."),
     y10 + 12,
   );
 
@@ -592,8 +595,8 @@ async function generatePdf() {
   const ccH = 72;
   const ccY = navyTop + 22;
   const contactCards: [string, string, string][] = [
-    ["Comercial", "Ventas, patrocinios y publicidad", "contacto@deldeporte.com"],
-    ["Redacción", "México · Cobertura 24/7", "deldeporte.com"],
+    [tr("Comercial"), tr("Ventas, patrocinios y publicidad"), "contacto@deldeporte.com"],
+    [tr("Redacción"), tr("México · Cobertura 24/7"), "deldeporte.com"],
   ];
   contactCards.forEach((c, i) => {
     const x = M + i * (ccW + 8);
@@ -618,10 +621,10 @@ async function generatePdf() {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   set("text", C.white);
-  doc.text("DELDEPORTE.COM", M, H - 12);
+  doc.text(tr("DELDEPORTE.COM"), M, H - 12);
   doc.setFont("helvetica", "normal");
   set("text", C.softWhite);
-  doc.text("Ciudad de México  ·  LATAM  ·  2026", W - M, H - 12, { align: "right" });
+  doc.text(tr("Ciudad de México  ·  LATAM  ·  2026"), W - M, H - 12, { align: "right" });
 
   doc.save("DelDeporte-MediaKit-2026.pdf");
 }
@@ -637,7 +640,7 @@ function MediaKitPage() {
       await generatePdf();
     } catch (e) {
       console.error(e);
-      alert("No se pudo generar el PDF. Intenta de nuevo.");
+      alert(tr("No se pudo generar el PDF. Intenta de nuevo."));
     } finally {
       setDownloading(false);
     }
@@ -656,9 +659,7 @@ function MediaKitPage() {
             <span
               className="hidden truncate text-[11px] font-bold uppercase tracking-[0.2em] sm:inline"
               style={{ color: MUTED }}
-            >
-              Media Kit · 2026
-            </span>
+            >{tr("Media Kit · 2026")}</span>
           </div>
           <button
             onClick={handleDownload}
@@ -667,7 +668,7 @@ function MediaKitPage() {
             style={{ background: INK }}
           >
             <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">{downloading ? "Generando…" : "Descargar PDF"}</span>
+            <span className="hidden sm:inline">{downloading ? "Generando…" : tr("Descargar PDF")}</span>
             <span className="sm:hidden">{downloading ? "…" : "PDF"}</span>
           </button>
         </div>
@@ -691,24 +692,17 @@ function MediaKitPage() {
                 className="mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em]"
                 style={{ borderColor: LINE, color: GREEN_DEEP, background: "#fff" }}
               >
-                <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: GREEN }} />
-                Media Kit — MMXXVI
-              </div>
+                <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: GREEN }} />{tr("Media Kit — MMXXVI")}</div>
               <h1
                 className="text-[44px] font-black leading-[0.95] tracking-tight sm:text-6xl lg:text-[84px]"
                 style={{ color: INK, letterSpacing: "-0.03em" }}
-              >
-                Media Kit.
-                <br />
-                <span style={{ color: GREEN }}>Deporte 24/7.</span>
+              >{tr("Media Kit.")}<br />
+                <span style={{ color: GREEN }}>{tr("Deporte 24/7.")}</span>
               </h1>
               <p
                 className="mt-8 max-w-xl text-base leading-relaxed sm:text-lg"
                 style={{ color: INK_SOFT }}
-              >
-                Portal deportivo digital con cobertura ininterrumpida. Fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP —
-                donde tu marca se encuentra con audiencias que viven el deporte en tiempo real.
-              </p>
+              >{tr("Portal deportivo digital con cobertura ininterrumpida. Fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP — donde tu marca se encuentra con audiencias que viven el deporte en tiempo real.")}</p>
               <div className="mt-10 flex flex-wrap items-center gap-3">
                 <button
                   onClick={handleDownload}
@@ -717,14 +711,13 @@ function MediaKitPage() {
                   style={{ background: INK }}
                 >
                   <Download className="h-4 w-4" />
-                  {downloading ? "Generando PDF…" : "Descargar Media Kit"}
+                  {downloading ? tr("Generando PDF…") : tr("Descargar Media Kit")}
                 </button>
                 <a
                   href="mailto:contacto@deldeporte.com"
                   className="inline-flex items-center gap-2 rounded-full border px-6 py-3 text-sm font-semibold transition hover:bg-white"
                   style={{ borderColor: LINE, color: INK }}
-                >
-                  Hablemos <ArrowUpRight className="h-4 w-4" />
+                >{tr("Hablemos ")}<ArrowUpRight className="h-4 w-4" />
                 </a>
               </div>
             </div>
@@ -746,10 +739,10 @@ function MediaKitPage() {
             style={{ borderColor: LINE }}
           >
             {[
-              ["Cobertura", "24 / 7"],
-              ["Deportes", "7 pilares"],
-              ["País", "México"],
-              ["Idioma", "Español"],
+              [tr("Cobertura"), "24 / 7"],
+              [tr("Deportes"), "7 pilares"],
+              [tr("País"), tr("México")],
+              [tr("Idioma"), tr("Español")],
             ].map(([k, v]) => (
               <div key={k}>
                 <div className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: MUTED }}>
@@ -765,16 +758,11 @@ function MediaKitPage() {
       </section>
 
       {/* ============ QUIÉNES SOMOS ============ */}
-      <Section kicker="01 — Introducción" title="Cobertura que no descansa.">
+      <Section kicker={tr("01 — Introducción")} title={tr("Cobertura que no descansa.")}>
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_1fr]">
-          <p className="text-lg leading-relaxed sm:text-xl" style={{ color: INK_SOFT }}>
-            DelDeporte.com combina velocidad informativa, contenido multimedia y experiencias interactivas en vivo para
-            conectar marcas con audiencias apasionadas por el deporte en México y Latinoamérica.
-          </p>
+          <p className="text-lg leading-relaxed sm:text-xl" style={{ color: INK_SOFT }}>{tr("DelDeporte.com combina velocidad informativa, contenido multimedia y experiencias interactivas en vivo para conectar marcas con audiencias apasionadas por el deporte en México y Latinoamérica.")}</p>
           <div>
-            <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: MUTED }}>
-              Pilares
-            </div>
+            <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: MUTED }}>{tr("Pilares")}</div>
             <div className="flex flex-wrap gap-2">
               {PILLARS.map((p) => (
                 <span
@@ -801,19 +789,14 @@ function MediaKitPage() {
             <ShieldCheck className="h-6 w-6" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xl font-bold sm:text-2xl" style={{ color: INK }}>
-              Brand safety verificable
-            </h3>
-            <p className="mt-2 text-base leading-relaxed" style={{ color: INK_SOFT }}>
-              Política editorial pública, proceso documentado de verificación de hechos y política de corrección de
-              errores. Un entorno seguro para tu marca — sin el ruido de portales no verificados.
-            </p>
+            <h3 className="text-xl font-bold sm:text-2xl" style={{ color: INK }}>{tr("Brand safety verificable")}</h3>
+            <p className="mt-2 text-base leading-relaxed" style={{ color: INK_SOFT }}>{tr("Política editorial pública, proceso documentado de verificación de hechos y política de corrección de errores. Un entorno seguro para tu marca — sin el ruido de portales no verificados.")}</p>
           </div>
         </div>
       </Section>
 
       {/* ============ DIFERENCIADORES ============ */}
-      <Section kicker="02 — Diferenciadores" title="Por qué elegirnos." dark>
+      <Section kicker={tr("02 — Diferenciadores")} title={tr("Por qué elegirnos.")} dark>
         <div className="grid gap-4 sm:grid-cols-2">
           {DIFFS.map(({ icon: Icon, title, body }) => (
             <div
@@ -837,10 +820,8 @@ function MediaKitPage() {
       </Section>
 
       {/* ============ AUDIENCIA ============ */}
-      <Section kicker="03 — Audiencia" title="Números que importan.">
-        <p className="mb-12 max-w-2xl text-lg leading-relaxed" style={{ color: INK_SOFT }}>
-          Métricas de tráfico y consumo — cifras estimadas actualizadas periódicamente con datos reales de Analytics.
-        </p>
+      <Section kicker={tr("03 — Audiencia")} title={tr("Números que importan.")}>
+        <p className="mb-12 max-w-2xl text-lg leading-relaxed" style={{ color: INK_SOFT }}>{tr("Métricas de tráfico y consumo — cifras estimadas actualizadas periódicamente con datos reales de Analytics.")}</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {AUDIENCE.map((s) => (
             <div
@@ -861,10 +842,8 @@ function MediaKitPage() {
       </Section>
 
       {/* ============ TARIFARIO ============ */}
-      <Section kicker="04 — Tarifario" title="Formatos y precios.">
-        <p className="mb-12 max-w-2xl text-lg leading-relaxed" style={{ color: INK_SOFT }}>
-          Precios de referencia en USD, sin IVA. Todos los paquetes se cierran mediante propuesta comercial firmada.
-        </p>
+      <Section kicker={tr("04 — Tarifario")} title={tr("Formatos y precios.")}>
+        <p className="mb-12 max-w-2xl text-lg leading-relaxed" style={{ color: INK_SOFT }}>{tr("Precios de referencia en USD, sin IVA. Todos los paquetes se cierran mediante propuesta comercial firmada.")}</p>
         <div className="space-y-14">
           {RATE_TABLES.map((t) => (
             <div key={t.id}>
@@ -941,13 +920,8 @@ function MediaKitPage() {
         <div
           className="mt-14 rounded-xl border p-5 text-xs leading-relaxed"
           style={{ borderColor: LINE, background: "#fff", color: MUTED }}
-        >
-          Precios expresados en dólares estadounidenses (USD), referenciales y sujetos a cambio sin previo aviso. No
-          incluyen IVA. Las tarifas finales se confirmarán mediante propuesta comercial firmada por ambas partes.
-        </div>
-        <p className="mt-4 text-[11px] italic" style={{ color: MUTED }}>
-          Tarifas actualizadas — vigentes desde 2026.
-        </p>
+        >{tr("Precios expresados en dólares estadounidenses (USD), referenciales y sujetos a cambio sin previo aviso. No incluyen IVA. Las tarifas finales se confirmarán mediante propuesta comercial firmada por ambas partes.")}</div>
+        <p className="mt-4 text-[11px] italic" style={{ color: MUTED }}>{tr("Tarifas actualizadas — vigentes desde 2026.")}</p>
       </Section>
 
       {/* ============ CTA CIERRE ============ */}
@@ -960,19 +934,12 @@ function MediaKitPage() {
           }}
         />
         <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
-          <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: GREEN }}>
-            05 — Contacto
-          </div>
+          <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: GREEN }}>{tr("05 — Contacto")}</div>
           <h2
             className="text-5xl font-black leading-[0.95] tracking-tight text-white sm:text-6xl lg:text-7xl"
             style={{ letterSpacing: "-0.03em" }}
-          >
-            Hablemos.
-          </h2>
-          <p className="mt-6 max-w-xl text-base leading-relaxed sm:text-lg" style={{ color: "#B8C0D0" }}>
-            Diseñamos paquetes a la medida para campañas de temporada, patrocinios de evento y alianzas anuales. Cuéntanos
-            tu objetivo — te enviamos una propuesta.
-          </p>
+          >{tr("Hablemos.")}</h2>
+          <p className="mt-6 max-w-xl text-base leading-relaxed sm:text-lg" style={{ color: "#B8C0D0" }}>{tr("Diseñamos paquetes a la medida para campañas de temporada, patrocinios de evento y alianzas anuales. Cuéntanos tu objetivo — te enviamos una propuesta.")}</p>
 
           <div className="mt-10 flex flex-wrap gap-3">
             <a
@@ -980,26 +947,24 @@ function MediaKitPage() {
               className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-black transition hover:opacity-90"
               style={{ background: GREEN }}
             >
-              <Mail className="h-4 w-4" />
-              contacto@deldeporte.com
-            </a>
+              <Mail className="h-4 w-4" />{tr("contacto@deldeporte.com")}</a>
             <button
               onClick={handleDownload}
               disabled={downloading}
               className="inline-flex items-center gap-2 rounded-full border border-white/20 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/5 disabled:opacity-60"
             >
               <Download className="h-4 w-4" />
-              {downloading ? "Generando PDF…" : "Descargar Media Kit"}
+              {downloading ? tr("Generando PDF…") : tr("Descargar Media Kit")}
             </button>
           </div>
 
           {/* Contact grid */}
           <div className="mt-16 grid gap-x-8 gap-y-8 border-t border-white/10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ["Email", "contacto@deldeporte.com"],
-              ["Sitio", "deldeporte.com"],
+              [tr("Email"), "contacto@deldeporte.com"],
+              [tr("Sitio"), "deldeporte.com"],
               ["Instagram", "@deldeporte.oficial"],
-              ["Redacción", "Ciudad de México, MX"],
+              [tr("Redacción"), tr("Ciudad de México, MX")],
             ].map(([k, v]) => (
               <div key={k}>
                 <div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: GREEN }}>
@@ -1017,17 +982,12 @@ function MediaKitPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-3">
             <img src={logoAsset.url} alt="DelDeporte.com" className="h-7 w-auto object-contain" />
-            <span className="text-xs" style={{ color: MUTED }}>
-              © {new Date().getFullYear()} DelDeporte.com — Media Kit MMXXVI
-            </span>
+            <span className="text-xs" style={{ color: MUTED }}>{tr("© {0} DelDeporte.com — Media Kit MMXXVI", [new Date().getFullYear()])}</span>
           </div>
           <div className="flex items-center gap-4 text-xs" style={{ color: MUTED }}>
             <a href="https://www.instagram.com/deldeporte.oficial/" className="inline-flex items-center gap-1 hover:opacity-70">
-              <Instagram className="h-3.5 w-3.5" /> Instagram
-            </a>
-            <a href="/politica-editorial" className="hover:opacity-70">
-              Política editorial
-            </a>
+              <Instagram className="h-3.5 w-3.5" />{tr(" Instagram")}</a>
+            <a href={lp("/politica-editorial")} className="hover:opacity-70">{tr("Política editorial")}</a>
           </div>
         </div>
       </footer>

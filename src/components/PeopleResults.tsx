@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { Link } from "@tanstack/react-router";
 import { PortraitImage } from "@/components/PortraitImage";
 import type { SearchPerson } from "@/lib/articles.functions";
@@ -7,7 +8,7 @@ export function PeopleResults({ people, onPick, className = "" }: { people: Sear
   if (!people.length) return null;
   return (
     <div data-people-results className={className}>
-      <p className="px-2 pb-1 pt-2 text-xs font-bold text-muted-foreground">Corresponsales</p>
+      <p className="px-2 pb-1 pt-2 text-xs font-bold text-muted-foreground">{tr("Corresponsales")}</p>
       {people.map((person) => (
         <Link
           key={person.slug}
@@ -21,7 +22,7 @@ export function PeopleResults({ people, onPick, className = "" }: { people: Sear
           )}
           <span className="min-w-0">
             <strong className="block break-words">{person.name}</strong>
-            <span className="text-xs text-muted-foreground">Corresponsal · ver su perfil</span>
+            <span className="text-xs text-muted-foreground">{tr("Corresponsal · ver su perfil")}</span>
           </span>
         </Link>
       ))}

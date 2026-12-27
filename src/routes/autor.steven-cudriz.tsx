@@ -1,3 +1,5 @@
+import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { tr } from "@/lib/i18n/core";
 import {editorArticles} from "@/lib/articles.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -11,26 +13,26 @@ export const Route = createFileRoute("/autor/steven-cudriz")({
   loader:()=>editorArticles(),
   head: () => ({
     meta: [
-      { title: "Steven Cudriz — Editor y redactor jefe · DelDeporte.com" },
+      { title: tr("Steven Cudriz — Editor y redactor jefe · DelDeporte.com") },
       {
         name: "description",
         content:
-          "Steven Cudriz es editor y redactor jefe de DelDeporte.com. Cobertura de fútbol internacional, Fórmula 1 y grandes competencias deportivas.",
+          tr("Steven Cudriz es editor y redactor jefe de DelDeporte.com. Cobertura de fútbol internacional, Fórmula 1 y grandes competencias deportivas."),
       },
-      { property: "og:title", content: "Steven Cudriz — Editor y redactor jefe" },
-      { property: "og:description", content: "Perfil del editor responsable de DelDeporte.com." },
-      { property: "og:url", content: URL },
+      { property: "og:title", content: tr("Steven Cudriz — Editor y redactor jefe") },
+      { property: "og:description", content: tr("Perfil del editor responsable de DelDeporte.com.") },
+      { property: "og:url", content: pageUrl(URL) },
       { property: "og:type", content: "profile" },
     ],
-    links: [{ rel: "canonical", href: URL }],
+    links: pageLinks(URL),
     scripts: [
       {
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Person",
-          name: "Steven Cudriz",
-          jobTitle: "Editor y redactor jefe",
+          name: tr("Steven Cudriz"),
+          jobTitle: tr("Editor y redactor jefe"),
           url: URL,
           image: AVATAR,
           email: "mailto:contacto@deldeporte.com",
@@ -51,9 +53,9 @@ export const Route = createFileRoute("/autor/steven-cudriz")({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Inicio", item: "https://deldeporte.com/" },
-            { "@type": "ListItem", position: 2, name: "Autores", item: "https://deldeporte.com/autor/steven-cudriz" },
-            { "@type": "ListItem", position: 3, name: "Steven Cudriz", item: URL },
+            { "@type": "ListItem", position: 1, name: tr("Inicio"), item: "https://deldeporte.com/" },
+            { "@type": "ListItem", position: 2, name: tr("Autores"), item: "https://deldeporte.com/autor/steven-cudriz" },
+            { "@type": "ListItem", position: 3, name: tr("Steven Cudriz"), item: URL },
           ],
         }),
       },
@@ -68,52 +70,41 @@ function AuthorPage() {
     <div className="min-h-screen">
       <SiteHeader />
       <article className="mx-auto max-w-3xl px-4 py-12">
-        <nav aria-label="Ruta" className="mb-6 text-xs uppercase tracking-widest text-muted-foreground">
-          <Link to="/" className="hover:text-foreground">Inicio</Link>
+        <nav aria-label={tr("Ruta")} className="mb-6 text-xs uppercase tracking-widest text-muted-foreground">
+          <Link to="/" className="hover:text-foreground">{tr("Inicio")}</Link>
           <span className="mx-2">/</span>
-          <span className="text-foreground">Steven Cudriz</span>
+          <span className="text-foreground">{tr("Steven Cudriz")}</span>
         </nav>
 
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center">
           <img
             src={isotipo.url}
-            alt="Steven Cudriz"
+            alt={tr("Steven Cudriz")}
             className="h-28 w-28 rounded-full border border-border object-contain bg-background p-2"
           />
           <div>
-            <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">Redacción</div>
-            <h1 className="mt-1 font-display text-4xl md:text-5xl text-balance">Steven Cudriz</h1>
-            <p className="mt-2 text-lg text-muted-foreground">
-              Editor y redactor jefe de DelDeporte.com
-            </p>
+            <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">{tr("Redacción")}</div>
+            <h1 className="mt-1 font-display text-4xl md:text-5xl text-balance">{tr("Steven Cudriz")}</h1>
+            <p className="mt-2 text-lg text-muted-foreground">{tr("Editor y redactor jefe de DelDeporte.com")}</p>
           </div>
         </div>
 
-        <h2 className="mt-10 font-display text-2xl">Sobre Steven</h2>
-        <p className="mt-3 text-base leading-relaxed text-foreground/90">
-          Steven Cudriz lidera la redacción de DelDeporte.com. Es responsable de la línea
-          editorial, la cobertura del fútbol internacional, la Fórmula 1 y
-          las grandes competencias deportivas globales. Supervisa la mesa de tiempo real, coordina
-          crónicas, análisis y reportajes, y aplica los estándares de verificación y
-          correcciones del medio.
-        </p>
+        <h2 className="mt-10 font-display text-2xl">{tr("Sobre Steven")}</h2>
+        <p className="mt-3 text-base leading-relaxed text-foreground/90">{tr("Steven Cudriz lidera la redacción de DelDeporte.com. Es responsable de la línea editorial, la cobertura del fútbol internacional, la Fórmula 1 y las grandes competencias deportivas globales. Supervisa la mesa de tiempo real, coordina crónicas, análisis y reportajes, y aplica los estándares de verificación y correcciones del medio.")}</p>
 
-        <h2 className="mt-10 font-display text-2xl">Áreas de cobertura</h2>
+        <h2 className="mt-10 font-display text-2xl">{tr("Áreas de cobertura")}</h2>
         <ul className="mt-3 list-disc pl-5 space-y-1 text-base text-foreground/90">
-          <li>Selecciones nacionales y competiciones internacionales</li>
-          <li>Fútbol europeo, sudamericano y de la Concacaf</li>
-          <li>Fórmula 1</li>
-          <li>NBA, NFL, tenis y motociclismo</li>
+          <li>{tr("Selecciones nacionales y competiciones internacionales")}</li>
+          <li>{tr("Fútbol europeo, sudamericano y de la Concacaf")}</li>
+          <li>{tr("Fórmula 1")}</li>
+          <li>{tr("NBA, NFL, tenis y motociclismo")}</li>
         </ul>
 
-        {!!posts.length && <section><h2 className="mt-10 font-display text-2xl">Últimas publicaciones firmadas</h2><ul className="mt-3 grid gap-3">{posts.map(a=><li key={a.slug}><Link to="/noticia/$slug" params={{slug:a.slug}} className="text-primary underline">{a.title}</Link></li>)}</ul></section>}
-        <h2 className="mt-10 font-display text-2xl">Contacto</h2>
-        <p className="mt-3 text-base leading-relaxed text-foreground/90">
-          Escríbele a <a className="text-primary underline" href="mailto:contacto@deldeporte.com">contacto@deldeporte.com</a>
-          {" "}o revisa nuestras{" "}
-          <Link to="/politica-editorial" className="text-primary underline">políticas editoriales</Link>
+        {!!posts.length && <section><h2 className="mt-10 font-display text-2xl">{tr("Últimas publicaciones firmadas")}</h2><ul className="mt-3 grid gap-3">{posts.map(a=><li key={a.slug}><Link to="/noticia/$slug" params={{slug:a.slug}} className="text-primary underline">{a.title}</Link></li>)}</ul></section>}
+        <h2 className="mt-10 font-display text-2xl">{tr("Contacto")}</h2>
+        <p className="mt-3 text-base leading-relaxed text-foreground/90">{tr("Escríbele a ")}<a className="text-primary underline" href="mailto:contacto@deldeporte.com">{tr("contacto@deldeporte.com")}</a>{tr(" o revisa nuestras ")}<Link to="/politica-editorial" className="text-primary underline">{tr("políticas editoriales")}</Link>
           {" "}y{" "}
-          <Link to="/politica-de-correcciones" className="text-primary underline">política de correcciones</Link>.
+          <Link to="/politica-de-correcciones" className="text-primary underline">{tr("política de correcciones")}</Link>.
         </p>
       </article>
       <SiteFooter />

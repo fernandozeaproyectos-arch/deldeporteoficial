@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -20,12 +21,12 @@ export function ProfileResults({ text, onPick, className = "" }: { text: string;
   if (text.trim().length < 2 || !data || !(data.clubs.length + data.players.length + data.leagues.length)) return null;
   return (
     <div data-profile-results className={className}>
-      {data.players.length > 0 && <><p className={title}>Futbolistas</p>{data.players.map((p) => (
-        <Link key={p.slug} to="/jugadores/$slug" params={{ slug: p.slug }} onClick={onPick} className={row}><TeamCrest name={p.club} className="size-8" /><span className="min-w-0"><strong className="block break-words">{p.name}</strong><span className="block text-xs text-muted-foreground">{LINE_NAME[p.line]} · {p.club}</span></span></Link>))}</>}
-      {data.clubs.length > 0 && <><p className={title}>Clubes</p>{data.clubs.map((c) => (
+      {data.players.length > 0 && <><p className={title}>{tr("Futbolistas")}</p>{data.players.map((p) => (
+        <Link key={p.slug} to="/jugadores/$slug" params={{ slug: p.slug }} onClick={onPick} className={row}><TeamCrest name={p.club} className="size-8" /><span className="min-w-0"><strong className="block break-words">{p.name}</strong><span className="block text-xs text-muted-foreground">{tr(LINE_NAME[p.line])} · {p.club}</span></span></Link>))}</>}
+      {data.clubs.length > 0 && <><p className={title}>{tr("Clubes")}</p>{data.clubs.map((c) => (
         <Link key={c.slug} to="/clubes/$slug" params={{ slug: c.slug }} onClick={onPick} className={row}><TeamCrest name={c.name} className="size-8" /><span className="min-w-0"><strong className="block break-words">{c.name}</strong><span className="block text-xs text-muted-foreground">{c.league}</span></span></Link>))}</>}
-      {data.leagues.length > 0 && <><p className={title}>Competiciones</p>{data.leagues.map((l) => (
-        <Link key={l.slug} to="/analytics/$liga" params={{ liga: l.slug }} search={{}} onClick={onPick} className={row}><strong>{l.name}</strong><span className="text-xs text-muted-foreground">Estadísticas</span></Link>))}</>}
+      {data.leagues.length > 0 && <><p className={title}>{tr("Competiciones")}</p>{data.leagues.map((l) => (
+        <Link key={l.slug} to="/analytics/$liga" params={{ liga: l.slug }} search={{}} onClick={onPick} className={row}><strong>{l.name}</strong><span className="text-xs text-muted-foreground">{tr("Estadísticas")}</span></Link>))}</>}
     </div>
   );
 }
@@ -37,13 +38,13 @@ export function ProfileFinder() {
   return (
     <div className="mt-5 max-w-xl">
       <label className="relative block">
-        <span className="sr-only">Buscar un club o un futbolista</span>
+        <span className="sr-only">{tr("Buscar un club o un futbolista")}</span>
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#5B6570]" aria-hidden="true" />
-        <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Busca un club o un futbolista" autoComplete="off"
+        <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={tr("Busca un club o un futbolista")} autoComplete="off"
           className="min-h-12 w-full rounded-full border border-analytics-line bg-white pl-12 pr-4 text-base text-[#0E1217] focus-visible:outline-2 focus-visible:outline-analytics-gold" />
       </label>
       <ProfileResults text={q} className="mt-2 rounded-xl border border-border bg-background p-2" />
-      {empty && <p role="status" className="mt-3 text-sm">No tenemos un perfil con ese nombre todavía.</p>}
+      {empty && <p role="status" className="mt-3 text-sm">{tr("No tenemos un perfil con ese nombre todavía.")}</p>}
     </div>
   );
 }

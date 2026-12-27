@@ -205,7 +205,7 @@
 }
 .site-header__theme { width: 36px; height: 36px; }
 @media (max-width: 359.98px) {
-  .site-header__row { gap: 8px; padding-inline: 10px; }
-  .site-header__logo { height: 34px; }
+  .site-header__row { gap: 6px; padding-inline: 8px; }
+  .site-header__logo { height: 31px; }
 }
 .dark .site-header { --nav-ink: var(--foreground); }

@@ -1,3 +1,5 @@
+import { lp } from "@/lib/i18n/paths";
+import { tr } from "@/lib/i18n/core";
 import { Link } from "@tanstack/react-router";
 import type { ArticleRow } from "@/lib/articles.functions";
 import { CATEGORY_MAP } from "@/lib/categories";
@@ -16,7 +18,7 @@ interface Props {
 function StoryMeta({ article }: { article: ArticleRow }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold uppercase tracking-widest">
-      <span className="text-primary">{CATEGORY_MAP[article.category]?.name ?? article.category}</span>
+      <span className="text-primary">{tr(CATEGORY_MAP[article.category]?.name ?? article.category)}</span>
     </div>
   );
 }
@@ -58,24 +60,20 @@ export function StoriesHub({ articles, page, hasMore }: Props) {
   const rest = articles.filter((article) => article.id !== lead?.id);
   const href = (n: number) => {
     const query = n > 1 ? "pagina=" + n : "";
-    return "/categoria/historias" + (query ? "?" + query : "");
+    return lp("/categoria/historias" + (query ? "?" + query : ""));
   };
 
   return (
     <>
       <header className="border-b-2 border-primary pb-4">
-        <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">Selección editorial</div>
-        <h1 className="mt-1 font-display text-5xl md:text-6xl">Historias</h1>
-        <p className="mt-1 font-display text-xl text-muted-foreground md:text-2xl">Más allá del marcador</p>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Memoria deportiva, estadios y recintos emblemáticos: relatos seleccionados por la redacción.
-        </p>
+        <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">{tr("Selección editorial")}</div>
+        <h1 className="mt-1 font-display text-5xl md:text-6xl">{tr("Historias")}</h1>
+        <p className="mt-1 font-display text-xl text-muted-foreground md:text-2xl">{tr("Más allá del marcador")}</p>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{tr("Memoria deportiva, estadios y recintos emblemáticos: relatos seleccionados por la redacción.")}</p>
       </header>
 
       {articles.length === 0 ? (
-        <div className="mt-12 rounded border border-border bg-card p-10 text-center text-muted-foreground">
-          La redacción todavía no ha seleccionado historias.
-        </div>
+        <div className="mt-12 rounded border border-border bg-card p-10 text-center text-muted-foreground">{tr("La redacción todavía no ha seleccionado historias.")}</div>
       ) : (
         <>
           {lead && (
@@ -103,13 +101,13 @@ export function StoriesHub({ articles, page, hasMore }: Props) {
       )}
 
       {(page > 1 || hasMore) && (
-        <nav aria-label="Archivo de Historias" className="my-8 flex flex-wrap items-center justify-center gap-2 text-primary">
+        <nav aria-label={tr("Archivo de Historias")} className="my-8 flex flex-wrap items-center justify-center gap-2 text-primary">
           {archiveLinks(page, page + Number(hasMore)).map((n) =>
             n === page ? (
-              <span key={n} aria-current="page" className="rounded bg-primary p-3 text-primary-foreground">Página {n}</span>
+              <span key={n} aria-current="page" className="rounded bg-primary p-3 text-primary-foreground">{tr("Página {0}", [n])}</span>
             ) : (
               <a key={n} href={href(n)} rel={n === page - 1 ? "prev" : n === page + 1 ? "next" : undefined}
-                aria-label={"Página " + n + " de Historias"}
+                aria-label={tr("Página ") + n + tr(" de Historias")}
                 className="min-w-11 rounded border p-3 text-center hover:bg-secondary">{n}</a>
             ))}
         </nav>

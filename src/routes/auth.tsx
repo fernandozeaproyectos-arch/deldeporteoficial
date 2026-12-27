@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,9 +19,9 @@ export const Route = createFileRoute("/auth")({
 
   head: () => ({
     meta: [
-      { title: "Inicia sesión — DelDeporte.com" },
+      { title: tr("Inicia sesión — DelDeporte.com") },
       { name: "robots", content: "noindex,follow" },
-      { name: "description", content: "Accede al chat en vivo de DelDeporte.com con tu correo o cuenta de Google." },
+      { name: "description", content: tr("Accede al chat en vivo de DelDeporte.com con tu correo o cuenta de Google.") },
     ],
   }),
   component: AuthPage,
@@ -64,13 +65,13 @@ function AuthPage() {
         redirect_uri: window.location.origin + "/auth",
       });
       if (result.error) {
-        toast.error("No se pudo iniciar sesión con Google");
+        toast.error(tr("No se pudo iniciar sesión con Google"));
         setOauthLoading(false);
         return;
       }
       // either redirected, or session set; effect above will navigate
     } catch (e: any) {
-      toast.error(e?.message ?? "Error con Google");
+      toast.error(e?.message ?? tr("Error con Google"));
       setOauthLoading(false);
     }
   }
@@ -89,13 +90,13 @@ function AuthPage() {
           },
         });
         if (error) throw error;
-        toast.success("Revisa tu correo para confirmar la cuenta.");
+        toast.success(tr("Revisa tu correo para confirmar la cuenta."));
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
     } catch (err: any) {
-      toast.error(err?.message ?? "No se pudo continuar");
+      toast.error(err?.message ?? tr("No se pudo continuar"));
     } finally {
       setLoading(false);
     }
@@ -107,11 +108,9 @@ function AuthPage() {
       <main className="mx-auto flex max-w-md flex-col px-4 py-10">
         <img src={logoVertical.url} alt="DelDeporte.com" className="mx-auto mb-6 h-36 w-full object-contain sm:h-44" />
         <h1 className="font-display text-3xl uppercase tracking-wide">
-          {mode === "signin" ? "Iniciar sesión" : "Únete al chat"}
+          {mode === "signin" ? tr("Iniciar sesión") : tr("Únete al chat")}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Participa en el chat en vivo, comenta y debate con miles de aficionados.
-        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{tr("Participa en el chat en vivo, comenta y debate con miles de aficionados.")}</p>
 
         <button
           type="button"
@@ -119,11 +118,10 @@ function AuthPage() {
           disabled={oauthLoading}
           className="mt-6 inline-flex items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2.5 text-sm font-semibold hover:bg-secondary disabled:opacity-60"
         >
-          <GoogleIcon /> Continuar con Google
-        </button>
+          <GoogleIcon />{tr(" Continuar con Google")}</button>
 
         <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-widest text-muted-foreground">
-          <span className="h-px flex-1 bg-border" /> o con correo <span className="h-px flex-1 bg-border" />
+          <span className="h-px flex-1 bg-border" />{tr(" o con correo ")}<span className="h-px flex-1 bg-border" />
         </div>
 
         <form onSubmit={handleEmail} className="space-y-3">
@@ -131,7 +129,7 @@ function AuthPage() {
             <>
               <input
                 type="text"
-                placeholder="Alias (ej. GolazoMX)"
+                placeholder={tr("Alias (ej. GolazoMX)")}
                 value={alias}
                 onChange={(e) => setAlias(e.target.value)}
                 maxLength={32}
@@ -139,7 +137,7 @@ function AuthPage() {
               />
               <input
                 type="text"
-                placeholder="Equipo favorito (opcional)"
+                placeholder={tr("Equipo favorito (opcional)")}
                 value={team}
                 onChange={(e) => setTeam(e.target.value)}
                 maxLength={32}
@@ -150,7 +148,7 @@ function AuthPage() {
           <input
             type="email"
             required
-            placeholder="Correo electrónico"
+            placeholder={tr("Correo electrónico")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
@@ -159,7 +157,7 @@ function AuthPage() {
             type="password"
             required
             minLength={6}
-            placeholder="Contraseña"
+            placeholder={tr("Contraseña")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
@@ -169,7 +167,7 @@ function AuthPage() {
             disabled={loading}
             className="w-full rounded-md bg-primary px-4 py-2.5 text-sm font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
           >
-            {loading ? "Procesando…" : mode === "signin" ? "Entrar" : "Crear cuenta"}
+            {loading ? "Procesando…" : mode === "signin" ? tr("Entrar") : tr("Crear cuenta")}
           </button>
         </form>
 
@@ -178,7 +176,7 @@ function AuthPage() {
           onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
           className="mt-4 text-center text-sm text-muted-foreground hover:text-primary"
         >
-          {mode === "signin" ? "¿No tienes cuenta? Regístrate" : "¿Ya tienes cuenta? Inicia sesión"}
+          {mode === "signin" ? tr("¿No tienes cuenta? Regístrate") : tr("¿Ya tienes cuenta? Inicia sesión")}
         </button>
       </main>
       <SiteFooter />

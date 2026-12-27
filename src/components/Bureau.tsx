@@ -1,3 +1,6 @@
+import { lp } from "@/lib/i18n/paths";
+import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { countryName, locale, tr } from "@/lib/i18n/core";
 import {publicImage} from "@/lib/editorial-seo";
 import { PortraitImage } from "./PortraitImage";
 import { Editorial, projectCover } from "./Editorial";
@@ -34,10 +37,9 @@ export function BureauHome() {
     <section className="bureau mx-auto mt-10 max-w-[1400px] px-4">
       <a
         className="mb-4 flex items-center gap-2 text-2xl font-display uppercase"
-        href="/corresponsales"
+        href={lp("/corresponsales")}
       >
-        <Globe2 />
-        Corresponsales <ArrowUpRight />
+        <Globe2 />{tr("Corresponsales ")}<ArrowUpRight />
       </a>
       {data.demo && <Demo />}
       {data.stories
@@ -77,7 +79,7 @@ export function BureauTeaser({ look, className = "" }: { look: "side" | "banner"
   return (
     <aside
       data-bureau-teaser={look}
-      aria-label={"Corresponsal: " + p.name}
+      aria-label={tr("Corresponsal: ") + p.name}
       className={`bureau group/teaser relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl bg-[#0E1217] text-white ${side ? "" : "lg:grid lg:grid-cols-[1fr_1.1fr] lg:items-center"} ${className}`}
     >
       <div className={`relative flex min-w-0 flex-col justify-end overflow-hidden ${side ? "min-h-44 p-5" : "min-h-56 p-5 sm:p-8 lg:min-h-80 lg:self-stretch"}`}>
@@ -89,26 +91,25 @@ export function BureauTeaser({ look, className = "" }: { look: "side" | "banner"
         <div className="flex items-end gap-3">
           {p.portrait && <PortraitImage src={p.portrait} position={p.portrait_y} alt="" onError={() => undefined} className={`shrink-0 ring-2 ring-[#DE9300] ${side ? "size-16" : "size-20 sm:size-24"}`} />}
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-[#F0AE33]">Corresponsal en {p.city}</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#F0AE33]">{tr("Corresponsal en {0}", [p.city])}</p>
             <h2 className={`font-display leading-none ${side ? "text-4xl" : "text-4xl sm:text-6xl"}`}>{p.name}</h2>
           </div>
         </div>
         {topics.length > 0 && <p className="mt-3 text-sm text-white/85">{topics.join(" · ")}</p>}
       </div>
       <div className={`flex min-w-0 flex-1 flex-col ${side ? "px-5 pb-5" : "px-5 pb-5 sm:px-8 sm:pb-8 lg:py-8 lg:pl-2"}`}>
-        <p className="border-b border-white/15 pb-2 text-xs font-bold uppercase tracking-widest text-white/70">Lo más reciente</p>
+        <p className="border-b border-white/15 pb-2 text-xs font-bold uppercase tracking-widest text-white/70">{tr("Lo más reciente")}</p>
         <ul className="mb-5 mt-3 grid gap-3">
           {news.map((a) => (
             <li key={a.id} className="min-w-0">
-              <a href={"/noticia/" + a.slug} className="group/piece flex min-w-0 items-center gap-3">
+              <a href={lp("/noticia/" + a.slug)} className="group/piece flex min-w-0 items-center gap-3">
                 <TeaserCover story={a} wide={!side} />
                 <span className="line-clamp-3 min-w-0 text-sm font-bold leading-snug sm:text-[15px]">{a.title}</span>
               </a>
             </li>
           ))}
         </ul>
-        <a href={profile(p)} className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#098926] px-5 text-sm font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DE9300] sm:self-start">
-          Entrar a su sección <ArrowUpRight className="size-4" aria-hidden="true" />
+        <a href={lp(profile(p))} className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#098926] px-5 text-sm font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DE9300] sm:self-start">{tr("Entrar a su sección ")}<ArrowUpRight className="size-4" aria-hidden="true" />
         </a>
       </div>
     </aside>
@@ -135,17 +136,14 @@ export function BureauPreview({ enabled }: { enabled: boolean }) {
       {data.demo && <Demo />}
       <Hero p={p} s={data.projects.find((x) => x.bureau === p.slug)} compact />
       <Cards home strip stories={latest} demo={data.demo} />
-      <a className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#098926] px-5 text-sm font-bold text-white" href={profile(p)}>
-        Ver todo de {p.name} <ArrowUpRight className="size-4" aria-hidden="true" />
+      <a className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#098926] px-5 text-sm font-bold text-white" href={lp(profile(p))}>{tr("Ver todo de {0} ", [p.name])}<ArrowUpRight className="size-4" aria-hidden="true" />
       </a>
     </section>
   );
 }
 function Demo() {
   return (
-    <p className="bg-secondary text-muted-foreground font-bold text-xs px-4 py-2">
-      DEMOSTRACIÓN LOCAL · Textos e imágenes de ejemplo · Sin publicar
-    </p>
+    <p className="bg-secondary text-muted-foreground font-bold text-xs px-4 py-2">{tr("DEMOSTRACIÓN LOCAL · Textos e imágenes de ejemplo · Sin publicar")}</p>
   );
 }
 function Hero({ p, s, compact = false }: { p: Person; s?: Series; compact?: boolean }) {
@@ -165,14 +163,14 @@ function Hero({ p, s, compact = false }: { p: Person; s?: Series; compact?: bool
       )}
       <div className="min-w-0">
         <p className="text-xs uppercase tracking-widest font-bold text-primary">
-          {p.city} · {p.country}
+          {p.city} · {countryName(p.country)}
         </p>
         <h2 className="font-display text-2xl md:text-3xl leading-tight">
-          <a href={s ? project(s) : profile(p)}>{s?.name || p.name}</a>
+          <a href={lp(s ? project(s) : profile(p))}>{s?.name || p.name}</a>
         </h2>
-        <p className="text-sm">{s ? s.description : "Corresponsal desde " + p.city}</p>
+        <p className="text-sm">{s ? s.description : tr("Corresponsal desde ") + p.city}</p>
         {s && (
-          <a className="font-bold text-primary text-sm" href={profile(p)}>
+          <a className="font-bold text-primary text-sm" href={lp(profile(p))}>
             {p.name}
           </a>
         )}
@@ -213,14 +211,11 @@ function Cards({
       {stories.map((a) => (
         <article key={a.id} className={strip ? "w-[78%] min-w-0 shrink-0 snap-start sm:w-auto" : "min-w-0"}>
           <p className="text-xs font-bold text-primary">
-            <a href={"/corresponsales/" + a.bureau}>{a.signature}</a> · {a.kind}{" "}
+            <a href={lp("/corresponsales/" + a.bureau)}>{a.signature}</a> · {tr(a.kind)}{" "}
             {a.topic && " · " + a.topic}
           </p>
           {a.stream && (
-            <small>
-              {a.stream === "En vivo" ? "Directo" : a.stream} ·{" "}
-              {new Date(a.begins!).toLocaleString("es-ES", { timeZone: "Europe/Madrid" })} Madrid
-            </small>
+            <small>{tr("{0} · {1} Madrid", [a.stream === "En vivo" ? tr("Directo") : a.stream, new Date(a.begins!).toLocaleString(locale(), { timeZone: "Europe/Madrid" })])}</small>
           )}
           {!demo && (!a.video_url || home) ? (
             <ArticleCard
@@ -229,7 +224,7 @@ function Cards({
                 <>
                   <VideoEmbed url={a.video_url} dispatch title={a.title} />
                   <h3 className="mt-3 font-sans font-bold leading-snug tracking-tight text-[17px] break-words">
-                    <a className="hover:text-primary" href={"/noticia/" + a.slug}>{a.title}</a>
+                    <a className="hover:text-primary" href={lp("/noticia/" + a.slug)}>{a.title}</a>
                   </h3>
                 </>
               ) : undefined}
@@ -247,7 +242,7 @@ function Cards({
                 />
               ) : null}
               <h3 className="font-display text-xl mt-2">
-                {a.slug ? <a href={"/noticia/" + a.slug}>{a.title}</a> : a.title}
+                {a.slug ? <a href={lp("/noticia/" + a.slug)}>{a.title}</a> : a.title}
               </h3>
               <p className="text-sm text-muted-foreground">{a.excerpt}</p>
             </>
@@ -267,12 +262,12 @@ export async function loadPage(slug?: string, isSeries = false) {
 export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
   const { p, s, data } = page || {};
   const title =
-    (s?.name || (p ? p.name + " · Corresponsal desde " + p.city : "Corresponsales")) +
+    (s?.name || (p ? p.name + " · Corresponsal desde " + p.city : tr("Corresponsales"))) +
     " | DelDeporte";
   const description = (
     s?.description ||
     p?.bio ||
-    "Crónicas, vídeos y coberturas de la red de corresponsales de DelDeporte."
+    tr("Crónicas, vídeos y coberturas de la red de corresponsales de DelDeporte.")
   ).slice(0, 160);
   const url = "https://deldeporte.com" + (s ? project(s) : p ? profile(p) : "/corresponsales");
   // Approved share-only artwork: use it only with the exact public source photos.
@@ -289,14 +284,14 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
   const cover = madridShare
     ? "https://deldeporte.com/red/desde-madrid-con-el-kelbys-og.jpg"
     : publicImage((s ? projectCover(s) : "") || p?.portrait || p?.cover_url);
-  const shareAlt = "Santiago Bernabéu y el corresponsal EL KELBYS. Estadio: Zoser, CC BY 4.0; montaje DelDeporte.";
+  const shareAlt = tr("Santiago Bernabéu y el corresponsal EL KELBYS. Estadio: Zoser, CC BY 4.0; montaje DelDeporte.");
   return {
     meta: [
       { title },
       { name: "description", content: description },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
-      { property: "og:url", content: url },
+      { property: "og:url", content: pageUrl(url) },
       ...(cover ? [
         { property: "og:image", content: cover },
         { name: "twitter:image", content: cover },
@@ -316,9 +311,9 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
     scripts:[{type:"application/ld+json",children:JSON.stringify({
       "@context":"https://schema.org","@type":s?"CollectionPage":p?"ProfilePage":"CollectionPage",url,name:title,description,
       publisher:{"@id":"https://deldeporte.com/#editor"},
-      ...(p?{[s?"author":"mainEntity"]:{"@type":"Person","@id":"https://deldeporte.com"+profile(p)+"#persona",url:"https://deldeporte.com"+profile(p),name:p.name,description:p.bio||undefined,image:publicImage(p.portrait),jobTitle:"Corresponsal",sameAs:[p.youtube,p.instagram,p.tiktok].filter(Boolean)}}:{})
+      ...(p?{[s?"author":"mainEntity"]:{"@type":"Person","@id":"https://deldeporte.com"+profile(p)+"#persona",url:"https://deldeporte.com"+profile(p),name:p.name,description:p.bio||undefined,image:publicImage(p.portrait),jobTitle:tr("Corresponsal"),sameAs:[p.youtube,p.instagram,p.tiktok].filter(Boolean)}}:{})
     }).replace(/</g,"\\u003c")}],
-    links: [{ rel: "canonical", href: url }],
+    links: pageLinks(url),
   };
 }
 export function BureauPage({ data, p, s }: { data: Directory; p?: Person; s?: Series }) {

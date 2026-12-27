@@ -1,4 +1,6 @@
+import { tr } from "@/lib/i18n/core";
 import { ThemeOptions } from "./ThemeSwitcher";
+import { LanguageOptions } from "./LanguageSwitcher";
 import { TalentLink } from "./TalentBanner";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Instagram, Mail, Rss } from "lucide-react";
@@ -25,59 +27,52 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 md:gap-y-6 md:py-6 lg:py-5 md:grid-cols-[1.3fr_1.4fr_1fr] lg:gap-x-10">
         <div className="col-span-2 min-w-0 md:col-span-1">
           <img src={logo.url} alt="DelDeporte.com" className="h-9 md:h-11 w-auto max-w-full object-contain" />
-          <p className="mt-1 text-xs text-muted-foreground md:mt-2 md:text-sm">
-            Información deportiva y cobertura internacional.
-          </p>
+          <p className="mt-1 text-xs text-muted-foreground md:mt-2 md:text-sm">{tr("Información deportiva y cobertura internacional.")}</p>
           <ul className="mt-2 flex flex-wrap gap-1.5 md:mt-3">
             <li>
-              <a className={icon} href="mailto:contacto@deldeporte.com" aria-label="Correo: contacto@deldeporte.com" title="contacto@deldeporte.com">
+              <a className={icon} href="mailto:contacto@deldeporte.com" aria-label={tr("Correo: contacto@deldeporte.com")} title={tr("contacto@deldeporte.com")}>
                 <Mail className="h-4 w-4" aria-hidden="true" />
               </a>
             </li>
             <li>
-              <a className={icon} target="_blank" rel="noreferrer noopener" href="https://www.instagram.com/deldeporte.oficial/" aria-label="Instagram de DelDeporte" title="Instagram">
+              <a className={icon} target="_blank" rel="noreferrer noopener" href="https://www.instagram.com/deldeporte.oficial/" aria-label={tr("Instagram de DelDeporte")} title="Instagram">
                 <Instagram className="h-4 w-4" aria-hidden="true" />
               </a>
             </li>
             <li>
-              <a className={icon} target="_blank" rel="noreferrer noopener" href="https://www.tiktok.com/@deldeporte" aria-label="TikTok de DelDeporte" title="TikTok">
+              <a className={icon} target="_blank" rel="noreferrer noopener" href="https://www.tiktok.com/@deldeporte" aria-label={tr("TikTok de DelDeporte")} title="TikTok">
                 <TikTokIcon />
               </a>
             </li>
             <li>
-              <a className={icon} href="/rss.xml" aria-label="Canal RSS de noticias" title="RSS">
+              <a className={icon} href="/rss.xml" aria-label={tr("Canal RSS de noticias")} title="RSS">
                 <Rss className="h-4 w-4" aria-hidden="true" />
               </a>
             </li>
           </ul>
+          <div className="mt-4"><LanguageOptions /></div>
           <div className="mt-4"><ThemeOptions /></div>
         </div>
         <div className="col-span-2 divide-y divide-border border-y border-border md:hidden">
-          <FooterDisclosure title="Deportes"><SportsLinks /></FooterDisclosure>
-          <FooterDisclosure title="El medio"><MediaLinks /></FooterDisclosure>
+          <FooterDisclosure title={tr("Deportes")}><SportsLinks /></FooterDisclosure>
+          <FooterDisclosure title={tr("El medio")}><MediaLinks /></FooterDisclosure>
         </div>
-        <nav aria-label="Deportes" className="hidden min-w-0 md:block">
-          <h4 className={heading}>Deportes</h4>
+        <nav aria-label={tr("Deportes")} className="hidden min-w-0 md:block">
+          <h4 className={heading}>{tr("Deportes")}</h4>
           <SportsLinks />
         </nav>
-        <nav aria-label="El medio" className="hidden min-w-0 md:block">
-          <h4 className={heading}>El medio</h4>
+        <nav aria-label={tr("El medio")} className="hidden min-w-0 md:block">
+          <h4 className={heading}>{tr("El medio")}</h4>
           <MediaLinks />
         </nav>
       </div>
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-col gap-x-6 gap-y-1 px-4 py-3 text-xs text-muted-foreground lg:flex-row lg:items-center lg:justify-between">
-          <span>
-            © {new Date().getFullYear()} DelDeporte.com — Todos los derechos reservados. DelDeporte Media · Razón social responsable de la línea editorial.
-          </span>
+          <span>{tr("© {0} DelDeporte.com — Todos los derechos reservados. DelDeporte Media · Razón social responsable de la línea editorial.", [new Date().getFullYear()])}</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-0 lg:shrink-0">
-            <Link to="/politica-de-privacidad" className="py-1 transition-colors hover:text-foreground">
-              Política de Privacidad
-            </Link>
+            <Link to="/politica-de-privacidad" className="py-1 transition-colors hover:text-foreground">{tr("Política de Privacidad")}</Link>
             <span className="text-border" aria-hidden="true">|</span>
-            <Link to="/terminos-de-servicio" className="py-1 transition-colors hover:text-foreground">
-              Términos de Servicio
-            </Link>
+            <Link to="/terminos-de-servicio" className="py-1 transition-colors hover:text-foreground">{tr("Términos de Servicio")}</Link>
           </div>
         </div>
       </div>
@@ -102,14 +97,14 @@ function SportsLinks() {
     <ul className="grid grid-cols-2 gap-x-4 text-sm">
       {PUBLIC_CATEGORIES.filter((c) => c.slug !== "otros-deportes").map((c) => (
         <li key={c.slug}>
-          <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>{c.name}</Link>
+          <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>{tr(c.name)}</Link>
         </li>
       ))}
-      <li><Link to="/analytics" className={item}>Analytics</Link></li>
-      <li><Link to="/clubes" className={item}>Clubes y futbolistas</Link></li>
+      <li><Link to="/analytics" className={item}>{tr("Analytics")}</Link></li>
+      <li><Link to="/clubes" className={item}>{tr("Clubes y futbolistas")}</Link></li>
       {PUBLIC_CATEGORIES.filter((c) => c.slug === "otros-deportes").map((c) => (
         <li key={c.slug}>
-          <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>{c.name}</Link>
+          <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>{tr(c.name)}</Link>
         </li>
       ))}
     </ul>
@@ -119,12 +114,12 @@ function SportsLinks() {
 function MediaLinks() {
   return (
     <ul className="grid grid-cols-2 gap-x-4 text-sm md:block">
-      <li><Link to="/quienes-somos" className={item}>Quiénes somos</Link></li>
-      <li><Link to="/revista" className={item}>Revista digital</Link></li>
-      <li><Link to="/mediakit" className={item}>Media Kit</Link></li>
-      <li><TalentLink origin="footer" className={item}>Únete al equipo</TalentLink></li>
-      <li><Link to="/contacto" className={item}>Contacto</Link></li>
-      <li><Link to="/estandares-editoriales" className={item}>Estándares editoriales</Link></li>
+      <li><Link to="/quienes-somos" className={item}>{tr("Quiénes somos")}</Link></li>
+      <li><Link to="/revista" className={item}>{tr("Revista digital")}</Link></li>
+      <li><Link to="/mediakit" className={item}>{tr("Media Kit")}</Link></li>
+      <li><TalentLink origin="footer" className={item}>{tr("Únete al equipo")}</TalentLink></li>
+      <li><Link to="/contacto" className={item}>{tr("Contacto")}</Link></li>
+      <li><Link to="/estandares-editoriales" className={item}>{tr("Estándares editoriales")}</Link></li>
     </ul>
   );
 }

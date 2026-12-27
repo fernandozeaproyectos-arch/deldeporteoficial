@@ -1,3 +1,4 @@
+import { locale, tr } from "@/lib/i18n/core";
 import { hasReadyCover } from "@/lib/cover-delivery";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
@@ -11,7 +12,7 @@ import { SmartCover } from "./SmartCover";
 const SITE_TIME_ZONE = "America/Mexico_City";
 
 function formatDate(iso: string) {
-  const parts = new Intl.DateTimeFormat("es-MX", {
+  const parts = new Intl.DateTimeFormat(locale(), {
     day: "numeric",
     month: "short",
     timeZone: SITE_TIME_ZONE,
@@ -95,7 +96,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
                     <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
                   </span>
-                  {cat?.name ?? a.category}
+                  {tr(cat?.name ?? a.category)}
                 </span><FootballTag region={a.region} variant="badge" /></div>
                 <h2 className="font-display text-xl md:text-2xl lg:text-3xl text-white text-balance break-words max-w-3xl">
                   {a.title}
@@ -113,7 +114,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
         <>
           <button
             type="button"
-            aria-label="Anterior"
+            aria-label={tr("Anterior")}
             onClick={() => go(index - 1)}
             className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition hover:bg-black/80 opacity-80 md:opacity-60 md:hover:opacity-100"
           >
@@ -121,7 +122,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
           </button>
           <button
             type="button"
-            aria-label="Siguiente"
+            aria-label={tr("Siguiente")}
             onClick={() => go(index + 1)}
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white transition hover:bg-black/80 opacity-80 md:opacity-60 md:hover:opacity-100"
           >
@@ -132,7 +133,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
               <button
                 key={i}
                 type="button"
-                aria-label={`Ir al slide ${i + 1}`}
+                aria-label={tr("Ir al slide {0}", [i + 1])}
                 onClick={() => go(i)}
                 className={cn(
                   "h-1.5 rounded-full transition-all",

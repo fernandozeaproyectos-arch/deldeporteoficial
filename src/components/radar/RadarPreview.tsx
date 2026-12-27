@@ -1,3 +1,5 @@
+import { lp } from "@/lib/i18n/paths";
+import { tr } from "@/lib/i18n/core";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { radarFeed } from "@/lib/radar.functions";
@@ -26,9 +28,8 @@ export function RadarPreview({ sport, region, className = "" }: { sport?: "futbo
   return (
     <section data-radar-home aria-labelledby="radar-adelanto" className={className}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <SectionTitle id="radar-adelanto" kicker="Videos · Selección editorial" title="Radar Deportivo">Lo más relevante del deporte, desde sus fuentes originales.</SectionTitle>
-        <a href={"/radar-deportivo" + (sport ? "?deporte=" + sport : "")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground">
-          Ver más videos <ArrowUpRight className="size-4" aria-hidden="true" />
+        <SectionTitle id="radar-adelanto" kicker={tr("Videos · Selección editorial")} title={tr("Radar Deportivo")}>{tr("Lo más relevante del deporte, desde sus fuentes originales.")}</SectionTitle>
+        <a href={lp("/radar-deportivo" + (sport ? "?deporte=" + sport : ""))} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground">{tr("Ver más videos ")}<ArrowUpRight className="size-4" aria-hidden="true" />
         </a>
       </div>
       <RadarGrid videos={items} surface="videos" />

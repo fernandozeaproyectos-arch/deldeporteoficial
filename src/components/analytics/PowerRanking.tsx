@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { useState, type ReactNode } from "react";
 import type { Analysis } from "@/lib/analytics/football";
 import { FORM, TREND_DAYS } from "@/lib/analytics/power";
@@ -15,7 +16,7 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).
 
 function Move({ value }: { value: number | null }) {
   if (value === null) return null;
-  const text = value === 0 ? "sin cambio" : `${value > 0 ? "sube" : "baja"} ${Math.abs(value)}`;
+  const text = value === 0 ? tr("sin cambio") : `${value > 0 ? "sube" : "baja"} ${Math.abs(value)}`;
   return (
     <span
       className={`text-[11px] font-bold tabular-nums ${value > 0 ? "text-analytics-signal" : "text-analytics-muted"}`}
@@ -23,9 +24,7 @@ function Move({ value }: { value: number | null }) {
       <span aria-hidden="true">
         {value === 0 ? "=" : `${value > 0 ? "▲" : "▼"}${Math.abs(value)}`}
       </span>
-      <span className="sr-only">
-        {text} en {TREND_DAYS} días
-      </span>
+      <span className="sr-only">{tr("{0} en {1} días", [text, TREND_DAYS])}</span>
     </span>
   );
 }
@@ -48,15 +47,9 @@ export function PowerRanking({
   return (
     <section data-power className={box} aria-labelledby="power-title">
       {label}
-      <h2 id="power-title" className="font-display text-3xl font-normal tracking-wide sm:text-4xl">
-        Power Ranking DelDeporte
-      </h2>
-      <p className="mt-1 max-w-3xl text-sm text-analytics-muted">
-        Qué tan fuerte es cada equipo según el rival que enfrentó, no solo por sus puntos. Datos
-        hasta {day(data.coverage.last)}; usa todos los partidos y no los filtros de muestra ni
-        condición.
-      </p>
-      <ShareButton className="mt-3" label="Compartir ranking" card={() => powerCard(data)} text={`Power Ranking de ${data.league.name}: ${data.power[0].name} manda. Mira a tu equipo en DelDeporte.`} path={`/analytics/${LEAGUE_SLUGS[data.league.id]}`} />
+      <h2 id="power-title" className="font-display text-3xl font-normal tracking-wide sm:text-4xl">{tr("Power Ranking DelDeporte")}</h2>
+      <p className="mt-1 max-w-3xl text-sm text-analytics-muted">{tr("Qué tan fuerte es cada equipo según el rival que enfrentó, no solo por sus puntos. Datos hasta {0}; usa todos los partidos y no los filtros de muestra ni condición.", [day(data.coverage.last)])}</p>
+      <ShareButton className="mt-3" label={tr("Compartir ranking")} card={() => powerCard(data)} text={tr("Power Ranking de {0}: {1} manda. Mira a tu equipo en DelDeporte.", [data.league.name, data.power[0].name])} path={`/analytics/${LEAGUE_SLUGS[data.league.id]}`} />
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div className="min-w-0">
           <ol className="space-y-1">
@@ -88,14 +81,11 @@ export function PowerRanking({
                       />
                     </span>
                     <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-analytics-muted">
-                      <span>
-                        Ataque <strong className="text-analytics-ink">{r.attack}</strong>
+                      <span>{tr("Ataque ")}<strong className="text-analytics-ink">{r.attack}</strong>
                       </span>
-                      <span>
-                        Defensa <strong className="text-analytics-ink">{r.defence}</strong>
+                      <span>{tr("Defensa ")}<strong className="text-analytics-ink">{r.defence}</strong>
                       </span>
-                      <span>
-                        Momento <strong className="text-analytics-ink">{signed(r.form)}</strong>
+                      <span>{tr("Momento ")}<strong className="text-analytics-ink">{signed(r.form)}</strong>
                       </span>
                     </span>
                   </span>
@@ -113,7 +103,7 @@ export function PowerRanking({
               onClick={() => setAll(!all)}
               className="mt-3 min-h-11 w-full rounded-xl border border-analytics-line px-4 text-sm font-bold hover:border-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal"
             >
-              {all ? "Ver solo los 10 primeros" : `Ver los ${data.power.length} equipos`}
+              {all ? tr("Ver solo los 10 primeros") : tr("Ver los {0} equipos", [data.power.length])}
             </button>
           )}
         </div>
@@ -128,25 +118,12 @@ function PowerNotes({ least }: { least?: number }) {
   return (
     <div className="mt-4 space-y-1.5 text-xs leading-relaxed text-analytics-muted">
       <p>
-        <strong className="text-analytics-ink">Cómo leerlo:</strong> un Power de 60 significa que el
-        modelo le calcula el 60% de los puntos posibles ante un rival promedio en cancha neutral. En
-        ataque y defensa, 100 es el promedio de la liga y más alto es mejor. «Momento» son los
-        puntos por partido que sacó de más o de menos en los últimos {FORM}, según sus rivales.
-      </p>
+        <strong className="text-analytics-ink">{tr("Cómo leerlo:")}</strong>{tr(" un Power de 60 significa que el modelo le calcula el 60% de los puntos posibles ante un rival promedio en cancha neutral. En ataque y defensa, 100 es el promedio de la liga y más alto es mejor. «Momento» son los puntos por partido que sacó de más o de menos en los últimos {0}, según sus rivales.", [FORM])}</p>
       <details>
-        <summary className="min-h-8 cursor-pointer font-semibold text-analytics-signal">
-          Qué tan fiable es
-        </summary>
-        <p className="mt-1">
-          Lo probamos con 2,565 partidos pasados, usando solo lo ocurrido antes de cada uno. Sin
-          contar los empates, el equipo con mejor Power ganó 66 de cada 100. El Momento no sirvió
-          para anticipar el siguiente resultado: describe lo que ya pasó. Es una estimación basada
-          solo en marcadores; no conoce lesiones, fichajes ni alineaciones, y no es una
-          recomendación de apuesta.
-          {least !== undefined &&
+        <summary className="min-h-8 cursor-pointer font-semibold text-analytics-signal">{tr("Qué tan fiable es")}</summary>
+        <p className="mt-1">{tr("Lo probamos con 2,565 partidos pasados, usando solo lo ocurrido antes de cada uno. Sin contar los empates, el equipo con mejor Power ganó 66 de cada 100. El Momento no sirvió para anticipar el siguiente resultado: describe lo que ya pasó. Es una estimación basada solo en marcadores; no conoce lesiones, fichajes ni alineaciones, y no es una recomendación de apuesta.{0}", [least !== undefined &&
             least < 10 &&
-            ` Aquí hay equipos con apenas ${least} partidos en la temporada, así que su puesto puede cambiar rápido.`}
-        </p>
+            tr(" Aquí hay equipos con apenas {0} partidos en la temporada, así que su puesto puede cambiar rápido.", [least])])}</p>
       </details>
     </div>
   );
@@ -159,10 +136,10 @@ export function PowerDuel({ data, label }: { data: Analysis; label: ReactNode })
     b = data.power[place(data.b?.team.id)];
   if (!a || !b) return null;
   const lines: [string, number, number, (n: number) => string][] = [
-    ["Power", a.power, b.power, score],
-    ["Ataque", a.attack, b.attack, String],
-    ["Defensa", a.defence, b.defence, String],
-    ["Momento", a.form, b.form, signed],
+    [tr("Power"), a.power, b.power, score],
+    [tr("Ataque"), a.attack, b.attack, String],
+    [tr("Defensa"), a.defence, b.defence, String],
+    [tr("Momento"), a.form, b.form, signed],
   ];
   return (
     <section data-power-duel className={box} aria-labelledby="duel-title">
@@ -170,9 +147,7 @@ export function PowerDuel({ data, label }: { data: Analysis; label: ReactNode })
       <h2
         id="duel-title"
         className="mt-1 font-sans text-xl font-extrabold tracking-tight sm:text-2xl"
-      >
-        Fuerza de cada equipo
-      </h2>
+      >{tr("Fuerza de cada equipo")}</h2>
       <table className="mt-4 w-full table-fixed text-center">
         <thead>
           <tr className="align-top text-sm">
@@ -182,9 +157,7 @@ export function PowerDuel({ data, label }: { data: Analysis; label: ReactNode })
                   <span className="flex flex-col items-center gap-1.5">
                     <TeamCrest name={r.name} className="size-12" />
                     <span className="max-w-full break-words">{r.name}</span>
-                    <span className="text-xs font-semibold text-analytics-muted">
-                      N.º {place(r.id) + 1} de {data.power.length}
-                    </span>
+                    <span className="text-xs font-semibold text-analytics-muted">{tr("N.º {0} de {1}", [place(r.id) + 1, data.power.length])}</span>
                   </span>
                 </th>
               ))
@@ -222,9 +195,7 @@ export function PowerDuel({ data, label }: { data: Analysis; label: ReactNode })
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-analytics-muted">
-        La línea dorada señala el valor más alto. No usa los filtros de muestra ni condición.
-      </p>
+      <p className="mt-2 text-xs text-analytics-muted">{tr("La línea dorada señala el valor más alto. No usa los filtros de muestra ni condición.")}</p>
       <PowerNotes least={Math.min(a.sample, b.sample)} />
     </section>
   );

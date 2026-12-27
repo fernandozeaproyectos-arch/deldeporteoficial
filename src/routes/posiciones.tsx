@@ -1,3 +1,5 @@
+import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { locale, tr } from "@/lib/i18n/core";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
@@ -30,15 +32,15 @@ export const Route = createFileRoute("/posiciones")({
     const url = "https://deldeporte.com/posiciones";
     return {
       meta: [
-        { title: "Tablas de posiciones: Liga MX, LaLiga, Premier y Champions | DelDeporte.com" },
-        { name: "description", content: "Tablas de posiciones actualizadas de Liga MX, LaLiga, Premier League y Champions League." },
-        { property: "og:title", content: "Tablas de posiciones — DelDeporte.com" },
-        { property: "og:description", content: "Clasificación actualizada de las principales ligas." },
+        { title: tr("Tablas de posiciones: Liga MX, LaLiga, Premier y Champions | DelDeporte.com") },
+        { name: "description", content: tr("Tablas de posiciones actualizadas de Liga MX, LaLiga, Premier League y Champions League.") },
+        { property: "og:title", content: tr("Tablas de posiciones — DelDeporte.com") },
+        { property: "og:description", content: tr("Clasificación actualizada de las principales ligas.") },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: url },
+        { property: "og:url", content: pageUrl(url) },
         { name: "twitter:card", content: "summary" },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: pageLinks(url),
     };
   },
   component: StandingsPage,
@@ -51,7 +53,7 @@ const WIDE = `${CELL} hidden sm:table-cell`;
 const NARROW = `${CELL} sm:hidden`;
 
 function fmt(iso: string) {
-  return new Intl.DateTimeFormat("es-MX", {
+  return new Intl.DateTimeFormat(locale(), {
     weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
     timeZone: "America/Mexico_City",
   }).format(new Date(iso));
@@ -67,16 +69,16 @@ function StandingsPage() {
     <div className="min-h-screen">
       <SiteHeader />
       <div className="mx-auto max-w-7xl px-4 py-8">
-        <h1 className="font-display text-4xl md:text-5xl border-b-2 border-primary pb-3">Tablas de posiciones</h1>
+        <h1 className="font-display text-4xl md:text-5xl border-b-2 border-primary pb-3">{tr("Tablas de posiciones")}</h1>
         <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {ORDER.map((id) => (
             <button key={id} type="button" onClick={() => setSel(id)} className={box(sel === id)} aria-pressed={sel === id}>
-              <img src={leagueLogo(id)} alt={`Logo ${NAMES[id]}`} className="h-10 w-10 object-contain" loading="lazy" />
+              <img src={leagueLogo(id)} alt={tr("Logo {0}", [NAMES[id]])} className="h-10 w-10 object-contain" loading="lazy" />
               {NAMES[id]}
             </button>
           ))}
         </div>
-        {data.length === 0 && <p className="mt-6 text-muted-foreground">Las tablas se están cargando. Vuelve en unos minutos.</p>}
+        {data.length === 0 && <p className="mt-6 text-muted-foreground">{tr("Las tablas se están cargando. Vuelve en unos minutos.")}</p>}
         {data.map((s) => {
           const groups = [...new Set(s.rows.map((r) => r.group ?? ""))];
           const teams = s.rows.map((r) => r.team);
@@ -87,7 +89,7 @@ function StandingsPage() {
                   <img src={leagueLogo(s.league_id)} alt="" className="h-7 w-7 object-contain" loading="lazy" />
                   {NAMES[s.league_id] ?? s.league_name}
                 </h2>
-                <p className="text-xs text-muted-foreground">Última actualización: {fmt(s.updated_at)} (hora del centro de México)</p>
+                <p className="text-xs text-muted-foreground">{tr("Última actualización: {0} (hora del centro de México)", [fmt(s.updated_at)])}</p>
               </div>
               <LeagueAnalytics league={fixtureLeague(s.league_id)} />
               {groups.map((g) => (
@@ -96,18 +98,18 @@ function StandingsPage() {
                   <table className="w-full text-xs tabular-nums sm:text-sm">
                     <thead className="text-[11px] uppercase text-muted-foreground sm:text-xs">
                       <tr>
-                        <th scope="col" className={`${EDGE} text-left`}><abbr title="Posición" className="no-underline">#</abbr></th>
-                        <th scope="col" className={`${CELL} text-left sm:px-3`}>Equipo</th>
-                        <th scope="col" className={CELL}><abbr title="Partidos jugados" className="no-underline">PJ</abbr></th>
-                        <th scope="col" className={WIDE}><abbr title="Ganados" className="no-underline">G</abbr></th>
-                        <th scope="col" className={WIDE}><abbr title="Empatados" className="no-underline">E</abbr></th>
-                        <th scope="col" className={WIDE}><abbr title="Perdidos" className="no-underline">P</abbr></th>
-                        <th scope="col" className={NARROW}><abbr title="Ganados, empatados y perdidos" className="no-underline">G-E-P</abbr></th>
-                        <th scope="col" className={WIDE}><abbr title="Goles a favor" className="no-underline">GF</abbr></th>
-                        <th scope="col" className={WIDE}><abbr title="Goles en contra" className="no-underline">GC</abbr></th>
-                        <th scope="col" className={NARROW}><abbr title="Goles a favor y en contra" className="no-underline">GF:GC</abbr></th>
-                        <th scope="col" className={CELL}><abbr title="Diferencia de goles" className="no-underline">DG</abbr></th>
-                        <th scope="col" className={`${EDGE} text-foreground`}><abbr title="Puntos" className="no-underline">Pts</abbr></th>
+                        <th scope="col" className={`${EDGE} text-left`}><abbr title={tr("Posición")} className="no-underline">#</abbr></th>
+                        <th scope="col" className={`${CELL} text-left sm:px-3`}>{tr("Equipo")}</th>
+                        <th scope="col" className={CELL}><abbr title={tr("Partidos jugados")} className="no-underline">{tr("PJ")}</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title={tr("Ganados")} className="no-underline">G</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title={tr("Empatados")} className="no-underline">E</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title={tr("Perdidos")} className="no-underline">P</abbr></th>
+                        <th scope="col" className={NARROW}><abbr title={tr("Ganados, empatados y perdidos")} className="no-underline">G-E-P</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title={tr("Goles a favor")} className="no-underline">{tr("GF")}</abbr></th>
+                        <th scope="col" className={WIDE}><abbr title={tr("Goles en contra")} className="no-underline">{tr("GC")}</abbr></th>
+                        <th scope="col" className={NARROW}><abbr title={tr("Goles a favor y en contra")} className="no-underline">{tr("GF:GC")}</abbr></th>
+                        <th scope="col" className={CELL}><abbr title={tr("Diferencia de goles")} className="no-underline">{tr("DG")}</abbr></th>
+                        <th scope="col" className={`${EDGE} text-foreground`}><abbr title={tr("Puntos")} className="no-underline">{tr("Pts")}</abbr></th>
                       </tr>
                     </thead>
                     <tbody>

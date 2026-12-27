@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 /** Competitions with match pages. Kept apart from the engine so other sections can link cheaply. */
 export const MATCH_LEAGUES: ReadonlySet<number> = new Set([2, 262, 140, 39, 135, 78, 61, 253, 128, 239]);
 
@@ -18,5 +19,5 @@ export function matchId(slug: string): number | null {
 /** The provider's round names, only when their meaning is clear. */
 export function roundLabel(round: string | null): string | null {
   const day = /(?:^| - )(\d{1,2})$/.exec(round ?? "")?.[1];
-  return day ? `Jornada ${day}` : null;
+  return day ? tr("Jornada {0}", [day]) : null;
 }

@@ -1,3 +1,4 @@
+import { locale, tr } from "@/lib/i18n/core";
 import type { ReactNode } from "react";
 import { CirclePlay } from "lucide-react";
 import { CoverBoundary } from "./CoverBoundary";
@@ -11,7 +12,7 @@ import { ArticleTypeBadge } from "./ArticleTypeBadge";
 
 const MONTHS_ES_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 function formatDate(iso: string) {
-  const parts = new Intl.DateTimeFormat("es-MX", {
+  const parts = new Intl.DateTimeFormat(locale(), {
     day: "numeric",
     month: "numeric",
     timeZone: "America/Mexico_City",
@@ -35,9 +36,7 @@ interface Props {
 }
 
 const ArchiveTag = () => (
-  <span className="inline-flex items-center rounded border border-border bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-    Archivo
-  </span>
+  <span className="inline-flex items-center rounded border border-border bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{tr("Archivo")}</span>
 );
 
 export function ArticleCard(props: Props) {
@@ -62,7 +61,7 @@ export function ArticleCard(props: Props) {
 function ArticleTextCard({ article }: Props) {
   return (
     <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block border-b border-border py-4">
-      <span className="flex flex-wrap items-center gap-1.5"><span className="text-xs font-bold uppercase text-primary">{CATEGORY_MAP[article.category]?.name ?? article.category}</span><FootballTag region={article.region} /></span>
+      <span className="flex flex-wrap items-center gap-1.5"><span className="text-xs font-bold uppercase text-primary">{tr(CATEGORY_MAP[article.category]?.name ?? article.category)}</span><FootballTag region={article.region} /></span>
       <h3 className="mt-2 break-words font-sans font-bold leading-snug tracking-tight text-lg group-hover:text-primary">{article.title}</h3>
       <time dateTime={article.published_at} className="mt-2 block text-xs text-muted-foreground">{formatDate(article.published_at)}</time>
     </Link>
@@ -74,8 +73,8 @@ function VideoCoverPlaceholder({ compact = false }: { compact?: boolean }) {
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white"
       style={{ background: "linear-gradient(135deg, #112b42 5%, #143e3b 68%, #176335 100%)" }}>
       <CirclePlay aria-hidden="true" className={compact ? "size-7" : "size-12 sm:size-14"} strokeWidth={1.5} />
-      {!compact && <span className="text-xs font-semibold">Ver video</span>}
-      {!compact && <span className="text-[10px] text-white/85">Miniatura no disponible</span>}
+      {!compact && <span className="text-xs font-semibold">{tr("Ver video")}</span>}
+      {!compact && <span className="text-[10px] text-white/85">{tr("Miniatura no disponible")}</span>}
     </div>
   );
 }
@@ -99,7 +98,7 @@ function ArticleCardContent({ article, size = "md", row = false, videoPreviewUna
         <div className="relative flex h-full min-h-[420px] md:min-h-[560px] flex-col justify-end p-6 md:p-10">
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <span className="inline-flex w-fit items-center gap-2 bg-primary px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary-foreground">
-              <span className="live-dot" /> {cat?.name ?? article.category}
+              <span className="live-dot" /> {tr(cat?.name ?? article.category)}
             </span>
             <FootballTag region={article.region} variant="badge" />
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="md" />}
@@ -125,7 +124,7 @@ function ArticleCardContent({ article, size = "md", row = false, videoPreviewUna
           </div>
           <div className="absolute inset-x-3 top-3 flex flex-wrap gap-1.5">
             <span className="bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
-              {cat?.short ?? article.category}
+              {tr(cat?.short ?? article.category)}
             </span>
             <FootballTag region={article.region} variant="badge" />
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
@@ -158,7 +157,7 @@ function ArticleCardContent({ article, size = "md", row = false, videoPreviewUna
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-widest text-primary">
-              {cat?.short ?? article.category}
+              {tr(cat?.short ?? article.category)}
             </span>
             <FootballTag region={article.region} />
             {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="xs" />}
@@ -183,7 +182,7 @@ function ArticleCardContent({ article, size = "md", row = false, videoPreviewUna
         </div>
         <div className={`absolute inset-x-3 top-3 flex-wrap gap-1.5 ${row ? "hidden sm:flex" : "flex"}`}>
           <span className="bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
-            {cat?.short ?? article.category}
+            {tr(cat?.short ?? article.category)}
           </span>
           <FootballTag region={article.region} variant="badge" />
           {showTypeBadge && <ArticleTypeBadge type={article.article_type} />}
@@ -192,7 +191,7 @@ function ArticleCardContent({ article, size = "md", row = false, videoPreviewUna
       <div className="min-w-0">
       {row && (
         <div className="flex flex-wrap items-center gap-1.5 sm:hidden">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-primary">{cat?.short ?? article.category}</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-primary">{tr(cat?.short ?? article.category)}</span>
           <FootballTag region={article.region} />
           {showTypeBadge && <ArticleTypeBadge type={article.article_type} size="xs" />}
         </div>

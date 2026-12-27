@@ -1,6 +1,6 @@
 /**
  * Idiomas del portal. El español es el original: cada texto se escribe en
- * español dentro del código y t() busca su traducción. Si falta, se ve el
+ * español dentro del código y tr() busca su traducción. Si falta, se ve el
  * español; nunca una clave ni un hueco.
  */
 export const LANGS = {
@@ -35,9 +35,10 @@ export function addMessages(code: Lang, messages: Messages) {
 }
 
 type Value = string | number | boolean | null | undefined;
-/** t("Datos hasta {0}", [fecha]). Conserva los espacios de los extremos. */
-export function t(text: string, values?: readonly Value[]): string {
+/** tr("Datos hasta {0}", [fecha]). Conserva los espacios de los extremos. */
+export function tr(text: string | null | undefined, values?: readonly Value[]): string {
   const code = lang();
+  if (!text) return "";
   let out = text;
   if (code !== "es") {
     const key = text.trim(), found = dictionaries[code]?.[key];
@@ -45,12 +46,33 @@ export function t(text: string, values?: readonly Value[]): string {
   }
   return values ? out.replace(/\{(\d+)\}/g, (_, i) => { const v = values[+i]; return v == null || typeof v === "boolean" ? "" : String(v); }) : out;
 }
-/** Marca un texto de una constante para traducirlo; se traduce al mostrarlo con t(). */
-export const msg = <T extends string>(text: T): T => text;
 /** Cantidades: plural(n, "{0} partido", "{0} partidos"). */
-export const plural = (n: number, one: string, many: string, values: readonly Value[] = [n]) => t(n === 1 ? one : many, values);
+export const plural = (n: number, one: string, many: string, values: readonly Value[] = [n]) => tr(n === 1 ? one : many, values);
 
 /** Fecha u hora con el formato del idioma. */
+const ISO = /* @__PURE__ */ (() => {
+  let map: Map<string, string> | undefined;
+  return (name: string) => {
+    if (!map) {
+      const es = new Intl.DisplayNames(["es"], { type: "region", fallback: "none" });
+      map = new Map();
+      for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) {
+        const code = String.fromCharCode(a, b), label = es.of(code);
+        if (label && !map.has(label)) map.set(label, code);
+      }
+    }
+    return map.get(name);
+  };
+})();
+/** País escrito en español en los datos, con el nombre del idioma de la página. */
+export function countryName(name: string | null | undefined): string {
+  if (!name || lang() === "es") return name ?? "";
+  const known = tr(name);
+  if (known !== name) return known;
+  const code = ISO(name);
+  return (code && new Intl.DisplayNames([LANGS[lang()].tag], { type: "region", fallback: "none" }).of(code)) || name;
+}
+
 export function dateFormat(options: Intl.DateTimeFormatOptions) {
   return { format: (date: Date | number) => new Intl.DateTimeFormat(locale(), options).format(date) };
 }

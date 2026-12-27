@@ -306,7 +306,6 @@ export function directory() {
 }
 export type Directory = ReturnType<typeof directory>;
 
-const shortDay = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "America/Mexico_City" }).format(new Date(iso)).replace(".", "");
 /** What a supporter wants to know at a glance, from the stored results only. */
 async function pulse(c: ClubEntry, now: number) {
   const provider = PROVIDER_LEAGUES.has(c.league);
@@ -320,7 +319,7 @@ async function pulse(c: ClubEntry, now: number) {
     ...planned.map((m) => ({ at: m.kickoff ?? m.date + "T18:00:00Z", home: m.home, away: m.away, sure: !!m.kickoff })),
   ].sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
   const m = options[0], home = !!m && [c.name, cupName(c)].includes(m.home);
-  const upcoming = m ? { rival: fanName(home ? m.away : m.home), home, when: (m.sure ? "" : "hacia el ") + shortDay(m.at) } : null;
+  const upcoming = m ? { rival: fanName(home ? m.away : m.home), home, at: m.at, sure: m.sure } : null;
   const games = seasonGames(current, id, now).slice(0, 10);
   if (games.length < 5) return { teamId: id, form: null, upcoming };
   const points = (n: number) => games.slice(0, n).reduce((sum, g) => sum + (g.gf > g.ga ? 3 : g.gf === g.ga ? 1 : 0), 0);

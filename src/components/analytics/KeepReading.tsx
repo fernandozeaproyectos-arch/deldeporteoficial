@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -38,11 +39,10 @@ export function KeepReading() {
         <section aria-labelledby="keep-football">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-analytics-signal">Sigue en DelDeporte</p>
-              <h2 id="keep-football" className="mt-1 font-display text-3xl font-normal tracking-wide sm:text-4xl">Lo último en fútbol</h2>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-analytics-signal">{tr("Sigue en DelDeporte")}</p>
+              <h2 id="keep-football" className="mt-1 font-display text-3xl font-normal tracking-wide sm:text-4xl">{tr("Lo último en fútbol")}</h2>
             </div>
-            <Link to="/categoria/$slug" params={{ slug: "futbol" }} search={{}} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-analytics-signal hover:underline">
-              Ver todo el fútbol <ArrowRight className="size-4" aria-hidden="true" />
+            <Link to="/categoria/$slug" params={{ slug: "futbol" }} search={{}} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-analytics-signal hover:underline">{tr("Ver todo el fútbol ")}<ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
           <div className="flex snap-x gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">

@@ -1,3 +1,5 @@
+import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { tr } from "@/lib/i18n/core";
 import { ANALYTICS_LEAGUES, PROVIDER_LEAGUES } from "./football";
 import { ARCHIVE_COVERAGE } from "./archive-catalog";
 import { day } from "./format";
@@ -55,34 +57,34 @@ export function analyticsHead(league?: number) {
     ? HUB
     : PROVIDER_LEAGUES.has(found.id)
       ? {
-          title: `${found.name}: estadísticas, goles y rachas | DelDeporte Analytics`,
-          description: `Estadísticas de ${found.name} por equipo en la temporada más reciente: puntos, goles, rachas y comparador con 17 mercados.`,
+          title: tr("{0}: estadísticas, goles y rachas | DelDeporte Analytics", [found.name]),
+          description: tr("Estadísticas de {0} por equipo en la temporada más reciente: puntos, goles, rachas y comparador con 17 mercados.", [found.name]),
           url: `${BASE}/analytics/${LEAGUE_SLUGS[found.id]}`,
         }
       : isStale(found.id)
       ? {
-          title: `${found.name}: estadísticas, goles y rachas | DelDeporte Analytics`,
-          description: `Estadísticas de ${found.name} por equipo: puntos, goles, rachas y enfrentamientos directos. Archivo histórico con marcadores hasta el ${cut}.`,
+          title: tr("{0}: estadísticas, goles y rachas | DelDeporte Analytics", [found.name]),
+          description: tr("Estadísticas de {0} por equipo: puntos, goles, rachas y enfrentamientos directos. Archivo histórico con marcadores hasta el {1}.", [found.name, cut]),
           url: `${BASE}/analytics/${LEAGUE_SLUGS[found.id]}`,
         }
       : {
-          title: `${found.name}: estadísticas y probabilidades de título | DelDeporte Analytics`,
-          description: `Estadísticas de ${found.name} por equipo: forma, goles, rachas, comparador y probabilidad estimada de título. Marcadores hasta el ${cut}.`,
+          title: tr("{0}: estadísticas y probabilidades de título | DelDeporte Analytics", [found.name]),
+          description: tr("Estadísticas de {0} por equipo: forma, goles, rachas, comparador y probabilidad estimada de título. Marcadores hasta el {1}.", [found.name, cut]),
           url: `${BASE}/analytics/${LEAGUE_SLUGS[found.id]}`,
         };
-  const og = "og" in text ? text.og : text.title;
-  const ogDescription = "ogDescription" in text ? text.ogDescription : text.description;
+  const og = tr("og" in text ? text.og : text.title);
+  const ogDescription = tr("ogDescription" in text ? text.ogDescription : text.description);
   return {
     meta: [
-      { title: text.title },
-      { name: "description", content: text.description },
+      { title: tr(text.title) },
+      { name: "description", content: tr(text.description) },
       { property: "og:title", content: og },
       { property: "og:description", content: ogDescription },
-      { property: "og:url", content: text.url },
+      { property: "og:url", content: pageUrl(text.url) },
       { name: "twitter:title", content: og },
       { name: "twitter:description", content: ogDescription },
     ],
-    links: [{ rel: "canonical", href: text.url }],
+    links: pageLinks(text.url),
     scripts: found
       ? [
           {
@@ -91,9 +93,9 @@ export function analyticsHead(league?: number) {
               "@context": "https://schema.org",
               "@type": "BreadcrumbList",
               itemListElement: [
-                { "@type": "ListItem", position: 1, name: "Inicio", item: `${BASE}/` },
-                { "@type": "ListItem", position: 2, name: "Analytics", item: HUB.url },
-                { "@type": "ListItem", position: 3, name: found.name, item: text.url },
+                { "@type": "ListItem", position: 1, name: tr("Inicio"), item: pageUrl(`${BASE}/`) },
+                { "@type": "ListItem", position: 2, name: tr("Analytics"), item: pageUrl(HUB.url) },
+                { "@type": "ListItem", position: 3, name: found.name, item: pageUrl(text.url) },
               ],
             }),
           },

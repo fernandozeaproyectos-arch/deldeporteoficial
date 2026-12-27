@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { MessageCircle } from "lucide-react";
@@ -57,9 +58,9 @@ export function GlobalLiveChat() {
     try {
       sessionStorage.setItem(NOTIFIED_KEY, JSON.stringify([...seen, fresh.id].slice(-40)));
     } catch {}
-    toast(`En vivo: ${fresh.title}`, {
-      description: `${fresh.leagueName} · únete al chat y comenta el partido`,
-      action: { label: "Entrar al chat", onClick: () => setOpen(true) },
+    toast(tr("En vivo: {0}", [fresh.title]), {
+      description: tr("{0} · únete al chat y comenta el partido", [fresh.leagueName]),
+      action: { label: tr("Entrar al chat"), onClick: () => setOpen(true) },
       duration: 10_000,
     });
   }, [topicData, mounted, open]);
@@ -93,11 +94,11 @@ export function GlobalLiveChat() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Abrir chat en vivo"
+          aria-label={tr("Abrir chat en vivo")}
           className={`${pathname === "/posiciones" ? "mx-4 my-4 px-4 py-3 lg:fixed lg:bottom-4 lg:right-4 lg:m-0" : "fixed bottom-4 right-4 px-4 py-3 max-[1099.98px]:hidden"} z-50 inline-flex items-center gap-2 rounded-full bg-primary text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90`}
         >
           <MessageCircle className="h-5 w-5" />
-          <span>Chat en vivo</span>
+          <span>{tr("Chat en vivo")}</span>
           <span aria-hidden="true" className={`ml-1 inline-flex h-2 w-2 rounded-full bg-white animate-pulse`} />
         </button>
       )}

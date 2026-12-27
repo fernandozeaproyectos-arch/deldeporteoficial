@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ANALYTICS_LEAGUES, type Analysis } from "@/lib/analytics/football";
@@ -22,36 +23,18 @@ export function LeagueSummary({ data, label }: { data: Analysis; label: ReactNod
       aria-labelledby="league-summary-title"
     >
       {label}
-      <h2 id="league-summary-title" className="font-display text-3xl font-normal tracking-wide sm:text-4xl">
-        {data.league.name} en cifras
-      </h2>
+      <h2 id="league-summary-title" className="font-display text-3xl font-normal tracking-wide sm:text-4xl">{tr("{0} en cifras", [data.league.name])}</h2>
       <div className="mt-3 max-w-3xl space-y-2 text-sm leading-relaxed sm:text-base">
-        <p>
-          Con estos filtros, el análisis de {data.league.name} reúne {b.matches} partidos, con un promedio de{" "}
-          {fmt(b.goalsAvg, 2)} goles. El último marcador es del {day(data.coverage.last)}.
-        </p>
-        <p>
-          El local ganó el {fmt(b.homeWinRate)}% de los partidos, el visitante el {fmt(b.awayWinRate)}% y hubo empate en
-          el {fmt(b.drawRate)}%. Se marcaron más de 2.5 goles en el {fmt(over ?? null)}% y anotaron ambos equipos en el{" "}
-          {fmt(b.bothScoredRate)}%.
-        </p>
+        <p>{tr("Con estos filtros, el análisis de {0} reúne {1} partidos, con un promedio de {2} goles. El último marcador es del {3}.", [data.league.name, b.matches, fmt(b.goalsAvg, 2), day(data.coverage.last)])}</p>
+        <p>{tr("El local ganó el {0}% de los partidos, el visitante el {1}% y hubo empate en el {2}%. Se marcaron más de 2.5 goles en el {3}% y anotaron ambos equipos en el {4}%.", [fmt(b.homeWinRate), fmt(b.awayWinRate), fmt(b.drawRate), fmt(over ?? null), fmt(b.bothScoredRate)])}</p>
         {leader && (
-          <p>
-            {leader.team.name} {form!.leaders > 1 ? "comparte" : "tiene"} el mejor promedio de los últimos {leader.sample}{" "}
-            partidos: {fmt(leader.value, 2)} puntos por encuentro.
-          </p>
+          <p>{tr("{0} {1} el mejor promedio de los últimos {2} partidos: {3} puntos por encuentro.", [leader.team.name, form!.leaders > 1 ? "comparte" : "tiene", leader.sample, fmt(leader.value, 2)])}</p>
         )}
         {data.power[0] && (
-          <p>
-            {data.power[0].name} encabeza el Power Ranking DelDeporte con {fmt(data.power[0].power)} puntos de 100, una
-            estimación propia que ajusta los resultados según el rival.
-          </p>
+          <p>{tr("{0} encabeza el Power Ranking DelDeporte con {1} puntos de 100, una estimación propia que ajusta los resultados según el rival.", [data.power[0].name, fmt(data.power[0].power)])}</p>
         )}
         {best && (
-          <p>
-            Nuestro modelo estima en {chance(best.title)} la probabilidad de título de {best.name}, con marcadores hasta el{" "}
-            {day(data.outlook!.asOf + "T12:00:00Z")}. Es una estimación, no una garantía.
-          </p>
+          <p>{tr("Nuestro modelo estima en {0} la probabilidad de título de {1}, con marcadores hasta el {2}. Es una estimación, no una garantía.", [chance(best.title), best.name, day(data.outlook!.asOf + "T12:00:00Z")])}</p>
         )}
       </div>
     </section>
@@ -65,10 +48,8 @@ export function TitleRaces({ races }: { races: TitleRace }) {
       className="analytics-console mt-5 min-w-0 rounded-2xl border border-analytics-line p-4 sm:p-6"
       aria-labelledby="title-races-title"
     >
-      <h2 id="title-races-title" className="font-display text-3xl font-normal tracking-wide sm:text-4xl">
-        Quién va por el título en cada liga
-      </h2>
-      <p className="mt-1 text-sm text-analytics-muted">Probabilidad estimada por nuestro modelo, no una garantía.</p>
+      <h2 id="title-races-title" className="font-display text-3xl font-normal tracking-wide sm:text-4xl">{tr("Quién va por el título en cada liga")}</h2>
+      <p className="mt-1 text-sm text-analytics-muted">{tr("Probabilidad estimada por nuestro modelo, no una garantía.")}</p>
       <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {races.map((r) => {
           const league = ANALYTICS_LEAGUES.find((l) => l.id === r.league)!;

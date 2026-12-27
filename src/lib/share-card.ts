@@ -1,3 +1,5 @@
+import { tr } from "@/lib/i18n/core";
+import { lp } from "@/lib/i18n/paths";
 import officialLogo from "@/assets/deldeporte-logo-oficial.webp";
 import { crestUrl } from "@/lib/analytics/crests";
 
@@ -85,7 +87,7 @@ async function frame(section: string, invitation: string) {
 
 /** Headline that fills its space: the largest letters that fit, never cut. */
 async function drawStoryCard(card: StoryCard): Promise<Blob | null> {
-  const [{ c, put, lines, blob }, photo] = await Promise.all([frame(card.section, "Lee la nota completa"), bitmap(card.photo)]);
+  const [{ c, put, lines, blob }, photo] = await Promise.all([frame(tr(card.section), tr("Lee la nota completa")), bitmap(card.photo)]);
   let top = 152;
   if (photo) {
     const h = 608, k = Math.max(W / photo.width, h / photo.height), w = W / k, cut = h / k;
@@ -122,7 +124,7 @@ export async function drawShareCard(card: ShareCard | StoryCard): Promise<Blob |
   if ("headline" in card) return drawStoryCard(card);
   const crests = card.crests?.slice(0, 2) ?? [];
   const [{ c, put, wrap, blob }, ...images] = await Promise.all([
-    frame("ANALYTICS", "Descúbrelo gratis"),
+    frame("ANALYTICS", tr("Descúbrelo gratis")),
     ...crests.map((n) => bitmap(crestUrl(n)?.replace("w=96&h=96", "w=240&h=240") ?? null)),
   ]);
 
@@ -164,7 +166,7 @@ export async function drawShareCard(card: ShareCard | StoryCard): Promise<Blob |
 }
 /** Our own address, marked so the visits it brings can be counted. */
 export function shareUrl(path: string, from: string) {
-  const url = new URL(path, "https://deldeporte.com");
+  const url = new URL(lp(path), "https://deldeporte.com");
   url.searchParams.set("utm_source", from);
   url.searchParams.set("utm_medium", "compartir");
   return url.href;

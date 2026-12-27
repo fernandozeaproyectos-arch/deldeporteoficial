@@ -1,3 +1,4 @@
+import { locale, tr } from "@/lib/i18n/core";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -74,7 +75,7 @@ export function LiveScores({
 
   return (
     <section
-      aria-label="Marcadores en vivo"
+      aria-label={tr("Marcadores en vivo")}
       className={cn(
         "rounded-xl border border-border bg-card shadow-sm overflow-hidden",
         variant === "compact" ? "" : "",
@@ -86,9 +87,7 @@ export function LiveScores({
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
           </span>
-          <h2 className="font-display text-sm font-bold uppercase tracking-widest">
-            En vivo
-          </h2>
+          <h2 className="font-display text-sm font-bold uppercase tracking-widest">{tr("En vivo")}</h2>
         </div>
         {tabs.length > 1 && (
           <nav className="flex gap-1" role="tablist">
@@ -105,7 +104,7 @@ export function LiveScores({
                     : "text-muted-foreground hover:bg-secondary",
                 )}
               >
-                {TAB_META[t].short}
+                {tr(TAB_META[t].short)}
               </button>
             ))}
           </nav>
@@ -131,9 +130,9 @@ function MatchRow({ match }: { match: Match }) {
   const live = match.state === "in";
   const done = match.state === "post";
   const kickoff = match.date
-    ? new Date(match.date).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })
+    ? new Date(match.date).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })
     : "";
-  const ctaLabel = live ? "Seguir en vivo" : done ? "Ver resumen" : "Ver partido";
+  const ctaLabel = live ? tr("Seguir en vivo") : done ? tr("Ver resumen") : tr("Ver partido");
 
   return (
     <li className="px-2 py-3">
@@ -175,7 +174,7 @@ function MatchRow({ match }: { match: Match }) {
               {match.leagueName}
             </DialogDescription>
             <DialogTitle className="font-display text-xl flex items-center justify-between gap-3">
-              <span className="truncate">{match.home.name} vs {match.away.name}</span>
+              <span className="truncate">{tr("{0} vs {1}", [match.home.name, match.away.name])}</span>
               <StatusPill live={live} done={done} text={match.status} />
             </DialogTitle>
           </DialogHeader>
@@ -227,7 +226,7 @@ function StatusPill({ live, done, text }: { live: boolean; done: boolean; text: 
       )}
     >
       {live && "● "}
-      {text || (done ? "Final" : "Próximo")}
+      {text || (done ? tr("Final") : tr("Próximo"))}
     </span>
   );
 }
@@ -248,12 +247,12 @@ function F1Panel() {
     staleTime: 3_000,
   });
 
-  if (isLoading) return <Loading label="Cargando sesión F1…" />;
+  if (isLoading) return <Loading label={tr("Cargando sesión F1…")} />;
   if (isError || !data || !data.session)
-    return <Empty label="Sin sesión de F1 disponible." />;
+    return <Empty label={tr("Sin sesión de F1 disponible.")} />;
 
   const s = data.session;
-  const ctaLabel = s.isLive ? "Seguir en vivo" : "Ver sesión";
+  const ctaLabel = s.isLive ? tr("Seguir en vivo") : tr("Ver sesión");
 
   return (
     <div className="space-y-3">
@@ -265,10 +264,10 @@ function F1Panel() {
             </div>
             <h3 className="truncate font-display text-lg font-bold">{s.name}</h3>
             <div className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-              {new Date(s.start).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}
+              {new Date(s.start).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" })}
             </div>
           </div>
-          <StatusPill live={s.isLive} done={false} text={s.isLive ? "En vivo" : "Próx."} />
+          <StatusPill live={s.isLive} done={false} text={s.isLive ? tr("En vivo") : tr("Próx.")} />
         </div>
         <div className="mt-3 flex justify-end">
           <button
@@ -293,7 +292,7 @@ function F1Panel() {
             </DialogDescription>
             <DialogTitle className="font-display text-xl flex items-center justify-between gap-3">
               <span className="truncate">{s.name}</span>
-              <StatusPill live={s.isLive} done={false} text={s.isLive ? "En vivo" : "Próx."} />
+              <StatusPill live={s.isLive} done={false} text={s.isLive ? tr("En vivo") : tr("Próx.")} />
             </DialogTitle>
           </DialogHeader>
 
@@ -301,9 +300,7 @@ function F1Panel() {
 
           {data.standings.length > 0 && (
             <div>
-              <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Posiciones
-              </h4>
+              <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{tr("Posiciones")}</h4>
               <ol className="space-y-1">
                 {data.standings.slice(0, 20).map((d) => (
                   <li
@@ -328,9 +325,7 @@ function F1Panel() {
 
           {data.events.length > 0 && (
             <div>
-              <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Relato de carrera
-              </h4>
+              <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{tr("Relato de carrera")}</h4>
               <ol className="space-y-2 text-xs">
                 {data.events.slice(0, 25).map((ev, i) => (
                   <li key={i} className="flex gap-2">

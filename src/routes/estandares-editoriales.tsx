@@ -1,3 +1,5 @@
+import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { tr } from "@/lib/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -8,15 +10,15 @@ const description = "Consulta los principios editoriales de DelDeporte.com, la v
 export const Route = createFileRoute("/estandares-editoriales")({
   head: () => ({
     meta: [
-      { title: "Estándares editoriales — DelDeporte.com" },
+      { title: tr("Estándares editoriales — DelDeporte.com") },
       { name: "description", content: description },
-      { property: "og:title", content: "Estándares editoriales — DelDeporte.com" },
+      { property: "og:title", content: tr("Estándares editoriales — DelDeporte.com") },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: URL },
+      { property: "og:url", content: pageUrl(URL) },
       { name: "twitter:card", content: "summary" },
     ],
-    links: [{ rel: "canonical", href: URL }],
+    links: pageLinks(URL),
   }),
   component: Page,
 });
@@ -29,28 +31,26 @@ function Page() {
     <div className="min-h-screen">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 py-10 md:py-12">
-        <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">DelDeporte Media</p>
-        <h1 className="mt-3 font-display text-4xl md:text-5xl">Estándares editoriales</h1>
-        <p className="mt-4 text-lg text-muted-foreground">
-          Conoce los criterios que orientan nuestra cobertura y consulta cada política en su documento original.
-        </p>
-        <nav aria-label="Políticas editoriales" className="mt-8">
+        <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("DelDeporte Media")}</p>
+        <h1 className="mt-3 font-display text-4xl md:text-5xl">{tr("Estándares editoriales")}</h1>
+        <p className="mt-4 text-lg text-muted-foreground">{tr("Conoce los criterios que orientan nuestra cobertura y consulta cada política en su documento original.")}</p>
+        <nav aria-label={tr("Políticas editoriales")} className="mt-8">
           <ul className="grid gap-6 sm:grid-cols-2">
             <li className="min-w-0 border-t border-border pt-3">
-              <Link to="/politica-editorial" className={link}>Política editorial</Link>
-              <p className={text}>Independencia, pluralismo y rigor periodístico, con una separación clara entre noticias, análisis y opinión.</p>
+              <Link to="/politica-editorial" className={link}>{tr("Política editorial")}</Link>
+              <p className={text}>{tr("Independencia, pluralismo y rigor periodístico, con una separación clara entre noticias, análisis y opinión.")}</p>
             </li>
             <li className="min-w-0 border-t border-border pt-3">
-              <Link to="/politica-de-verificacion" className={link}>Verificación de información</Link>
-              <p className={text}>Prioridad a fuentes primarias y contraste de información. Cuando sólo existe una fuente, se identifica y se enlaza al original.</p>
+              <Link to="/politica-de-verificacion" className={link}>{tr("Verificación de información")}</Link>
+              <p className={text}>{tr("Prioridad a fuentes primarias y contraste de información. Cuando sólo existe una fuente, se identifica y se enlaza al original.")}</p>
             </li>
             <li className="min-w-0 border-t border-border pt-3">
-              <Link to="/politica-de-correcciones" className={link}>Correcciones</Link>
-              <p className={text}>Corrección transparente de errores de hecho, fechas de actualización visibles y notas del editor para errores relevantes.</p>
+              <Link to="/politica-de-correcciones" className={link}>{tr("Correcciones")}</Link>
+              <p className={text}>{tr("Corrección transparente de errores de hecho, fechas de actualización visibles y notas del editor para errores relevantes.")}</p>
             </li>
             <li className="min-w-0 border-t border-border pt-3">
-              <Link to="/politica-ia" className={link}>Uso de IA</Link>
-              <p className={text}>Automatización editorial sin IA: el motor RSS organiza fuentes identificadas mediante reglas locales. La generación de textos e imágenes con IA está desactivada.</p>
+              <Link to="/politica-ia" className={link}>{tr("Uso de IA")}</Link>
+              <p className={text}>{tr("Automatización editorial sin IA: el motor RSS organiza fuentes identificadas mediante reglas locales. La generación de textos e imágenes con IA está desactivada.")}</p>
             </li>
           </ul>
         </nav>

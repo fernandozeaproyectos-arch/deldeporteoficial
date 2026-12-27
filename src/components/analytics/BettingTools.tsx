@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { useState } from "react";
 import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
 import { Calculator } from "lucide-react";
@@ -22,17 +23,12 @@ export function MarketTable({ data, nameA, nameB }: Sides) {
   const sample = Math.min(data.a.summary.sample, data.b.summary.sample);
   return (
     <section className="mt-6" aria-labelledby="lines-title">
-      <h3 id="lines-title" className="font-display text-2xl font-normal tracking-wide">
-        Mercados
-      </h3>
-      <p className="text-xs text-analytics-muted">
-        En cuántos partidos ya jugados se cumplió cada mercado, comparado con el promedio de la
-        competición.
-      </p>
+      <h3 id="lines-title" className="font-display text-2xl font-normal tracking-wide">{tr("Mercados")}</h3>
+      <p className="text-xs text-analytics-muted">{tr("En cuántos partidos ya jugados se cumplió cada mercado, comparado con el promedio de la competición.")}</p>
       <div
         className="mt-3 grid grid-cols-4 gap-1 rounded-xl border border-analytics-line p-1"
         role="group"
-        aria-label="Tipo de mercado"
+        aria-label={tr("Tipo de mercado")}
       >
         {GROUPS.map((g) => (
           <button
@@ -49,9 +45,7 @@ export function MarketTable({ data, nameA, nameB }: Sides) {
       <table className="mt-3 w-full table-fixed border-separate border-spacing-1 text-center text-xs tabular-nums sm:text-sm">
         <thead>
           <tr className="align-bottom">
-            <th scope="col" className="w-[29%] text-left font-semibold text-analytics-muted">
-              Mercado
-            </th>
+            <th scope="col" className="w-[29%] text-left font-semibold text-analytics-muted">{tr("Mercado")}</th>
             {[nameA, nameB].map((name, i) => (
               <th
                 key={i}
@@ -62,22 +56,20 @@ export function MarketTable({ data, nameA, nameB }: Sides) {
                 {name}
               </th>
             ))}
-            <th scope="col" className="w-[19%] border-b-4 border-analytics-line pb-1 font-bold">
-              Liga
-            </th>
+            <th scope="col" className="w-[19%] border-b-4 border-analytics-line pb-1 font-bold">{tr("Liga")}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((m) => (
             <tr key={m.id}>
               <th scope="row" className="py-2 text-left font-semibold">
-                {m.label}
+                {tr(m.label)}
               </th>
               {[m.a, m.b].map((t, i) => (
                 <td key={i} className="analytics-cell rounded-md py-2" style={heat(t.rate ?? 0)}>
                   <strong>{pct(t.rate)}</strong>{" "}
                   <span className="block text-[11px] sm:inline">
-                    {t.of ? `${t.hits} de ${t.of}` : "sin dato"}
+                    {t.of ? `${t.hits} de ${t.of}` : tr("sin dato")}
                   </span>
                 </td>
               ))}
@@ -95,11 +87,7 @@ export function MarketTable({ data, nameA, nameB }: Sides) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-xs text-analytics-muted">
-        {group === "Descanso" && "Solo cuentan partidos con marcador al descanso confirmado. "}
-        Con {sample} partidos, uno solo mueve {fmt(100 / sample)} puntos porcentuales. Son conteos
-        del pasado, no la probabilidad de que vuelva a ocurrir.
-      </p>
+      <p className="mt-2 text-xs text-analytics-muted">{tr("{0}Con {1} partidos, uno solo mueve {2} puntos porcentuales. Son conteos del pasado, no la probabilidad de que vuelva a ocurrir.", [group === "Descanso" && tr("Solo cuentan partidos con marcador al descanso confirmado. "), sample, fmt(100 / sample)])}</p>
     </section>
   );
 }
@@ -113,23 +101,23 @@ export function OddsCalculator({ data, nameA, nameB }: Sides) {
   const league = market.leagueA === market.leagueB;
   const bars: [string, number | null, string, string][] = [
     [
-      "Implícita en la cuota",
+      tr("Implícita en la cuota"),
       implied === null ? null : implied * 100,
       "bg-white",
-      "incluye el margen de la casa",
+      tr("incluye el margen de la casa"),
     ],
-    [nameA, market.a.rate, "bg-analytics-signal", `${market.a.hits} de ${market.a.of} partidos`],
-    [nameB, market.b.rate, "bg-analytics-gold", `${market.b.hits} de ${market.b.of} partidos`],
+    [nameA, market.a.rate, "bg-analytics-signal", tr("{0} de {1} partidos", [market.a.hits, market.a.of])],
+    [nameB, market.b.rate, "bg-analytics-gold", tr("{0} de {1} partidos", [market.b.hits, market.b.of])],
     ...(league
-      ? ([["Promedio de la liga", market.leagueA, "bg-analytics-draw", "partidos analizados"]] as [
+      ? ([[tr("Promedio de la liga"), market.leagueA, "bg-analytics-draw", tr("partidos analizados")]] as [
           string,
           number | null,
           string,
           string,
         ][])
       : ([
-          ["Liga, condición de A", market.leagueA, "bg-analytics-draw", "partidos analizados"],
-          ["Liga, condición de B", market.leagueB, "bg-analytics-draw", "partidos analizados"],
+          [tr("Liga, condición de A"), market.leagueA, "bg-analytics-draw", tr("partidos analizados")],
+          [tr("Liga, condición de B"), market.leagueB, "bg-analytics-draw", tr("partidos analizados")],
         ] as [string, number | null, string, string][])),
   ];
   return (
@@ -142,33 +130,24 @@ export function OddsCalculator({ data, nameA, nameB }: Sides) {
           id="odds-title"
           className="flex items-center gap-2 font-display text-3xl font-normal tracking-wide"
         >
-          <Calculator className="size-6 text-analytics-gold" aria-hidden="true" /> Calculadora de
-          cuotas
-        </h3>
-        <p className="mt-1 max-w-3xl text-sm text-analytics-muted">
-          Escribe la cuota de tu casa y mira qué probabilidad lleva implícita junto a lo que ocurrió
-          en los partidos analizados.
-        </p>
+          <Calculator className="size-6 text-analytics-gold" aria-hidden="true" />{tr(" Calculadora de cuotas")}</h3>
+        <p className="mt-1 max-w-3xl text-sm text-analytics-muted">{tr("Escribe la cuota de tu casa y mira qué probabilidad lleva implícita junto a lo que ocurrió en los partidos analizados.")}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="text-xs font-semibold text-analytics-muted">
-            Mercado
-            <select className={field} value={market.id} onChange={(e) => setId(e.target.value)}>
+          <label className="text-xs font-semibold text-analytics-muted">{tr("Mercado")}<select className={field} value={market.id} onChange={(e) => setId(e.target.value)}>
               {GROUPS.map((g) => (
                 <optgroup key={g} label={g}>
                   {data.markets
                     .filter((m) => m.group === g)
                     .map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.label}
+                        {tr(m.label)}
                       </option>
                     ))}
                 </optgroup>
               ))}
             </select>
           </label>
-          <label className="text-xs font-semibold text-analytics-muted">
-            Tu cuota (decimal o americana)
-            <input
+          <label className="text-xs font-semibold text-analytics-muted">{tr("Tu cuota (decimal o americana)")}<input
               className={field + " placeholder:text-analytics-muted"}
               value={odds}
               onChange={(e) => setOdds(e.target.value)}
@@ -181,7 +160,7 @@ export function OddsCalculator({ data, nameA, nameB }: Sides) {
         </div>
         <p id="odds-help" aria-live="polite" className="mt-2 min-h-4 text-xs text-analytics-gold">
           {odds.trim() && implied === null
-            ? "Cuota no válida. En formato americano escribe el signo: +150 o -118."
+            ? tr("Cuota no válida. En formato americano escribe el signo: +150 o -118.")
             : ""}
         </p>
         <dl className="mt-2 space-y-3">
@@ -208,11 +187,7 @@ export function OddsCalculator({ data, nameA, nameB }: Sides) {
             </div>
           ))}
         </dl>
-        <p className="mt-4 text-xs leading-relaxed text-analytics-muted">
-          Las cifras de los equipos son frecuencias pasadas, no su probabilidad real en el próximo
-          partido: que superen a la implícita no significa que la apuesta convenga. No guardamos tu
-          cuota. +18, juega con responsabilidad.
-        </p>
+        <p className="mt-4 text-xs leading-relaxed text-analytics-muted">{tr("Las cifras de los equipos son frecuencias pasadas, no su probabilidad real en el próximo partido: que superen a la implícita no significa que la apuesta convenga. No guardamos tu cuota. +18, juega con responsabilidad.")}</p>
       </div>
     </section>
   );
@@ -226,5 +201,5 @@ export function ShareComparison(props: Sides) {
     if (data.filters.season) q.set("season", String(data.filters.season));
     return `/analytics/${LEAGUE_SLUGS[data.league.id]}?${q}`;
   };
-  return <ShareButton tone="gold" className="mt-6 w-full sm:w-auto" label="Compartir comparación" card={() => comparisonCard(data, nameA, nameB)} text={`${nameA} vs. ${nameB}: ¿quién llega mejor? Compáralos en DelDeporte.`} path={path} />;
+  return <ShareButton tone="gold" className="mt-6 w-full sm:w-auto" label={tr("Compartir comparación")} card={() => comparisonCard(data, nameA, nameB)} text={tr("{0} vs. {1}: ¿quién llega mejor? Compáralos en DelDeporte.", [nameA, nameB])} path={path} />;
 }

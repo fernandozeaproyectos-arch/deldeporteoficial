@@ -1,10 +1,11 @@
+import { tr } from "@/lib/i18n/core";
 import { Button } from "@/components/ui/button";
 import { LEAGUE_ORDER, LEAGUE_NAMES, leagueLogo } from "@/lib/football-leagues";
 import { cn } from "@/lib/utils";
 
 export function LeagueSelector({ selected, onSelect }: { selected: number | null; onSelect: (id: number | null) => void }) {
   return (
-    <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6" role="group" aria-label="Seleccionar liga">
+    <div className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6" role="group" aria-label={tr("Seleccionar liga")}>
       {LEAGUE_ORDER.map((id) => (
         <Button key={id} type="button" variant="outline" aria-label={LEAGUE_NAMES[id]} aria-pressed={selected === id}
           onClick={() => onSelect(selected === id ? null : id)}

@@ -1,3 +1,4 @@
+import { dateFormat, tr } from "@/lib/i18n/core";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, GitCompareArrows, TrendingUp } from "lucide-react";
@@ -19,8 +20,8 @@ const SHOWN = [140, 39, 135];
 /** The comparator opens on a match everyone recognises; both clubs can be changed there. */
 const COMPARE = { teamA: 1177164471, teamB: 1298777201 };
 /** Three narrow cards on a phone: the everyday name fits, the registered one does not. */
-const everyday = (name: string) => (name.includes("Internazionale") ? "Inter" : name.replace(/^FC | CF$/g, ""));
-const DAY = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", timeZone: "UTC" });
+const everyday = (name: string) => (name.includes("Internazionale") ? tr("Inter") : name.replace(/^FC | CF$/g, ""));
+const DAY = dateFormat({ day: "numeric", month: "long", timeZone: "UTC" });
 
 /** Home invitation to Analytics, led by real figures from the season model when they are available. */
 export function HomeAnalytics({ league, className = "mx-auto mt-10 max-w-[1400px] px-4" }: { /** Competition of the section it is shown in: it goes first. */ league?: number; className?: string }) {
@@ -32,9 +33,9 @@ export function HomeAnalytics({ league, className = "mx-auto mt-10 max-w-[1400px
     <section data-home-analytics className={className} aria-labelledby="home-analytics">
       <div className="analytics-console relative overflow-hidden rounded-2xl p-5 sm:p-7 lg:grid lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-8">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest text-analytics-gold">DelDeporte Analytics</p>
-          <h2 id="home-analytics" className="mt-2 font-display text-3xl leading-none tracking-wide sm:text-4xl">¿Quién va a ganar la liga?</h2>
-          <p className="mt-2 max-w-[44ch] text-sm text-analytics-muted sm:text-base">Favoritos, rachas y comparador de equipos con 17 mercados y calculadora de cuotas.</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-analytics-gold">{tr("DelDeporte Analytics")}</p>
+          <h2 id="home-analytics" className="mt-2 font-display text-3xl leading-none tracking-wide sm:text-4xl">{tr("¿Quién va a ganar la liga?")}</h2>
+          <p className="mt-2 max-w-[44ch] text-sm text-analytics-muted sm:text-base">{tr("Favoritos, rachas y comparador de equipos con 17 mercados y calculadora de cuotas.")}</p>
           <div className="mt-4 hidden flex-wrap gap-2 lg:flex"><Actions league={league} /></div>
         </div>
         {races.length > 0 && (
@@ -55,9 +56,7 @@ export function HomeAnalytics({ league, className = "mx-auto mt-10 max-w-[1400px
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-analytics-muted">
-              Probabilidad de título estimada por nuestro modelo{asOf ? ` con datos al ${DAY.format(new Date(asOf + "T12:00:00Z"))}` : ""}. No es una garantía. +18
-            </p>
+            <p className="mt-2 text-xs text-analytics-muted">{tr("Probabilidad de título estimada por nuestro modelo{0}. No es una garantía. +18", [asOf ? tr(" con datos al {0}", [DAY.format(new Date(asOf + "T12:00:00Z"))]) : ""])}</p>
           </div>
         )}
         <div className="mt-4 grid gap-2 sm:flex lg:hidden"><Actions league={league} /></div>
@@ -72,16 +71,14 @@ function Actions({ league }: { league?: number }) {
   return (
     <>
       <Link to="/analytics" search={{}} className={`${base} bg-analytics-signal text-white hover:brightness-110`}>
-        <TrendingUp className="size-4" aria-hidden="true" /> Entrar a Analytics <ArrowRight className="size-4" aria-hidden="true" />
+        <TrendingUp className="size-4" aria-hidden="true" />{tr(" Entrar a Analytics ")}<ArrowRight className="size-4" aria-hidden="true" />
       </Link>
       {league && name && league !== 140 ? (
         <Link to="/analytics/$liga" params={{ liga: LEAGUE_SLUGS[league] }} search={{}} className={`${base} border border-analytics-gold text-analytics-gold hover:bg-white/5`}>
-          <GitCompareArrows className="size-4" aria-hidden="true" /> Estadísticas de {name}
-        </Link>
+          <GitCompareArrows className="size-4" aria-hidden="true" />{tr(" Estadísticas de {0}", [name])}</Link>
       ) : (
         <Link to="/analytics/$liga" params={{ liga: "laliga" }} search={COMPARE} className={`${base} border border-analytics-gold text-analytics-gold hover:bg-white/5`}>
-          <GitCompareArrows className="size-4" aria-hidden="true" /> Comparar dos equipos
-        </Link>
+          <GitCompareArrows className="size-4" aria-hidden="true" />{tr(" Comparar dos equipos")}</Link>
       )}
     </>
   );

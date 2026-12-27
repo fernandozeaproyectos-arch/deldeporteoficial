@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { useQuery } from "@tanstack/react-query";
 import { TeamCrest } from "@/components/analytics/Club";
 import { newsLink } from "@/lib/analytics/news-link";
@@ -15,12 +16,12 @@ export function StoryPeople({ article, region }: { article: { title: string; exc
   if (!clubs.length && !players.length) return null;
   return (
     <section data-story-people aria-labelledby="story-people" className="mt-8">
-      <h2 id="story-people" className="font-display text-2xl tracking-wide">En esta nota</h2>
+      <h2 id="story-people" className="font-display text-2xl tracking-wide">{tr("En esta nota")}</h2>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {clubs.map((c) => (
           <li key={c.slug} className="min-w-0">
             <Link to="/clubes/$slug" params={{ slug: c.slug }} data-club-links className="flex h-full min-h-16 min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-2.5 text-foreground no-underline hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">
-              <TeamCrest name={c.name} className="size-12" /><span className="min-w-0"><strong className="block break-words text-sm">{c.name}</strong><span className="text-xs text-muted-foreground">Forma, plantilla y próximos partidos</span></span>
+              <TeamCrest name={c.name} className="size-12" /><span className="min-w-0"><strong className="block break-words text-sm">{c.name}</strong><span className="text-xs text-muted-foreground">{tr("Forma, plantilla y próximos partidos")}</span></span>
             </Link>
           </li>
         ))}

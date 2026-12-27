@@ -1,10 +1,11 @@
+import { tr } from "@/lib/i18n/core";
 /**
  * Espacio publicitario. Mientras no exista una campaña activa no se muestra
  * ningún bloque vacío: el componente no renderiza nada.
  */
 export function AdSlot({
   id,
-  label = "Publicidad",
+  label = tr("Publicidad"),
   className = "",
   campaign = null,
 }: {

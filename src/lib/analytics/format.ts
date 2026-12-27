@@ -1,8 +1,9 @@
+import { locale } from "@/lib/i18n/core";
 export const fmt = (n: number | null, digits = 1) =>
-  n === null ? "—" : new Intl.NumberFormat("es-MX", { maximumFractionDigits: digits }).format(n);
+  n === null ? "—" : new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(n);
 export const day = (value: string | null) =>
   value
-    ? new Intl.DateTimeFormat("es-MX", {
+    ? new Intl.DateTimeFormat(locale(), {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -20,7 +21,7 @@ export const chance = (value: number) =>
   value < 0.1 ? "<0.1%" : value > 99.9 ? ">99.9%" : `${fmt(value)}%`;
 /** Kick-off in central Mexico time. */
 export const kickoffTime = (value: string) =>
-  new Intl.DateTimeFormat("es-MX", {
+  new Intl.DateTimeFormat(locale(), {
     weekday: "short",
     day: "numeric",
     month: "short",

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BureauTeaser, bureauQuery } from "@/components/Bureau";
@@ -21,9 +22,9 @@ export const Route = createFileRoute("/clubes/")({
   },
   staleTime: 300_000,
   head: () => profileHead({
-    title: "Clubes y futbolistas: plantillas y rendimiento | DelDeporte",
-    description: "Perfiles de clubes y futbolistas de México, España, Inglaterra, Italia, Alemania, Francia, Estados Unidos, Argentina y Colombia: plantilla, trayectoria, forma y próximos partidos.",
-    path: "/clubes", indexable: true, graph: [crumbGraph([["Inicio", "/"], ["Analytics", "/analytics"], ["Clubes", "/clubes"]])],
+    title: tr("Clubes y futbolistas: plantillas y rendimiento | DelDeporte"),
+    description: tr("Perfiles de clubes y futbolistas de México, España, Inglaterra, Italia, Alemania, Francia, Estados Unidos, Argentina y Colombia: plantilla, trayectoria, forma y próximos partidos."),
+    path: "/clubes", indexable: true, graph: [crumbGraph([[tr("Inicio"), "/"], [tr("Analytics"), "/analytics"], [tr("Clubes"), "/clubes"]])],
   }),
   component: Clubs,
 });
@@ -36,13 +37,13 @@ function Clubs() {
   const active = groups.some((g) => g.league.slug === liga) ? liga! : groups[0]!.league.slug;
   return (
     <Frame>
-      <Crumbs items={[{ name: "Analytics", to: "/analytics" }, { name: "Clubes" }]} />
+      <Crumbs items={[{ name: tr("Analytics"), to: "/analytics" }, { name: tr("Clubes") }]} />
       <div className="mt-3 grid min-w-0 gap-5 lg:grid-cols-2">
         <section className="analytics-console relative min-w-0 rounded-2xl border border-analytics-line p-4 sm:p-7">
-          <h1 className="font-display text-5xl font-normal leading-none tracking-wide sm:text-7xl">Clubes y futbolistas</h1>
-          <p className="mt-2 text-sm text-analytics-muted sm:text-base">Cómo llega tu equipo, contra quién juega y quiénes lo forman.</p>
+          <h1 className="font-display text-5xl font-normal leading-none tracking-wide sm:text-7xl">{tr("Clubes y futbolistas")}</h1>
+          <p className="mt-2 text-sm text-analytics-muted sm:text-base">{tr("Cómo llega tu equipo, contra quién juega y quiénes lo forman.")}</p>
           <ProfileFinder />
-          <ul aria-label="Clubes populares" data-popular className="mt-4 grid grid-cols-3 gap-2">
+          <ul aria-label={tr("Clubes populares")} data-popular className="mt-4 grid grid-cols-3 gap-2">
             {POPULAR.map((c) => <li key={c.slug} className="min-w-0"><Link to="/clubes/$slug" params={{ slug: c.slug }} className="flex h-full min-h-11 min-w-0 flex-col items-center gap-1.5 rounded-xl border border-analytics-line bg-analytics-panel-strong p-2 text-center text-xs font-bold leading-tight transition-colors hover:border-analytics-gold focus-visible:outline-2 focus-visible:outline-analytics-gold sm:text-sm"><TeamCrest name={c.name} className="size-10 sm:size-12" />{fanName(c.name)}</Link></li>)}
           </ul>
         </section>
@@ -52,7 +53,7 @@ function Clubs() {
       <BestForm best={best} />
       {players.length > 0 && (
         <section data-news-players className={panel}>
-          <h2 className="font-display text-3xl font-normal tracking-wide sm:text-4xl">Futbolistas en las noticias</h2>
+          <h2 className="font-display text-3xl font-normal tracking-wide sm:text-4xl">{tr("Futbolistas en las noticias")}</h2>
           <ul className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">{players.map((p) => <li key={p.slug} className="w-56 shrink-0 snap-start sm:w-auto sm:min-w-0"><PlayerTile p={p} /></li>)}</ul>
         </section>
       )}

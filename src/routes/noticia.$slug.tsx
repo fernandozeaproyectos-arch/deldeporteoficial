@@ -1,3 +1,6 @@
+import { lp } from "@/lib/i18n/paths";
+import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { locale, tr } from "@/lib/i18n/core";
 import { relevantStories } from "@/lib/archive-links";
 import { PortraitImage } from "@/components/PortraitImage";
 import { ShareButton } from "@/components/share/ShareButton";
@@ -47,7 +50,7 @@ const recoveredArticle = {
 const SITE_TIME_ZONE = "America/Mexico_City";
 
 function formatArticleDate(iso: string) {
-  const parts = new Intl.DateTimeFormat("es-MX", {
+  const parts = new Intl.DateTimeFormat(locale(), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -62,7 +65,7 @@ function formatArticleDate(iso: string) {
     return acc;
   }, {});
 
-  return `${values.day} de ${values.month} de ${values.year} · ${values.hour}:${values.minute}`;
+  return tr("{0} de {1} de {2} · {3}:{4}", [values.day, values.month, values.year, values.hour, values.minute]);
 }
 
 // El editor visual guarda HTML; las notas automáticas guardan texto plano.
@@ -158,7 +161,7 @@ export const Route = createFileRoute("/noticia/$slug")({
     if (!a)
       return {
         meta: [
-          { title: "Noticia no encontrada — DelDeporte.com" },
+          { title: tr("Noticia no encontrada — DelDeporte.com") },
           { name: "robots", content: "noindex, follow" },
           { name: "googlebot", content: "noindex, follow" },
           // Anula el valor global de __root: Google News tampoco debe indexarla.
@@ -228,7 +231,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "og:title", content: a.title },
         { property: "og:description", content: a.excerpt },
         { property: "og:type", content: "article" },
-        { property: "og:url", content: url },
+        { property: "og:url", content: pageUrl(url) },
         { property: "article:published_time", content: a.published_at },
         { property: "article:modified_time", content: (a as any).content_modified_at ?? a.published_at },
         { property: "article:author", content: a.author },
@@ -246,7 +249,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         { name: "twitter:image", content: ogImage },
         { name: "twitter:image:alt", content: ogImageAlt },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: pageLinks(url),
       scripts: [
         {
           type: "application/ld+json",
@@ -260,7 +263,7 @@ export const Route = createFileRoute("/noticia/$slug")({
             dateModified: (a as any).content_modified_at ?? a.published_at,
             author: [{
               "@type": !a.author || a.author === "Redacción DelDeporte" ? "Organization" : "Person",
-              name: a.author || "Redacción DelDeporte",
+              name: a.author || tr("Redacción DelDeporte"),
               url: a.byline ? "https://deldeporte.com/corresponsales/"+a.byline.slug : stevenByline(a.author, a.is_original) ? "https://deldeporte.com/autor/steven-cudriz" : undefined,
             }],
             publisher: {
@@ -306,7 +309,7 @@ export const Route = createFileRoute("/noticia/$slug")({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Inicio", item: "https://deldeporte.com/" },
+              { "@type": "ListItem", position: 1, name: tr("Inicio"), item: "https://deldeporte.com/" },
               { "@type": "ListItem", position: 2, name: publicSection(a.category).replace(/-/g, " "), item: `https://deldeporte.com/categoria/${publicSection(a.category)}` },
               { "@type": "ListItem", position: 3, name: a.title, item: url },
             ],
@@ -319,19 +322,17 @@ export const Route = createFileRoute("/noticia/$slug")({
   notFoundComponent: () => (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-center">
-        <h1 className="font-display text-5xl">Noticia no encontrada</h1>
-        <Link to="/" className="mt-4 inline-block text-primary underline">Volver al inicio</Link>
+        <h1 className="font-display text-5xl">{tr("Noticia no encontrada")}</h1>
+        <Link to="/" className="mt-4 inline-block text-primary underline">{tr("Volver al inicio")}</Link>
       </div>
     </div>
   ),
   errorComponent: ({ error, reset }) => (
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="font-display text-3xl">No pudimos cargar la noticia</h1>
+        <h1 className="font-display text-3xl">{tr("No pudimos cargar la noticia")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{(error as Error).message}</p>
-        <button onClick={reset} className="mt-4 rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-          Reintentar
-        </button>
+        <button onClick={reset} className="mt-4 rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{tr("Reintentar")}</button>
       </div>
     </div>
   ),
@@ -349,9 +350,7 @@ function ArticleRoute() {
         <article className="mx-auto max-w-3xl px-4 py-12">
           <h1 className="font-display text-4xl md:text-5xl">{recoveredArticle.title}</h1>
           <p className="mt-4 text-lg">{recoveredArticle.excerpt}</p>
-          <p className="mt-6 text-sm text-muted-foreground">
-            Fragmento de la publicación original. El texto completo no está disponible.
-          </p>
+          <p className="mt-6 text-sm text-muted-foreground">{tr("Fragmento de la publicación original. El texto completo no está disponible.")}</p>
         </article>
       </main>
       <SiteFooter />
@@ -408,20 +407,20 @@ function ArticlePage() {
   // Recuperación de archivo: se indica siempre la fecha real de los hechos.
   const archiveDate = (article as any).archive_event_date as string | undefined;
   const archiveLabel = (article as any).is_archive_recovery
-    ? `Archivo · Hechos del ${new Intl.DateTimeFormat("es-MX", {
+    ? tr("Archivo · Hechos del {0}", [new Intl.DateTimeFormat(locale(), {
         day: "numeric",
         month: "long",
         year: "numeric",
         timeZone: "America/Mexico_City",
-      }).format(new Date(`${archiveDate ?? article.published_at.slice(0, 10)}T12:00:00Z`))}`
+      }).format(new Date(`${archiveDate ?? article.published_at.slice(0, 10)}T12:00:00Z`))])
     : null;
 
   return (
     <div className="min-h-screen">
       <SiteHeader />
       <article className="mx-auto max-w-3xl px-4 py-10">
-        <nav aria-label="Ruta" className="mb-4 text-xs uppercase tracking-widest text-muted-foreground">
-          <Link to="/" className="hover:text-foreground">Inicio</Link>
+        <nav aria-label={tr("Ruta")} className="mb-4 text-xs uppercase tracking-widest text-muted-foreground">
+          <Link to="/" className="hover:text-foreground">{tr("Inicio")}</Link>
           <span className="mx-2">/</span>
           <Link to="/categoria/$slug" params={{ slug: publicSection(article.category) }} className="hover:text-foreground">
             {publicSectionMeta(article.category)?.name}
@@ -432,7 +431,7 @@ function ArticlePage() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">
             <Link to="/categoria/$slug" params={{ slug: publicSection(article.category) }}>
-              {cat?.name}
+              {tr(cat?.name)}
             </Link>
           </div>
           {/* "Noticia" no aporta nada y "Última hora" sólo vale mientras lo es. */}
@@ -441,9 +440,7 @@ function ArticlePage() {
           )}
           {isStoryTheme(article.story_theme) && (
             <Link to="/categoria/$slug" params={{ slug: "historias" }}
-              className="rounded border border-border px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground">
-              Historias
-            </Link>
+              className="rounded border border-border px-2 py-0.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground">{tr("Historias")}</Link>
           )}
         </div>
         {archiveLabel && (
@@ -456,26 +453,26 @@ function ArticlePage() {
         </h1>
         <p className="mt-4 text-lg md:text-xl text-muted-foreground text-balance">{article.excerpt}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-border py-3 text-xs uppercase tracking-widest text-muted-foreground">
-          {article.byline ? <a href={"/corresponsales/"+article.byline.slug} className="inline-flex items-center gap-2 font-semibold text-foreground hover:underline">
+          {article.byline ? <a href={lp("/corresponsales/"+article.byline.slug)} className="inline-flex items-center gap-2 font-semibold text-foreground hover:underline">
             {article.byline.portrait && <PortraitImage src={article.byline.portrait} className="size-10" alt="" position={article.byline.portrait_y} onError={()=>{}} />}
             {article.author}
           </a> : stevenByline(article.author, article.is_original) ? <Link to="/autor/steven-cudriz" className="font-semibold text-foreground hover:underline">
             {article.author}
-          </Link> : <span className="font-semibold">{article.author || "Redacción DelDeporte"}</span>}
+          </Link> : <span className="font-semibold">{article.author || tr("Redacción DelDeporte")}</span>}
           <span>·</span>
           <time dateTime={article.published_at}>{date}</time>
           {updatedLabel && (
             <>
               <span>·</span>
-              <span className="text-primary">Actualizado {updatedLabel}</span>
+              <span className="text-primary">{tr("Actualizado {0}", [updatedLabel])}</span>
             </>
           )}
-          {article.reading_time ? <><span>·</span><span>{article.reading_time} min de lectura</span></> : null}
+          {article.reading_time ? <><span>·</span><span>{tr("{0} min de lectura", [article.reading_time])}</span></> : null}
           <ShareButton {...share} className="ml-auto normal-case tracking-normal" />
         </div>
 
-        {article.category==="futbol" && !article.byline && /\bReal Madrid\b/i.test(article.title+" "+article.excerpt) && <a className="my-3 block font-semibold text-primary underline" href="/corresponsales">Más coberturas de fútbol de nuestros corresponsales</a>}
-        {article.automated && <p className="my-3 text-sm text-muted-foreground">Resumen automatizado de información de terceros · <a className="underline" href="/politica-ia">Cómo se prepara</a> · <a className="underline" href="/politica-de-correcciones">Solicitar corrección</a></p>}
+        {article.category==="futbol" && !article.byline && /\bReal Madrid\b/i.test(article.title+" "+article.excerpt) && <a className="my-3 block font-semibold text-primary underline" href={lp("/corresponsales")}>{tr("Más coberturas de fútbol de nuestros corresponsales")}</a>}
+        {article.automated && <p className="my-3 text-sm text-muted-foreground">{tr("Resumen automatizado de información de terceros · ")}<a className="underline" href={lp("/politica-ia")}>{tr("Cómo se prepara")}</a> · <a className="underline" href={lp("/politica-de-correcciones")}>{tr("Solicitar corrección")}</a></p>}
         {article.is_original && article.video_url && <VideoEmbed dispatch poster={article.image_url} url={article.video_url} title={article.title} />}
         {article.article_type !== "video" && hasReadyCover(article) && (
           <CoverBoundary><figure className="my-8">
@@ -487,7 +484,7 @@ function ArticlePage() {
                 {imageCaption}
                 {imageCredit && (
                   <span className="block mt-1">
-                    <span className="font-semibold uppercase tracking-widest text-foreground">Crédito de imagen: </span>
+                    <span className="font-semibold uppercase tracking-widest text-foreground">{tr("Crédito de imagen: ")}</span>
                     {imageCredit}
                   </span>
                 )}
@@ -505,7 +502,7 @@ function ArticlePage() {
 
         {claves.length >= 2 && (
           <aside className="my-8 rounded-lg border-l-4 border-primary bg-secondary/60 p-5">
-            <h2 className="font-display text-sm font-bold uppercase tracking-[0.3em] text-primary">Claves</h2>
+            <h2 className="font-display text-sm font-bold uppercase tracking-[0.3em] text-primary">{tr("Claves")}</h2>
             <ul className="mt-3 space-y-2">
               {claves.map((c, i) => (
                 <li key={i} className="flex gap-2 text-[15px] leading-relaxed text-foreground/90">
@@ -544,13 +541,13 @@ function ArticlePage() {
         )}
 
         <div data-share-story className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-4 border-primary bg-secondary/60 p-4">
-          <p className="font-display text-2xl leading-none">¿Te gustó la nota? Compártela</p>
-          <ShareButton {...share} label="Compartir la nota" tone="gold" />
+          <p className="font-display text-2xl leading-none">{tr("¿Te gustó la nota? Compártela")}</p>
+          <ShareButton {...share} label={tr("Compartir la nota")} tone="gold" />
         </div>
 
         {sourceLabel && (
           <p className="mt-8 rounded border border-border bg-card p-3 text-xs text-muted-foreground">
-            <span className="font-bold uppercase tracking-widest text-foreground">Fuentes consultadas: </span>
+            <span className="font-bold uppercase tracking-widest text-foreground">{tr("Fuentes consultadas: ")}</span>
             {article.source_url ? (
               <a
                 href={article.source_url}
@@ -568,12 +565,8 @@ function ArticlePage() {
         )}
 
         <p className="mt-6 border-t border-border pt-4 text-xs uppercase tracking-widest text-muted-foreground">
-          <Link to="/politica-editorial" className="underline-offset-4 hover:underline">
-            Política editorial
-          </Link>{" · "}
-          <Link to="/politica-de-correcciones" className="underline-offset-4 hover:underline">
-            Correcciones
-          </Link>
+          <Link to="/politica-editorial" className="underline-offset-4 hover:underline">{tr("Política editorial")}</Link>{" · "}
+          <Link to="/politica-de-correcciones" className="underline-offset-4 hover:underline">{tr("Correcciones")}</Link>
         </p>
 
         {article.article_type === "galeria" && Array.isArray(article.gallery_images) && article.gallery_images.length > 0 && (
@@ -587,7 +580,7 @@ function ArticlePage() {
       {related.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 pb-16">
           <div className="border-b-2 border-primary pb-2">
-            <h2 className="font-display text-3xl">Más en {cat?.name}</h2>
+            <h2 className="font-display text-3xl">{tr("Más en {0}", [cat?.name])}</h2>
           </div>
           <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {related.map((a) => (

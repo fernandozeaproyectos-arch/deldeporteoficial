@@ -26,6 +26,8 @@ export const Route = createFileRoute("/sitemap.xml")({
         const pages = Math.min(49997, Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE)));
         const entries = [
           `${BASE_URL}/sitemap-pages.xml`,
+          `${BASE_URL}/sitemap-en.xml`,
+          `${BASE_URL}/sitemap-pt-br.xml`,
           `${BASE_URL}/video-sitemap.xml`,
           ...Array.from({ length: pages }, (_, i) => BASE_URL + archivePath(i + 1)),
           `${BASE_URL}/news-sitemap.xml`,

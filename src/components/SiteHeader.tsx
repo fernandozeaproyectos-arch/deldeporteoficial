@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import { ChevronDown, ChevronRight, MessageCircle, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast } from "lucide-react";
@@ -20,6 +21,7 @@ import { FootballRegions } from "./FootballRegions";
 import { ScoreBar } from "./ScoreBar";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ThemeMenu } from "./ThemeSwitcher";
+import { LanguageMenu, LanguageNotice } from "./LanguageSwitcher";
 import { PeopleResults } from "./PeopleResults";
 import { ProfileResults, useProfileSearch } from "./profiles/Finder";
 import { openChat } from "@/lib/site-chrome";
@@ -103,12 +105,12 @@ export function SiteHeader() {
     <div className="max-h-[60vh] overflow-y-auto rounded-lg border border-border bg-popover shadow-elegant md:max-h-[70vh]">
       <PeopleResults people={people} onPick={() => setSearchOpen(false)} className="border-b border-border p-2" />
       <ProfileResults text={debouncedQ} onPick={() => setSearchOpen(false)} className="border-b border-border p-2" />
-      {suggestions.length > 0 && (hasProfiles || people.length > 0) && <p className="px-4 pt-2 text-xs font-bold text-muted-foreground">Noticias</p>}
+      {suggestions.length > 0 && (hasProfiles || people.length > 0) && <p className="px-4 pt-2 text-xs font-bold text-muted-foreground">{tr("Noticias")}</p>}
       {isFetching && (
-        <div className="px-4 py-3 text-sm text-muted-foreground">Buscando…</div>
+        <div className="px-4 py-3 text-sm text-muted-foreground">{tr("Buscando…")}</div>
       )}
       {!isFetching && suggestions.length === 0 && !hasProfiles && people.length === 0 && (
-        <div className="px-4 py-3 text-sm text-muted-foreground">Sin resultados.</div>
+        <div className="px-4 py-3 text-sm text-muted-foreground">{tr("Sin resultados.")}</div>
       )}
       {suggestions.map((a) => (
         <Link
@@ -134,14 +136,13 @@ export function SiteHeader() {
           type="button"
           onClick={submit as any}
           className="block w-full bg-secondary px-4 py-2.5 text-sm font-semibold text-primary hover:bg-secondary/70"
-        >
-          Ver todos los resultados →
-        </button>
+        >{tr("Ver todos los resultados →")}</button>
       )}
     </div>
   );
 
   return (
+    <>
     <header ref={footballRef} className="site-header">
       {/* On phones and tablets only this bar stays while reading; the tools scroll away with the page. */}
       <div data-site-bar data-tucked={tucked && !searchOpen && !footballOpen} className="site-header__bar">
@@ -151,7 +152,7 @@ export function SiteHeader() {
             <img src={logo.url} alt="DelDeporte.com" className="site-header__logo w-auto object-contain" loading="eager" />
           </Link>
 
-          <nav aria-label="Navegación principal" className="site-header__nav">
+          <nav aria-label={tr("Navegación principal")} className="site-header__nav">
             {PUBLIC_NAV_CATEGORIES.map((c) => (
               <span key={c.slug} className="site-header__item">
               <Link
@@ -161,14 +162,14 @@ export function SiteHeader() {
                 className="site-header__link"
                 activeProps={{ className: "active" }}
               >
-                {c.short}
+                {tr(c.short)}
               </Link>
               {c.slug === "futbol" && (
-                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label="Fútbol por país y competición" className="site-header__football-toggle">
+                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label={tr("Fútbol por país y competición")} className="site-header__football-toggle">
                   <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
               )}
-              {c.slug === "futbol" && <><Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link><Link to="/clubes" className="site-header__link" activeProps={{ className: "active" }}>Clubes</Link></>}
+              {c.slug === "futbol" && <><Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>{tr("Analytics")}</Link><Link to="/clubes" className="site-header__link" activeProps={{ className: "active" }}>{tr("Clubes")}</Link></>}
               </span>
             ))}
           </nav>
@@ -186,8 +187,8 @@ export function SiteHeader() {
                   }}
                   onFocus={() => setSearchOpen(true)}
                   type="search"
-                  placeholder="Buscar noticias, clubes, jugadores…"
-                  aria-label="Buscar noticias, clubes y jugadores"
+                  placeholder={tr("Buscar noticias, clubes, jugadores…")}
+                  aria-label={tr("Buscar noticias, clubes y jugadores")}
                   className="site-header__search-input w-56 lg:w-72 rounded-full border border-border bg-secondary/60 pl-8 pr-3 py-2 text-sm outline-none transition focus:bg-background focus:border-primary"
                 />
               </div>
@@ -196,20 +197,21 @@ export function SiteHeader() {
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
               className="md:hidden p-2 rounded hover:bg-secondary"
-              aria-label="Buscar"
+              aria-label={tr("Buscar")}
             >
               {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
             </button>
             {!pathname.startsWith("/chat") && (
-              <button type="button" onClick={openChat} aria-label="Abrir chat en vivo" className="site-header__chat">
+              <button type="button" onClick={openChat} aria-label={tr("Abrir chat en vivo")} className="site-header__chat">
                 <MessageCircle className="size-4" aria-hidden="true" />
-                {!user && <span>Chat</span>}
+                {!user && <span>{tr("Chat")}</span>}
               </button>
             )}
 
             {results && <div className="absolute right-0 top-full z-50 mt-2 hidden w-[420px] md:block">{results}</div>}
           </div>
 
+          <LanguageMenu />
           <ThemeMenu />
 
           {/* Auth / Panel button */}
@@ -220,7 +222,7 @@ export function SiteHeader() {
                   type="button"
                   onClick={() => setAuthOpen((v) => !v)}
                   className="site-header__auth-button flex items-center gap-2 rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-sm font-semibold hover:bg-secondary transition"
-                  aria-label="Menú de usuario"
+                  aria-label={tr("Menú de usuario")}
                   aria-expanded={authOpen}
                   title={user.email}
                 >
@@ -234,11 +236,11 @@ export function SiteHeader() {
                     navigate({ to: "/" });
                   }}
                   className="site-header__auth-button flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-secondary transition"
-                  aria-label="Cerrar sesión"
-                  title="Cerrar sesión"
+                  aria-label={tr("Cerrar sesión")}
+                  title={tr("Cerrar sesión")}
                 >
                   <LogOut className="h-4 w-4" />
-                  <span className="hidden sm:inline">Salir</span>
+                  <span className="hidden sm:inline">{tr("Salir")}</span>
                 </button>
               </>
             ) : null}
@@ -249,7 +251,7 @@ export function SiteHeader() {
                   {user.email}
                 </div>
                 {contributor && (
-                  <a href="/mi-redaccion" className="block rounded p-3 font-bold text-primary">Mi redacción</a>
+                  <a href="/mi-redaccion" className="block rounded p-3 font-bold text-primary">{tr("Mi redacción")}</a>
                 )}
                 {isStaff && (
                   <Link
@@ -257,9 +259,7 @@ export function SiteHeader() {
                     onClick={() => setAuthOpen(false)}
                     className="flex items-center gap-2 rounded px-3 py-2 text-sm font-semibold text-foreground hover:bg-secondary"
                   >
-                    <LayoutDashboard className="h-4 w-4 text-primary" />
-                    Panel editorial
-                  </Link>
+                    <LayoutDashboard className="h-4 w-4 text-primary" />{tr("Panel editorial")}</Link>
                 )}
                 <button
                   type="button"
@@ -270,9 +270,7 @@ export function SiteHeader() {
                   }}
                   className="flex w-full items-center gap-2 rounded px-3 py-2 text-sm text-muted-foreground hover:bg-secondary"
                 >
-                  <LogOut className="h-4 w-4" />
-                  Cerrar sesión
-                </button>
+                  <LogOut className="h-4 w-4" />{tr("Cerrar sesión")}</button>
               </div>
             )}
           </div>
@@ -281,7 +279,7 @@ export function SiteHeader() {
 
       {/* Mobile category nav */}
       <div className="site-header__mobile-nav border-b border-border">
-        <nav ref={railRef} aria-label="Navegación principal" className="site-header__rail mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
+        <nav ref={railRef} aria-label={tr("Navegación principal")} className="site-header__rail mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
           {PUBLIC_NAV_CATEGORIES.map((c) => (
             <span key={c.slug} className="contents">
             <Link
@@ -291,26 +289,26 @@ export function SiteHeader() {
               className="site-header__link"
               activeProps={{ className: "active" }}
             >
-              {c.short}
+              {tr(c.short)}
             </Link>
             {c.slug === "futbol" && (
-                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label="Fútbol por país y competición" className="site-header__football-toggle min-w-9 shrink-0 rounded px-2">
+                <button type="button" onClick={() => setFootballOpen((v) => !v)} aria-expanded={footballOpen} aria-controls="menu-futbol" aria-label={tr("Fútbol por país y competición")} className="site-header__football-toggle min-w-9 shrink-0 rounded px-2">
                   <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
               )}
-            {c.slug === "futbol" && <><Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link><Link to="/clubes" className="site-header__link" activeProps={{ className: "active" }}>Clubes</Link></>}
+            {c.slug === "futbol" && <><Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>{tr("Analytics")}</Link><Link to="/clubes" className="site-header__link" activeProps={{ className: "active" }}>{tr("Clubes")}</Link></>}
             </span>
           ))}
         </nav>
         {more && (
-          <button type="button" onClick={showMore} aria-label="Ver más secciones" className="site-header__more">
+          <button type="button" onClick={showMore} aria-label={tr("Ver más secciones")} className="site-header__more">
             <ChevronRight className="size-5" aria-hidden="true" />
           </button>
         )}
       </div>
 
       {footballOpen && (
-        <nav id="menu-futbol" aria-label="Fútbol por país y competición" className="max-h-[60vh] overflow-y-auto border-b border-border bg-background">
+        <nav id="menu-futbol" aria-label={tr("Fútbol por país y competición")} className="max-h-[60vh] overflow-y-auto border-b border-border bg-background">
           <div className="mx-auto max-w-[1400px] px-4 py-4">
             <FootballRegions onNavigate={() => setFootballOpen(false)} />
           </div>
@@ -326,8 +324,8 @@ export function SiteHeader() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               type="search"
-              placeholder="Buscar noticias, clubes, jugadores…"
-              aria-label="Buscar noticias, clubes y jugadores"
+              placeholder={tr("Buscar noticias, clubes, jugadores…")}
+              aria-label={tr("Buscar noticias, clubes y jugadores")}
               className="w-full rounded-full border border-border bg-secondary pl-8 pr-3 py-2 text-sm outline-none focus:border-primary"
               autoFocus
             />
@@ -339,8 +337,7 @@ export function SiteHeader() {
 
       {contributor && (
         <a href="/mi-redaccion" className="flex min-h-12 items-center justify-center gap-2 bg-primary px-3 text-base font-bold text-primary-foreground">
-          <LayoutDashboard className="size-5" aria-hidden="true" /> Mi redacción
-        </a>
+          <LayoutDashboard className="size-5" aria-hidden="true" />{tr(" Mi redacción")}</a>
       )}
       <div className="site-header__tools">
       <UtilityNav availability={availability} />
@@ -348,6 +345,8 @@ export function SiteHeader() {
       <ScoreBar />
       </div>
     </header>
+    <LanguageNotice />
+    </>
   );
 }
 
@@ -376,24 +375,24 @@ function UtilityNav({ availability }: { availability?: { galeria: boolean; video
   const coverage = !bureauError && !!bureau && !bureau.demo && bureau.stories.some((story) => {
     const source = social(story.video_url || "");
     return activeLive(story, now) && bureau.people.some((p) => p.slug === story.bureau)
-      && !!source && ["TikTok LIVE", "YouTube"].includes(source.name);
+      && !!source && [tr("TikTok LIVE"), "YouTube"].includes(source.name);
   });
   const videoDate = Date.parse(latestVideo?.articles[0]?.published_at ?? "");
   const newVideo = !videoError && Number.isFinite(videoDate) && videoDate <= now && now - videoDate < 86_400_000;
 
   const items = [
-    { to: "/en-vivo", label: "EN VIVO", Icon: Radio, featured: true, signal: live ? "Partidos en directo" : "", pulse: live },
-    { to: "/resultados", label: "RESULTADOS", Icon: ListChecks, signal: final ? "Resultados recién finalizados" : "" },
-    { to: "/calendario", label: "CALENDARIO", Icon: CalendarDays, signal: upcoming ? "Partidos próximos a comenzar" : "" },
-    { to: "/posiciones", label: "POSICIONES", Icon: Trophy },
-    { to: "/corresponsales", label: "CORRESPONSALES", Icon: Mic, featured: true, signal: coverage ? "Cobertura en directo" : "", pulse: coverage },
-    { to: "/galerias", label: "GALERÍAS", Icon: Images, hidden: !availability?.galeria },
-    { to: "/videos", label: "VIDEOS", Icon: CirclePlay, hidden: !availability?.video, signal: newVideo ? "Video publicado en las últimas 24 horas" : "" },
+    { to: "/en-vivo", label: tr("EN VIVO"), Icon: Radio, featured: true, signal: live ? tr("Partidos en directo") : "", pulse: live },
+    { to: "/resultados", label: tr("RESULTADOS"), Icon: ListChecks, signal: final ? tr("Resultados recién finalizados") : "" },
+    { to: "/calendario", label: tr("CALENDARIO"), Icon: CalendarDays, signal: upcoming ? tr("Partidos próximos a comenzar") : "" },
+    { to: "/posiciones", label: tr("POSICIONES"), Icon: Trophy },
+    { to: "/corresponsales", label: tr("CORRESPONSALES"), Icon: Mic, featured: true, signal: coverage ? tr("Cobertura en directo") : "", pulse: coverage },
+    { to: "/galerias", label: tr("GALERÍAS"), Icon: Images, hidden: !availability?.galeria },
+    { to: "/videos", label: tr("VIDEOS"), Icon: CirclePlay, hidden: !availability?.video, signal: newVideo ? tr("Video publicado en las últimas 24 horas") : "" },
     { to: "/podcasts", label: "PODCASTS", Icon: Podcast, hidden: !availability?.podcast },
   ] as const;
 
   return (
-    <nav aria-label="Herramientas y contenidos deportivos" className="utility-nav">
+    <nav aria-label={tr("Herramientas y contenidos deportivos")} className="utility-nav">
       <div className="utility-nav__grid">
         {items.filter((item) => !("hidden" in item && item.hidden)).map((item) => {
           const { Icon, label, to } = item;

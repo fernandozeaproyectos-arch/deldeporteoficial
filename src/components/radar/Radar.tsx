@@ -1,3 +1,5 @@
+import { lp } from "@/lib/i18n/paths";
+import { locale, tr } from "@/lib/i18n/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Clapperboard } from "lucide-react";
@@ -67,12 +69,12 @@ export function YouTubeIcon({ className = "h-4" }: { className?: string }) {
   );
 }
 
-const date = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" }).format(new Date(iso));
-const dateTime = (iso: string) => new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }).format(new Date(iso));
+const date = (iso: string) => new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" }).format(new Date(iso));
+const dateTime = (iso: string) => new Intl.DateTimeFormat(locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }).format(new Date(iso));
 
 function state(v: Card): string | null {
-  if (v.kind === "live") return "En vivo en YouTube";
-  if (v.kind === "upcoming") return v.startsAt ? "Próximo: " + dateTime(v.startsAt) + " (CDMX)" : "Próximo directo";
+  if (v.kind === "live") return tr("En vivo en YouTube");
+  if (v.kind === "upcoming") return v.startsAt ? tr("Próximo: ") + dateTime(v.startsAt) + " (CDMX)" : tr("Próximo directo");
   return null;
 }
 
@@ -80,7 +82,7 @@ function state(v: Card): string | null {
 export function RadarCard({ video: v, surface, compact = false }: { video: Card; surface: Surface; compact?: boolean }) {
   const [broken, setBroken] = useState(false);
   const status = state(v);
-  const label = [competitionName(v.competition) ?? CATEGORY_MAP[v.sport]?.short, RADAR_TOPICS[v.topic]].filter(Boolean).join(" · ");
+  const label = [tr(competitionName(v.competition) ?? CATEGORY_MAP[v.sport]?.short), tr(RADAR_TOPICS[v.topic])].filter(Boolean).join(" · ");
   return (
     <Seen item={v.id} surface={surface} className={compact ? "w-44 shrink-0 snap-start sm:w-auto" : "min-w-0"}>
       <a
@@ -88,7 +90,7 @@ export function RadarCard({ video: v, surface, compact = false }: { video: Card;
         href={watchUrl(v.id)}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${v.title}. ${v.channel}. Ver en YouTube, se abre en otra pestaña`}
+        aria-label={tr("{0}. {1}. Ver en YouTube, se abre en otra pestaña", [v.title, v.channel])}
         className={`group flex h-full overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${compact ? "flex-col" : "sm:flex-col"}`}
       >
         <span className={`flex shrink-0 items-center justify-center overflow-hidden bg-[#0E1217] ${compact ? "aspect-square w-full" : "w-[40%] sm:aspect-video sm:w-full"}`}>
@@ -98,16 +100,16 @@ export function RadarCard({ video: v, surface, compact = false }: { video: Card;
         </span>
         <span className="flex min-w-0 flex-1 flex-col p-3">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 text-foreground"><YouTubeIcon className="h-3.5" />{v.kind === "short" ? "Short" : "YouTube"}</span>
-            {v.duration ? <span aria-label={"Duración " + clock(v.duration)}>{clock(v.duration)}</span> : null}
+            <span className="inline-flex items-center gap-1.5 text-foreground"><YouTubeIcon className="h-3.5" />{v.kind === "short" ? tr("Short") : "YouTube"}</span>
+            {v.duration ? <span aria-label={tr("Duración ") + clock(v.duration)}>{clock(v.duration)}</span> : null}
             {status && <span className={v.kind === "live" ? "rounded bg-[#E60000] px-1.5 py-0.5 text-white" : "rounded bg-secondary px-1.5 py-0.5 text-foreground"}>{status}</span>}
           </span>
           <span className={`mt-2 font-bold leading-snug tracking-tight [overflow-wrap:anywhere] group-hover:text-primary ${compact ? "line-clamp-4 text-sm" : "line-clamp-3 text-sm sm:text-[15px]"}`}>{v.title}</span>
           <span className="mt-1.5 text-xs text-muted-foreground"><span className="font-semibold text-foreground">{v.channel}</span> · <time dateTime={v.publishedAt}>{date(v.publishedAt)}</time></span>
-          {v.restricted && <span className="mt-1 text-[11px] text-muted-foreground">Puede no estar disponible en tu país.</span>}
+          {v.restricted && <span className="mt-1 text-[11px] text-muted-foreground">{tr("Puede no estar disponible en tu país.")}</span>}
           <span className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 text-xs">
-            {!compact && <span className="hidden font-semibold text-primary sm:inline" title="Etiqueta asignada por DelDeporte">{label}</span>}
-            <span className="inline-flex items-center gap-1 font-bold underline-offset-4 group-hover:underline">Ver en YouTube <ArrowUpRight className="size-3.5" aria-hidden="true" /></span>
+            {!compact && <span className="hidden font-semibold text-primary sm:inline" title={tr("Etiqueta asignada por DelDeporte")}>{label}</span>}
+            <span className="inline-flex items-center gap-1 font-bold underline-offset-4 group-hover:underline">{tr("Ver en YouTube ")}<ArrowUpRight className="size-3.5" aria-hidden="true" /></span>
           </span>
         </span>
       </a>
@@ -122,7 +124,7 @@ export const RadarGrid = ({ videos, surface }: { videos: Card[]; surface: Surfac
 );
 /** Shorts keep their own upright, narrow cards; the picture is shown whole. */
 export const RadarShorts = ({ videos, surface }: { videos: Card[]; surface: Surface }) => (
-  <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-4 lg:grid-cols-6" role="group" aria-label="Shorts">
+  <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-4 lg:grid-cols-6" role="group" aria-label={tr("Shorts")}>
     {videos.map((v) => <RadarCard key={v.id} video={v} surface={surface} compact />)}
   </div>
 );
@@ -138,7 +140,7 @@ export function SectionTitle({ kicker, title, children, id }: { kicker: string; 
 }
 
 /** Our own production always goes first and larger. */
-export function Originals({ articles, surface, kicker = "Producción propia", title = "DelDeporte Originals", action = "Desde Madrid con EL KELBYS", children = "Entrevistas, coberturas y reportajes de nuestros corresponsales." }: {
+export function Originals({ articles, surface, kicker = tr("Producción propia"), title = tr("DelDeporte Originals"), action = tr("Desde Madrid con EL KELBYS"), children = tr("Entrevistas, coberturas y reportajes de nuestros corresponsales.") }: {
   articles: Parameters<typeof ArticleCard>[0]["article"][]; surface: Surface; kicker?: string; title?: string; action?: string; children?: ReactNode;
 }) {
   if (!articles.length) return null;
@@ -147,7 +149,7 @@ export function Originals({ articles, surface, kicker = "Producción propia", ti
     <section data-originals aria-labelledby="originals" className="mt-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionTitle id="originals" kicker={kicker} title={title}>{children}</SectionTitle>
-        <a href="/corresponsales/el-kelbys" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground hover:brightness-110">
+        <a href={lp("/corresponsales/el-kelbys")} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground hover:brightness-110">
           {action} <ArrowUpRight className="size-4" aria-hidden="true" />
         </a>
       </div>
@@ -164,23 +166,19 @@ export function Originals({ articles, surface, kicker = "Producción propia", ti
 export function RadarLegend({ short = false }: { short?: boolean }) {
   if (short) return (
     <p data-radar-legend className="mt-4 text-xs leading-relaxed text-muted-foreground">
-      {RADAR_LEGEND}{" "}
-      <Link className="underline" to="/politica-de-privacidad" hash="youtube">Uso de los servicios de YouTube</Link>{" · "}
-      <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Condiciones de YouTube</a>
+      {tr(RADAR_LEGEND)}{" "}
+      <Link className="underline" to="/politica-de-privacidad" hash="youtube">{tr("Uso de los servicios de YouTube")}</Link>{" · "}
+      <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">{tr("Condiciones de YouTube")}</a>
     </p>
   );
   return (
-    <aside data-radar-legend aria-label="Aviso sobre los videos de terceros" className="mt-10 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
-      <p>{RADAR_LEGEND}</p>
-      <p className="mt-2">
-        La selección, el orden y las etiquetas de deporte y tema son de DelDeporte, no de YouTube, y no implican relación comercial con los canales. Esta sección usa los servicios de API de YouTube:{" "}
-        <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Condiciones de YouTube</a>,{" "}
-        <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacidad de Google</a> y{" "}
-        <Link className="underline" to="/politica-de-privacidad" hash="youtube">nuestra política de privacidad</Link>.
+    <aside data-radar-legend aria-label={tr("Aviso sobre los videos de terceros")} className="mt-10 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+      <p>{tr(RADAR_LEGEND)}</p>
+      <p className="mt-2">{tr("La selección, el orden y las etiquetas de deporte y tema son de DelDeporte, no de YouTube, y no implican relación comercial con los canales. Esta sección usa los servicios de API de YouTube: ")}<a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">{tr("Condiciones de YouTube")}</a>,{" "}
+        <a className="underline" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">{tr("Privacidad de Google")}</a> y{" "}
+        <Link className="underline" to="/politica-de-privacidad" hash="youtube">{tr("nuestra política de privacidad")}</Link>.
       </p>
-      <p className="mt-2">
-        ¿Eres titular de un contenido y quieres que lo retiremos?{" "}
-        <a className="font-semibold underline" href="mailto:contacto@deldeporte.com?subject=Radar%20Deportivo%3A%20solicitud%20de%20retirada&body=Enlace%20del%20video%3A%0ATitular%20de%20los%20derechos%3A%0AMotivo%3A%0ADatos%20de%20contacto%3A">Solicitar retirada</a>.
+      <p className="mt-2">{tr("¿Eres titular de un contenido y quieres que lo retiremos? ")}<a className="font-semibold underline" href="mailto:contacto@deldeporte.com?subject=Radar%20Deportivo%3A%20solicitud%20de%20retirada&body=Enlace%20del%20video%3A%0ATitular%20de%20los%20derechos%3A%0AMotivo%3A%0ADatos%20de%20contacto%3A">{tr("Solicitar retirada")}</a>.
       </p>
     </aside>
   );

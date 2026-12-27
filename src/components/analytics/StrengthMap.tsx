@@ -1,13 +1,14 @@
+import { tr } from "@/lib/i18n/core";
 import { useEffect, useRef, useState } from "react";
 import type { PowerRow } from "@/lib/analytics/power";
 import { TeamCrest } from "./Club";
 
 /** Where a club stands against the league average (100) on both axes. */
 function verdict(r: PowerRow) {
-  if (r.attack >= 100 && r.defence >= 100) return "Fuerte en ataque y defensa";
-  if (r.attack >= 100) return "Destaca en ataque";
-  if (r.defence >= 100) return "Destaca en defensa";
-  return "Por debajo del promedio en ambas";
+  if (r.attack >= 100 && r.defence >= 100) return tr("Fuerte en ataque y defensa");
+  if (r.attack >= 100) return tr("Destaca en ataque");
+  if (r.defence >= 100) return tr("Destaca en defensa");
+  return tr("Por debajo del promedio en ambas");
 }
 /** A corner is only named when there is room for its name. */
 const ROOM = 30;
@@ -73,12 +74,8 @@ export function StrengthMap({
   return (
     <figure className="min-w-0 self-start lg:[@media(min-height:880px)]:sticky lg:[@media(min-height:880px)]:top-28">
       <figcaption>
-        <h3 className="font-display text-2xl font-normal leading-none tracking-wide sm:text-3xl">
-          Mapa de ataque y defensa
-        </h3>
-        <p className="mt-1 text-xs text-analytics-muted">
-          Más a la derecha, mejor ataque; más arriba, mejor defensa. Toca un escudo.
-        </p>
+        <h3 className="font-display text-2xl font-normal leading-none tracking-wide sm:text-3xl">{tr("Mapa de ataque y defensa")}</h3>
+        <p className="mt-1 text-xs text-analytics-muted">{tr("Más a la derecha, mejor ataque; más arriba, mejor defensa. Toca un escudo.")}</p>
       </figcaption>
       <div
         ref={ref}
@@ -92,8 +89,7 @@ export function StrengthMap({
             data-axis
             className="analytics-axis-y flex justify-center overflow-hidden rounded-lg pt-2.5 text-white"
           >
-            <span className="self-start rotate-180 whitespace-nowrap font-display text-xl leading-none tracking-wider [writing-mode:vertical-rl]">
-              Mejor defensa <span className="analytics-nudge inline-block">→</span>
+            <span className="self-start rotate-180 whitespace-nowrap font-display text-xl leading-none tracking-wider [writing-mode:vertical-rl]">{tr("Mejor defensa ")}<span className="analytics-nudge inline-block">→</span>
             </span>
           </div>
           <div
@@ -111,18 +107,16 @@ export function StrengthMap({
               style={{ left: `${x0}%`, bottom: `${y0}%` }}
             />
             {100 - x0 >= ROOM && 100 - y0 >= ROOM && (
-              <span className={`${corner} right-2 top-2 rounded bg-analytics-signal px-2 py-1 text-white`}>
-                Fuertes en todo
-              </span>
+              <span className={`${corner} right-2 top-2 rounded bg-analytics-signal px-2 py-1 text-white`}>{tr("Fuertes en todo")}</span>
             )}
             {x0 >= ROOM && 100 - y0 >= ROOM && (
-              <span className={`${corner} left-2.5 top-3 text-white/70`}>Defensivos</span>
+              <span className={`${corner} left-2.5 top-3 text-white/70`}>{tr("Defensivos")}</span>
             )}
             {100 - x0 >= ROOM && y0 >= ROOM && (
-              <span className={`${corner} bottom-2 right-2.5 text-white/70 transition-opacity duration-300 ${ax > 60 ? "opacity-0" : ""}`}>Ofensivos</span>
+              <span className={`${corner} bottom-2 right-2.5 text-white/70 transition-opacity duration-300 ${ax > 60 ? "opacity-0" : ""}`}>{tr("Ofensivos")}</span>
             )}
             {x0 >= ROOM && y0 >= ROOM && (
-              <span className={`${corner} bottom-2 left-2.5 text-white/70 transition-opacity duration-300 ${ax < 42 ? "opacity-0" : ""}`}>Por mejorar</span>
+              <span className={`${corner} bottom-2 left-2.5 text-white/70 transition-opacity duration-300 ${ax < 42 ? "opacity-0" : ""}`}>{tr("Por mejorar")}</span>
             )}
 
             <span
@@ -153,7 +147,7 @@ export function StrengthMap({
                   key={r.id}
                   type="button"
                   tabIndex={-1}
-                  title={`${r.name}: ataque ${r.attack}, defensa ${r.defence}`}
+                  title={tr("{0}: ataque {1}, defensa {2}", [r.name, r.attack, r.defence])}
                   onMouseEnter={() => onActive(r.id)}
                   onClick={() => onActive(r.id)}
                   className={`absolute -translate-x-1/2 translate-y-1/2 rounded-lg border-2 bg-white transition-all ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${on ? "z-10 scale-[1.35] border-analytics-gold" : "border-white hover:z-10 hover:scale-110"}`}
@@ -178,10 +172,8 @@ export function StrengthMap({
             className="analytics-axis-x col-start-2 flex items-center justify-between overflow-hidden rounded-lg px-2.5"
           >
             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] max-[359px]:invisible max-[359px]:w-0 font-semibold text-white">
-              <span className="size-2 rotate-45 border-2 border-white" /> 100 = promedio
-            </span>
-            <span className="whitespace-nowrap font-display text-xl leading-none tracking-wider text-[#0E1217]">
-              Mejor ataque <span className="analytics-nudge inline-block">→</span>
+              <span className="size-2 rotate-45 border-2 border-white" />{tr(" 100 = promedio")}</span>
+            <span className="whitespace-nowrap font-display text-xl leading-none tracking-wider text-[#0E1217]">{tr("Mejor ataque ")}<span className="analytics-nudge inline-block">→</span>
             </span>
           </div>
         </div>
@@ -199,8 +191,8 @@ export function StrengthMap({
           <dl className="mt-3 space-y-2">
             {(
               [
-                ["Ataque", active.attack, "bg-analytics-gold"],
-                ["Defensa", active.defence, "bg-analytics-signal"],
+                [tr("Ataque"), active.attack, "bg-analytics-gold"],
+                [tr("Defensa"), active.defence, "bg-analytics-signal"],
               ] as const
             ).map(([name, value, color]) => (
               <div key={name} className="grid grid-cols-[4rem_minmax(0,1fr)_2.75rem] items-center gap-2">
@@ -219,9 +211,7 @@ export function StrengthMap({
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-[11px] text-analytics-muted">
-            La marca blanca es el promedio de la competición: 100.
-          </p>
+          <p className="mt-2 text-[11px] text-analytics-muted">{tr("La marca blanca es el promedio de la competición: 100.")}</p>
         </div>
       </div>
     </figure>

@@ -1,3 +1,5 @@
+import { lp } from "@/lib/i18n/paths";
+import { tr } from "@/lib/i18n/core";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import type { ArticleRow } from "@/lib/articles.functions";
@@ -26,16 +28,13 @@ export function FootballVideos({ region, teaser }: { region?: string; teaser: bo
   return (
     <div data-football-videos className="mt-14 border-t-2 border-primary pt-2">
       {found && own.length > 0 && (
-        <Originals articles={own.map((a) => ({ ...a, article_type: "video" })) as unknown as ArticleRow[]} surface="videos" kicker={"Videos · Corresponsal en " + found.p.city} title={"Desde " + found.p.city + " con " + found.p.name} action={"Ver todo de " + found.p.name}>
-          Imágenes propias de DelDeporte, desde el lugar de la noticia.
-        </Originals>
+        <Originals articles={own.map((a) => ({ ...a, article_type: "video" })) as unknown as ArticleRow[]} surface="videos" kicker={tr("Videos · Corresponsal en ") + found.p.city} title={tr("Desde ") + found.p.city + " con " + found.p.name} action={tr("Ver todo de ") + found.p.name}>{tr("Imágenes propias de DelDeporte, desde el lugar de la noticia.")}</Originals>
       )}
       {items.length > 0 && (
         <section data-football-radar aria-labelledby="radar-futbol" className="mt-14">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <SectionTitle id="radar-futbol" kicker="Selección editorial" title="Radar Deportivo">Lo más relevante del deporte, desde sus fuentes originales.</SectionTitle>
-            <a href="/radar-deportivo?deporte=futbol" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground">
-              Ver más videos <ArrowUpRight className="size-4" aria-hidden="true" />
+            <SectionTitle id="radar-futbol" kicker={tr("Selección editorial")} title={tr("Radar Deportivo")}>{tr("Lo más relevante del deporte, desde sus fuentes originales.")}</SectionTitle>
+            <a href={lp("/radar-deportivo?deporte=futbol")} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground">{tr("Ver más videos ")}<ArrowUpRight className="size-4" aria-hidden="true" />
             </a>
           </div>
           <RadarGrid videos={items} surface="videos" />

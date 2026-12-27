@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { Link } from "@tanstack/react-router";
 import { useBoard } from "./FootballFixtures";
 import {
@@ -19,7 +20,7 @@ export function ScoreBar() {
     return (
       <div className={`${!isError && pending.length === 0 ? "hidden md:block " : ""}border-y border-border bg-card`}>
         <div className="mx-auto max-w-[1400px] px-4 py-2.5 text-xs text-muted-foreground">
-          {isError ? "No pudimos actualizar los marcadores" : pending.length > 0 ? "Marcadores pendientes de actualización" : "No hay eventos en vivo en este momento"}
+          {isError ? tr("No pudimos actualizar los marcadores") : pending.length > 0 ? tr("Marcadores pendientes de actualización") : tr("No hay eventos en vivo en este momento")}
         </div>
       </div>
     );
@@ -36,14 +37,14 @@ export function ScoreBar() {
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
               </span>
             )}
-            {header !== "live" && pending.length > 0 ? "Actualización demorada" : HEADER_LABEL[header]}
+            {header !== "live" && pending.length > 0 ? tr("Actualización demorada") : tr(HEADER_LABEL[header])}
           </div>
         )}
 
         <div className="min-w-0 flex-1 overflow-x-auto">
           <div className="flex items-stretch divide-x divide-border">
             {isLoading && (
-              <div className="px-4 py-2.5 text-xs text-muted-foreground">Cargando marcadores…</div>
+              <div className="px-4 py-2.5 text-xs text-muted-foreground">{tr("Cargando marcadores…")}</div>
             )}
             {shown.map((f) => (
               <ScoreCell
@@ -58,11 +59,9 @@ export function ScoreBar() {
 
         <Link
           to="/en-vivo"
-          aria-label="Ver todos los partidos"
+          aria-label={tr("Ver todos los partidos")}
           className="flex shrink-0 items-center border-l border-border px-3 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground hover:text-primary"
-        >
-          Ver todos →
-        </Link>
+        >{tr("Ver todos →")}</Link>
       </div>
     </div>
   );
@@ -90,7 +89,7 @@ function ScoreCell({
       <Row name={f.home_team_name} logo={f.home_team_logo} score={showScore ? f.home_score : null} />
       <Row name={f.away_team_name} logo={f.away_team_logo} score={showScore ? f.away_score : null} />
       {stale && (
-        <div className="text-[10px] text-muted-foreground">Actualización demorada</div>
+        <div className="text-[10px] text-muted-foreground">{tr("Actualización demorada")}</div>
       )}
     </div>
   );

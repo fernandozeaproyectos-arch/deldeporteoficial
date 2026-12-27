@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { useEffect, useState } from "react";
 
 type Driver = { position: number; driver_number: number; name: string; acronym: string; team: string; teamColor: string };
@@ -76,9 +77,7 @@ export function F1Circuit({ standings }: { standings: Driver[] }) {
           );
         })}
       </div>
-      <p className="text-[10px] italic text-muted-foreground">
-        Animación simulada: refleja posiciones reales y velocidades relativas, no telemetría exacta.
-      </p>
+      <p className="text-[10px] italic text-muted-foreground">{tr("Animación simulada: refleja posiciones reales y velocidades relativas, no telemetría exacta.")}</p>
     </div>
   );
 }

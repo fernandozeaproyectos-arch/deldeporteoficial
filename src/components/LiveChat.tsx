@@ -1,3 +1,4 @@
+import { locale, tr } from "@/lib/i18n/core";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -57,7 +58,7 @@ type GifResult = {
 
 function formatTime(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 }
 
 function initial(name: string) {
@@ -125,7 +126,7 @@ function StickerPanel({ onPick, onClose }: { onPick: (s: Sticker) => void; onClo
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={tr("Cerrar")}
           className="rounded-full p-1 text-muted-foreground hover:bg-muted"
         >
           <X className="h-3.5 w-3.5" />
@@ -194,14 +195,14 @@ function GifPanel({ onPick, onClose }: { onPick: (g: GifResult) => void; onClose
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar GIFs (gol, rage, robo…)"
+            placeholder={tr("Buscar GIFs (gol, rage, robo…)")}
             className="w-full rounded-md border border-input bg-background py-1.5 pl-7 pr-2 text-xs outline-none focus:border-primary"
           />
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={tr("Cerrar")}
           className="rounded-full p-1 text-muted-foreground hover:bg-muted"
         >
           <X className="h-3.5 w-3.5" />
@@ -221,12 +222,10 @@ function GifPanel({ onPick, onClose }: { onPick: (g: GifResult) => void; onClose
       </div>
       <div className="max-h-56 overflow-y-auto p-2">
         {loading && (
-          <div className="py-6 text-center text-xs text-muted-foreground">Buscando…</div>
+          <div className="py-6 text-center text-xs text-muted-foreground">{tr("Buscando…")}</div>
         )}
         {!loading && gifs.length === 0 && (
-          <div className="py-6 text-center text-xs text-muted-foreground">
-            Sin resultados. Probá otra palabra.
-          </div>
+          <div className="py-6 text-center text-xs text-muted-foreground">{tr("Sin resultados. Probá otra palabra.")}</div>
         )}
         {!loading && gifs.length > 0 && (
           <div className="grid grid-cols-3 gap-2">
@@ -354,9 +353,9 @@ export function LiveChat({
     }
     try {
       await reportMsg({ data: { messageId: id, reason: "inapropiado" } });
-      toast.success("Gracias, el equipo revisará este mensaje.");
+      toast.success(tr("Gracias, el equipo revisará este mensaje."));
     } catch (err: any) {
-      toast.error(err?.message ?? "No se pudo enviar el reporte");
+      toast.error(err?.message ?? tr("No se pudo enviar el reporte"));
     }
   }
 
@@ -396,7 +395,7 @@ export function LiveChat({
     const optimistic: ChatMessage = {
       id: tempId,
       author_type: "user",
-      author_name: session.alias ?? "Tú",
+      author_name: session.alias ?? tr("Tú"),
       author_color: "#1a8a3d",
       team: null,
       content,
@@ -414,7 +413,7 @@ export function LiveChat({
     } catch (err: any) {
       setMessages((prev) => prev.filter((x) => x.id !== tempId));
       setText(content);
-      toast.error(err?.message ?? "No se pudo enviar el mensaje");
+      toast.error(err?.message ?? tr("No se pudo enviar el mensaje"));
     } finally {
       setSending(false);
     }
@@ -430,7 +429,7 @@ export function LiveChat({
     pushLocal({
       id: tempId,
       author_type: "user",
-      author_name: session.alias ?? "Tú",
+      author_name: session.alias ?? tr("Tú"),
       author_color: "#1a8a3d",
       team: null,
       content: "",
@@ -443,7 +442,7 @@ export function LiveChat({
       if (real?.id) setMessages((prev) => prev.map((x) => (x.id === tempId ? (real as ChatMessage) : x)));
     } catch (err: any) {
       setMessages((prev) => prev.filter((x) => x.id !== tempId));
-      toast.error(err?.message ?? "No se pudo enviar el sticker");
+      toast.error(err?.message ?? tr("No se pudo enviar el sticker"));
     }
   }
 
@@ -465,7 +464,7 @@ export function LiveChat({
     pushLocal({
       id: tempId,
       author_type: "user",
-      author_name: session.alias ?? "Tú",
+      author_name: session.alias ?? tr("Tú"),
       author_color: "#1a8a3d",
       team: null,
       content: "",
@@ -478,7 +477,7 @@ export function LiveChat({
       if (real?.id) setMessages((prev) => prev.map((x) => (x.id === tempId ? (real as ChatMessage) : x)));
     } catch (err: any) {
       setMessages((prev) => prev.filter((x) => x.id !== tempId));
-      toast.error(err?.message ?? "No se pudo enviar el GIF");
+      toast.error(err?.message ?? tr("No se pudo enviar el GIF"));
     }
   }
 
@@ -493,7 +492,7 @@ export function LiveChat({
         <div className="flex items-center justify-between gap-2 px-3 py-2">
           <div className="flex min-w-0 items-center gap-2 font-display text-sm tracking-widest uppercase">
             <Flame className="h-4 w-4 shrink-0 text-accent" />
-            <span className="truncate">Chat en vivo</span>
+            <span className="truncate">{tr("Chat en vivo")}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <button
@@ -501,18 +500,16 @@ export function LiveChat({
               onClick={() => setShowRules((v) => !v)}
               className="inline-flex items-center gap-1 rounded-full bg-background/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest hover:bg-background/25"
             >
-              <Info className="h-3 w-3" /> Reglas
-            </button>
+              <Info className="h-3 w-3" />{tr(" Reglas")}</button>
             {topic?.live && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest">
-                <span className="live-dot" /> En vivo
-              </span>
+                <span className="live-dot" />{tr(" En vivo")}</span>
             )}
             {onClose && (
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Cerrar chat"
+                aria-label={tr("Cerrar chat")}
                 className="rounded-full bg-background/15 p-1 hover:bg-background/25"
               >
                 <X className="h-3.5 w-3.5" />
@@ -521,25 +518,23 @@ export function LiveChat({
           </div>
         </div>
         <div className="flex items-center justify-between gap-2 px-3 pb-2 text-[11px] text-white/80">
-          <span className="tabular-nums">
-            👥 {(online + ambientOnline(topicData?.live ?? [])).toLocaleString("es-ES")} conectados
-          </span>
+          <span className="tabular-nums">{tr("👥 {0} conectados", [(online + ambientOnline(topicData?.live ?? [])).toLocaleString(locale())])}</span>
           {topFan && (
             <span className="inline-flex items-center gap-1 text-accent">
-              <Trophy className="h-3 w-3" /> Fan del mes: {topFan.author_name}
+              <Trophy className="h-3 w-3" />{tr(" Fan del mes: ")}{topFan.author_name}
             </span>
           )}
         </div>
         {topic && (
           <div className="border-t border-white/10 bg-[#0E1217] px-3 py-2 text-[11px] leading-snug">
-            <span className="font-bold uppercase tracking-widest text-accent">Tema del momento</span>
+            <span className="font-bold uppercase tracking-widest text-accent">{tr("Tema del momento")}</span>
             <div className="break-words text-sm font-semibold text-white">{topic.title}</div>
             <div className="text-[11px] text-white/70">{topic.subtitle}</div>
           </div>
         )}
         {showRules && (
           <div className="border-t border-white/10 bg-[#0E1217] px-3 py-2 text-[11px] text-white/85">
-            <div className="mb-1 font-bold uppercase tracking-widest text-accent">Reglas de la comunidad</div>
+            <div className="mb-1 font-bold uppercase tracking-widest text-accent">{tr("Reglas de la comunidad")}</div>
             <ul className="list-disc space-y-0.5 pl-4">
               {COMMUNITY_RULES.map((r) => (
                 <li key={r}>{r}</li>
@@ -562,8 +557,7 @@ export function LiveChat({
       {/* Messages */}
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-secondary/40 px-3 py-3">
         {messages.length === 0 && (
-          <div className="py-12 text-center text-xs text-muted-foreground">
-            Todavía no hay mensajes. <span className="font-bold text-foreground">Sé el primero en comentar.</span>
+          <div className="py-12 text-center text-xs text-muted-foreground">{tr("Todavía no hay mensajes. ")}<span className="font-bold text-foreground">{tr("Sé el primero en comentar.")}</span>
           </div>
         )}
         {messages.map((m) => (
@@ -578,9 +572,7 @@ export function LiveChat({
             type="button"
             onClick={requireLogin}
             className="block w-full rounded-md bg-primary px-3 py-2.5 text-center text-sm font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90"
-          >
-            Inicia sesión para participar
-          </button>
+          >{tr("Inicia sesión para participar")}</button>
         ) : (
           <>
             <div className="mb-2 flex items-center gap-1.5">
@@ -593,9 +585,7 @@ export function LiveChat({
                     : "border-border bg-secondary text-foreground hover:bg-muted"
                 }`}
               >
-                <StickerIcon className="h-3.5 w-3.5" />
-                Stickers
-              </button>
+                <StickerIcon className="h-3.5 w-3.5" />{tr("Stickers")}</button>
               <button
                 type="button"
                 onClick={() => setPanel(panel === "gifs" ? null : "gifs")}
@@ -605,9 +595,7 @@ export function LiveChat({
                     : "border-border bg-secondary text-foreground hover:bg-muted"
                 }`}
               >
-                <ImagePlay className="h-3.5 w-3.5" />
-                Gif
-              </button>
+                <ImagePlay className="h-3.5 w-3.5" />{tr("Gif")}</button>
             </div>
             {panel === "stickers" && (
               <StickerPanel onPick={sendSticker} onClose={() => setPanel(null)} />
@@ -627,14 +615,14 @@ export function LiveChat({
               }}
               rows={1}
               maxLength={500}
-              placeholder={`Hola ${session.alias ?? ""}, ¿qué opinas?`}
+              placeholder={tr("Hola {0}, ¿qué opinas?", [session.alias ?? ""])}
               className="min-h-[40px] max-h-24 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
             />
             <button
               type="submit"
               disabled={sending || !text.trim()}
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground disabled:opacity-40"
-              aria-label="Enviar"
+              aria-label={tr("Enviar")}
             >
               <Send className="h-4 w-4" />
             </button>
@@ -642,9 +630,7 @@ export function LiveChat({
           </>
         )}
         <div className="mt-1 flex items-center justify-between px-1 text-[10px] text-muted-foreground">
-          <button type="button" onClick={() => setShowRules(true)} className="underline-offset-2 hover:underline">
-            Respeta las reglas de la comunidad
-          </button>
+          <button type="button" onClick={() => setShowRules(true)} className="underline-offset-2 hover:underline">{tr("Respeta las reglas de la comunidad")}</button>
           <span className="tabular-nums">{text.length}/500</span>
         </div>
       </form>
@@ -672,17 +658,15 @@ function ChatBubble({ m, onReport }: { m: ChatMessage; onReport: (id: string) =>
             {m.author_name}
           </span>
           {isStaff && (
-            <span className="rounded bg-primary/10 px-1 text-[9px] font-bold uppercase tracking-widest text-primary">
-              Staff
-            </span>
+            <span className="rounded bg-primary/10 px-1 text-[9px] font-bold uppercase tracking-widest text-primary">{tr("Staff")}</span>
           )}
           <span className="ml-auto flex items-center gap-1.5">
             {!m.id.startsWith("tmp-") && (
               <button
                 type="button"
                 onClick={() => onReport(m.id)}
-                title="Reportar mensaje"
-                aria-label="Reportar mensaje"
+                title={tr("Reportar mensaje")}
+                aria-label={tr("Reportar mensaje")}
                 className="opacity-0 transition group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-primary"
               >
                 <Flag className="h-3 w-3" />
@@ -728,9 +712,7 @@ export function LiveChatMobileLauncher() {
         onClick={() => setOpen(true)}
         className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red lg:hidden"
       >
-        <MessageCircle className="h-5 w-5" />
-        Chat
-        <span className="ml-1 inline-flex h-2 w-2 rounded-full bg-white animate-pulse" />
+        <MessageCircle className="h-5 w-5" />{tr("Chat")}<span className="ml-1 inline-flex h-2 w-2 rounded-full bg-white animate-pulse" />
       </button>
       {open && (
         <Modal onClose={() => setOpen(false)}>
@@ -757,7 +739,7 @@ function Modal({ children, onClose }: { children: ReactNode; onClose: () => void
       <div className="absolute inset-x-0 bottom-0 top-[max(3rem,env(safe-area-inset-top))] flex flex-col overflow-hidden rounded-t-2xl bg-card">
         <button
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={tr("Cerrar")}
           className="absolute right-2 top-2 z-10 rounded-full bg-background/80 p-1.5 hover:bg-background"
         >
           <X className="h-4 w-4" />

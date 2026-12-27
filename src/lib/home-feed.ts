@@ -1,3 +1,4 @@
+import { dateFormat } from "@/lib/i18n/core";
 import { hasReadyCover } from "./cover-delivery";
 
 /** Include category samples even when the newest global batch is all football. */
@@ -95,7 +96,7 @@ export function pickLatestHeadlines<T extends Headline>(
     .slice(0, Math.max(0, limit));
 }
 
-const headlineDate = new Intl.DateTimeFormat("es-MX", {
+const headlineDate = dateFormat({
   day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false,
   timeZone: "America/Mexico_City",
 });

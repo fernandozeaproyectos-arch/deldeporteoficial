@@ -1,3 +1,5 @@
+import { lp } from "@/lib/i18n/paths";
+import { tr } from "@/lib/i18n/core";
 import {privateRoute} from "@/lib/editorial-seo";
 import { HOME_SOCIAL_IMAGE, HOME_SOCIAL_TITLE, HOME_SOCIAL_DESCRIPTION } from "@/lib/social-preview";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -11,6 +13,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { LANGS, lang } from "@/lib/i18n/core";
+import { isTranslated } from "@/lib/i18n/seo";
+import { LanguageOffer } from "@/components/LanguageSwitcher";
 import { THEME_SCRIPT, watchTheme } from "@/lib/theme";
 import { GlobalLiveChat } from "@/components/GlobalLiveChat";
 import { Toaster } from "@/components/ui/sonner";
@@ -24,17 +28,13 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Página no encontrada</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Esta página no existe o cambió de dirección.
-        </p>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{tr("Página no encontrada")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{tr("Esta página no existe o cambió de dirección.")}</p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Volver a portada
-          </Link>
+          >{tr("Volver a portada")}</Link>
         </div>
       </div>
     </div>
@@ -52,23 +52,19 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     const moduleFailed = /Failed to fetch dynamically imported module|Loading chunk|Importing a module script failed|Unable to preload CSS/i.test(error?.message);
     return (
       <main className="mx-auto max-w-md px-5 py-12 text-center">
-        <h1 className="text-3xl font-bold">Mi redacción</h1>
-        <p role="alert" className="my-5">No pudimos abrir tu panel. Comprueba tu conexión y vuelve a abrirlo.</p>
-        <a href="/mi-redaccion" className="block rounded-xl bg-primary p-4 font-bold text-primary-foreground">Volver a abrir Mi redacción</a>
-        <a href="/" className="block p-4 underline">Ir a la portada</a>
-        <small>Si vuelve a pasar, avisa a tu editor con el código {moduleFailed ? "R1" : "R2"}.</small>
+        <h1 className="text-3xl font-bold">{tr("Mi redacción")}</h1>
+        <p role="alert" className="my-5">{tr("No pudimos abrir tu panel. Comprueba tu conexión y vuelve a abrirlo.")}</p>
+        <a href="/mi-redaccion" className="block rounded-xl bg-primary p-4 font-bold text-primary-foreground">{tr("Volver a abrir Mi redacción")}</a>
+        <a href={lp("/")} className="block p-4 underline">{tr("Ir a la portada")}</a>
+        <small>{tr("Si vuelve a pasar, avisa a tu editor con el código {0}.", [moduleFailed ? "R1" : "R2"])}</small>
       </main>
     );
   }
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">{tr("No pudimos cargar esta página")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{tr("Algo falló de nuestro lado. Vuelve a intentarlo o regresa a la portada.")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -76,15 +72,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
               reset();
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
+          >{tr("Intentar de nuevo")}</button>
           <a
-            href="/"
+            href={lp("/")}
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Volver a portada
-          </a>
+          >{tr("Volver a portada")}</a>
         </div>
       </div>
     </div>
@@ -106,21 +98,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "author", content: "DelDeporte.com" },
-      { name: "robots", content: matches.some(m=>privateRoute(m.pathname))?"noindex,follow":"index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
+      { name: "robots", content: matches.some(m=>privateRoute(m.pathname))||(lang()!=="es"&&!isTranslated(matches.at(-1)?.pathname??"/"))?"noindex,follow":"index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
 
       { property: "og:site_name", content: "DelDeporte.com" },
       { property: "og:type", content: "website" },
-      { property: "og:locale", content: "es_ES" },
+      { property: "og:locale", content: LANGS[lang()].og },
       { name: "twitter:card", content: "summary_large_image" },
       // Nested route image tags override these defaults. Keep image-specific
       // dimensions, alt and secure_url on the route that owns the image.
       { property: "og:image", content: HOME_SOCIAL_IMAGE },
       { name: "twitter:image", content: HOME_SOCIAL_IMAGE },
       { name: "theme-color", content: "#1a8a3d" },
-      { title: "DelDeporte.com — Fútbol, F1, NBA, Tenis, NFL y MotoGP" },
+      { title: tr("DelDeporte.com — Fútbol, F1, NBA, Tenis, NFL y MotoGP") },
       { property: "og:title", content: HOME_SOCIAL_TITLE },
       { name: "twitter:title", content: HOME_SOCIAL_TITLE },
-      { name: "description", content: "Noticias deportivas en tiempo real: cobertura del fútbol internacional, Fórmula 1, NBA, tenis y mucho más. Marcadores en vivo, análisis y la voz de los hinchas." },
+      { name: "description", content: tr("Noticias deportivas en tiempo real: cobertura del fútbol internacional, Fórmula 1, NBA, tenis y mucho más. Marcadores en vivo, análisis y la voz de los hinchas.") },
       { property: "og:description", content: HOME_SOCIAL_DESCRIPTION },
       { name: "twitter:description", content: HOME_SOCIAL_DESCRIPTION },
       ...(gscToken ? [{ name: "google-site-verification", content: gscToken }] : []),
@@ -130,9 +122,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon-isotipo-20261010.png" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon-isotipo-20261010.png" },
-      { rel: "alternate", type: "application/rss+xml", title: "DelDeporte.com RSS", href: "/rss.xml" },
+      { rel: "alternate", type: "application/rss+xml", title: tr("DelDeporte.com RSS"), href: "/rss.xml" },
       { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
-      { rel: "alternate", type: "application/xml", title: "DelDeporte.com Google News", href: "/news-sitemap.xml" },
+      { rel: "alternate", type: "application/xml", title: tr("DelDeporte.com Google News"), href: "/news-sitemap.xml" },
     ],
     scripts: [
       {
@@ -150,7 +142,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             width: 1920,
             height: 640,
           },
-          inLanguage: "es",
+          inLanguage: LANGS[lang()].tag,
           foundingDate: "2024",
           publishingPrinciples: "https://deldeporte.com/politica-editorial",
           actionableFeedbackPolicy: "https://deldeporte.com/politica-de-correcciones",
@@ -165,7 +157,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             contactType: "customer service",
             email: "contacto@deldeporte.com",
             areaServed: "MX",
-            availableLanguage: ["Spanish"],
+            availableLanguage: [tr("Spanish")],
           }],
           address: {
             "@type": "PostalAddress",
@@ -184,7 +176,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@type": "WebSite",
           name: "DelDeporte.com",
           url: "https://deldeporte.com",
-          inLanguage: "es",
+          inLanguage: LANGS[lang()].tag,
           potentialAction: {
             "@type": "SearchAction",
             target: "https://deldeporte.com/buscar?q={search_term_string}",
@@ -196,7 +188,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         ? [
             { src: `https://www.googletagmanager.com/gtag/js?id=${gaId}`, async: true } as any,
             {
-              children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true});`,
+              children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true,content_language:'${LANGS[lang()].tag}'});`,
             } as any,
           ]
         : []),
@@ -234,6 +226,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <GlobalLiveChat />
+      <LanguageOffer />
       <Toaster position="top-center" richColors closeButton />
     </QueryClientProvider>
   );

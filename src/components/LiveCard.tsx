@@ -1,3 +1,5 @@
+import { lp } from "@/lib/i18n/paths";
+import { countryName, tr } from "@/lib/i18n/core";
 import { PortraitImage } from "./PortraitImage";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Radio } from "lucide-react";
@@ -18,7 +20,7 @@ export function LiveCard({ story: x, data }: { story: Story; data: Directory }) 
     s = data.projects.find((a) => a.slug === x.series && a.bureau === x.bureau);
   const source = social(x.video_url || ""),
     player = x.simulcast ? social(x.simulcast) : source;
-  if (!activeLive(x, now) || !p || !source || !["TikTok LIVE", "YouTube"].includes(source.name))
+  if (!activeLive(x, now) || !p || !source || ![tr("TikTok LIVE"), "YouTube"].includes(source.name))
     return null;
   const date = new Date(now).toISOString().slice(0, 10);
   const embed = player?.name === "YouTube" && player.embed;
@@ -28,9 +30,7 @@ export function LiveCard({ story: x, data }: { story: Story; data: Directory }) 
         <div className="p-5 md:p-7">
           <div className="flex flex-wrap gap-3 items-center text-sm font-bold">
             <span className="inline-flex items-center gap-2 rounded-full bg-red-600 px-3 py-1 text-xs font-black tracking-widest">
-              <Radio size={16} />
-              EN VIVO
-            </span>
+              <Radio size={16} />{tr("EN VIVO")}</span>
             {source.name}
             {x.simulcast ? " + YouTube" : ""}
           </div>
@@ -56,11 +56,11 @@ export function LiveCard({ story: x, data }: { story: Story; data: Directory }) 
               </span>
             )}
             <div>
-              <a className="font-bold" href={"/corresponsales/" + p.slug}>
+              <a className="font-bold" href={lp("/corresponsales/" + p.slug)}>
                 {p.name}
               </a>
               <p className="text-sm text-slate-300">
-                {p.city}, {p.country}
+                {p.city}, {countryName(p.country)}
               </p>
             </div>
           </div>
@@ -69,8 +69,7 @@ export function LiveCard({ story: x, data }: { story: Story; data: Directory }) 
             href={source.url}
             target="_blank"
             rel="noopener noreferrer"
-          >
-            Ver en {source.name} <ArrowUpRight size={17} />
+          >{tr("Ver en {0} ", [source.name])}<ArrowUpRight size={17} />
           </a>
           {x.simulcast && embed && (
             <a
@@ -78,9 +77,7 @@ export function LiveCard({ story: x, data }: { story: Story; data: Directory }) 
               href={player.url}
               rel="noopener noreferrer"
               target="_blank"
-            >
-              Abrir YouTube ↗
-            </a>
+            >{tr("Abrir YouTube ↗")}</a>
           )}
         </div>
         {embed && (
@@ -98,8 +95,7 @@ export function LiveCard({ story: x, data }: { story: Story; data: Directory }) 
         s.commercial &&
         (!s.since || s.since <= date) &&
         (!s.until_day || date <= s.until_day) && (
-          <footer className="flex items-center gap-2 bg-slate-800 p-3 text-sm text-white">
-            Con el apoyo de {s.logo && <img className="max-h-9 max-w-28" alt="" src={s.logo} />}{" "}
+          <footer className="flex items-center gap-2 bg-slate-800 p-3 text-sm text-white">{tr("Con el apoyo de ")}{s.logo && <img className="max-h-9 max-w-28" alt="" src={s.logo} />}{" "}
             {s.destination ? (
               <a href={s.destination} rel="sponsored noopener" className="font-bold">
                 {s.sponsor}

@@ -1,3 +1,5 @@
+import { pageLinks } from "@/lib/i18n/seo";
+import { locale, tr } from "@/lib/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -24,19 +26,19 @@ export const Route = createFileRoute("/revista")({
   loaderDeps: ({ search }) => ({ mes: search.mes }),
   loader: ({ deps }) => getMagazineIssue({ data: { month: deps.mes } }),
   head: () => ({
-    links: [{ rel: "canonical", href: "https://deldeporte.com/revista" }],
+    links: pageLinks("https://deldeporte.com/revista"),
     meta: [
-      { title: "Revista DelDeporte — Edición mensual en flipbook y PDF" },
+      { title: tr("Revista DelDeporte — Edición mensual en flipbook y PDF") },
       {
         name: "description",
         content:
-          "La revista digital mensual de DelDeporte.com: las noticias destacadas del mes en formato flipbook interactivo, con descarga en PDF.",
+          tr("La revista digital mensual de DelDeporte.com: las noticias destacadas del mes en formato flipbook interactivo, con descarga en PDF."),
       },
-      { property: "og:title", content: "Revista DelDeporte — Edición mensual" },
+      { property: "og:title", content: tr("Revista DelDeporte — Edición mensual") },
       {
         property: "og:description",
         content:
-          "Flipbook interactivo con lo mejor del mes en fútbol, F1, NBA, tenis y más. Léela en línea o descárgala en PDF.",
+          tr("Flipbook interactivo con lo mejor del mes en fútbol, F1, NBA, tenis y más. Léela en línea o descárgala en PDF."),
       },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -49,7 +51,7 @@ const proxy = (url: string, w = 1200) =>
   `https://wsrv.nl/?url=${encodeURIComponent(url.replace(/^https?:\/\//, ""))}&w=${w}&output=jpg&q=82`;
 
 function fmtDate(iso: string) {
-  return new Intl.DateTimeFormat("es-MX", {
+  return new Intl.DateTimeFormat(locale(), {
     day: "numeric",
     month: "long",
     timeZone: "America/Mexico_City",
@@ -224,12 +226,12 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     text(C.gold);
     doc.text(kicker.toUpperCase().slice(0, 60), M, 15);
     text(C.muted);
-    doc.text("REVISTA DELDEPORTE.COM", W - M, 15, { align: "right" });
+    doc.text(tr("REVISTA DELDEPORTE.COM"), W - M, 15, { align: "right" });
     draw(C.line);
     doc.line(M, H - 16, W - M, H - 16);
     doc.setFontSize(7.5);
     text(C.muted);
-    doc.text(`EDICIÓN ${issue.editionNo} · ${issue.label.toUpperCase()}`, M, H - 10);
+    doc.text(tr("EDICIÓN {0} · {1}", [issue.editionNo, issue.label.toUpperCase()]), M, H - 10);
     doc.text(String(pageNo).padStart(2, "0"), W - M, H - 10, { align: "right" });
   };
 
@@ -249,7 +251,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     h: number,
     quote: string,
     footer: string,
-    label = "EL DATO",
+    label = tr("EL DATO"),
   ) => {
     fill([13, 44, 30]);
     doc.rect(x, y, w, h, "F");
@@ -307,7 +309,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(7.5);
         text(C.gold);
-        doc.text(`VIENE DE LA PÁG. ${String(from).padStart(2, "0")}`, M, 26);
+        doc.text(tr("VIENE DE LA PÁG. {0}", [String(from).padStart(2, "0")]), M, 26);
         col = 0;
         colTop = TOP + 4;
       }
@@ -360,15 +362,15 @@ async function generateMagazinePdf(issue: MagazineIssue) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
   text(C.white);
-  doc.text(`EDICIÓN ${issue.editionNo} · ${issue.label.toUpperCase()}`, M + 3, 48.5);
+  doc.text(tr("EDICIÓN {0} · {1}", [issue.editionNo, issue.label.toUpperCase()]), M + 3, 48.5);
 
   doc.setFontSize(9);
   text(C.gold);
-  doc.text("HISTORIA DEL MES", M, H - 108);
+  doc.text(tr("HISTORIA DEL MES"), M, H - 108);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(32);
   text(C.white);
-  const ct = doc.splitTextToSize((issue.cover?.title ?? "Edición del mes").toUpperCase(), W - M * 2) as string[];
+  const ct = doc.splitTextToSize((issue.cover?.title ?? tr("Edición del mes")).toUpperCase(), W - M * 2) as string[];
   ct.slice(0, 4).forEach((ln, i) => doc.text(ln, M, H - 92 + i * 12.5));
   fill(C.green);
   doc.rect(M, H - 44, 26, 1.6, "F");
@@ -383,14 +385,14 @@ async function generateMagazinePdf(issue: MagazineIssue) {
 
   // ── ÍNDICE ──────────────────────────────────────────────────────────
   doc.addPage();
-  chrome("Índice");
+  chrome(tr("Índice"));
   doc.setFont("helvetica", "bold");
   doc.setFontSize(30);
   text(C.white);
-  doc.text("EN ESTA EDICIÓN", M, 42);
+  doc.text(tr("EN ESTA EDICIÓN"), M, 42);
   let y = 62;
   queue.slice(0, 9).forEach(({ article: a, kicker }, i) => {
-    if (y > H - 55) { doc.addPage(); chrome("Índice (continuación)"); y = 42; }
+    if (y > H - 55) { doc.addPage(); chrome(tr("Índice (continuación)")); y = 42; }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
     text(C.green);
@@ -399,7 +401,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     text(C.white);
     const t = (doc.splitTextToSize(a.title, W - M * 2 - 20) as string[]);
     for (const ln of t) {
-      if (y > H - 35) { doc.addPage(); chrome("Índice (continuación)"); y = 42; }
+      if (y > H - 35) { doc.addPage(); chrome(tr("Índice (continuación)")); y = 42; }
       doc.text(ln, M + 16, y); y += 5.6;
     }
     doc.setFont("helvetica", "normal");
@@ -415,7 +417,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
   doc.setFontSize(9);
   text(C.muted);
   doc.text(
-    `Secciones: ${issue.sections.map((s) => s.name).join(" · ") || "—"}`,
+    tr("Secciones: {0}", [issue.sections.map((s) => s.name).join(" · ") || "—"]),
     M,
     Math.min(y + 4, H - 26),
   );
@@ -515,16 +517,12 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
         <div className="relative flex h-full flex-col justify-between p-[6%]">
           <div>
             <img src={logoAsset.url} alt="DelDeporte.com" className="h-[7%] min-h-6 w-auto object-contain" />
-            <span className="mt-3 inline-block bg-primary px-2 py-1 text-[0.55rem] font-bold uppercase tracking-[0.2em]">
-              Edición {issue.editionNo} · {issue.label}
-            </span>
+            <span className="mt-3 inline-block bg-primary px-2 py-1 text-[0.55rem] font-bold uppercase tracking-[0.2em]">{tr("Edición {0} · {1}", [issue.editionNo, issue.label])}</span>
           </div>
           <div>
-            <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">
-              Historia del mes
-            </div>
+            <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">{tr("Historia del mes")}</div>
             <h2 className="mt-2 font-display text-[clamp(1.4rem,3.2vw,2.8rem)] leading-[1.03] uppercase">
-              {a?.title ?? "Edición del mes"}
+              {a?.title ?? tr("Edición del mes")}
             </h2>
             <div className="mt-3 h-[3px] w-14 bg-primary" />
             <p className="mt-3 line-clamp-3 text-[clamp(0.65rem,0.9vw,0.9rem)] text-white/80">
@@ -541,8 +539,8 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
     return (
       <PageShell>
         <div className="flex h-full flex-col p-[7%]">
-          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">Índice</div>
-          <h2 className="mt-2 font-display text-[clamp(1.3rem,2.6vw,2.2rem)] uppercase">En esta edición</h2>
+          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">{tr("Índice")}</div>
+          <h2 className="mt-2 font-display text-[clamp(1.3rem,2.6vw,2.2rem)] uppercase">{tr("En esta edición")}</h2>
           <div className="mt-4 flex-1 space-y-3 overflow-y-auto">
             {feats.map((a, i) => (
               <div key={a.id} className="border-b border-white/10 pb-2">
@@ -551,16 +549,14 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
                   <div className="min-w-0">
                     <div className="break-words text-[clamp(0.7rem,1vw,0.95rem)] font-semibold">{a.title}</div>
                     <div className="mt-0.5 text-[0.6rem] uppercase tracking-widest text-white/45">
-                      {CATEGORY_MAP[a.category]?.name ?? a.category} · {fmtDate(a.published_at)}
+                      {tr(CATEGORY_MAP[a.category]?.name ?? a.category)} · {fmtDate(a.published_at)}
                     </div>
                   </div>
                 </div>
               </div>
             ))}
           </div>
-          <div className="text-[0.6rem] uppercase tracking-widest text-white/60">
-            {issue.total} notas publicadas en {issue.label}
-          </div>
+          <div className="text-[0.6rem] uppercase tracking-widest text-white/60">{tr("{0} notas publicadas en {1}", [issue.total, issue.label])}</div>
         </div>
       </PageShell>
     );
@@ -581,7 +577,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
           <div className="flex min-h-0 flex-1 flex-col p-[6%] pt-[3.5%]">
             <div className="flex items-baseline justify-between gap-2">
               <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">
-                {CATEGORY_MAP[a.category]?.name ?? a.category}
+                {tr(CATEGORY_MAP[a.category]?.name ?? a.category)}
               </div>
               {page.parts > 1 && (
                 <div className="text-[0.5rem] uppercase tracking-widest text-white/35">
@@ -621,9 +617,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
                   to="/noticia/$slug"
                   params={{ slug: a.slug }}
                   className="text-[0.6rem] font-bold uppercase tracking-[0.2em] text-primary hover:underline"
-                >
-                  Leer nota completa →
-                </Link>
+                >{tr("Leer nota completa →")}</Link>
               </div>
             )}
           </div>
@@ -637,7 +631,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
     return (
       <PageShell>
         <div className="flex h-full flex-col p-[7%]">
-          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">El dato</div>
+          <div className="text-[0.55rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">{tr("El dato")}</div>
           <h2 className="mt-1 font-display text-[clamp(1.3rem,2.6vw,2.2rem)] uppercase">{page.name}</h2>
           <div className="mt-4 grid min-h-0 flex-1 gap-3" style={{ gridTemplateRows: `repeat(${page.articles.length}, minmax(0, 1fr))` }}>
             {page.articles.map((a) => (
@@ -648,7 +642,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
                 className="relative flex min-h-0 flex-col justify-center overflow-hidden rounded-sm bg-[#0d2c1e] p-[4%] pl-[5%]"
               >
                 <span className="absolute inset-y-0 left-0 w-[3px] bg-primary" />
-                <div className="text-[0.5rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">El dato</div>
+                <div className="text-[0.5rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">{tr("El dato")}</div>
                 <p className="mt-1 break-words font-display text-[clamp(0.8rem,1.3vw,1.15rem)] leading-snug text-white">
                   {a.excerpt || a.body[0] || a.title}
                 </p>
@@ -668,10 +662,8 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
     <PageShell>
       <div className="flex h-full flex-col items-center justify-center gap-4 p-[8%] text-center">
         <img src={logoAsset.url} alt="DelDeporte.com" className="h-10 w-auto object-contain" />
-        <p className="font-display text-[clamp(1.1rem,2vw,1.8rem)] uppercase">Gracias por leer</p>
-        <p className="max-w-[26ch] text-[0.75rem] text-white/60">
-          Edición {issue.editionNo} · {issue.label}. Cobertura diaria y en vivo en deldeporte.com
-        </p>
+        <p className="font-display text-[clamp(1.1rem,2vw,1.8rem)] uppercase">{tr("Gracias por leer")}</p>
+        <p className="max-w-[26ch] text-[0.75rem] text-white/60">{tr("Edición {0} · {1}. Cobertura diaria y en vivo en deldeporte.com", [issue.editionNo, issue.label])}</p>
       </div>
     </PageShell>
   );
@@ -729,23 +721,21 @@ function Flipbook({ issue }: { issue: MagazineIssue }) {
       }
     >
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="text-[0.65rem] uppercase tracking-[0.2em] text-white/50">
-          Edición {issue.editionNo} · {issue.label}
-        </div>
+        <div className="text-[0.65rem] uppercase tracking-[0.2em] text-white/50">{tr("Edición {0} · {1}", [issue.editionNo, issue.label])}</div>
         <button
           type="button"
           onClick={() => setFull((f) => !f)}
           className="inline-flex items-center gap-1.5 rounded border border-white/15 px-2.5 py-1 text-[0.65rem] uppercase tracking-widest text-white/70 hover:bg-white/10"
         >
           {full ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-          {full ? "Salir" : "Pantalla completa"}
+          {full ? tr("Salir") : tr("Pantalla completa")}
         </button>
       </div>
 
       <div className="flex min-h-0 flex-1 items-center gap-2 md:gap-4">
         <button
           type="button"
-          aria-label="Página anterior"
+          aria-label={tr("Página anterior")}
           onClick={() => go("prev")}
           disabled={spread === 0}
           className="shrink-0 rounded-full border border-white/15 p-2 text-white/80 disabled:opacity-25 hover:bg-white/10"
@@ -787,7 +777,7 @@ function Flipbook({ issue }: { issue: MagazineIssue }) {
 
         <button
           type="button"
-          aria-label="Página siguiente"
+          aria-label={tr("Página siguiente")}
           onClick={() => go("next")}
           disabled={spread === maxSpread}
           className="shrink-0 rounded-full border border-white/15 p-2 text-white/80 disabled:opacity-25 hover:bg-white/10"
@@ -801,7 +791,7 @@ function Flipbook({ issue }: { issue: MagazineIssue }) {
           <button
             key={i}
             type="button"
-            aria-label={`Ir al pliego ${i + 1}`}
+            aria-label={tr("Ir al pliego {0}", [i + 1])}
             onClick={() => setSpread(i)}
             className={`h-1.5 rounded-full transition-all ${
               i === spread ? "w-6 bg-primary" : "w-1.5 bg-white/25 hover:bg-white/50"
@@ -840,15 +830,9 @@ function RevistaPage() {
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <div className="inline-flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-[0.25em] text-[#d6a84e]">
-                <BookOpen className="h-3.5 w-3.5" /> Revista mensual
-              </div>
-              <h1 className="mt-2 font-display text-4xl uppercase md:text-6xl">
-                Revista DelDeporte
-              </h1>
-              <p className="mt-2 max-w-xl text-sm text-white/70">
-                Cada mes reunimos las notas destacadas del portal en una edición coleccionable:
-                léela como flipbook o descárgala en PDF.
-              </p>
+                <BookOpen className="h-3.5 w-3.5" />{tr(" Revista mensual")}</div>
+              <h1 className="mt-2 font-display text-4xl uppercase md:text-6xl">{tr("Revista DelDeporte")}</h1>
+              <p className="mt-2 max-w-xl text-sm text-white/70">{tr("Cada mes reunimos las notas destacadas del portal en una edición coleccionable: léela como flipbook o descárgala en PDF.")}</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <select
@@ -858,7 +842,7 @@ function RevistaPage() {
               >
                 {months.map((m) => (
                   <option key={m.value} value={m.value} className="text-black">
-                    {m.label}
+                    {tr(m.label)}
                   </option>
                 ))}
               </select>
@@ -868,9 +852,7 @@ function RevistaPage() {
                 disabled={loading}
                 className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-bold uppercase tracking-widest text-primary-foreground disabled:opacity-60"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                Descargar PDF
-              </button>
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}{tr("Descargar PDF")}</button>
             </div>
           </div>
         </div>
@@ -879,10 +861,8 @@ function RevistaPage() {
       <section className="container mx-auto px-4 py-8">
         {issue.total === 0 ? (
           <div className="rounded-xl border border-border p-10 text-center">
-            <p className="font-display text-2xl">Aún no hay edición para {issue.label}</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Elige otro mes en el selector: la revista se arma automáticamente con las notas publicadas.
-            </p>
+            <p className="font-display text-2xl">{tr("Aún no hay edición para {0}", [issue.label])}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{tr("Elige otro mes en el selector: la revista se arma automáticamente con las notas publicadas.")}</p>
           </div>
         ) : (
           <Flipbook issue={issue} />

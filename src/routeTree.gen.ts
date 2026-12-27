@@ -42,7 +42,9 @@ import { Route as SitemapArticles1DotxmlRouteImport } from './routes/sitemap-art
 import { Route as SitemapArticles2DotxmlRouteImport } from './routes/sitemap-articles-2[.]xml'
 import { Route as SitemapArticles3DotxmlRouteImport } from './routes/sitemap-articles-3[.]xml'
 import { Route as SitemapArticles4DotxmlRouteImport } from './routes/sitemap-articles-4[.]xml'
+import { Route as SitemapEnDotxmlRouteImport } from './routes/sitemap-en[.]xml'
 import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.]xml'
+import { Route as SitemapPtBrDotxmlRouteImport } from './routes/sitemap-pt-br[.]xml'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TalentoRouteImport } from './routes/talento'
 import { Route as TerminosDeServicioRouteImport } from './routes/terminos-de-servicio'
@@ -281,9 +283,19 @@ const SitemapArticles4DotxmlRoute = SitemapArticles4DotxmlRouteImport.update({
   path: '/sitemap-articles-4.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapEnDotxmlRoute = SitemapEnDotxmlRouteImport.update({
+  id: '/sitemap-en.xml',
+  path: '/sitemap-en.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapPagesDotxmlRoute = SitemapPagesDotxmlRouteImport.update({
   id: '/sitemap-pages.xml',
   path: '/sitemap-pages.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapPtBrDotxmlRoute = SitemapPtBrDotxmlRouteImport.update({
+  id: '/sitemap-pt-br.xml',
+  path: '/sitemap-pt-br.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -716,7 +728,9 @@ export interface FileRoutesByFullPath {
   '/sitemap-articles-2.xml': typeof SitemapArticles2DotxmlRoute
   '/sitemap-articles-3.xml': typeof SitemapArticles3DotxmlRoute
   '/sitemap-articles-4.xml': typeof SitemapArticles4DotxmlRoute
+  '/sitemap-en.xml': typeof SitemapEnDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
+  '/sitemap-pt-br.xml': typeof SitemapPtBrDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/talento': typeof TalentoRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -823,7 +837,9 @@ export interface FileRoutesByTo {
   '/sitemap-articles-2.xml': typeof SitemapArticles2DotxmlRoute
   '/sitemap-articles-3.xml': typeof SitemapArticles3DotxmlRoute
   '/sitemap-articles-4.xml': typeof SitemapArticles4DotxmlRoute
+  '/sitemap-en.xml': typeof SitemapEnDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
+  '/sitemap-pt-br.xml': typeof SitemapPtBrDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/talento': typeof TalentoRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -932,7 +948,9 @@ export interface FileRoutesById {
   '/sitemap-articles-2.xml': typeof SitemapArticles2DotxmlRoute
   '/sitemap-articles-3.xml': typeof SitemapArticles3DotxmlRoute
   '/sitemap-articles-4.xml': typeof SitemapArticles4DotxmlRoute
+  '/sitemap-en.xml': typeof SitemapEnDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
+  '/sitemap-pt-br.xml': typeof SitemapPtBrDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/talento': typeof TalentoRoute
   '/terminos-de-servicio': typeof TerminosDeServicioRoute
@@ -1042,7 +1060,9 @@ export interface FileRouteTypes {
     | '/sitemap-articles-2.xml'
     | '/sitemap-articles-3.xml'
     | '/sitemap-articles-4.xml'
+    | '/sitemap-en.xml'
     | '/sitemap-pages.xml'
+    | '/sitemap-pt-br.xml'
     | '/sitemap.xml'
     | '/talento'
     | '/terminos-de-servicio'
@@ -1149,7 +1169,9 @@ export interface FileRouteTypes {
     | '/sitemap-articles-2.xml'
     | '/sitemap-articles-3.xml'
     | '/sitemap-articles-4.xml'
+    | '/sitemap-en.xml'
     | '/sitemap-pages.xml'
+    | '/sitemap-pt-br.xml'
     | '/sitemap.xml'
     | '/talento'
     | '/terminos-de-servicio'
@@ -1257,7 +1279,9 @@ export interface FileRouteTypes {
     | '/sitemap-articles-2.xml'
     | '/sitemap-articles-3.xml'
     | '/sitemap-articles-4.xml'
+    | '/sitemap-en.xml'
     | '/sitemap-pages.xml'
+    | '/sitemap-pt-br.xml'
     | '/sitemap.xml'
     | '/talento'
     | '/terminos-de-servicio'
@@ -1367,7 +1391,9 @@ export interface RootRouteChildren {
   SitemapArticles2DotxmlRoute: typeof SitemapArticles2DotxmlRoute
   SitemapArticles3DotxmlRoute: typeof SitemapArticles3DotxmlRoute
   SitemapArticles4DotxmlRoute: typeof SitemapArticles4DotxmlRoute
+  SitemapEnDotxmlRoute: typeof SitemapEnDotxmlRoute
   SitemapPagesDotxmlRoute: typeof SitemapPagesDotxmlRoute
+  SitemapPtBrDotxmlRoute: typeof SitemapPtBrDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TalentoRoute: typeof TalentoRoute
   TerminosDeServicioRoute: typeof TerminosDeServicioRoute
@@ -1658,11 +1684,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapArticles4DotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap-en.xml': {
+      id: '/sitemap-en.xml'
+      path: '/sitemap-en.xml'
+      fullPath: '/sitemap-en.xml'
+      preLoaderRoute: typeof SitemapEnDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap-pages.xml': {
       id: '/sitemap-pages.xml'
       path: '/sitemap-pages.xml'
       fullPath: '/sitemap-pages.xml'
       preLoaderRoute: typeof SitemapPagesDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-pt-br.xml': {
+      id: '/sitemap-pt-br.xml'
+      path: '/sitemap-pt-br.xml'
+      fullPath: '/sitemap-pt-br.xml'
+      preLoaderRoute: typeof SitemapPtBrDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -2278,7 +2318,9 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapArticles2DotxmlRoute: SitemapArticles2DotxmlRoute,
   SitemapArticles3DotxmlRoute: SitemapArticles3DotxmlRoute,
   SitemapArticles4DotxmlRoute: SitemapArticles4DotxmlRoute,
+  SitemapEnDotxmlRoute: SitemapEnDotxmlRoute,
   SitemapPagesDotxmlRoute: SitemapPagesDotxmlRoute,
+  SitemapPtBrDotxmlRoute: SitemapPtBrDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TalentoRoute: TalentoRoute,
   TerminosDeServicioRoute: TerminosDeServicioRoute,

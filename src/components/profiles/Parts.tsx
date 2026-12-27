@@ -1,3 +1,6 @@
+import { lp } from "@/lib/i18n/paths";
+import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { tr } from "@/lib/i18n/core";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -13,7 +16,7 @@ import type { RadarCard } from "@/lib/radar";
 export const panel = "mt-5 min-w-0 rounded-2xl border border-analytics-line bg-analytics-panel p-4 sm:p-6";
 export const heading = "font-sans text-xl font-extrabold tracking-tight sm:text-2xl";
 export const link = "font-semibold text-analytics-signal underline underline-offset-2";
-export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const plural = (n: number, one: string, many: string) => `${n} ${tr(n === 1 ? one : many)}`;
 
 export function Frame({ children }: { children: ReactNode }) {
   return (
@@ -32,8 +35,8 @@ export function Notice({ title }: { title: string }) {
       <section className={panel}>
         <h1 className="font-display text-4xl font-normal tracking-wide">{title}</h1>
         <p className="mt-4 flex flex-wrap gap-4 text-sm">
-          <Link to="/clubes" className={link}>Ver los clubes</Link>
-          <Link to="/analytics" className={link}>Ir a Analytics</Link>
+          <Link to="/clubes" className={link}>{tr("Ver los clubes")}</Link>
+          <Link to="/analytics" className={link}>{tr("Ir a Analytics")}</Link>
         </p>
       </section>
     </Frame>
@@ -41,11 +44,11 @@ export function Notice({ title }: { title: string }) {
 }
 export function Crumbs({ items }: { items: { name: string; to?: string }[] }) {
   return (
-    <nav aria-label="Ruta" className="flex flex-wrap gap-x-2 text-xs text-analytics-muted">
+    <nav aria-label={tr("Ruta")} className="flex flex-wrap gap-x-2 text-xs text-analytics-muted">
       {items.map((x, i) => (
         <span key={x.name} className="flex gap-x-2">
           {i > 0 && <span aria-hidden="true">›</span>}
-          {x.to ? <a href={x.to} className={link}>{x.name}</a> : <span aria-current="page">{x.name}</span>}
+          {x.to ? <a href={lp(x.to)} className={link}>{x.name}</a> : <span aria-current="page">{x.name}</span>}
         </span>
       ))}
     </nav>
@@ -66,7 +69,7 @@ export function Tabs({ tabs }: { tabs: { id: string; name: string; body: ReactNo
   };
   return (
     <>
-      <div role="tablist" aria-label="Secciones del perfil" className="mt-4 grid gap-1 rounded-xl border border-analytics-line bg-analytics-panel-strong p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+      <div role="tablist" aria-label={tr("Secciones del perfil")} className="mt-4 grid gap-1 rounded-xl border border-analytics-line bg-analytics-panel-strong p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map((t, i) => (
           <button key={t.id} type="button" role="tab" id={`${base}-t-${t.id}`} aria-controls={`${base}-p-${t.id}`} aria-selected={at === t.id} tabIndex={at === t.id ? 0 : -1}
             onClick={() => setAt(t.id)} onKeyDown={(e) => move(e, i)}
@@ -112,7 +115,7 @@ export function NextMatches({ matches }: { matches: { id: number; home: string; 
           <Link to="/analytics/partido/$slug" params={{ slug: matchSlug(m.home, m.away, m.id) }}
             className="flex min-h-16 items-center gap-3 rounded-xl border border-analytics-line bg-analytics-panel-strong p-3 text-sm font-bold hover:border-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal">
             <span className="flex shrink-0 -space-x-1.5"><TeamCrest name={m.home} className="size-8" /><TeamCrest name={m.away} className="size-8" /></span>
-            <span className="min-w-0">{m.home} vs. {m.away}<span className="block text-xs font-normal text-analytics-muted">{m.league} · {kickoffTime(m.kickoff)}</span></span>
+            <span className="min-w-0">{tr("{0} vs. {1}", [m.home, m.away])}<span className="block text-xs font-normal text-analytics-muted">{m.league} · {kickoffTime(m.kickoff)}</span></span>
           </Link>
         </li>
       ))}
@@ -143,13 +146,11 @@ export function Videos({ videos, title }: { videos: RadarCard[]; title: string }
 export function Sources({ retrieved, squadDate, results }: { retrieved: string; squadDate: string | null; results?: { source: string; last: string | null } | null }) {
   return (
     <details className="mt-5 rounded-xl border border-analytics-line p-4 text-xs leading-relaxed text-analytics-muted">
-      <summary className="cursor-pointer font-bold text-analytics-ink">Fuentes y fechas</summary>
-      <p className="mt-2">
-        Datos personales, trayectorias y datos del club: <a className="underline" href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata</a> (dominio público), consultado el {day(retrieved + "T12:00:00Z")}.
-        {squadDate && <> Plantilla, dorsales y posiciones: <a className="underline" href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a> (<a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>), con cambios hasta el {day(squadDate + "T12:00:00Z")}.</>}
-        {results && <> Resultados hasta el {day(results.last)}. {results.source}</>}
+      <summary className="cursor-pointer font-bold text-analytics-ink">{tr("Fuentes y fechas")}</summary>
+      <p className="mt-2">{tr("Datos personales, trayectorias y datos del club: ")}<a className="underline" href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">{tr("Wikidata")}</a>{tr(" (dominio público), consultado el {0}.", [day(retrieved + "T12:00:00Z")])}{squadDate && <>{tr(" Plantilla, dorsales y posiciones: ")}<a className="underline" href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">{tr("Wikipedia")}</a> (<a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener noreferrer">{tr("CC BY-SA 4.0")}</a>{tr("), con cambios hasta el {0}.", [day(squadDate + "T12:00:00Z")])}</>}
+        {results && <>{tr(" Resultados hasta el {0}. {1}", [day(results.last), results.source])}</>}
       </p>
-      <p className="mt-2">Lo que no podemos comprobar no se muestra. Los escudos son marcas de cada club y solo lo identifican. ¿Ves un error? <a className="underline" href="mailto:contacto@deldeporte.com?subject=Correcci%C3%B3n%20de%20un%20perfil">Escríbenos</a>.</p>
+      <p className="mt-2">{tr("Lo que no podemos comprobar no se muestra. Los escudos son marcas de cada club y solo lo identifican. ¿Ves un error? ")}<a className="underline" href="mailto:contacto@deldeporte.com?subject=Correcci%C3%B3n%20de%20un%20perfil">{tr("Escríbenos")}</a>.</p>
     </details>
   );
 }
@@ -160,13 +161,13 @@ export function profileHead({ title, description, path, indexable, graph }: { ti
     meta: [
       { title }, { name: "description", content: description },
       ...(indexable ? [] : [{ name: "robots", content: "noindex, follow" }]),
-      { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:url", content: url }, { property: "og:type", content: "website" },
+      { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:url", content: pageUrl(url) }, { property: "og:type", content: "website" },
       { property: "og:image", content: image }, { property: "og:image:secure_url", content: image }, { property: "og:image:type", content: "image/jpeg" }, { property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "675" },
-      { property: "og:image:alt", content: "DelDeporte Analytics: estadísticas, tendencias y análisis deportivo." },
+      { property: "og:image:alt", content: tr("DelDeporte Analytics: estadísticas, tendencias y análisis deportivo.") },
       { name: "twitter:card", content: "summary_large_image" }, { name: "twitter:title", content: title }, { name: "twitter:description", content: description }, { name: "twitter:image", content: image },
     ],
-    links: [{ rel: "canonical", href: url }],
+    links: pageLinks(url),
     scripts: [{ type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c") }],
   };
 }
-export const crumbGraph = (items: [string, string][]) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: BASE + path })) });
+export const crumbGraph = (items: [string, string][]) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: pageUrl(BASE + path) })) });

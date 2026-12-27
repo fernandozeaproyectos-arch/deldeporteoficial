@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import type { ArticleType } from "@/lib/articles.functions";
 import { Radio, Mic, Video, Image as ImageIcon, MessageSquare, FileText, BookOpen, Trophy, Quote, Zap, Newspaper } from "lucide-react";
 
@@ -26,7 +27,7 @@ export function ArticleTypeBadge({ type, size = "sm" }: { type?: ArticleType | n
   return (
     <span className={`inline-flex items-center gap-1 rounded font-bold uppercase tracking-widest ${m.cls} ${px}`}>
       <m.Icon className={ic} />
-      {m.label}
+      {tr(m.label)}
     </span>
   );
 }

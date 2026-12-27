@@ -1,3 +1,6 @@
+import { lp } from "@/lib/i18n/paths";
+import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { tr } from "@/lib/i18n/core";
 import { archiveLinks } from "@/lib/archive-links";
 import { categoryPageSize } from "@/lib/sports-category-pagination";
 import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
@@ -75,15 +78,15 @@ export const Route = createFileRoute("/categoria/$slug")({
   head: ({ params, loaderData }) => {
     const c = CATEGORY_MAP[params.slug as CategorySlug];
     const page=loaderData?.page||1;
-    const suffix=page>1?" · Página "+page:"";
+    const suffix=page>1?tr(" · Página ")+page:"";
     const stories=params.slug==="historias";
     const region=footballRegion(loaderData?.region);
     const query=[region?"etiqueta="+region.slug:"",page>1?"pagina="+page:""].filter(Boolean).join("&");
     const url = `https://deldeporte.com/categoria/${params.slug}`+(query?"?"+query:"");
-    const name=stories?"Historias · Más allá del marcador":region?`Fútbol · ${region.name}`:c?.name ?? "Categoría";
+    const name=stories?tr("Historias · Más allá del marcador"):region?tr("Fútbol · {0}", [region.name]):c?.name ?? tr("Categoría");
     const description=stories
-      ?"Historias de la memoria deportiva, estadios y recintos emblemáticos seleccionadas por la redacción de DelDeporte."
-      :region?`Noticias de fútbol: ${region.name}. Resultados, fichajes y análisis en DelDeporte.`:c?.description ?? "Noticias deportivas";
+      ?tr("Historias de la memoria deportiva, estadios y recintos emblemáticos seleccionadas por la redacción de DelDeporte.")
+      :region?tr("Noticias de fútbol: {0}. Resultados, fichajes y análisis en DelDeporte.", [region.name]):c?.description ?? tr("Noticias deportivas");
     return {
       meta: [
         ...(!loaderData||loaderData.empty?[{name:"robots",content:"noindex,follow"}]:[]),
@@ -93,16 +96,16 @@ export const Route = createFileRoute("/categoria/$slug")({
         { property: "og:description", content: description+suffix },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },
-        { property: "og:url", content: url },
+        { property: "og:url", content: pageUrl(url) },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: pageLinks(url),
       scripts: [{
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Inicio", item: "https://deldeporte.com/" },
+            { "@type": "ListItem", position: 1, name: tr("Inicio"), item: "https://deldeporte.com/" },
             { "@type": "ListItem", position: 2, name: c?.name ?? params.slug, item: url },
           ],
         }),
@@ -112,19 +115,17 @@ export const Route = createFileRoute("/categoria/$slug")({
   notFoundComponent: () => (
     <div className="min-h-screen flex items-center justify-center">
       <div className="text-center">
-        <h1 className="font-display text-5xl">Categoría no encontrada</h1>
-        <Link to="/" className="mt-4 inline-block text-primary underline">Volver al inicio</Link>
+        <h1 className="font-display text-5xl">{tr("Categoría no encontrada")}</h1>
+        <Link to="/" className="mt-4 inline-block text-primary underline">{tr("Volver al inicio")}</Link>
       </div>
     </div>
   ),
   errorComponent: ({ error, reset }) => (
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="max-w-md text-center">
-        <h1 className="font-display text-3xl">No pudimos cargar esta categoría</h1>
+        <h1 className="font-display text-3xl">{tr("No pudimos cargar esta categoría")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{(error as Error).message}</p>
-        <button onClick={reset} className="mt-4 rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-          Reintentar
-        </button>
+        <button onClick={reset} className="mt-4 rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{tr("Reintentar")}</button>
       </div>
     </div>
   ),
@@ -167,7 +168,7 @@ function SportPage() {
   const { data } = useSuspenseQuery(catQuery(slug as CategorySlug,page,selected));
   const pageHref=(n:number)=>{
     const query=[selected?"etiqueta="+selected:"",n>1?"pagina="+n:""].filter(Boolean).join("&");
-    return "/categoria/"+slug+(query?"?"+query:"");
+    return lp("/categoria/"+slug+(query?"?"+query:""));
   };
   const articles = data.articles;
   const featured = articles[0];
@@ -183,13 +184,13 @@ function SportPage() {
       <SiteHeader />
       <main className="mx-auto max-w-7xl px-4 py-8">
         <header className="border-b-2 border-primary pb-4">
-          <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">Sección</div>
-          <h1 className="mt-1 font-display text-5xl md:text-6xl">{cat?.name}{region && <span className="text-primary"> · {region.name}</span>}</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground">{region ? `Todas las notas recientes con la etiqueta ${region.name}.` : cat?.description}</p>
+          <div className="text-xs font-bold uppercase tracking-[0.3em] text-primary">{tr("Sección")}</div>
+          <h1 className="mt-1 font-display text-5xl md:text-6xl">{tr(cat?.name)}{region && <span className="text-primary"> · {tr(region.name)}</span>}</h1>
+          <p className="mt-2 max-w-2xl text-muted-foreground">{region ? tr("Todas las notas recientes con la etiqueta {0}.", [region.name]) : cat?.description}</p>
         </header>
 
         {slug === "futbol" && (
-          <nav aria-label="Filtrar fútbol por país o competición" className="mt-5">
+          <nav aria-label={tr("Filtrar fútbol por país o competición")} className="mt-5">
             <FootballRegions active={selected ?? ""} inline />
           </nav>
         )}
@@ -205,7 +206,7 @@ function SportPage() {
         {articles.length === 0 && analytics}
         {articles.length === 0 ? (
           <div className="mt-12 rounded border border-border bg-card p-10 text-center text-muted-foreground">
-            {region ? `Todavía no hay notas recientes con la etiqueta ${region.name}. Prueba con otra.` : "Aún no hay noticias en esta sección. Vuelve pronto."}
+            {region ? tr("Todavía no hay notas recientes con la etiqueta {0}. Prueba con otra.", [region.name]) : tr("Aún no hay noticias en esta sección. Vuelve pronto.")}
           </div>
         ) : (
           <>
@@ -223,14 +224,14 @@ function SportPage() {
         )}
         {articles.length === 0 && first && <BureauTeaser look="banner" className="mt-10" />}
         {(page > 1 || data.hasMore) && (
-          <nav aria-label="Archivo de la sección" className="my-8 flex flex-wrap items-center justify-center gap-2 text-primary">
+          <nav aria-label={tr("Archivo de la sección")} className="my-8 flex flex-wrap items-center justify-center gap-2 text-primary">
             {archiveLinks(page, data.pages ?? (page + Number(data.hasMore))).map(n =>
               n === page ? (
-                <span key={n} aria-current="page" className="rounded bg-primary p-3 text-primary-foreground">Página {n}</span>
+                <span key={n} aria-current="page" className="rounded bg-primary p-3 text-primary-foreground">{tr("Página {0}", [n])}</span>
               ) : (
                 <a key={n} href={pageHref(n)}
                   rel={n === page - 1 ? "prev" : n === page + 1 ? "next" : undefined}
-                  aria-label={"Página " + n + " de " + cat.name}
+                  aria-label={tr("Página ") + n + " de " + cat.name}
                   className="min-w-11 rounded border p-3 text-center hover:bg-secondary">{n}</a>
               )
             )}

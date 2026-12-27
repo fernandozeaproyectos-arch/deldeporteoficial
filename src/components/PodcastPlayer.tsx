@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { Mic } from "lucide-react";
 
 function fmt(sec?: number | null) {
@@ -13,7 +14,7 @@ export function PodcastPlayer({ url, duration, title }: { url: string; duration?
       <div className="flex items-center gap-3 mb-3">
         <div className="rounded-full bg-fuchsia-600 p-2 text-white"><Mic className="h-5 w-5" /></div>
         <div>
-          <div className="text-xs font-bold uppercase tracking-widest text-fuchsia-700">Podcast</div>
+          <div className="text-xs font-bold uppercase tracking-widest text-fuchsia-700">{tr("Podcast")}</div>
           {title && <div className="text-sm font-semibold">{title}</div>}
         </div>
         {duration && <div className="ml-auto text-xs text-muted-foreground">{fmt(duration)}</div>}

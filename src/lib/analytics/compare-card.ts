@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import type { MatchCenter } from "./match.server";
 
 /** Figures shown under a live score: everything was known before kick-off, so a goal never changes them. */
@@ -7,11 +8,11 @@ export function compareCard({ match, analysis, estimate }: MatchCenter) {
   const power = sides.map((s) => analysis.power.find((r) => r.id === s.team.id)?.power ?? null);
   const market = (id: string) => analysis.markets.find((m) => m.id === id);
   const lines: { label: string; values: [number | null, number | null]; percent?: true }[] = [
-    { label: "Power", values: [power[0], power[1]] },
-    { label: "Goles a favor por partido", values: [sides[0].summary.gfAvg, sides[1].summary.gfAvg] },
-    { label: "Goles en contra por partido", values: [sides[0].summary.gaAvg, sides[1].summary.gaAvg] },
+    { label: tr("Power"), values: [power[0], power[1]] },
+    { label: tr("Goles a favor por partido"), values: [sides[0].summary.gfAvg, sides[1].summary.gfAvg] },
+    { label: tr("Goles en contra por partido"), values: [sides[0].summary.gaAvg, sides[1].summary.gaAvg] },
     ...(["over25", "btts"] as const).map((id) => ({
-      label: id === "btts" ? "Ambos anotaron" : "Más de 2.5 goles",
+      label: id === "btts" ? tr("Ambos anotaron") : tr("Más de 2.5 goles"),
       values: [market(id)?.a.rate ?? null, market(id)?.b.rate ?? null] as [number | null, number | null],
       percent: true as const,
     })),

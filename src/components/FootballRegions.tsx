@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { Link } from "@tanstack/react-router";
 import { FOOTBALL_REGIONS } from "@/lib/football-region";
 
@@ -18,16 +19,14 @@ export function FootballRegions({ active, onNavigate, inline = false }: { active
           <ul className={inline ? "-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&>li]:shrink-0 sm:mx-0 sm:flex-wrap sm:px-0" : "flex flex-wrap gap-1.5"}>
             {group === "competicion" && (
               <li>
-                <Link to="/categoria/$slug" params={{ slug: "futbol" }} search={{}} onClick={onNavigate} activeProps={{}} className={chip(active === "")} aria-current={active === "" ? "page" : undefined}>
-                  Todo el fútbol
-                </Link>
+                <Link to="/categoria/$slug" params={{ slug: "futbol" }} search={{}} onClick={onNavigate} activeProps={{}} className={chip(active === "")} aria-current={active === "" ? "page" : undefined}>{tr("Todo el fútbol")}</Link>
               </li>
             )}
             {FOOTBALL_REGIONS.filter((r) => r.group === group).map((r) => (
               <li key={r.slug}>
                 <Link to="/categoria/$slug" params={{ slug: "futbol" }} search={{ etiqueta: r.slug }} onClick={onNavigate} activeProps={{}} className={chip(active === r.slug)} aria-current={active === r.slug ? "page" : undefined}>
                   {r.image && <img src={r.image} alt="" width={16} height={16} loading="lazy" className="size-4 object-contain" />}
-                  {r.name === "Amistoso" ? "Amistosos" : r.name}
+                  {r.name === "Amistoso" ? tr("Amistosos") : tr(r.name)}
                 </Link>
               </li>
             ))}

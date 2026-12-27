@@ -1,3 +1,5 @@
+import { lp } from "@/lib/i18n/paths";
+import { tr } from "@/lib/i18n/core";
 import { application, solveProof } from "@/lib/talent";
 import { useTalent } from "@/lib/useTalent";
 import { useState, type FormEvent } from "react";
@@ -13,7 +15,7 @@ export function TalentForm() {
     if (busy) return;
     const f = new FormData(e.currentTarget);
     if (f.get("consent") !== "on") {
-      setMessage("Debes aceptar el aviso de privacidad.");
+      setMessage(tr("Debes aceptar el aviso de privacidad."));
       return;
     }
     const value = (k: string) => String(f.get(k) || "");
@@ -46,7 +48,7 @@ export function TalentForm() {
       });
       if (!parsed.success) {
         setMessage(
-          "Revisa los campos marcados como obligatorios, el enlace HTTPS y el mínimo de 20 caracteres del mensaje.",
+          tr("Revisa los campos marcados como obligatorios, el enlace HTTPS y el mínimo de 20 caracteres del mensaje."),
         );
         return;
       }
@@ -55,30 +57,30 @@ export function TalentForm() {
       await submitTalent({ data: { ...parsed.data, token, counter } });
       setDone(true);
       setMessage(
-        "Recibimos tu interés. Si tu perfil avanza, nuestro equipo se pondrá en contacto.",
+        tr("Recibimos tu interés. Si tu perfil avanza, nuestro equipo se pondrá en contacto."),
       );
     } catch {
-      setMessage("No pudimos registrar tu solicitud. Revisa los datos e inténtalo nuevamente.");
+      setMessage(tr("No pudimos registrar tu solicitud. Revisa los datos e inténtalo nuevamente."));
     } finally {
       setBusy(false);
     }
   }
   const fields = [
-    ["name", "Nombre completo", 120, true],
-    ["email", "Correo electrónico", 254, true],
-    ["phone", "WhatsApp (con código de país)", 40, false],
-    ["country", "País", 100, true],
-    ["city", "Ciudad", 100, true],
-    ["university", "Universidad o institución", 160, false],
-    ["career", "Carrera", 160, false],
-    ["academic", "Semestre o situación académica", 100, false],
-    ["sports", "Deportes de interés", 200, false],
-    ["availability", "Disponibilidad semanal", 100, false],
-    ["portfolio", "Portafolio o red profesional (HTTPS)", 500, false],
+    ["name", tr("Nombre completo"), 120, true],
+    ["email", tr("Correo electrónico"), 254, true],
+    ["phone", tr("WhatsApp (con código de país)"), 40, false],
+    ["country", tr("País"), 100, true],
+    ["city", tr("Ciudad"), 100, true],
+    ["university", tr("Universidad o institución"), 160, false],
+    ["career", tr("Carrera"), 160, false],
+    ["academic", tr("Semestre o situación académica"), 100, false],
+    ["sports", tr("Deportes de interés"), 200, false],
+    ["availability", tr("Disponibilidad semanal"), 100, false],
+    ["portfolio", tr("Portafolio o red profesional (HTTPS)"), 500, false],
   ] as const;
   const cls = "mt-1 w-full rounded-md border bg-background p-3";
-  if (isPending) return <p>Cargando convocatoria…</p>;
-  if (!data?.enabled) return <p>La convocatoria no está abierta actualmente.</p>;
+  if (isPending) return <p>{tr("Cargando convocatoria…")}</p>;
+  if (!data?.enabled) return <p>{tr("La convocatoria no está abierta actualmente.")}</p>;
   if (done) return <p role="status">{message}</p>;
   return (
     <form onSubmit={submit} className="mt-5 [overflow-wrap:anywhere] grid gap-4 sm:grid-cols-2">
@@ -103,12 +105,8 @@ export function TalentForm() {
           />
         </label>
       ))}
-      <label>
-        Área de interés
-        <select className={cls} name="area" required defaultValue="">
-          <option value="" disabled>
-            Selecciona
-          </option>
+      <label>{tr("Área de interés")}<select className={cls} name="area" required defaultValue="">
+          <option value="" disabled>{tr("Selecciona")}</option>
           {[
             "Periodismo",
             "Comunicación",
@@ -120,21 +118,17 @@ export function TalentForm() {
             "Corresponsal",
             "Otra",
           ].map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>{tr(v)}</option>
           ))}
         </select>
       </label>
-      <label>
-        Modalidad
-        <select className={cls} name="modality" required>
-          <option>Remota</option>
-          <option>Presencial</option>
-          <option>Híbrida</option>
+      <label>{tr("Modalidad")}<select className={cls} name="modality" required>
+          <option value="Remota">{tr("Remota")}</option>
+          <option value="Presencial">{tr("Presencial")}</option>
+          <option value="Híbrida">{tr("Híbrida")}</option>
         </select>
       </label>
-      <label className="sm:col-span-2">
-        ¿Por qué quieres formar parte de DelDeporte? (20 a 2000 caracteres)
-        <textarea
+      <label className="sm:col-span-2">{tr("¿Por qué quieres formar parte de DelDeporte? (20 a 2000 caracteres)")}<textarea
           className={cls}
           name="motivation"
           required
@@ -148,20 +142,12 @@ export function TalentForm() {
       </div>
       <label className="sm:col-span-2 flex items-start gap-2">
         <input type="checkbox" required name="consent" />{" "}
-        <span>
-          Confirmo que tengo 18 años o más y acepto que DelDeporte utilice mis datos de contacto,
-          académicos y profesionales exclusivamente para evaluar mi postulación y contactarme sobre
-          el programa. Conservaremos tu solicitud hasta 180 días. Usamos una cookie de seguridad de
-          una hora para prevenir abusos. Para retirar tu consentimiento o solicitar el borrado,
-          escribe a privacidad@deldeporte.com. Consulta la{" "}
-          <a
+        <span>{tr("Confirmo que tengo 18 años o más y acepto que DelDeporte utilice mis datos de contacto, académicos y profesionales exclusivamente para evaluar mi postulación y contactarme sobre el programa. Conservaremos tu solicitud hasta 180 días. Usamos una cookie de seguridad de una hora para prevenir abusos. Para retirar tu consentimiento o solicitar el borrado, escribe a privacidad@deldeporte.com. Consulta la ")}<a
             className="underline"
             target="_blank"
             rel="noopener"
-            href="/politica-de-privacidad#talento"
-          >
-            política de privacidad
-          </a>
+            href={lp("/politica-de-privacidad#talento")}
+          >{tr("política de privacidad")}</a>
           .
         </span>
       </label>
@@ -169,7 +155,7 @@ export function TalentForm() {
         disabled={busy}
         className="rounded-md bg-primary p-3 font-bold text-primary-foreground sm:col-span-2"
       >
-        {busy ? "Enviando…" : "Enviar postulación"}
+        {busy ? "Enviando…" : tr("Enviar postulación")}
       </button>
       <p role="status" className="sm:col-span-2">
         {message}

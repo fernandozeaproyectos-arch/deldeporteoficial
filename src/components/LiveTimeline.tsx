@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { Radio } from "lucide-react";
 import type { LiveUpdate } from "@/lib/articles.functions";
 
@@ -7,8 +8,8 @@ export function LiveTimeline({ updates, isLive }: { updates: LiveUpdate[]; isLiv
     <section className="my-8">
       <div className="flex items-center gap-2 border-b-2 border-emerald-600 pb-2">
         <Radio className={`h-5 w-5 text-emerald-600 ${isLive ? "animate-pulse" : ""}`} />
-        <h2 className="font-display text-2xl">Minuto a minuto</h2>
-        {isLive && <span className="ml-auto text-xs font-bold uppercase tracking-widest text-emerald-600">En vivo</span>}
+        <h2 className="font-display text-2xl">{tr("Minuto a minuto")}</h2>
+        {isLive && <span className="ml-auto text-xs font-bold uppercase tracking-widest text-emerald-600">{tr("En vivo")}</span>}
       </div>
       <ol className="mt-4 space-y-0">
         {updates.map((u, i) => (

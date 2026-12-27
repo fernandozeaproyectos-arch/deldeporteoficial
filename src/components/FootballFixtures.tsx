@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -182,10 +183,10 @@ export function BoardRow({ fixture: f, now = Date.now(), children }: { fixture: 
         <MatchTime iso={f.kickoff_at} />
       </div>
       {f.status_long?.startsWith("ESPN: ") && (
-        <p className="mt-1 text-[11px] text-muted-foreground">Fuente de respaldo: ESPN</p>
+        <p className="mt-1 text-[11px] text-muted-foreground">{tr("Fuente de respaldo: ESPN")}</p>
       )}
       {stale && (
-        <p className="mt-1 text-[11px] text-muted-foreground">Actualización demorada</p>
+        <p className="mt-1 text-[11px] text-muted-foreground">{tr("Actualización demorada")}</p>
       )}
       {children}
     </li>
@@ -213,11 +214,10 @@ function LiveMatches({ board, now }: { board: Fixture[]; now: number }) {
                 type="button"
                 onClick={() => toggle(true)}
                 aria-expanded="false"
-                aria-label={`Ver comparador de ${f.home_team_name} y ${f.away_team_name}`}
+                aria-label={tr("Ver comparador de {0} y {1}", [f.home_team_name, f.away_team_name])}
                 className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary px-4 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <ChartNoAxesColumn className="size-4" aria-hidden="true" /> Ver comparador
-              </button>
+                <ChartNoAxesColumn className="size-4" aria-hidden="true" />{tr(" Ver comparador")}</button>
             </BoardRow>
           );
         const state = boardState(f, now) ?? "prox";
@@ -225,9 +225,9 @@ function LiveMatches({ board, now }: { board: Fixture[]; now: number }) {
         return (
           <Suspense key={id} fallback={<BoardRow fixture={f} now={now} />}>
             <LiveCompare fixture={f} state={state} pill={<BoardPill fixture={f} state={state} stale={stale} />} onClose={() => toggle(false)}>
-              {state === "prox" ? <MatchTime iso={f.kickoff_at} /> : tz && <>Marcador actualizado a las {formatKickoff(f.updated_at, tz, false)}, hora local</>}
-              {stale && " · Actualización demorada"}
-              {f.status_long?.startsWith("ESPN: ") && " · Fuente de respaldo: ESPN"}
+              {state === "prox" ? <MatchTime iso={f.kickoff_at} /> : tz && <>{tr("Marcador actualizado a las {0}, hora local", [formatKickoff(f.updated_at, tz, false)])}</>}
+              {stale && tr(" · Actualización demorada")}
+              {f.status_long?.startsWith("ESPN: ") && tr(" · Fuente de respaldo: ESPN")}
             </LiveCompare>
           </Suspense>
         );
@@ -252,7 +252,7 @@ export function LiveBoard({
   const tz = useUserTimeZone();
   const list = filterByLeague(onlyLive ? fixtures.filter(isLive) : fixtures, leagueId);
 
-  if (isLoading) return <p className="px-2 py-6 text-sm text-muted-foreground">Cargando partidos…</p>;
+  if (isLoading) return <p className="px-2 py-6 text-sm text-muted-foreground">{tr("Cargando partidos…")}</p>;
   if (isError || list.length === 0)
     return emptyText ? <p className="px-2 py-6 text-sm text-muted-foreground">{emptyText}</p> : null;
 
@@ -265,9 +265,7 @@ export function LiveBoard({
         ))}
       </ul>
       {lastUpdate && tz && (
-        <p className="px-2 pb-1 pt-2 text-[11px] text-muted-foreground">
-          Última actualización: {formatKickoff(lastUpdate, tz, false)} · Hora local
-        </p>
+        <p className="px-2 pb-1 pt-2 text-[11px] text-muted-foreground">{tr("Última actualización: {0} · Hora local", [formatKickoff(lastUpdate, tz, false)])}</p>
       )}
     </div>
   );
@@ -283,12 +281,10 @@ export function MatchTime({
   tbd?: boolean;
 }) {
   const tz = useUserTimeZone();
-  if (tbd) return <span className="text-muted-foreground">Horario por confirmar</span>;
+  if (tbd) return <span className="text-muted-foreground">{tr("Horario por confirmar")}</span>;
   if (!tz) return <span className="tabular-nums text-muted-foreground">—</span>;
   return (
-    <span className="tabular-nums text-muted-foreground">
-      {formatKickoff(iso, tz, withDate)} · Hora local
-    </span>
+    <span className="tabular-nums text-muted-foreground">{tr("{0} · Hora local", [formatKickoff(iso, tz, withDate)])}</span>
   );
 }
 
@@ -333,17 +329,16 @@ export function FixtureRow({ fixture: f }: { fixture: Fixture }) {
         <MatchTime iso={f.kickoff_at} tbd={f.status_short === "TBD"} />
       </div>
       {f.status_long?.startsWith("ESPN: ") && (
-        <p className="mt-1 text-[11px] text-muted-foreground">Fuente de respaldo: ESPN</p>
+        <p className="mt-1 text-[11px] text-muted-foreground">{tr("Fuente de respaldo: ESPN")}</p>
       )}
       {(f.status_short === "NS" || isFinished(f)) && MATCH_LEAGUES.has(f.league_id) && (
         <Link
           to="/analytics/partido/$slug"
           params={{ slug: matchSlug(f.home_team_name, f.away_team_name, f.fixture_id) }}
-          aria-label={`Análisis de ${f.home_team_name} vs. ${f.away_team_name}`}
+          aria-label={tr("Análisis de {0} vs. {1}", [f.home_team_name, f.away_team_name])}
           className="mt-1 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <ChartNoAxesColumn className="size-4" aria-hidden="true" /> Ver análisis
-        </Link>
+          <ChartNoAxesColumn className="size-4" aria-hidden="true" />{tr(" Ver análisis")}</Link>
       )}
     </li>
   );
@@ -381,12 +376,10 @@ export function FootballFixtures({ mode, leagueId = null, compare = false }: { m
   const fixtures = data ?? [];
   const stable = useStableNow(dataUpdatedAt);
 
-  if (isLoading) return <p className="px-2 py-6 text-sm text-muted-foreground">Cargando partidos…</p>;
+  if (isLoading) return <p className="px-2 py-6 text-sm text-muted-foreground">{tr("Cargando partidos…")}</p>;
   if (isError)
     return (
-      <p className="px-2 py-6 text-sm text-muted-foreground">
-        No pudimos mostrar los partidos en este momento.
-      </p>
+      <p className="px-2 py-6 text-sm text-muted-foreground">{tr("No pudimos mostrar los partidos en este momento.")}</p>
     );
 
   if (mode === "live") {
@@ -408,7 +401,7 @@ export function FootballFixtures({ mode, leagueId = null, compare = false }: { m
       <div>
         {board.length === 0 ? (
           <p className="px-2 py-4 text-sm text-muted-foreground">
-            {pending.length > 0 ? "Marcadores en espera de actualización." : "No hay partidos en vivo en este momento"}
+            {pending.length > 0 ? tr("Marcadores en espera de actualización.") : tr("No hay partidos en vivo en este momento")}
           </p>
         ) : compare ? (
           <LiveMatches board={board} now={now} />
@@ -422,15 +415,13 @@ export function FootballFixtures({ mode, leagueId = null, compare = false }: { m
 
         {pending.length > 0 && (
           <div className="mt-3 border-t border-border px-2 pt-3">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-              Pendientes de confirmación
-            </h3>
-            <p className="mt-1 text-xs text-muted-foreground">La fuente de marcadores presenta demoras. No se muestran minutos ni resultados sin confirmar.</p>
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{tr("Pendientes de confirmación")}</h3>
+            <p className="mt-1 text-xs text-muted-foreground">{tr("La fuente de marcadores presenta demoras. No se muestran minutos ni resultados sin confirmar.")}</p>
             <ul className="mt-2 divide-y divide-border">
               {pending.map((f) => (
                 <li key={f.fixture_id} className="py-2">
                   <p className="text-[11px] uppercase text-muted-foreground">{f.league_name}</p>
-                  <p className="text-sm font-medium">{f.home_team_name} vs. {f.away_team_name}</p>
+                  <p className="text-sm font-medium">{tr("{0} vs. {1}", [f.home_team_name, f.away_team_name])}</p>
                   <p className="text-[11px]"><MatchTime iso={f.kickoff_at} /></p>
                 </li>
               ))}
@@ -440,9 +431,7 @@ export function FootballFixtures({ mode, leagueId = null, compare = false }: { m
 
         {upcoming.length > 0 && (
           <>
-            <h3 className="mt-3 border-t border-border px-2 pt-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-              Próximos partidos
-            </h3>
+            <h3 className="mt-3 border-t border-border px-2 pt-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{tr("Próximos partidos")}</h3>
             <ul className="divide-y divide-border">
               {upcoming.map((f) => (
                 <FixtureRow key={f.fixture_id} fixture={f} />
@@ -452,9 +441,7 @@ export function FootballFixtures({ mode, leagueId = null, compare = false }: { m
         )}
 
         {lastUpdate && tz && (
-          <p className="px-2 pb-1 pt-2 text-[11px] text-muted-foreground">
-            Última actualización: {formatKickoff(lastUpdate, tz, false)} · Hora local
-          </p>
+          <p className="px-2 pb-1 pt-2 text-[11px] text-muted-foreground">{tr("Última actualización: {0} · Hora local", [formatKickoff(lastUpdate, tz, false)])}</p>
         )}
       </div>
     );
@@ -464,8 +451,8 @@ export function FootballFixtures({ mode, leagueId = null, compare = false }: { m
     return (
       <p className="px-2 py-6 text-sm text-muted-foreground">
         {mode === "results"
-          ? "Todavía no hay resultados recientes."
-          : "No hay partidos programados por ahora."}
+          ? tr("Todavía no hay resultados recientes.")
+          : tr("No hay partidos programados por ahora.")}
       </p>
     );
 

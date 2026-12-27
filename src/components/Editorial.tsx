@@ -1,3 +1,5 @@
+import { lp } from "@/lib/i18n/paths";
+import { countryName, tr } from "@/lib/i18n/core";
 import { social } from "@/lib/dispatch-media";
 import { TalentBanner } from "./TalentBanner";
 import { PortraitImage } from "./PortraitImage";
@@ -16,7 +18,7 @@ const sports = (p: Person) =>
     ?.split(/[;,]/)
     .map((x) => x.trim().replace(/^futbol$/i, "Fútbol"))
     .filter(Boolean)
-    .join(" · ") || (p.slug === "el-kelbys" ? "Fútbol · Real Madrid" : "");
+    .join(" · ") || (p.slug === "el-kelbys" ? tr("Fútbol · Real Madrid") : "");
 const clean = (url?: string) =>
   url && !/^https:\/\/(www\.)?(tiktok\.com|instagram\.com|youtube\.com)\//i.test(url) ? url : "";
 const stadiumPhoto = "https://upload.wikimedia.org/wikipedia/commons/0/0e/Estadio_Santiago_Bernab%C3%A9u_Madrid.jpg";
@@ -25,7 +27,7 @@ export const projectCover = (s: Series) => clean(s.cover_url) || (madrid(s) ? st
 const countries = new Intl.DisplayNames(["es"], { type: "region", fallback: "none" });
 function flag(country: string) {
   const key = country.trim().toLowerCase();
-  if (key === "españa") return <span role="img" aria-label="Bandera de España" className="ed-es" />;
+  if (key === "españa") return <span role="img" aria-label={tr("Bandera de España")} className="ed-es" />;
   for (let i = 0; i < 676; i++) {
     const a = 65 + Math.floor(i / 26),
       b = 65 + (i % 26);
@@ -38,7 +40,7 @@ function Place({ p }: { p: Person }) {
   return (
     <span className="ed-place">
       {flag(p.country)}
-      {p.city}, {p.country}
+      {p.city}, {countryName(p.country)}
     </span>
   );
 }
@@ -88,7 +90,7 @@ function Photo({ p, s, lazy = false }: { p: Person; s?: Series; lazy?: boolean }
           src={src}
           srcSet={srcSet}
           sizes={lazy ? "(max-width: 760px) 100vw, 580px" : "(max-width: 760px) 100vw, 1180px"}
-          alt={src === custom ? "" : src === stadiumPhoto || local === "bernabeu" ? "Vista panorámica del estadio Santiago Bernabéu" : "Panorámica de Madrid"}
+          alt={src === custom ? "" : src === stadiumPhoto || local === "bernabeu" ? tr("Vista panorámica del estadio Santiago Bernabéu") : tr("Panorámica de Madrid")}
           loading={lazy ? "lazy" : "eager"}
           referrerPolicy="no-referrer"
           onError={() => mark((previous) => [...previous, src])}
@@ -157,7 +159,7 @@ function Bio({ text }: { text: string }) {
       {full || text.length <= 230 ? text : summary}{" "}
       {text.length > 230 && (
         <button aria-expanded={full} onClick={() => toggle(!full)}>
-          {full ? "Leer menos" : "Leer más"}
+          {full ? tr("Leer menos") : tr("Leer más")}
         </button>
       )}
     </p>
@@ -173,9 +175,7 @@ function Sponsor({ s }: { s: Series }) {
   )
     return null;
   return (
-    <aside className="ed-sponsor">
-      Cobertura presentada por{" "}
-      {s.logo && <img src={s.logo} alt="" onError={(e) => (e.currentTarget.hidden = true)} />}{" "}
+    <aside className="ed-sponsor">{tr("Cobertura presentada por ")}{s.logo && <img src={s.logo} alt="" onError={(e) => (e.currentTarget.hidden = true)} />}{" "}
       {s.destination ? (
         <a href={s.destination} rel="sponsored noopener">
           {s.sponsor}
@@ -191,7 +191,7 @@ function isVertical(x: Story) {
 }
 
 function format(x: Story) {
-  if (isVertical(x) && x.topic !== "Entrevista") return "Short";
+  if (isVertical(x) && x.topic !== "Entrevista") return tr("Short");
   return ["Short", "Entrevista"].includes(x.topic || "") ? x.topic : x.kind;
 }
 export function Editorial({
@@ -213,7 +213,7 @@ export function Editorial({
   const projects = data.projects.filter((x) => !p || x.bureau === p.slug);
   const live = posts.filter((x) => x.stream === "En vivo");
   const owner = (v: Series) => data.people.find((x) => x.slug === v.bureau);
-  const activeFilter = regular.some((x) => format(x) === filter) ? filter : "Todo";
+  const activeFilter = regular.some((x) => format(x) === filter) ? filter : tr("Todo");
   const shown = regular.filter((x) => activeFilter === "Todo" || format(x) === activeFilter);
   const wide = shown.filter((x) => !isVertical(x));
   const vertical = shown.filter(isVertical);
@@ -237,23 +237,23 @@ export function Editorial({
           e.target.hidden = true;
       }}
     >
-      {data.demo && <strong>Vista previa privada · Simulación de directo</strong>}
+      {data.demo && <strong>{tr("Vista previa privada · Simulación de directo")}</strong>}
       <div className="ed-kicker">
         <Globe2 size={17} />
         {p ? (
           <>
-            <a href="/corresponsales">Corresponsales</a>
+            <a href={lp("/corresponsales")}>{tr("Corresponsales")}</a>
             <ChevronRight size={14} />
-            {s ? <a href={profile(p)}>{p.name}</a> : p.country}
+            {s ? <a href={lp(profile(p))}>{p.name}</a> : p.country}
           </>
         ) : (
-          "DelDeporte · Internacional"
+          tr("DelDeporte · Internacional")
         )}
       </div>
       {!p && (
         <header className="ed-intro">
-          <h1>Nuestra red de corresponsales</h1>
-          <p>El deporte desde el lugar donde sucede</p>
+          <h1>{tr("Nuestra red de corresponsales")}</h1>
+          <p>{tr("El deporte desde el lugar donde sucede")}</p>
         </header>
       )}
       {live.map((x) => (
@@ -265,21 +265,20 @@ export function Editorial({
         <div className={multiple ? "ed-many" : "ed-one"}>
           {data.people.map((a) => (
             <article className="ed-person" key={a.slug}>
-              <a href={profile(a)} className="ed-frame" aria-label={"Perfil de " + a.name}>
+              <a href={lp(profile(a))} className="ed-frame" aria-label={tr("Perfil de ") + a.name}>
                 <Photo p={a} lazy={multiple} />
                 <Portrait p={a} />
               </a>
               <div className="ed-details">
                 <Place p={a} />
                 <h2>
-                  <a href={profile(a)}>{a.name}</a>
+                  <a href={lp(profile(a))}>{a.name}</a>
                 </h2>
                 <b>{sports(a)}</b>
                 {!multiple && a.bio && (
                   <p>{a.bio.match(/^.*?[.!?](?:\s|$)/s)?.[0] || a.bio.slice(0, 185)}</p>
                 )}
-                <a className="ed-arrow" href={profile(a)}>
-                  Ver perfil <ArrowRight size={18} />
+                <a className="ed-arrow" href={lp(profile(a))}>{tr("Ver perfil ")}<ArrowRight size={18} />
                 </a>
               </div>
             </article>
@@ -290,22 +289,22 @@ export function Editorial({
           <header className="ed-project-hero">
             <Photo p={p} s={s} />
             <div className="ed-project-hero-copy">
-              <span className="ed-label">Proyecto editorial · {p.city}, {p.country}</span>
+              <span className="ed-label">{tr("Proyecto editorial · {0}, {1}", [p.city, p.country])}</span>
               <h1>{s.name}</h1>
               {madrid(s) && <p>{motto}</p>}
               {!!regular.length && (
                 <a className="ed-project-watch" href="#coberturas">
-                  <Play size={17} aria-hidden="true" /> Ver coberturas <ArrowRight size={17} aria-hidden="true" />
+                  <Play size={17} aria-hidden="true" />{tr(" Ver coberturas ")}<ArrowRight size={17} aria-hidden="true" />
                 </a>
               )}
             </div>
           </header>
           <div className="ed-project-byline">
-            <a className="ed-author" href={profile(p)}>
+            <a className="ed-author" href={lp(profile(p))}>
               <Portrait p={p} />
               <div>
                 <strong>{p.name}</strong>
-                <span className="ed-author-role">Ver perfil de corresponsal</span>
+                <span className="ed-author-role">{tr("Ver perfil de corresponsal")}</span>
               </div>
               <ChevronRight size={18} aria-hidden="true" />
             </a>
@@ -315,12 +314,12 @@ export function Editorial({
           <Sponsor s={s} />
           <div className="ed-project-commercial">
             <a href={"mailto:contacto@deldeporte.com?subject=" + encodeURIComponent("Patrocinio: " + s.name)}>
-              <Mail size={17} aria-hidden="true" /> Patrocina este proyecto <ArrowRight size={16} aria-hidden="true" />
+              <Mail size={17} aria-hidden="true" />{tr(" Patrocina este proyecto ")}<ArrowRight size={16} aria-hidden="true" />
             </a>
           </div>
           {topics?.length ? (
             <section className="ed-project-topics">
-              <h2 className="ed-title">Temas de cobertura</h2>
+              <h2 className="ed-title">{tr("Temas de cobertura")}</h2>
               <p className="ed-topics">
                 {topics.map((x) => <span key={x}>{x}</span>)}
               </p>
@@ -333,7 +332,7 @@ export function Editorial({
             <div className="ed-id">
               <Portrait p={p} />
               <div>
-                <span className="ed-label">Corresponsal de DelDeporte</span>
+                <span className="ed-label">{tr("Corresponsal de DelDeporte")}</span>
                 <h1>{p.name}</h1>
                 <div className="ed-meta">
                   <Place p={p} />
@@ -349,15 +348,13 @@ export function Editorial({
       )}
       {!s && projects.length > 0 && (
         <section>
-          <h2 className="ed-title">
-            Proyectos editoriales
-          </h2>
+          <h2 className="ed-title">{tr("Proyectos editoriales")}</h2>
           {projects.map((v) => {
             const a = owner(v);
             return (
               a && (
                 <article key={v.slug}>
-                  <a className="ed-feature" href={project(v)}>
+                  <a className="ed-feature" href={lp(project(v))}>
                     <Photo s={v} p={a} lazy />
                     <div>
                       <span>
@@ -378,9 +375,9 @@ export function Editorial({
       )}
       {!!regular.length && (
         <section id={s ? "coberturas" : undefined} className={s ? "ed-project-feed" : p ? "ed-profile-feed" : undefined}>
-          <h2 className="ed-title">{s ? "Últimas coberturas" : "Últimas publicaciones"}</h2>
+          <h2 className="ed-title">{s ? tr("Últimas coberturas") : tr("Últimas publicaciones")}</h2>
           <div className="ed-tabs">
-            {["Todo", "Artículo", "Vídeo", "Short", "Entrevista", "Fotografía", "Cobertura"]
+            {[tr("Todo"), tr("Artículo"), tr("Vídeo"), tr("Short"), tr("Entrevista"), tr("Fotografía"), tr("Cobertura")]
               .filter((t) => t === "Todo" || regular.some((x) => format(x) === t))
               .map((t) => (
                 <button key={t} aria-pressed={activeFilter === t} onClick={() => set(t)}>
@@ -390,13 +387,13 @@ export function Editorial({
           </div>
           {!!wide.length && (
             <div className="ed-standard">
-              {!!vertical.length && <h3 className="ed-format">{wide.every(x => x.video_url) ? "Videos" : "Más publicaciones"}</h3>}
+              {!!vertical.length && <h3 className="ed-format">{wide.every(x => x.video_url) ? tr("Videos") : tr("Más publicaciones")}</h3>}
               {cards(wide)}
             </div>
           )}
           {!!vertical.length && (
             <div className="ed-vertical">
-              <h3 className="ed-format">Shorts y videos verticales</h3>
+              <h3 className="ed-format">{tr("Shorts y videos verticales")}</h3>
               {cards(vertical)}
             </div>
           )}
@@ -404,30 +401,15 @@ export function Editorial({
       )}
       {!p && <TalentBanner origin="corresponsales" />}
       {(cityCredit || stadiumCredit) && (
-        <div className="ed-credit">
-          Fotografía{cityCredit && stadiumCredit ? "s" : ""} ·{" "}
-          {cityCredit && (
+        <div className="ed-credit">{tr("Fotografía{0} · ", [cityCredit && stadiumCredit ? "s" : ""])}{cityCredit && (
             <>
-              <a href="https://commons.wikimedia.org/wiki/File:Madrid_-_Sky_Bar_360º_(Hotel_Riu_Plaza_España),_vistas_19.jpg">
-                Madrid, Zarateman
-              </a>{" "}
-              (CC0){" "}
-            </>
+              <a href="https://commons.wikimedia.org/wiki/File:Madrid_-_Sky_Bar_360º_(Hotel_Riu_Plaza_España),_vistas_19.jpg">{tr("Madrid, Zarateman")}</a>{tr(" (CC0) ")}</>
           )}
           {cityCredit && stadiumCredit && " · "}
           {stadiumCredit && (
-            <>
-              Portadas del Bernabéu:{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Estadio_Santiago_Bernab%C3%A9u_Madrid.jpg">
-                Zoser
-              </a>{" "}
-              (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, encuadre adaptado);
-              alternativa:{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Estadio_Santiago_Bernabeu_(53988637843).jpg">
-                Daniel
-              </a>{" "}
-              (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, encuadre adaptado)
-            </>
+            <>{tr("Portadas del Bernabéu: ")}<a href="https://commons.wikimedia.org/wiki/File:Estadio_Santiago_Bernab%C3%A9u_Madrid.jpg">{tr("Zoser")}</a>{" "}
+              (<a href="https://creativecommons.org/licenses/by/4.0/">{tr("CC BY 4.0")}</a>{tr(", encuadre adaptado); alternativa: ")}<a href="https://commons.wikimedia.org/wiki/File:Estadio_Santiago_Bernabeu_(53988637843).jpg">{tr("Daniel")}</a>{" "}
+              (<a href="https://creativecommons.org/licenses/by/2.0/">{tr("CC BY 2.0")}</a>{tr(", encuadre adaptado)")}</>
           )}
         </div>
       )}

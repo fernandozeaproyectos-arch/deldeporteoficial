@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { articleVideo } from "@/lib/article-video";
 
 import { social, localAsset } from "@/lib/dispatch-media";
@@ -46,9 +47,7 @@ export function VideoEmbed({
           target="_blank"
           rel="noopener noreferrer"
           href={source.url}
-        >
-          Abrir en {source.name}
-        </a>
+        >{tr("Abrir en {0}", [source.name])}</a>
       </figure>
     );
   const video = articleVideo(url);
@@ -59,7 +58,7 @@ export function VideoEmbed({
         <div className="aspect-video w-full overflow-hidden rounded-md shadow-elegant">
           <iframe
             src={video.embedUrl}
-            title={title ?? "Video de la noticia"}
+            title={title ?? tr("Video de la noticia")}
             allow="encrypted-media; gyroscope; picture-in-picture; fullscreen"
             allowFullScreen
             loading="lazy"
@@ -73,9 +72,7 @@ export function VideoEmbed({
             href={video.url}
             target="_blank"
             rel="noopener noreferrer"
-          >
-            Ver el video en su fuente original
-          </a>
+          >{tr("Ver el video en su fuente original")}</a>
         </figcaption>
       </figure>
     );
@@ -86,12 +83,10 @@ export function VideoEmbed({
         controls
         preload="metadata"
         className="my-8 w-full rounded-md shadow-elegant"
-        aria-label={title ?? "Video de la noticia"}
+        aria-label={title ?? tr("Video de la noticia")}
       >
         <source src={video.url} />
-        <a href={video.url} target="_blank" rel="noopener noreferrer">
-          Ver el video original
-        </a>
+        <a href={video.url} target="_blank" rel="noopener noreferrer">{tr("Ver el video original")}</a>
       </video>
     );
   }
@@ -102,9 +97,7 @@ export function VideoEmbed({
         target="_blank"
         rel="noopener noreferrer"
         className="text-primary underline"
-      >
-        Ver el video en el sitio de origen
-      </a>
+      >{tr("Ver el video en el sitio de origen")}</a>
     </p>
   );
 }

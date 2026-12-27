@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowRight, GitCompareArrows, TrendingUp } from "lucide-react";
 
@@ -29,7 +30,7 @@ function useUnseen(view: AnalyticsView) {
 export function ViewCards({ view, onChange, ref }: { view: AnalyticsView; onChange: (view: AnalyticsView) => void; ref?: RefObject<HTMLDivElement | null> }) {
   const unseen = useUnseen(view);
   return (
-    <div ref={ref} role="group" aria-label="Vista de análisis" className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
+    <div ref={ref} role="group" aria-label={tr("Vista de análisis")} className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
       {VIEWS.map(({ id, name, Icon, text }) => {
         const active = view === id;
         return (
@@ -37,7 +38,7 @@ export function ViewCards({ view, onChange, ref }: { view: AnalyticsView; onChan
             key={id}
             type="button"
             aria-pressed={active}
-            aria-label={name}
+            aria-label={tr(name)}
             aria-describedby={`view-${id}`}
             data-unseen={unseen === id || undefined}
             onClick={() => onChange(id)}
@@ -45,11 +46,11 @@ export function ViewCards({ view, onChange, ref }: { view: AnalyticsView; onChan
           >
             <span className="flex items-center gap-2">
               <Icon className={`size-5 shrink-0 ${active ? "" : "text-analytics-gold"}`} aria-hidden="true" />
-              <span className="min-w-0 font-display text-xl leading-none tracking-wide sm:text-3xl">{name}</span>
+              <span className="min-w-0 font-display text-xl leading-none tracking-wide sm:text-3xl">{tr(name)}</span>
             </span>
-            <span id={`view-${id}`} className={`mt-1.5 text-xs leading-snug max-[359px]:hidden sm:text-sm ${active ? "" : "text-analytics-muted"}`}>{text}</span>
+            <span id={`view-${id}`} className={`mt-1.5 text-xs leading-snug max-[359px]:hidden sm:text-sm ${active ? "" : "text-analytics-muted"}`}>{tr(text)}</span>
             <span className={`mt-auto inline-flex items-center gap-1.5 pt-2 max-[359px]:pt-1 text-xs font-extrabold ${active ? "" : "text-analytics-gold"}`}>
-              {active ? "Estás aquí" : <>Abrir <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" aria-hidden="true" /></>}
+              {active ? tr("Estás aquí") : <>{tr("Abrir ")}<ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" aria-hidden="true" /></>}
             </span>
           </button>
         );
@@ -81,7 +82,7 @@ export function ViewBar({ view, onChange, after, until }: { view: AnalyticsView;
   }, [after, until]);
   if (!shown) return null;
   return (
-    <div data-view-bar role="group" aria-label="Cambiar de vista" className="analytics-rise fixed bottom-4 inset-x-3 z-40 grid grid-cols-2 gap-1 rounded-full border border-[#2C353F] bg-[#0E1217] p-1 shadow-xl sm:left-1/2 sm:right-auto sm:w-96 sm:-translate-x-1/2">
+    <div data-view-bar role="group" aria-label={tr("Cambiar de vista")} className="analytics-rise fixed bottom-4 inset-x-3 z-40 grid grid-cols-2 gap-1 rounded-full border border-[#2C353F] bg-[#0E1217] p-1 shadow-xl sm:left-1/2 sm:right-auto sm:w-96 sm:-translate-x-1/2">
       {VIEWS.map(({ id, name, Icon }) => (
         <button
           key={id}
@@ -91,7 +92,7 @@ export function ViewBar({ view, onChange, after, until }: { view: AnalyticsView;
           className={`flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-analytics-gold sm:text-sm ${view === id ? "bg-analytics-signal text-white" : "text-analytics-gold hover:bg-[#171D24]"}`}
         >
           <Icon className="size-4 shrink-0" aria-hidden="true" />
-          {id === "trends" ? <span>Radar<span className="sr-only"> Analytics</span></span> : name}
+          {id === "trends" ? <span>{tr("Radar")}<span className="sr-only">{tr(" Analytics")}</span></span> : name}
         </button>
       ))}
     </div>
@@ -105,7 +106,7 @@ export function ViewInvite({ title, text, action, onClick }: { title: string; te
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="font-display text-3xl font-normal leading-none tracking-wide">{title}</h2>
-          <p className="mt-1.5 text-sm text-analytics-muted">{text}</p>
+          <p className="mt-1.5 text-sm text-analytics-muted">{tr(text)}</p>
         </div>
         <button type="button" onClick={onClick} className="group inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-analytics-gold px-5 text-sm font-extrabold text-[#0E1217] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
           {action} <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" aria-hidden="true" />

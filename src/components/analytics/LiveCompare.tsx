@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -48,7 +49,7 @@ export default function LiveCompare({
           </p>
           {pill}
         </div>
-        <h3 id={id} className="sr-only">{f.home_team_name} vs. {f.away_team_name}</h3>
+        <h3 id={id} className="sr-only">{tr("{0} vs. {1}", [f.home_team_name, f.away_team_name])}</h3>
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-6">
           <Side name={f.home_team_name} logo={f.home_team_logo} place="Local" />
           <Score fixture={f} pending={state === "prox"} />
@@ -57,29 +58,26 @@ export default function LiveCompare({
         <div className="mt-3 text-center text-[11px] text-analytics-muted">{children}</div>
 
         {isLoading && (
-          <div className="mt-3 grid gap-3" aria-label="Cargando comparador">
+          <div className="mt-3 grid gap-3" aria-label={tr("Cargando comparador")}>
             {[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-xl bg-analytics-panel-strong motion-safe:animate-pulse" />)}
           </div>
         )}
         {!isLoading && !data && (
           <p className={`${box} text-sm text-analytics-muted`}>
-            {isError ? "No pudimos cargar el comparador. Inténtalo de nuevo en unos minutos." : "Todavía no hay suficientes partidos de estos equipos para compararlos."}
+            {isError ? tr("No pudimos cargar el comparador. Inténtalo de nuevo en unos minutos.") : tr("Todavía no hay suficientes partidos de estos equipos para compararlos.")}
           </p>
         )}
         {data && <Figures card={data} state={state} />}
 
         <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
-          <Link to="/analytics/partido/$slug" params={{ slug }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-analytics-signal px-5 text-sm font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-gold">
-            Ver análisis completo <ArrowRight className="size-4" aria-hidden="true" />
+          <Link to="/analytics/partido/$slug" params={{ slug }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-analytics-signal px-5 text-sm font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-gold">{tr("Ver análisis completo ")}<ArrowRight className="size-4" aria-hidden="true" />
           </Link>
           {data && (
             <Link to="/analytics/partido/$slug" params={{ slug }} hash="cuotas" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-analytics-gold px-5 text-sm font-bold text-analytics-gold hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-gold">
-              <Calculator className="size-4" aria-hidden="true" /> Calculadora de cuotas
-            </Link>
+              <Calculator className="size-4" aria-hidden="true" />{tr(" Calculadora de cuotas")}</Link>
           )}
           <button type="button" onClick={onClose} aria-expanded="true" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-bold text-analytics-muted hover:text-white focus-visible:outline-2 focus-visible:outline-analytics-gold sm:ml-auto">
-            <ChevronUp className="size-4" aria-hidden="true" /> Ocultar
-          </button>
+            <ChevronUp className="size-4" aria-hidden="true" />{tr(" Ocultar")}</button>
         </div>
       </article>
     </li>
@@ -125,48 +123,48 @@ function Figures({ card, state }: { card: CompareCard; state: "prox" | "live" | 
     <div className="analytics-rise">
       {e && (
         <section className={box}>
-          <h4 className={title}>{state === "prox" ? "Probabilidad estimada por nuestro modelo" : "Antes del partido, nuestro modelo daba"}</h4>
+          <h4 className={title}>{state === "prox" ? tr("Probabilidad estimada por nuestro modelo") : tr("Antes del partido, nuestro modelo daba")}</h4>
           <div aria-hidden="true" className="mt-3 flex h-3 gap-0.5">
             <span className="analytics-grow h-full rounded-l-full bg-analytics-signal" style={{ width: `${e.home}%` }} />
             <span className="analytics-grow h-full bg-analytics-draw" style={{ width: `${e.draw}%` }} />
             <span className="analytics-grow h-full rounded-r-full bg-analytics-gold" style={{ width: `${e.away}%` }} />
           </div>
           <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
-            {[[home.name, e.home], ["Empate", e.draw], [away.name, e.away]].map(([name, value], i) => (
+            {[[home.name, e.home], [tr("Empate"), e.draw], [away.name, e.away]].map(([name, value], i) => (
               <div key={i} className="flex min-w-0 flex-col-reverse justify-end">
                 <dt className="break-words text-[11px] text-analytics-muted sm:text-xs">{name}</dt>
                 <dd className="font-display text-3xl leading-tight tabular-nums sm:text-4xl">{value}%</dd>
               </div>
             ))}
           </dl>
-          {state !== "prox" && <p className="mt-2 text-[11px] text-analytics-muted sm:text-xs">No cambia con los goles ni con el minuto: se calculó con partidos anteriores.</p>}
+          {state !== "prox" && <p className="mt-2 text-[11px] text-analytics-muted sm:text-xs">{tr("No cambia con los goles ni con el minuto: se calculó con partidos anteriores.")}</p>}
         </section>
       )}
 
       <section className={box}>
-        <h4 className={title}>Forma reciente · más reciente primero</h4>
+        <h4 className={title}>{tr("Forma reciente · más reciente primero")}</h4>
         <div className="mt-3 grid gap-4 md:grid-cols-2">
           {sides.map((s, i) => (
             <div key={i} className="min-w-0">
               <p className="flex items-center gap-2 text-xs font-bold">
                 <TeamCrest name={s.name} className="size-6" />
-                <span className="min-w-0 break-words">{s.name} <span className="font-normal text-analytics-muted">{i ? "de visitante" : "en casa"}</span></span>
+                <span className="min-w-0 break-words">{s.name} <span className="font-normal text-analytics-muted">{i ? tr("de visitante") : tr("en casa")}</span></span>
               </p>
               {s.games.length ? (
                 <ol className="mt-2 grid grid-cols-5 gap-1.5">
                   {s.games.map((g, n) => (
-                    <li key={g.id} title={`${RESULT[g.result][0]} ${g.gf}–${g.ga} ante ${g.opponent}, ${day(g.date)}`} className="analytics-cell flex min-w-0 flex-col items-center gap-1 rounded-lg border border-analytics-line bg-analytics-panel px-0.5 py-2" style={{ animationDelay: `${n * 70}ms` }}>
-                      <span className="sr-only">{RESULT[g.result][0]} {g.gf} a {g.ga} ante {g.opponent}, {day(g.date)}</span>
+                    <li key={g.id} title={tr("{0} {1} a {2} ante {3}, {4}", [tr(RESULT[g.result][0]), g.gf, g.ga, g.opponent, day(g.date)])} className="analytics-cell flex min-w-0 flex-col items-center gap-1 rounded-lg border border-analytics-line bg-analytics-panel px-0.5 py-2" style={{ animationDelay: `${n * 70}ms` }}>
+                      <span className="sr-only">{tr("{0} {1} a {2} ante {3}, {4}", [tr(RESULT[g.result][0]), g.gf, g.ga, g.opponent, day(g.date)])}</span>
                       <span aria-hidden="true" className="contents">
                         <TeamCrest name={g.opponent} className="size-7" />
                         <span className="text-xs font-extrabold tabular-nums">{g.gf}–{g.ga}</span>
-                        <span className={`flex h-5 w-7 items-center justify-center rounded text-[11px] font-extrabold text-analytics-result-ink ${RESULT[g.result][1]}`}>{g.result}</span>
+                        <span className={`flex h-5 w-7 items-center justify-center rounded text-[11px] font-extrabold text-analytics-result-ink ${RESULT[g.result][1]}`}>{tr(g.result)}</span>
                       </span>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p className="mt-2 text-xs text-analytics-muted">Sin partidos anteriores confirmados.</p>
+                <p className="mt-2 text-xs text-analytics-muted">{tr("Sin partidos anteriores confirmados.")}</p>
               )}
             </div>
           ))}
@@ -174,7 +172,7 @@ function Figures({ card, state }: { card: CompareCard; state: "prox" | "live" | 
       </section>
 
       <section className={box}>
-        <h4 className={title}>Comparador</h4>
+        <h4 className={title}>{tr("Comparador")}</h4>
         <div className="mt-2 grid grid-cols-2 items-center gap-2 text-xs font-bold">
           {sides.map((s, i) => (
             <span key={i} className={`flex min-w-0 items-center gap-1.5 ${i ? "flex-row-reverse text-right" : ""}`}>
@@ -204,13 +202,9 @@ function Figures({ card, state }: { card: CompareCard; state: "prox" | "live" | 
             );
           })}
         </ul>
-        <p className="mt-1 text-[11px] leading-relaxed text-analytics-muted sm:text-xs">
-          Últimos {home.sample} de {home.name} en casa y {away.sample} de {away.name} de visitante, en {card.league}. Datos hasta {day(card.last)}. Los porcentajes cuentan partidos ya jugados, no lo que pasará en este.
-        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-analytics-muted sm:text-xs">{tr("Últimos {0} de {1} en casa y {2} de {3} de visitante, en {4}. Datos hasta {5}. Los porcentajes cuentan partidos ya jugados, no lo que pasará en este.", [home.sample, home.name, away.sample, away.name, card.league, day(card.last)])}</p>
       </section>
-      <p className="mt-3 text-[11px] text-analytics-muted sm:text-xs">
-        Son estimaciones y estadísticas, no una garantía ni una recomendación de apuesta. No conocen lesiones, alineaciones ni expulsiones. +18
-      </p>
+      <p className="mt-3 text-[11px] text-analytics-muted sm:text-xs">{tr("Son estimaciones y estadísticas, no una garantía ni una recomendación de apuesta. No conocen lesiones, alineaciones ni expulsiones. +18")}</p>
     </div>
   );
 }

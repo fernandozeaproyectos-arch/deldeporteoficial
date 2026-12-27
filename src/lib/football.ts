@@ -5,6 +5,7 @@
  * `football_fixtures` de Supabase, que alimenta el hook servidor
  * `/api/public/hooks/sync-live-football`.
  */
+import { locale, tr } from "@/lib/i18n/core";
 import { useEffect, useState } from "react";
 import { LIVE_DATA_EXPIRY_MS, isAwaitingKickoffConfirmation } from "./football-refresh-policy";
 
@@ -93,11 +94,11 @@ export const isUpcoming = (f: Fixture) =>
 /** Texto corto para la píldora de estado. */
 export function statusText(f: Fixture): string {
   if (isLive(f)) {
-    if (f.status_short === "HT") return "MEDIO TIEMPO";
-    if (f.status_short === "P") return "PENALES";
-    return f.elapsed != null ? `EN VIVO · ${f.elapsed}'` : "EN VIVO";
+    if (f.status_short === "HT") return tr("MEDIO TIEMPO");
+    if (f.status_short === "P") return tr("PENALES");
+    return f.elapsed != null ? tr("EN VIVO · {0}'", [f.elapsed]) : tr("EN VIVO");
   }
-  return STATUS_LABEL[f.status_short] ?? f.status_long ?? f.status_short;
+  return tr(STATUS_LABEL[f.status_short] ?? f.status_long ?? f.status_short);
 }
 
 /* ───────────── Tablero compartido (ticker, /en-vivo, /resultados, coberturas) ───────────── */
@@ -138,13 +139,13 @@ export function boardState(f: Fixture, now: number = Date.now()): BoardState | n
 
 /** Texto corto del tablero para cada estado. */
 export function boardLabel(f: Fixture, state: BoardState, stale = false): string {
-  if (state === "prox") return "PROX";
-  if (state === "fin") return "FIN";
-  if (f.status_short === "HT" || f.status_short === "BT") return "DESCANSO";
-  if (f.status_short === "P") return "PENALES";
+  if (state === "prox") return tr("PROX");
+  if (state === "fin") return tr("FIN");
+  if (f.status_short === "HT" || f.status_short === "BT") return tr("DESCANSO");
+  if (f.status_short === "P") return tr("PENALES");
   // Si el dato está demorado no presentamos el minuto como información reciente.
-  if (stale) return "EN VIVO";
-  return f.elapsed != null ? `EN VIVO · ${f.elapsed}'` : "EN VIVO";
+  if (stale) return tr("EN VIVO");
+  return f.elapsed != null ? tr("EN VIVO · {0}'", [f.elapsed]) : tr("EN VIVO");
 }
 
 /** Prioridad de competiciones: Liga MX, Champions, LaLiga, Premier League. */
@@ -241,7 +242,7 @@ export function useUserTimeZone(): string | null {
 }
 
 export function formatKickoff(iso: string, timeZone: string, withDate = true): string {
-  return new Intl.DateTimeFormat("es-MX", {
+  return new Intl.DateTimeFormat(locale(), {
     ...(withDate ? { weekday: "short", day: "numeric", month: "short" } : {}),
     hour: "numeric",
     minute: "2-digit",

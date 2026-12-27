@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n/core";
 import { ShareButton } from "@/components/share/ShareButton";
 import { titleCard } from "@/lib/share-cards";
 import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
@@ -74,7 +75,7 @@ export function SeasonOutlook({
       id="outlook-title"
       className="mt-1 font-display text-3xl font-normal tracking-wide sm:text-4xl"
     >
-      {outlook?.kind === "league" || !outlook ? "Título y descenso" : "Camino al título"}
+      {outlook?.kind === "league" || !outlook ? tr("Título y descenso") : tr("Camino al título")}
     </h2>
   );
   if (!outlook)
@@ -83,13 +84,9 @@ export function SeasonOutlook({
         <div>
           {label}
           {title}
-          <p className="mt-2 max-w-3xl text-sm text-analytics-muted">
-            Sin probabilidades para {data.league.name}:{" "}
-            {data.archive
-              ? `su archivo termina el ${day(data.coverage.last)} y no incluye la temporada actual.`
-              : "nuestro modelo todavía no contempla su formato de torneos y eliminatorias."}{" "}
-            Preferimos no mostrar una cifra antes que inventarla.
-          </p>
+          <p className="mt-2 max-w-3xl text-sm text-analytics-muted">{tr("Sin probabilidades para {0}: {1} Preferimos no mostrar una cifra antes que inventarla.", [data.league.name, data.archive
+              ? tr("su archivo termina el {0} y no incluye la temporada actual.", [day(data.coverage.last)])
+              : tr("nuestro modelo todavía no contempla su formato de torneos y eliminatorias.")])}</p>
         </div>
       </section>
     );
@@ -100,15 +97,15 @@ export function SeasonOutlook({
   };
   const hasPlayoff = league && outlook.rows.some((r) => r.playoff > 0);
   const columns: [Key | "expected", string][] = [
-    ["title", "Campeón"],
-    ["top", league ? "Top 4" : "Top 8"],
+    ["title", tr("Campeón")],
+    ["top", league ? tr("Top 4") : tr("Top 8")],
     ...(league
       ? hasPlayoff
-        ? ([["playoff", "Promoción"]] as [Key, string][])
+        ? ([["playoff", tr("Promoción")]] as [Key, string][])
         : []
-      : ([["playoff", "Puestos 9 a 24"]] as [Key, string][])),
-    ["down", league ? "Descenso" : "Eliminado en fase liga"],
-    ["expected", "Puntos esperados"],
+      : ([["playoff", tr("Puestos 9 a 24")]] as [Key, string][])),
+    ["down", league ? tr("Descenso") : tr("Eliminado en fase liga")],
+    ["expected", tr("Puntos esperados")],
   ];
   const by = (key: Key) =>
     [...outlook.rows].sort(
@@ -124,29 +121,21 @@ export function SeasonOutlook({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             {title}
-            <p className="mt-1 max-w-2xl text-sm text-analytics-muted">
-              Estimación de un modelo que simula {fmt(outlook.runs)} veces lo que falta de la
-              temporada {outlook.season}-{String(outlook.season + 1).slice(2)}. Datos hasta{" "}
-              {day(outlook.asOf + "T12:00:00Z")}; no usa los filtros de arriba.
-            </p>
+            <p className="mt-1 max-w-2xl text-sm text-analytics-muted">{tr("Estimación de un modelo que simula {0} veces lo que falta de la temporada {1}-{2}. Datos hasta {3}; no usa los filtros de arriba.", [fmt(outlook.runs), outlook.season, String(outlook.season + 1).slice(2), day(outlook.asOf + "T12:00:00Z")])}</p>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-analytics-gold bg-analytics-panel-strong p-3">
             <TeamCrest name={favourite.name} className="size-14" />
-            <p className="min-w-0 text-xs text-analytics-muted">
-              Mayor probabilidad de título
-              <strong className="block font-display text-2xl font-normal leading-tight text-analytics-ink">
+            <p className="min-w-0 text-xs text-analytics-muted">{tr("Mayor probabilidad de título")}<strong className="block font-display text-2xl font-normal leading-tight text-analytics-ink">
                 {favourite.name} · {chance(favourite.title)}
               </strong>
             </p>
           </div>
         </div>
-        <ShareButton className="mt-4" label="Compartir probabilidades" card={() => titleCard(data)} text={`¿Quién ganará ${data.league.name}? Estas son las probabilidades según el modelo de DelDeporte.`} path={`/analytics/${LEAGUE_SLUGS[data.league.id]}`} />
+        <ShareButton className="mt-4" label={tr("Compartir probabilidades")} card={() => titleCard(data)} text={tr("¿Quién ganará {0}? Estas son las probabilidades según el modelo de DelDeporte.", [data.league.name])} path={`/analytics/${LEAGUE_SLUGS[data.league.id]}`} />
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
           <div className="min-w-0">
             <h3 className="flex items-center gap-2 font-sans text-sm font-extrabold">
-              <Trophy className="size-5 text-analytics-gold" aria-hidden="true" /> Ganar{" "}
-              {league ? "la liga" : "la Champions"}
-            </h3>
+              <Trophy className="size-5 text-analytics-gold" aria-hidden="true" />{tr(" Ganar {0}", [league ? tr("la liga") : tr("la Champions")])}</h3>
             <Bars
               rows={by("title").slice(0, 6)}
               field="title"
@@ -157,7 +146,7 @@ export function SeasonOutlook({
           <div className="min-w-0">
             <h3 className="flex items-center gap-2 font-sans text-sm font-extrabold">
               <ShieldAlert className="size-5 text-analytics-gold" aria-hidden="true" />{" "}
-              {league ? "Descender" : "Quedar eliminado en la fase liga"}
+              {league ? tr("Descender") : tr("Quedar eliminado en la fase liga")}
             </h3>
             <Bars
               rows={by("down").slice(0, 6)}
@@ -168,14 +157,12 @@ export function SeasonOutlook({
           </div>
         </div>
         <details className="mt-4 rounded-xl border border-analytics-line p-3">
-          <summary className="min-h-8 cursor-pointer text-sm font-extrabold">
-            Ver los {rows.length} equipos
-          </summary>
+          <summary className="min-h-8 cursor-pointer text-sm font-extrabold">{tr("Ver los {0} equipos", [rows.length])}</summary>
           <div
             className="mt-2 overflow-x-auto"
             tabIndex={0}
             role="region"
-            aria-label="Probabilidades por equipo"
+            aria-label={tr("Probabilidades por equipo")}
           >
             <table
               data-outlook
@@ -186,15 +173,9 @@ export function SeasonOutlook({
                   <th
                     scope="col"
                     className="sticky left-0 z-10 w-36 bg-analytics-panel px-2 text-left sm:w-56"
-                  >
-                    Equipo
-                  </th>
-                  <th scope="col" className="px-1">
-                    PJ
-                  </th>
-                  <th scope="col" className="px-1">
-                    Puntos
-                  </th>
+                  >{tr("Equipo")}</th>
+                  <th scope="col" className="px-1">{tr("PJ")}</th>
+                  <th scope="col" className="px-1">{tr("Puntos")}</th>
                   {columns.map(([key, name]) => (
                     <th
                       key={key}
@@ -240,14 +221,9 @@ export function SeasonOutlook({
           </div>
         </details>
         <p className="mt-4 text-xs leading-relaxed text-analytics-muted">
-          <strong className="text-analytics-ink">Cómo leerlo:</strong> 20% significa que ocurrió en
-          1 de cada 5 simulaciones; no es una certeza ni una recomendación de apuesta. El modelo
-          solo conoce marcadores: ignora lesiones, fichajes, sanciones y calendario.{" "}
-          {league
-            ? `Desempata por diferencia de goles, aunque el reglamento pueda usar otro criterio${hasPlayoff ? "; «Promoción» es el puesto que defiende la categoría en una eliminatoria" : ""}. Si falta algún marcador en el archivo, ese partido se simula.`
-            : "Es menos fiable que en las ligas: hay pocos partidos por equipo y los rivales que faltan se sortean al azar, porque el archivo no incluye el calendario."}{" "}
-          +18, juega con responsabilidad.
-        </p>
+          <strong className="text-analytics-ink">{tr("Cómo leerlo:")}</strong>{tr(" 20% significa que ocurrió en 1 de cada 5 simulaciones; no es una certeza ni una recomendación de apuesta. El modelo solo conoce marcadores: ignora lesiones, fichajes, sanciones y calendario. {0} +18, juega con responsabilidad.", [league
+            ? tr("Desempata por diferencia de goles, aunque el reglamento pueda usar otro criterio{0}. Si falta algún marcador en el archivo, ese partido se simula.", [hasPlayoff ? tr("; «Promoción» es el puesto que defiende la categoría en una eliminatoria") : ""])
+            : tr("Es menos fiable que en las ligas: hay pocos partidos por equipo y los rivales que faltan se sortean al azar, porque el archivo no incluye el calendario.")])}</p>
       </div>
     </section>
   );

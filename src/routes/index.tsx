@@ -1,3 +1,5 @@
+import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { locale, tr } from "@/lib/i18n/core";
 import { HomeAnalytics, homeRacesQuery } from "@/components/HomeAnalytics";
 import { ClubsAndPlayers, newsPlayersQuery } from "@/components/profiles/Discover";
 import { RadarPreview, radarPreviewQuery } from "@/components/radar/RadarPreview";
@@ -31,11 +33,11 @@ import { HOME_SOCIAL_IMAGE, HOME_SOCIAL_IMAGE_ALT, HOME_SOCIAL_TITLE, HOME_SOCIA
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const min = Math.floor(diff / 60000);
-  if (min < 1) return "Ahora mismo";
-  if (min < 60) return `Hace ${min} min`;
+  if (min < 1) return tr("Ahora mismo");
+  if (min < 60) return tr("Hace {0} min", [min]);
   const h = Math.floor(min / 60);
-  if (h < 24) return `Hace ${h} h`;
-  return new Intl.DateTimeFormat("es-MX", {
+  if (h < 24) return tr("Hace {0} h", [h]);
+  return new Intl.DateTimeFormat(locale(), {
     day: "numeric",
     month: "short",
     timeZone: "America/Mexico_City",
@@ -43,7 +45,7 @@ function timeAgo(iso: string): string {
 }
 
 function formatHomeDate(iso: string): string {
-  return new Intl.DateTimeFormat("es-MX", {
+  return new Intl.DateTimeFormat(locale(), {
     day: "numeric",
     month: "short",
     timeZone: "America/Mexico_City",
@@ -73,15 +75,15 @@ const feedQuery = queryOptions({
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DelDeporte.com — Fútbol, F1, NBA, Tenis, NFL y MotoGP" },
+      { title: tr("DelDeporte.com — Fútbol, F1, NBA, Tenis, NFL y MotoGP") },
       {
         name: "description",
         content:
-          "Portal de noticias deportivas con cobertura 24/7: fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP. Marcadores y resultados de fútbol en directo.",
+          tr("Portal de noticias deportivas con cobertura 24/7: fútbol, Fórmula 1, NBA, tenis, NFL y MotoGP. Marcadores y resultados de fútbol en directo."),
       },
       { property: "og:title", content: HOME_SOCIAL_TITLE },
       { property: "og:description", content: HOME_SOCIAL_DESCRIPTION },
-      { property: "og:url", content: "https://deldeporte.com/" },
+      { property: "og:url", content: pageUrl("https://deldeporte.com/") },
       { property: "og:type", content: "website" },
       { property: "og:image", content: HOME_SOCIAL_IMAGE },
       { property: "og:image:secure_url", content: HOME_SOCIAL_IMAGE },
@@ -95,7 +97,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:image", content: HOME_SOCIAL_IMAGE },
       { name: "twitter:image:alt", content: HOME_SOCIAL_IMAGE_ALT },
     ],
-    links: [{ rel: "canonical", href: "https://deldeporte.com/" }],
+    links: pageLinks("https://deldeporte.com/"),
   }),
   loader: async ({ context }) => {
     // El ticker se precarga en el servidor; nunca llama a API-Football.
@@ -205,7 +207,7 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <h1 className="sr-only">Noticias deportivas: fútbol, Fórmula 1, NBA, NFL, tenis y MotoGP</h1>
+      <h1 className="sr-only">{tr("Noticias deportivas: fútbol, Fórmula 1, NBA, NFL, tenis y MotoGP")}</h1>
       <div className="mx-auto flex max-w-[1600px] gap-6 px-2 xl:px-4">
         <main className="min-w-0 flex-1 pb-12">
 
@@ -225,9 +227,7 @@ function Home() {
                 </div>
                 {related.length > 0 && <aside className="lg:col-span-4">
                   <div className="flex lg:h-[540px] flex-col rounded-lg border border-border bg-card">
-                    <h3 className="border-b border-border px-4 py-3 font-display text-sm font-bold uppercase tracking-widest text-primary">
-                      Lo más importante
-                    </h3>
+                    <h3 className="border-b border-border px-4 py-3 font-display text-sm font-bold uppercase tracking-widest text-primary">{tr("Lo más importante")}</h3>
                     <div className="flex-1 overflow-y-auto">
                       {leadStory && (
                         <CoverBoundary><Link
@@ -240,7 +240,7 @@ function Home() {
                           </div>
                           <div className="min-w-0">
                           <div className="text-[10px] font-bold uppercase tracking-widest text-primary flex flex-wrap items-center gap-1.5">
-                            {CATEGORY_MAP[leadStory.category]?.short ?? leadStory.category}
+                            {tr(CATEGORY_MAP[leadStory.category]?.short ?? leadStory.category)}
                             <FootballTag region={leadStory.region} />
                           </div>
                           <h4 className="mt-1 font-sans text-[17px] font-bold leading-snug tracking-tight break-words hover:text-primary">
@@ -263,7 +263,7 @@ function Home() {
                               <div className="aspect-[4/3] w-32 shrink-0 self-start overflow-hidden rounded sm:w-40 lg:aspect-video lg:w-20"><ArticleCardImage article={a} /></div>
                               <div className="min-w-0">
                                 <div className="text-[10px] font-bold uppercase tracking-widest text-primary flex flex-wrap items-center gap-1.5">
-                                  {CATEGORY_MAP[a.category]?.short ?? a.category}
+                                  {tr(CATEGORY_MAP[a.category]?.short ?? a.category)}
                                   <FootballTag region={a.region} />
                                 </div>
                                 <h4 className="mt-0.5 font-sans text-[15px] font-semibold leading-snug tracking-tight lg:text-sm break-words hover:text-primary">
@@ -288,7 +288,7 @@ function Home() {
             {/* Fútbol */}
             {futbol.length > 0 && (
               <section className="mx-auto max-w-[1400px] px-4 mt-12">
-                    <SectionTitle title="Fútbol" slug="futbol" />
+                    <SectionTitle title={tr("Fútbol")} slug="futbol" />
                     <CategoryMosaic articles={futbol} onCoverUnavailable={markFailedCover} className="mt-5" />
               </section>
             )}
@@ -303,9 +303,7 @@ function Home() {
                       <span className="relative flex h-2 w-2">
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-                      </span>
-                      Ahora
-                    </h3>
+                      </span>{tr("Ahora")}</h3>
                     <div className="space-y-4">
                       {sidebar.map((a) => (
                         <div key={a.id}>
@@ -326,7 +324,7 @@ function Home() {
             <div className="mx-auto max-w-[1400px] px-4"><TalentBanner origin="portada" /></div>
             {/* F1 */}
             {f1.length > 0 && (
-              <SectionBlock title="Fórmula 1" slug="formula-1" subtitle="Pilotos, escuderías y Grandes Premios">
+              <SectionBlock title={tr("Fórmula 1")} slug="formula-1" subtitle={tr("Pilotos, escuderías y Grandes Premios")}>
                 <CategoryMosaic articles={f1} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
@@ -344,14 +342,14 @@ function Home() {
             )}
 
             {otrosDeportes.length > 0 && (
-              <SectionBlock title="Más deportes" slug="otros-deportes" subtitle="Tenis, boxeo, UFC, béisbol, motociclismo, golf y otras disciplinas">
+              <SectionBlock title={tr("Más deportes")} slug="otros-deportes" subtitle={tr("Tenis, boxeo, UFC, béisbol, motociclismo, golf y otras disciplinas")}>
                 <CategoryMosaic articles={otrosDeportes} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
 
             {/* Historias */}
             {historias.length > 0 && (
-              <SectionBlock title="Historias" slug="historias" subtitle="Más allá del marcador">
+              <SectionBlock title={tr("Historias")} slug="historias" subtitle={tr("Más allá del marcador")}>
                 <CategoryMosaic articles={historias} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
@@ -394,9 +392,7 @@ function SectionTitle({ title, slug, subtitle }: { title: string; slug?: string;
           to="/categoria/$slug"
           params={{ slug }}
           className="shrink-0 whitespace-nowrap text-xs font-bold uppercase tracking-widest text-primary hover:underline"
-        >
-          Ver todo →
-        </Link>
+        >{tr("Ver todo →")}</Link>
       )}
     </div>
   );
@@ -428,10 +424,8 @@ function SectionBlock({
 function EmptyState() {
   return (
     <div className="rounded-lg border border-border bg-card p-12 text-center">
-      <h1 className="font-display text-4xl">Preparando la redacción…</h1>
-      <p className="mt-3 text-muted-foreground">
-        Estamos generando las primeras noticias del día. Vuelve en unos minutos o recarga la página.
-      </p>
+      <h1 className="font-display text-4xl">{tr("Preparando la redacción…")}</h1>
+      <p className="mt-3 text-muted-foreground">{tr("Estamos generando las primeras noticias del día. Vuelve en unos minutos o recarga la página.")}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         {PUBLIC_CATEGORIES.map((c) => (
           <Link
@@ -440,7 +434,7 @@ function EmptyState() {
             params={{ slug: c.slug }}
             className="rounded border border-border px-3 py-1.5 text-xs font-semibold uppercase tracking-widest hover:bg-secondary"
           >
-            {CATEGORY_MAP[c.slug].short}
+            {tr(CATEGORY_MAP[c.slug].short)}
           </Link>
         ))}
       </div>

@@ -1,3 +1,4 @@
+import { locale, tr } from "@/lib/i18n/core";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -56,9 +57,9 @@ export function MatchDetail({
     <div className="border-t border-border bg-secondary/30">
       <nav className="flex gap-1 border-b border-border bg-background/60 px-3 py-2">
         {([
-          ["map", "Mapa de eventos"],
-          ["lineups", "Alineaciones"],
-          ["events", "Relato"],
+          ["map", tr("Mapa de eventos")],
+          ["lineups", tr("Alineaciones")],
+          ["events", tr("Relato")],
         ] as const).map(([id, label]) => (
           <button
             key={id}
@@ -76,7 +77,7 @@ export function MatchDetail({
       </nav>
 
       {isLoading && !data ? (
-        <p className="px-3 py-4 text-xs text-muted-foreground">Cargando datos del partido…</p>
+        <p className="px-3 py-4 text-xs text-muted-foreground">{tr("Cargando datos del partido…")}</p>
       ) : (
         <div className="px-3 py-3">
           {section === "map" && (
@@ -235,22 +236,20 @@ function EventsMap({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-2 font-semibold">
           <span className="text-foreground">{homeTeam}</span>
-          <span className="text-muted-foreground">← ataca · ataca →</span>
+          <span className="text-muted-foreground">{tr("← ataca · ataca →")}</span>
           <span className="text-foreground">{awayTeam}</span>
         </div>
         <div className="flex items-center gap-2">
           {live && (
             <span className="inline-flex items-center gap-1 rounded bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600">
-              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
-              En vivo · actualiza cada 5s
-            </span>
+              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />{tr("En vivo · actualiza cada 5s")}</span>
           )}
           <div className="flex gap-1">
             {([
-              ["all", "Todos"],
-              ["goal", "Goles"],
-              ["shot", "Tiros"],
-              ["card", "Tarjetas"],
+              ["all", tr("Todos")],
+              ["goal", tr("Goles")],
+              ["shot", tr("Tiros")],
+              ["card", tr("Tarjetas")],
             ] as const).map(([id, l]) => (
               <button
                 key={id}
@@ -308,26 +307,23 @@ function EventsMap({
 
         {filtered.length === 0 && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <p className="rounded bg-black/50 px-3 py-1.5 text-xs text-white">Aún no hay eventos registrados.</p>
+            <p className="rounded bg-black/50 px-3 py-1.5 text-xs text-white">{tr("Aún no hay eventos registrados.")}</p>
           </div>
         )}
       </div>
 
 
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-        <Legend color="#16a34a" label="Gol" />
-        <Legend color="#f97316" label="Penal" />
-        <Legend color="#eab308" label="Amarilla" />
-        <Legend color="#dc2626" label="Roja" />
-        <Legend color="#a855f7" label="Tiro" />
-        <Legend color="#0ea5e9" label="Córner" />
-        <Legend color="#94a3b8" label="Falta / otros" />
+        <Legend color="#16a34a" label={tr("Gol")} />
+        <Legend color="#f97316" label={tr("Penal")} />
+        <Legend color="#eab308" label={tr("Amarilla")} />
+        <Legend color="#dc2626" label={tr("Roja")} />
+        <Legend color="#a855f7" label={tr("Tiro")} />
+        <Legend color="#0ea5e9" label={tr("Córner")} />
+        <Legend color="#94a3b8" label={tr("Falta / otros")} />
       </div>
-      <p className="mt-1 text-[10px] italic text-muted-foreground">
-        Cada punto es un evento real registrado por la fuente oficial (ESPN), ubicado en la zona típica de la jugada.
-        El tracking exacto de jugadores y balón requiere feeds ópticos con licencia y no está disponible en APIs públicas.
-        {updatedAt > 0 && (
-          <> · Última actualización {new Date(updatedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</>
+      <p className="mt-1 text-[10px] italic text-muted-foreground">{tr("Cada punto es un evento real registrado por la fuente oficial (ESPN), ubicado en la zona típica de la jugada. El tracking exacto de jugadores y balón requiere feeds ópticos con licencia y no está disponible en APIs públicas.")}{updatedAt > 0 && (
+          <>{tr(" · Última actualización {0}", [new Date(updatedAt).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" })])}</>
         )}
       </p>
     </div>
@@ -347,7 +343,7 @@ function Legend({ color, label }: { color: string; label: string }) {
 
 function Lineups({ lineups }: { lineups: Lineup[] }) {
   if (lineups.length === 0)
-    return <p className="text-xs text-muted-foreground">Aún no se publicaron las alineaciones.</p>;
+    return <p className="text-xs text-muted-foreground">{tr("Aún no se publicaron las alineaciones.")}</p>;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {lineups.map((l) => (
@@ -360,7 +356,7 @@ function Lineups({ lineups }: { lineups: Lineup[] }) {
               </span>
             )}
           </div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Titulares</div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{tr("Titulares")}</div>
           <ul className="mb-2 grid grid-cols-1 gap-0.5 text-xs">
             {l.starters.map((p, i) => (
               <li key={i} className="flex items-center gap-2">
@@ -372,7 +368,7 @@ function Lineups({ lineups }: { lineups: Lineup[] }) {
           </ul>
           {l.bench.length > 0 && (
             <>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Suplentes</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{tr("Suplentes")}</div>
               <ul className="grid grid-cols-1 gap-0.5 text-xs">
                 {l.bench.slice(0, 12).map((p, i) => (
                   <li key={i} className="flex items-center gap-2 text-muted-foreground">
@@ -394,9 +390,7 @@ function Lineups({ lineups }: { lineups: Lineup[] }) {
 function Commentary({ events }: { events: EventItem[] }) {
   if (events.length === 0)
     return (
-      <p className="text-xs text-muted-foreground">
-        Sin jugadas registradas todavía. Vuelve cuando empiece el partido.
-      </p>
+      <p className="text-xs text-muted-foreground">{tr("Sin jugadas registradas todavía. Vuelve cuando empiece el partido.")}</p>
     );
   return (
     <ol className="space-y-2 text-xs">

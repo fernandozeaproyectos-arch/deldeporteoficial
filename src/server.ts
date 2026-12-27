@@ -1,10 +1,11 @@
 import { legacyCategory } from "./lib/archive-links";
 import "./lib/error-capture";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { addMessages, langOfPath, serverLang, type Lang } from "./lib/i18n/core";
+import { addMessages, lang, langOfPath, serverLang, type Lang } from "./lib/i18n/core";
 import en from "./lib/i18n/messages/en";
 import pt from "./lib/i18n/messages/pt";
 import { toInternal } from "./lib/i18n/paths";
+import { isTranslated } from "./lib/i18n/seo";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -55,6 +56,8 @@ function withSecurityHeaders(response: Response,path:string): Response {
   if (!type.includes("text/html")) return response;
   const headers = new Headers(response.headers);
   if(privateRoute(path)||response.status>=400) headers.set("X-Robots-Tag","noindex, noarchive");
+  // Una versión sin contenido traducido no se ofrece a los buscadores, diga lo que diga la página.
+  if(lang()!=="es"&&!isTranslated(path)) headers.set("X-Robots-Tag","noindex, follow");
   if(privateRoute(path)) headers.set("Cache-Control","private, no-store");
   if (!headers.has("X-Content-Type-Options")) headers.set("X-Content-Type-Options", "nosniff");
   if (!headers.has("Referrer-Policy")) headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -82,7 +85,7 @@ export default {
       });
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
+      return new Response(renderErrorPage(langOfPath(new URL(request.url).pathname)), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
