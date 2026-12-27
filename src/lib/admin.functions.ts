@@ -118,6 +118,13 @@ export const saveArticle = createServerFn({ method: "POST" })
     const roles = await requireAction(context, "save");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const now = new Date().toISOString();
+    // Editing a published story that keeps its cover publishes nothing new: it needs neither the
+    // turn of the automatic publisher nor another comparison with every cover on the site.
+    let keepsPublication = false;
+    if (data.id && data.status === "published" && allowed(roles, "publish")) {
+      const { data: current } = await supabaseAdmin.from("articles").select("status,image_url").eq("id", data.id).maybeSingle();
+      keepsPublication = current?.status === "published" && (current.image_url ?? null) === (data.image_url ?? null);
+    }
     const performSave = async (assertLease: () => Promise<void>) => {
     const isEditor = allowed(roles, "publish");
 
@@ -174,7 +181,7 @@ export const saveArticle = createServerFn({ method: "POST" })
     if (data.image_url && !String(data.image_caption ?? "").trim()) {
       extraReasons.push("Falta el pie de foto o descripción de la imagen.");
     }
-    if (["published", "scheduled"].includes(data.status)) {
+    if (!keepsPublication && ["published", "scheduled"].includes(data.status)) {
       const { loadCoverRegistry } = await import("@/lib/cover-registry.server");
       const { exclusiveCoverProblem } = await import("@/lib/cover-image.server");
       coverProblem = await exclusiveCoverProblem(data.image_url, await loadCoverRegistry(supabaseAdmin), data.id);
@@ -263,10 +270,10 @@ export const saveArticle = createServerFn({ method: "POST" })
       };
     }
     };
-    if (["published", "scheduled"].includes(data.status)) {
+    if (!keepsPublication && ["published", "scheduled"].includes(data.status)) {
       const { withRssCycleLease } = await import("@/lib/rss-cycle-lease.server");
-      const result = await withRssCycleLease(supabaseAdmin, performSave);
-      if (!("ok" in result)) throw new Error(result.error || "Hay una publicación en curso; vuelve a guardar en unos segundos.");
+      const result = await withRssCycleLease(supabaseAdmin, performSave, { reclaim: true });
+      if (!("ok" in result)) throw new Error(result.error || "La carga automática de noticias está publicando. Vuelve a guardar en uno o dos minutos; tu texto sigue aquí.");
       return result;
     }
     return performSave(async () => {});

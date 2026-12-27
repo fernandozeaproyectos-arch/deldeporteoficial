@@ -53,3 +53,20 @@ test("la pérdida del lease bloquea nuevas escrituras y libera sólo su propieta
   expect(published).toBe(false);
   expect(new Set(owners).size).toBe(1);
 });
+test("una publicación manual recupera el turno de un proceso cortado, nunca el de uno activo", async () => {
+  for (const abandoned of [true, false]) {
+    let free = false;
+    const filters: [string, string][] = [];
+    const query: any = {
+      update: () => query, eq: () => query,
+      gt: (field: string, value: string) => (filters.push([field, value]), query),
+      lt: (field: string, value: string) => (filters.push([field, value]), query),
+      select: async () => ((free = abandoned), { data: abandoned ? [{ key: "rss_cycle_lease" }] : [], error: null }),
+    };
+    const client = { rpc: async (name: string) => ({ data: name === "acquire_owned_rss_cycle" ? free : true, error: null }), from: () => query };
+    let ran = false;
+    await withRssCycleLease(client as never, async () => ((ran = true), { created: [] }), { reclaim: true });
+    expect(ran).toBe(abandoned);
+    expect(Date.now() - Date.parse(filters.find(([field]) => field === "updated_at")![1])).toBeGreaterThanOrEqual(150_000);
+  }
+});
