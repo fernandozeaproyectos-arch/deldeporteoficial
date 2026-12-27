@@ -10,6 +10,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { THEME_SCRIPT, watchTheme } from "@/lib/theme";
 import { GlobalLiveChat } from "@/components/GlobalLiveChat";
 import { Toaster } from "@/components/ui/sonner";
 import logoHorizontal from "@/assets/deldeporte-logo-horizontal.png.asset.json";
@@ -209,8 +210,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="es">
+    // The script below may add the dark class before React arrives.
+    <html lang="es" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -222,6 +225,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  useEffect(watchTheme, []);
   const { queryClient } = Route.useRouteContext();
 
   return (

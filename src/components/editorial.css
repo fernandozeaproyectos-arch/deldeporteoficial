@@ -343,7 +343,7 @@
 .ed-topics span:not(:last-child):after {
   content: "/";
   margin-left: 16px;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .ed-tabs button {
   cursor: pointer;
@@ -579,11 +579,9 @@
   align-items: center;
   min-height: 44px;
 }
-@media (prefers-color-scheme: dark) {
-  .dark .ed-red {
-    --green: #91eeb5;
-    --line: #395345;
-  }
+.dark .ed-red {
+  --green: #91eeb5;
+  --line: #395345;
 }
 
 .ed-format {

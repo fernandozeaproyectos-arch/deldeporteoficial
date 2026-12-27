@@ -391,7 +391,7 @@ export function Creator({ d, busy, msg, run, detail, clear, attachments }: Props
                   {["Reportaje", "Entrevista escrita"].map((label) => (
                     <button
                       type="button"
-                      className="rounded-lg border bg-white p-3 font-semibold text-primary"
+                      className="rounded-lg border bg-background p-3 font-semibold text-primary"
                       key={label}
                       onClick={() =>
                         open({

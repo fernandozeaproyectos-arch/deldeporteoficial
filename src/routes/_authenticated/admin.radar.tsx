@@ -90,7 +90,7 @@ function RadarAdmin() {
           if (!r.ok) throw new Error(("error" in r && r.error) || r.result);
         }, "Revisión terminada")}>Revisar ahora</button>}
       </div>
-      <p role={message?.bad ? "alert" : "status"} className={message ? `rounded-md p-3 text-sm ${message.bad ? "bg-[#B42318]/10 text-[#B42318]" : "bg-primary/10 text-primary"}` : "sr-only"}>{message?.text}</p>
+      <p role={message?.bad ? "alert" : "status"} className={message ? `rounded-md p-3 text-sm ${message.bad ? "bg-[#B42318]/10 text-red-700" : "bg-primary/10 text-primary"}` : "sr-only"}>{message?.text}</p>
 
       {tab === "videos" && (
         <section aria-label="Videos" className="space-y-3">
@@ -138,7 +138,7 @@ function VideoRow({ video: v, channel, act, busy }: { video: AdminVideo; channel
         <div className="mt-3 flex flex-wrap gap-2">
           {v.available && v.status !== "published" && <button type="button" disabled={busy} className={main} onClick={() => decide("published", "Video publicado")}>Aprobar</button>}
           {v.status === "pending" && <button type="button" disabled={busy} className={button} onClick={() => decide("rejected", "Video rechazado")}>Rechazar</button>}
-          {v.status === "published" && <button type="button" disabled={busy} className={button + " border-[#B42318]/40 text-[#B42318]"} onClick={() => decide("withdrawn", "Video retirado")}>Retirar ahora</button>}
+          {v.status === "published" && <button type="button" disabled={busy} className={button + " border-[#B42318]/40 text-red-700"} onClick={() => decide("withdrawn", "Video retirado")}>Retirar ahora</button>}
           {v.status === "published" && v.available && <button type="button" disabled={busy} className={button} onClick={() => act(() => decideRadarVideos({ data: { ids: [v.video_id], featureHours: featured ? 0 : 24 } }), featured ? "Ya no está destacado" : "Destacado durante 24 horas")}>{featured ? "Quitar destacado" : "Destacar 24 h"}</button>}
           {changed && <button type="button" disabled={busy} className={button} onClick={() => act(() => decideRadarVideos({ data: { ids: [v.video_id], labels: labels as never } }), "Etiquetas guardadas")}>Guardar etiquetas</button>}
           <a className={button} href={watchUrl(v.video_id)} target="_blank" rel="noopener noreferrer"><YouTubeIcon className="h-3" /> Ver en YouTube</a>
@@ -217,7 +217,7 @@ function Source({ channel: c, canEdit, act, busy }: { channel: AdminChannel; can
         <div className="mt-3 flex flex-wrap gap-2">
           {c.verified_at && c.status !== "active" && <button type="button" disabled={busy} className={main} onClick={() => save({ status: "active" }, "Fuente activada")}>Activar</button>}
           {c.status === "active" && <button type="button" disabled={busy} className={button} onClick={() => save({ status: "paused" }, "Fuente en pausa. Sus videos ya no se muestran.")}>Pausar</button>}
-          {c.status !== "blocked" && <button type="button" disabled={busy} className={button + " border-[#B42318]/40 text-[#B42318]"} onClick={() => save({ status: "blocked" }, "Fuente bloqueada. Sus videos ya no se muestran.")}>Bloquear</button>}
+          {c.status !== "blocked" && <button type="button" disabled={busy} className={button + " border-[#B42318]/40 text-red-700"} onClick={() => save({ status: "blocked" }, "Fuente bloqueada. Sus videos ya no se muestran.")}>Bloquear</button>}
         </div>
       )}
       {canEdit && c.status !== "blocked" && (

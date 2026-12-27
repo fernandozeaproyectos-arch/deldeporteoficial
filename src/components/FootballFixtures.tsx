@@ -287,7 +287,7 @@ export function MatchTime({
   if (!tz) return <span className="tabular-nums text-muted-foreground">—</span>;
   return (
     <span className="tabular-nums text-muted-foreground">
-      {formatKickoff(iso, tz, withDate)} · <span className="opacity-70">Hora local</span>
+      {formatKickoff(iso, tz, withDate)} · Hora local
     </span>
   );
 }

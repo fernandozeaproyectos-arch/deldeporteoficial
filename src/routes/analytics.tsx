@@ -886,7 +886,7 @@ function RankingSection({ data, onTeam }: { data: Analysis; onTeam: (id: number)
             <table data-ranking className="w-full min-w-[860px] border-separate border-spacing-0 text-center text-xs tabular-nums">
               <thead>
                 <tr>
-                  <th scope="col" className="sticky left-0 z-10 w-28 border-r border-analytics-line bg-white px-2 text-left font-bold min-[380px]:w-36 sm:w-52 sm:px-3">Equipo</th>
+                  <th scope="col" className="sticky left-0 z-10 w-28 border-r border-analytics-line bg-analytics-panel px-2 text-left font-bold min-[380px]:w-36 sm:w-52 sm:px-3">Equipo</th>
                   {metrics.map((m) => (
                     <th key={m.id} scope="col" aria-sort={m.id !== metric.id ? "none" : m.lowerIsBetter ? "ascending" : "descending"} className={m.id === metric.id ? "border-b-4 border-analytics-signal" : "border-b-4 border-transparent"}>
                       <button type="button" title={m.label} onClick={() => setSelected(m.id)} className="min-h-11 w-full px-1 font-bold leading-tight hover:text-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal">
@@ -899,7 +899,7 @@ function RankingSection({ data, onTeam }: { data: Analysis; onTeam: (id: number)
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.team.id}>
-                    <th scope="row" className="sticky left-0 z-10 border-r border-t border-analytics-line bg-white text-left">
+                    <th scope="row" className="sticky left-0 z-10 border-r border-t border-analytics-line bg-analytics-panel text-left">
                       <button type="button" onClick={() => onTeam(row.team.id)} className="min-h-11 w-full break-words px-2 py-1 text-left sm:px-3 font-semibold hover:text-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal"><Club name={row.team.name} /></button>
                     </th>
                     {metrics.map((m) => {
@@ -959,7 +959,7 @@ function ResultDonut({ summary, name }: { summary: Summary; name: string }) {
   const parts: [string, number, string][] = [
     ["Ganados", summary.wins, "#098926"],
     ["Empatados", summary.draws, "#DE9300"],
-    ["Perdidos", summary.losses, "#0E1217"],
+    ["Perdidos", summary.losses, "var(--analytics-ink)"],
   ];
   return (
     <article className="min-w-0 rounded-xl border border-analytics-line p-3 sm:p-4">
@@ -970,7 +970,7 @@ function ResultDonut({ summary, name }: { summary: Summary; name: string }) {
           const start = (parts.slice(0, i).reduce((sum, p) => sum + p[1], 0) / summary.sample) * 100;
           // A small surface gap separates segments unless one fills the ring.
           const length = share === 100 ? 100 : Math.max(0, share - 1);
-          return n ? <circle key={`${k}-${name}`} className="analytics-arc" cx="70" cy="70" r="55" pathLength="100" fill="none" stroke={color} strokeWidth="14" strokeDasharray={`${length} ${100 - length}`} strokeDashoffset={-start} transform="rotate(-90 70 70)" /> : null;
+          return n ? <circle key={`${k}-${name}`} className="analytics-arc" cx="70" cy="70" r="55" pathLength="100" fill="none" style={{ stroke: color }} strokeWidth="14" strokeDasharray={`${length} ${100 - length}`} strokeDashoffset={-start} transform="rotate(-90 70 70)" /> : null;
         })}
         <text x="70" y="74" textAnchor="middle" fontSize="28" fill="currentColor" className="font-display">{fmt(summary.winRate)}%</text>
         <text x="70" y="90" textAnchor="middle" fontSize="11" fill="currentColor">Victorias</text>

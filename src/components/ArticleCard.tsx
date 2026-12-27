@@ -182,7 +182,7 @@ function ArticleCardContent({ article, size = "md", row = false, videoPreviewUna
           {videoPreviewUnavailable ? <VideoCoverPlaceholder compact={row} /> : <SmartCover src={article.image_url} articleId={article.id} alt={article.title} fit={article.cover_fit} category={article.category} />}
         </div>
         <div className={`absolute inset-x-3 top-3 flex-wrap gap-1.5 ${row ? "hidden sm:flex" : "flex"}`}>
-          <span className="bg-primary/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
+          <span className="bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground">
             {cat?.short ?? article.category}
           </span>
           <FootballTag region={article.region} variant="badge" />

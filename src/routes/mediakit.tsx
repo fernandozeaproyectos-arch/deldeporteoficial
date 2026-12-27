@@ -644,7 +644,7 @@ function MediaKitPage() {
   };
 
   return (
-    <div style={{ background: PAPER, color: INK }} className="min-h-screen antialiased">
+    <div style={{ background: PAPER, color: INK }} className="theme-light min-h-screen antialiased">
       {/* ============ STICKY NAV ============ */}
       <header
         className="sticky top-0 z-50 border-b backdrop-blur-xl"
@@ -1056,7 +1056,7 @@ function Section({
       }}
     >
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
-        <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: GREEN }}>
+        <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: dark ? GREEN : GREEN_DEEP }}>
           {kicker}
         </div>
         <h2

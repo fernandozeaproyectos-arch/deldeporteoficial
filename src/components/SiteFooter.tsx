@@ -1,3 +1,4 @@
+import { ThemeOptions } from "./ThemeSwitcher";
 import { TalentLink } from "./TalentBanner";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Instagram, Mail, Rss } from "lucide-react";
@@ -49,6 +50,7 @@ export function SiteFooter() {
               </a>
             </li>
           </ul>
+          <div className="mt-4"><ThemeOptions /></div>
         </div>
         <div className="col-span-2 divide-y divide-border border-y border-border md:hidden">
           <FooterDisclosure title="Deportes"><SportsLinks /></FooterDisclosure>

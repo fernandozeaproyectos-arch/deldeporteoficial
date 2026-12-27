@@ -794,7 +794,7 @@ function Evolution({ r }: { r: Report }) {
                 <stop offset="100%" stopColor="#098926" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#DCDFDB" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis
               dataKey="day"
               tickFormatter={(d) =>

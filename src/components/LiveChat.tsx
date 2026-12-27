@@ -489,7 +489,7 @@ export function LiveChat({
   return (
     <div className={`flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-elegant ${className}`}>
       {/* Header */}
-      <div className="shrink-0 border-b border-border bg-foreground text-background">
+      <div className="shrink-0 border-b border-border bg-[#0E1217] text-white">
         <div className="flex items-center justify-between gap-2 px-3 py-2">
           <div className="flex min-w-0 items-center gap-2 font-display text-sm tracking-widest uppercase">
             <Flame className="h-4 w-4 shrink-0 text-accent" />
@@ -520,7 +520,7 @@ export function LiveChat({
             )}
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 px-3 pb-2 text-[11px] text-background/80">
+        <div className="flex items-center justify-between gap-2 px-3 pb-2 text-[11px] text-white/80">
           <span className="tabular-nums">
             👥 {(online + ambientOnline(topicData?.live ?? [])).toLocaleString("es-ES")} conectados
           </span>
@@ -531,14 +531,14 @@ export function LiveChat({
           )}
         </div>
         {topic && (
-          <div className="border-t border-background/10 bg-foreground/95 px-3 py-2 text-[11px] leading-snug">
+          <div className="border-t border-white/10 bg-[#0E1217] px-3 py-2 text-[11px] leading-snug">
             <span className="font-bold uppercase tracking-widest text-accent">Tema del momento</span>
-            <div className="break-words text-sm font-semibold text-background">{topic.title}</div>
-            <div className="text-[11px] text-background/70">{topic.subtitle}</div>
+            <div className="break-words text-sm font-semibold text-white">{topic.title}</div>
+            <div className="text-[11px] text-white/70">{topic.subtitle}</div>
           </div>
         )}
         {showRules && (
-          <div className="border-t border-background/10 bg-foreground px-3 py-2 text-[11px] text-background/85">
+          <div className="border-t border-white/10 bg-[#0E1217] px-3 py-2 text-[11px] text-white/85">
             <div className="mb-1 font-bold uppercase tracking-widest text-accent">Reglas de la comunidad</div>
             <ul className="list-disc space-y-0.5 pl-4">
               {COMMUNITY_RULES.map((r) => (

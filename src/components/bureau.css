@@ -60,8 +60,8 @@
 .bureau-desk button.story[aria-pressed="true"] {
   box-shadow: inset 4px 0 var(--primary);
 }
-.bureau-desk a {
-  color: var(--primary);
+.bureau-desk a:not(.bg-primary) {
+  color: var(--primary-text);
   font-weight: bold;
 }
 

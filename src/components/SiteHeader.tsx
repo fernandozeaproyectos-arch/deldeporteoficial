@@ -19,6 +19,7 @@ import "./site-header.css";
 import { FootballRegions } from "./FootballRegions";
 import { ScoreBar } from "./ScoreBar";
 import { useDebounce } from "@/hooks/use-debounce";
+import { ThemeMenu } from "./ThemeSwitcher";
 import { PeopleResults } from "./PeopleResults";
 import { ProfileResults, useProfileSearch } from "./profiles/Finder";
 import { openChat } from "@/lib/site-chrome";
@@ -208,6 +209,8 @@ export function SiteHeader() {
 
             {results && <div className="absolute right-0 top-full z-50 mt-2 hidden w-[420px] md:block">{results}</div>}
           </div>
+
+          <ThemeMenu />
 
           {/* Auth / Panel button */}
           <div ref={authWrapRef} className="site-header__auth relative flex items-center gap-1.5">

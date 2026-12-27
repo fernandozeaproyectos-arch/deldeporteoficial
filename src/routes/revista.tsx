@@ -499,7 +499,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
 // ── páginas del flipbook ───────────────────────────────────────────────
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0a0f1c] text-white">{children}</div>
+    <div className="relative h-full w-full overflow-hidden bg-[#0a0f1c] text-white [--primary-text:#4CCB6A]">{children}</div>
   );
 }
 
@@ -558,7 +558,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
               </div>
             ))}
           </div>
-          <div className="text-[0.6rem] uppercase tracking-widest text-white/40">
+          <div className="text-[0.6rem] uppercase tracking-widest text-white/60">
             {issue.total} notas publicadas en {issue.label}
           </div>
         </div>

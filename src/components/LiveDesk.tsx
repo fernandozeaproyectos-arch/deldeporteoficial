@@ -110,7 +110,7 @@ export function LiveActions({
     );
   }
   return (
-    <section className="my-3 rounded-xl border border-red-200 bg-red-50 p-4 text-slate-900">
+    <section className="my-3 rounded-xl border border-red-200 bg-red-50 p-4 text-foreground">
       <strong>🔴 EN VIVO · {item.title}</strong>
       <p>
         Hasta las{" "}
@@ -235,7 +235,7 @@ export function LiveForm({ d, run, done }: { d: Desk; run: Run; done: () => void
         </select>
       </label>
       {tt ? (
-        <div className="rounded-lg border bg-slate-50 p-3 text-slate-900">
+        <div className="rounded-lg border bg-secondary p-3 text-foreground">
           <a
             className="block py-2 font-semibold underline"
             target="_blank"

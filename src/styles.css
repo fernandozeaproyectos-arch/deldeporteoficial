@@ -47,9 +47,42 @@
   --color-analytics-result-ink: var(--analytics-result-ink);
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
+  /* The brand green is a background in both themes; as text on dark it needs a lighter step. */
+  --text-color-primary: var(--primary-text);
+  --text-color-destructive: var(--primary-text);
+  --text-color-analytics-signal: var(--analytics-signal-text);
+  /* Notices: the same class reads well in both themes. */
+  --text-color-red-600: var(--tone-red, var(--color-red-600));
+  --text-color-red-700: var(--tone-red, var(--color-red-700));
+  --text-color-red-800: var(--tone-red, var(--color-red-800));
+  --text-color-amber-600: var(--tone-amber, var(--color-amber-600));
+  --text-color-amber-700: var(--tone-amber, var(--color-amber-700));
+  --text-color-amber-800: var(--tone-amber, var(--color-amber-800));
+  --text-color-amber-900: var(--tone-amber, var(--color-amber-900));
+  --text-color-amber-950: var(--tone-amber, var(--color-amber-950));
+  --text-color-green-600: var(--tone-green, var(--color-green-600));
+  --text-color-green-700: var(--tone-green, var(--color-green-700));
+  --text-color-green-800: var(--tone-green, var(--color-green-800));
+  --text-color-emerald-600: var(--tone-green, var(--color-emerald-600));
+  --text-color-emerald-700: var(--tone-green, var(--color-emerald-700));
+  --text-color-blue-700: var(--tone-blue, var(--color-blue-700));
+  --text-color-gray-700: var(--tone-gray, var(--color-gray-700));
+  --text-color-orange-800: var(--tone-orange, var(--color-orange-800));
+  --background-color-red-50: var(--tone-red-soft, var(--color-red-50));
+  --background-color-red-100: var(--tone-red-soft, var(--color-red-100));
+  --background-color-amber-50: var(--tone-amber-soft, var(--color-amber-50));
+  --background-color-amber-100: var(--tone-amber-soft, var(--color-amber-100));
+  --background-color-green-50: var(--tone-green-soft, var(--color-green-50));
+  --background-color-green-100: var(--tone-green-soft, var(--color-green-100));
+  --background-color-emerald-100: var(--tone-green-soft, var(--color-emerald-100));
+  --background-color-blue-100: var(--tone-blue-soft, var(--color-blue-100));
+  --background-color-gray-200: var(--tone-gray-soft, var(--color-gray-200));
+  --background-color-orange-50: var(--tone-orange-soft, var(--color-orange-50));
 }
 
-:root {
+/* .theme-light keeps a printed-style page, such as the media kit, in its own colours. */
+:root, .theme-light {
+  color-scheme: light;
   --radius: 0.375rem;
 
   /* Light editorial sports palette: paper white, ink black, signal red, gold */
@@ -61,7 +94,9 @@
   --popover-foreground: oklch(0.18 0.012 250);
 
   --primary: oklch(0.55 0.17 145); /* logo green */
-  --primary-foreground: oklch(0.99 0.005 145);
+  --primary-foreground: #FFFFFF;
+  /* Same green, one step deeper: small text stays legible on tinted boxes. */
+  --primary-text: #077C20;
 
   --secondary: oklch(0.96 0.005 145);
   --secondary-foreground: oklch(0.18 0.012 145);
@@ -82,7 +117,8 @@
   --analytics-line: var(--border);
   /* Official brand green; small green text sits only on white or near-white panels. */
   --analytics-signal: #098926;
-  --analytics-signal-ink: var(--background);
+  --analytics-signal-text: #077C20;
+  --analytics-signal-ink: #FFFFFF;
   /* Official brand gold: marks and borders only on light panels (text stays in ink). */
   --analytics-gold: #DE9300;
   --analytics-win: oklch(0.74 0.15 155);
@@ -105,6 +141,53 @@
   --shadow-elegant: 0 18px 50px -22px oklch(0.18 0.012 145 / 0.25);
   --shadow-red: 0 8px 30px -8px oklch(0.55 0.17 145 / 0.35);
 }
+
+/* Dark theme: the editorial black of Analytics with the same green and gold. Paper stays light. */
+@media not print {
+  .dark {
+    color-scheme: dark;
+    --background: #0E1217;
+    --foreground: #F2F5F7;
+    --card: #151B22;
+    --card-foreground: #F2F5F7;
+    --popover: #171D24;
+    --popover-foreground: #F2F5F7;
+    --primary: #098926;
+    --primary-foreground: #FFFFFF;
+    --primary-text: #4CCB6A;
+    --secondary: #1C242C;
+    --secondary-foreground: #F2F5F7;
+    --muted: #1C242C;
+    --muted-foreground: #B4BDC6;
+    --accent: #DE9300;
+    --accent-foreground: #0E1217;
+    --gold: #DE9300;
+    --destructive: #098926;
+    --destructive-foreground: #FFFFFF;
+    --border: #2C353F;
+    --input: #66727F;
+    --ring: #4CCB6A;
+    --analytics-signal-text: #4CCB6A;
+    --shadow-elegant: 0 18px 50px -22px rgb(0 0 0 / 0.8);
+    --tone-red: #FF9E95;
+    --tone-red-soft: #3A1A1B;
+    --tone-amber: #F5C165;
+    --tone-amber-soft: #33270F;
+    --tone-green: #6ADB86;
+    --tone-green-soft: #12301C;
+    --tone-blue: #9CC2FF;
+    --tone-blue-soft: #172A45;
+    --tone-gray: #D5DBE0;
+    --tone-gray-soft: #2C353F;
+    --tone-orange: #FFB683;
+    --tone-orange-soft: #38230F;
+  }
+  /* Official logo and crests keep their colours, so they sit on white as in the shared pictures. */
+  .dark img[alt^="DelDeporte"]:not(.theme-light *) { width: auto; border-radius: 0.5rem; background: #FFFFFF; }
+  .dark img:is([src*="/teamlogos/"], [src*="/leaguelogos/"], [src*="api-sports.io"]):not(.theme-light *) { border-radius: 0.25rem; background: #FFFFFF; }
+  .dark .analytics-console { box-shadow: inset 0 0 0 1px var(--analytics-line); }
+}
+.theme-changing, .theme-changing *, .theme-changing *::before, .theme-changing *::after { transition: none !important; }
 
 
 
@@ -177,6 +260,7 @@
   --analytics-ink: #FFFFFF;
   --analytics-muted: #B4BDC6;
   --analytics-line: #2C353F;
+  --analytics-signal-text: #4CCB6A;
   color: var(--analytics-ink);
   background:
     radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--analytics-signal) 42%, transparent), transparent 42%),

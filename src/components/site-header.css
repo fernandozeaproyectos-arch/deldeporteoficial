@@ -2,6 +2,7 @@
 .site-header {
   --nav-ink: #112b42;
   --nav-signal: var(--primary);
+  --nav-signal-text: var(--primary-text);
 }
 .dark .site-header { --nav-ink: var(--foreground); }
 .site-header__nav { display: none; }
@@ -15,7 +16,7 @@
     position: sticky;
     top: 0;
     z-index: 50;
-    background: color-mix(in oklch, var(--background) 95%, transparent);
+    background: color-mix(in srgb, var(--background) 95%, transparent);
     backdrop-filter: blur(24px);
     box-shadow: 0 1px 3px rgb(0 0 0 / .1);
     transition: transform .22s ease;
@@ -50,7 +51,7 @@
   justify-content: flex-end;
   width: 60px;
   padding-inline-end: 8px;
-  color: var(--nav-signal);
+  color: var(--nav-signal-text);
   background: linear-gradient(to right, transparent, var(--background) 55%);
 }
 .site-header__chat:focus-visible,
@@ -93,16 +94,16 @@
 .site-header__link.active,
 .site-header__link[aria-current="page"],
 .site-header__football-toggle[aria-expanded="true"] {
-  color: var(--nav-signal);
-  background: color-mix(in oklch, var(--nav-signal) 7%, var(--background));
+  color: var(--nav-signal-text);
+  background: color-mix(in srgb, var(--nav-signal) 7%, var(--background));
 }
 .site-header__link.active::after,
 .site-header__link[aria-current="page"]::after { transform: scaleX(1); }
 @media (hover: hover) {
   .site-header__link:hover,
   .site-header__football-toggle:hover {
-    color: var(--nav-signal);
-    background: color-mix(in oklch, var(--nav-signal) 5%, var(--background));
+    color: var(--nav-signal-text);
+    background: color-mix(in srgb, var(--nav-signal) 5%, var(--background));
   }
   .site-header__link:hover::after { transform: scaleX(1); }
 }
@@ -113,7 +114,7 @@
   outline-offset: 2px;
 }
 .site-header__search-input:focus {
-  outline: 2px solid color-mix(in oklch, var(--nav-signal) 24%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--nav-signal) 24%, transparent);
   outline-offset: 1px;
 }
 
@@ -122,7 +123,7 @@
     position: sticky;
     top: 0;
     z-index: 50;
-    background: color-mix(in oklch, var(--background) 95%, transparent);
+    background: color-mix(in srgb, var(--background) 95%, transparent);
     backdrop-filter: blur(24px);
     box-shadow: 0 1px 3px rgb(0 0 0 / .1);
   }
@@ -202,3 +203,9 @@
   .site-header__bar, .site-header__link, .site-header__link::after,
   .site-header__football-toggle, .site-header__search-input { transition: none; }
 }
+.site-header__theme { width: 36px; height: 36px; }
+@media (max-width: 359.98px) {
+  .site-header__row { gap: 8px; padding-inline: 10px; }
+  .site-header__logo { height: 34px; }
+}
+.dark .site-header { --nav-ink: var(--foreground); }
