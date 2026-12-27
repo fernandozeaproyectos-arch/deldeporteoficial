@@ -4,7 +4,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChartNoAxesColumn } from "lucide-react";
 
-import { supabase } from "@/integrations/supabase/client";
+import { publicDb } from "@/lib/public-db";
 import { cn } from "@/lib/utils";
 import { MATCH_LEAGUES, matchSlug } from "@/lib/analytics/match-link";
 import { filterByLeague, fixtureLeague } from "@/lib/football-leagues";
@@ -35,7 +35,7 @@ type Mode = "live" | "results" | "calendar" | "board";
 
 async function loadFixtures(mode: Mode, leagueId: number | null = null): Promise<Fixture[]> {
   const now = new Date();
-  let q = supabase.from("football_fixtures").select(FIELDS);
+  let q = publicDb().from("football_fixtures").select(FIELDS);
   if (leagueId !== null) q = q.eq("league_id", fixtureLeague(leagueId));
   if (mode === "board") {
     q = q

@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { supabase } from "@/integrations/supabase/client";
+import { publicDb } from "@/lib/public-db";
 import { LeagueAnalytics } from "@/components/analytics/AnalyticsLink";
 import { shortTeamName } from "@/lib/team-names";
 import { LEAGUE_ORDER as ORDER, LEAGUE_NAMES as NAMES, fixtureLeague, leagueLogo } from "@/lib/football-leagues";
@@ -19,7 +19,7 @@ type Standing = { league_id: number; league_name: string; league_logo: string | 
 const standingsQuery = queryOptions({
   queryKey: ["standings"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("football_standings").select("league_id,league_name,league_logo,season,rows,updated_at");
+    const { data, error } = await publicDb().from("football_standings").select("league_id,league_name,league_logo,season,rows,updated_at");
     if (error) throw new Error(error.message);
     return ((data ?? []) as unknown as Standing[]).sort((a, b) => ORDER.indexOf(a.league_id) - ORDER.indexOf(b.league_id));
   },
