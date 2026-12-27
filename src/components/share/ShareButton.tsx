@@ -49,19 +49,20 @@ export function ShareButton({ card, text, path, label = "Compartir", className =
     try { await navigator.clipboard.writeText(shareUrl(to, "enlace")); setStatus("Enlace copiado."); }
     catch { setStatus("No se pudo copiar el enlace."); }
   };
-  /** Instagram has no web address to post to. On a phone it receives the picture alone, because a text next to it can hide Instagram from the list. */
-  const instagram = () => {
+  /** Instagram and TikTok have no web address to post to. On a phone they receive the picture alone, because a text next to it can hide them from the list. */
+  const toApp = (app: "Instagram" | "TikTok") => {
     if (!file) return;
     if (native && window.matchMedia("(pointer: coarse)").matches) {
       // Not awaited: the share sheet must open within the same tap.
-      const copied = navigator.clipboard?.writeText(shareUrl(to, "instagram")).then(() => true, () => false);
+      const copied = navigator.clipboard?.writeText(shareUrl(to, app.toLowerCase())).then(() => true, () => false);
       navigator.share({ files: [file] })
-        .then(async () => { if (await copied) setStatus("También copiamos el enlace, por si quieres pegarlo en tu historia."); })
-        .catch((e: Error) => { if (e.name !== "AbortError") setStatus("Tu dispositivo no pudo abrir Instagram. Descarga la imagen y publícala desde la aplicación."); });
+        .then(async () => { if (await copied) setStatus("También copiamos el enlace, por si quieres pegarlo en tu publicación."); })
+        .catch((e: Error) => { if (e.name !== "AbortError") setStatus(`Tu dispositivo no pudo abrir ${app}. Descarga la imagen y publícala desde la aplicación.`); });
       return;
     }
     const a = document.createElement("a");
     a.href = preview; a.download = "deldeporte.png"; a.click();
+    if (app === "TikTok") return setStatus("Imagen descargada. Pásala a tu teléfono y publícala como foto en la aplicación de TikTok.");
     window.open("https://www.instagram.com/", "_blank", "noopener");
     setStatus("Imagen descargada. En Instagram, pulsa Crear y elígela.");
   };
@@ -90,11 +91,10 @@ export function ShareButton({ card, text, path, label = "Compartir", className =
               </div>
               <div className="flex min-w-0 flex-col gap-2">
                 {native && <button type="button" onClick={send} className={option + " !border-primary !bg-primary !text-primary-foreground"}><Share2 className="size-4" aria-hidden="true" /> Enviar la imagen</button>}
-                <div className="grid grid-cols-2 gap-2"><button type="button" onClick={instagram} disabled={!file} className={option + " disabled:opacity-50"}>Instagram</button>{web.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer" className={option}>{name}</a>)}</div>
+                <div className="grid grid-cols-2 gap-2">{(["Instagram", "TikTok"] as const).map((app) => <button key={app} type="button" onClick={() => toApp(app)} disabled={!file} className={option + " disabled:opacity-50"}>{app}</button>)}{web.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer" className={option}>{name}</a>)}<button type="button" onClick={copy} className={option}><Copy className="size-4 shrink-0" aria-hidden="true" /> Copiar enlace</button></div>
                 <a href={preview || undefined} download="deldeporte.png" aria-disabled={!preview} className={option}><Download className="size-4" aria-hidden="true" /> Descargar la imagen</a>
-                <button type="button" onClick={copy} className={option}><Copy className="size-4" aria-hidden="true" /> Copiar el enlace</button>
                 <p role="status" className="min-h-5 text-sm text-muted-foreground">{status}</p>
-                <p className="text-xs text-muted-foreground">{native ? "«Enviar la imagen» e Instagram comparten la imagen; en el teléfono, elige la aplicación en la lista que se abre. WhatsApp, Facebook y X comparten el enlace." : "Instagram descarga la imagen para que la publiques. WhatsApp, Facebook y X comparten el enlace."}</p>
+                <p className="text-xs text-muted-foreground">{native ? "«Enviar la imagen», Instagram y TikTok comparten la imagen; en el teléfono, elige la aplicación en la lista que se abre. WhatsApp, Facebook y X comparten el enlace." : "Instagram y TikTok descargan la imagen para que la publiques. WhatsApp, Facebook y X comparten el enlace."}</p>
               </div>
             </div>
           </div>
