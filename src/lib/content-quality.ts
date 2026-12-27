@@ -1004,6 +1004,10 @@ export function sourceCopyReasons(articleText: string, sourceText?: string | nul
   return reasons;
 }
 
+/** Minimum length of a story written in the panel (automatic ones keep their own rule). */
+export const NEWSROOM_MIN_WORDS = 80;
+export const NEWSROOM_MIN_PARAGRAPHS = 2;
+
 export function reviewPublication(input: {
   title: string;
   excerpt: string;
@@ -1020,6 +1024,8 @@ export function reviewPublication(input: {
   articleType?: string | null;
   editorialMode?: "rss";
   preserveHeadline?: boolean;
+  /** Written by a person in the panel: every paragraph counts, even one close to the excerpt. */
+  newsroom?: boolean;
 }): PublicationReview {
 
   const headline = reviewHeadline(input.title, input.editorialMode === "rss" ? { minLength: 20, preserveComplete: true } : input.preserveHeadline ? { preserveComplete: true } : {});
@@ -1027,7 +1033,7 @@ export function reviewPublication(input: {
 
   let paragraphs = cleanEditorialField(input.content)
     .replace(/<[^>]+>/g, " ")
-    .split(/\n\n+/)
+    .split(input.newsroom ? /\n+/ : /\n\n+/)
     .map((p) => input.editorialMode === "rss" ? uniqueFactualSentences(p.trim()) : dedupeSentences(p.trim()))
     .filter(Boolean);
 
@@ -1035,6 +1041,7 @@ export function reviewPublication(input: {
   //    introducción que repite la entradilla y párrafos repetidos entre sí.
   if (
     input.editorialMode !== "rss" &&
+    !input.newsroom &&
     paragraphs.length > 1 &&
     excerpt &&
     overlap(contentTokens(paragraphs[0]!), contentTokens(excerpt)) > 0.75
@@ -1057,7 +1064,13 @@ export function reviewPublication(input: {
   }
   if (hasForbiddenPublicationText(excerpt)) reasons.push("La entradilla contiene texto residual de otro medio.");
   if (hasUnbalancedQuotes(content)) reasons.push("Comillas claramente incompletas en el contenido.");
-  if (paragraphs.length < 3 || content.length < 400) reasons.push("Contenido insuficiente tras la limpieza (mínimo tres párrafos).");
+  if (input.newsroom) {
+    const words = content.split(/\s+/).filter(Boolean).length;
+    if (words < NEWSROOM_MIN_WORDS || paragraphs.length < NEWSROOM_MIN_PARAGRAPHS)
+      reasons.push(
+        `La nota tiene ${words} ${words === 1 ? "palabra" : "palabras"} y ${paragraphs.length} ${paragraphs.length === 1 ? "párrafo" : "párrafos"}; el mínimo es ${NEWSROOM_MIN_WORDS} palabras y ${NEWSROOM_MIN_PARAGRAPHS} párrafos.`,
+      );
+  } else if (paragraphs.length < 3 || content.length < 400) reasons.push("Contenido insuficiente tras la limpieza (mínimo tres párrafos).");
   if (isTruncatedExcerpt(excerpt)) reasons.push("La entradilla está cortada a mitad de palabra o de frase.");
   // Residuos del sitio de origen, firmas ajenas y frases cortadas.
   if (hasNavigationResidue(`${input.title}\n${excerpt}\n${content}`)) {

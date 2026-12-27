@@ -172,6 +172,7 @@ export const saveArticle = createServerFn({ method: "POST" })
       sourceUrl: data.source_url ?? null,
       articleType: data.article_type,
       preserveHeadline: true,
+      newsroom: true,
     });
     const extraReasons: string[] = [];
     let coverProblem: string | null | undefined;

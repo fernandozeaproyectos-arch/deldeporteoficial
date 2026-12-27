@@ -152,6 +152,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         source: payload.source ?? null,
         sourceUrl: payload.source_url ?? null,
         articleType: payload.article_type,
+        newsroom: true,
       });
       const reasons = [...review.reasons];
       if (payload.image_url && !String(payload.image_credit ?? "").trim()) {
