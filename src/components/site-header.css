@@ -204,6 +204,10 @@
   .site-header__football-toggle, .site-header__search-input { transition: none; }
 }
 .site-header__theme { width: 36px; height: 36px; }
+/* Buscar, chat, idioma y tema caben junto al logotipo en teléfonos angostos. */
+@media (max-width: 389.98px) {
+  .site-header__row { gap: 8px; padding-inline: 10px; }
+}
 @media (max-width: 359.98px) {
   .site-header__row { gap: 6px; padding-inline: 8px; }
   .site-header__logo { height: 31px; }
