@@ -1,4 +1,4 @@
-import whiteLogo from "@/assets/deldeporte-logo-white.png";
+import officialLogo from "@/assets/deldeporte-logo-oficial.webp";
 import { crestUrl } from "@/lib/analytics/crests";
 
 /** What a shared picture says. The brand frame around it is always the same. */
@@ -28,7 +28,7 @@ async function bitmap(url: string | null) {
 export async function drawShareCard(card: ShareCard): Promise<Blob | null> {
   const crests = card.crests?.slice(0, 2) ?? [];
   const [logo, ...images] = await Promise.all([
-    bitmap(whiteLogo),
+    bitmap(officialLogo),
     ...crests.map((n) => bitmap(crestUrl(n)?.replace("w=96&h=96", "w=240&h=240") ?? null)),
     document.fonts.load("80px 'Bebas Neue'"), document.fonts.load("600 30px 'Inter Variable'"),
   ]).then((all) => all.slice(0, 1 + crests.length) as (ImageBitmap | null)[]);
@@ -58,12 +58,14 @@ export async function drawShareCard(card: ShareCard): Promise<Blob | null> {
   for (let i = 90; i < W; i += 90) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, H); c.stroke(); }
   for (let i = 90; i < H; i += 90) { c.beginPath(); c.moveTo(0, i); c.lineTo(W, i); c.stroke(); }
   c.fillStyle = "#098926"; c.fillRect(0, 0, W, 14);
-  if (logo) c.drawImage(logo, L - 8, 36, 400, (400 * logo.height) / logo.width);
-  else put("DELDEPORTE.COM", L, 112, 60, "#FFFFFF", { face: title });
-  put("ANALYTICS", R, 112, 58, "#DE9300", { align: "right", face: title });
+  // The official logo keeps its own colours, so it always sits on white; its empty margins are left out.
+  c.fillStyle = "#FFFFFF"; c.fillRect(0, 14, W, 138);
+  if (logo) c.drawImage(logo, 25, 168, 1872, 316, L, 39, 522, 88);
+  else put("DELDEPORTE.COM", L, 106, 64, "#098926", { face: title });
+  put("ANALYTICS", R, 104, 58, "#098926", { align: "right", face: title });
 
   const side = images.length ? 170 * images.length + 20 * (images.length - 1) : card.number ? 230 : 0;
-  put(card.kicker, L, 205, 32, "#B4BDC6", { weight: "600" });
+  put(card.kicker, L, 209, 32, "#B4BDC6", { weight: "600" });
   card.title.slice(0, 2).forEach((t, i) => {
     put(t, L, 305 + i * 114, 104, "#FFFFFF", { face: title, max: R - L - (side ? side + 30 : 0) });
     if (card.title.length > 1) { c.fillStyle = i ? "#DE9300" : "#098926"; c.fillRect(L, 320 + i * 114, 90, 6); }
