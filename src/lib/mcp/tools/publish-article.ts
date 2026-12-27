@@ -91,6 +91,7 @@ export default defineTool({
       seo_title: input.seo_title ? sanitizeText(input.seo_title) : null,
       seo_description: input.seo_description ? sanitizeText(input.seo_description) : null,
       featured: input.featured ?? false,
+      author: "Redacción DelDeporte",
       author_id: ctx.getUserId(),
       published_at: now,
       updated_at: now,

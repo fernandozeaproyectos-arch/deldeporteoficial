@@ -6,6 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { cleanEditorialField, reviewPublication } from "@/lib/content-quality";
+import { authorChoices, cleanAuthor } from "@/lib/article-authors";
 import { STORY_THEME_SLUGS, storyThemeProblem } from "@/lib/stories";
 
 const ROLES = ["admin", "editor", "redactor", "fotografo"] as const;
@@ -55,6 +56,17 @@ export const getAdminArticle = createServerFn({ method: "GET" })
     return { article: row };
   });
 
+/** Signatures offered in the editor. Only public names, never accounts. */
+export const listArticleAuthors = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAction(context, "publish");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await (supabaseAdmin as any).from("bureaus").select("name").eq("visible", true).order("name");
+    if (error) console.error("listArticleAuthors", error.message);
+    return authorChoices((data ?? []).map((row: { name: string }) => row.name));
+  });
+
 const ArticleInput = z.object({
   id: z.string().uuid().optional(),
   title: z.string().min(3),
@@ -94,7 +106,7 @@ const ArticleInput = z.object({
   seo_description: z.string().max(220).nullable().optional(),
   og_image: z.string().url().nullable().optional(),
   featured: z.boolean().optional(),
-  author: z.string().min(1).max(120).optional(),
+  author: z.string().max(120).optional(),
   // Selección Historias: ausente = conservar; null = sin selección.
   story_theme: z.enum(STORY_THEME_SLUGS).nullable().optional(),
 });
@@ -187,7 +199,9 @@ export const saveArticle = createServerFn({ method: "POST" })
       published_at: status === "published" ? now : data.scheduled_at ?? now,
       updated_at: now,
     };
-    if (data.id || !isEditor) delete payload.author;
+    // Existing stories change signature through an audited function, never in this write.
+    if (data.id) delete payload.author;
+    else payload.author = cleanAuthor(isEditor ? data.author : null);
     if (status !== "scheduled") payload.scheduled_at = null;
     // `content_modified_at` sólo cambia cuando cambia el texto publicado
     // (titular, entradilla o cuerpo). Las tareas administrativas usan
@@ -220,12 +234,21 @@ export const saveArticle = createServerFn({ method: "POST" })
         .from("articles").update(payload).eq("id", data.id).select("id, slug").maybeSingle();
       if (!error && !updated) throw new Error("Forbidden");
       if (error) throw new Error(error.message);
+      let authorProblem: string | undefined;
+      if (isEditor && data.author !== undefined) {
+        const { error: failed } = await (writer as any).rpc("set_article_author", { p_id: data.id, p_author: cleanAuthor(data.author) });
+        if (failed) {
+          console.error("set_article_author", failed.message);
+          authorProblem = "Los demás cambios se guardaron, pero no se pudo cambiar el autor.";
+        }
+      }
       return {
         ok: true,
+        authorProblem,
         id: updated?.id,
         slug: updated?.slug,
         status,
-        warning: blocked ? `La noticia quedó pendiente de revisión: ${review.reasons.join(" ")} Corrige el texto y vuelve a publicar.` : undefined,
+        warning: blocked ? `La noticia quedó pendiente de revisión: ${review.reasons.join(" ")} Corrige el texto y vuelve a publicar.${authorProblem ? ` ${authorProblem}` : ""}` : authorProblem,
       };
     } else {
       const { data: inserted, error } = await writer

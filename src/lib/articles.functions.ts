@@ -1,3 +1,4 @@
+import { DEFAULT_AUTHOR, EDITOR_AUTHOR, sameAuthor } from "./article-authors";
 import { CATEGORIES } from "./categories";
 import { mergeHomeFeed } from "./home-feed";
 import { createServerFn } from "@tanstack/react-start";
@@ -118,6 +119,9 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
     if (article?.is_original) {
       const { publicByline } = await import("./bureau.server");
       article.byline = await publicByline(article.id).catch(() => null);
+    } else if (article?.author && ![DEFAULT_AUTHOR, EDITOR_AUTHOR].some((name) => sameAuthor(name, article.author))) {
+      const { publicByline } = await import("./bureau.server");
+      article.byline = await publicByline(article.id, article.author).catch(() => null);
     }
     return { article };
   });

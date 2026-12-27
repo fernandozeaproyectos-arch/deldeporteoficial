@@ -235,6 +235,7 @@ async function runSync(limit: number) {
 
     const { error } = await supabaseAdmin.from("articles").insert({
       content_origin: "automated",
+      author: "Redacción DelDeporte",
       slug,
       title: article.title.slice(0, 180),
       excerpt: article.excerpt.slice(0, 280),

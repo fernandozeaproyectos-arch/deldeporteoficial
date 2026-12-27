@@ -9,6 +9,8 @@ import { CATEGORIES } from "@/lib/categories";
 import { storySelectionValue } from "@/lib/stories";
 import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
+import { AuthorField } from "@/components/admin/AuthorField";
+import { cleanAuthor, DEFAULT_AUTHOR } from "@/lib/article-authors";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { reviewPublication } from "@/lib/content-quality";
 import { articleHtmlToText, isArticleHtml } from "@/lib/article-html";
@@ -33,6 +35,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     slug: initial?.slug ?? "",
     excerpt: initial?.excerpt ?? "",
     content: initial?.content ?? "",
+    author: initial?.author || DEFAULT_AUTHOR,
     category: initial?.category ?? "futbol",
     article_type: initial?.article_type ?? "noticia",
     status: initial?.status ?? "draft",
@@ -52,6 +55,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     reading_time: initial?.reading_time ?? "",
     story_theme: initial?.story_theme ?? "",
   }));
+  const [savedAuthor, setSavedAuthor] = useState<string | null>(initial?.id ? initial.author ?? null : null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -183,6 +187,8 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
       // Sólo admin/editor envían la selección; para el resto se conserva lo guardado.
       if (isEditor) payload.story_theme = storySelectionValue(isEditor, !!payload.story_theme, payload.story_theme);
       else delete payload.story_theme;
+      // The signature of an existing story is only sent when somebody changed it.
+      if (!isEditor || initial?.is_original || (form.id && cleanAuthor(form.author) === savedAuthor)) delete payload.author;
       if (payload.scheduled_at) payload.scheduled_at = new Date(payload.scheduled_at).toISOString();
       if (payload.reading_time === "" || payload.reading_time == null) payload.reading_time = null;
       else payload.reading_time = Number(payload.reading_time);
@@ -191,6 +197,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
       if (!res?.id) throw new Error("El servidor no confirmó el guardado. Inténtalo de nuevo.");
       const finalStatus = res.status ?? targetStatus ?? form.status;
       setForm((f: any) => ({ ...f, id: res.id, status: finalStatus }));
+      if (!("authorProblem" in res && res.authorProblem)) setSavedAuthor(cleanAuthor(form.author));
       if (res.warning) {
         setSaveError(res.warning);
         toast.warning(res.warning);
@@ -198,6 +205,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         toast.success(finalStatus === "published" ? "Noticia publicada" : "Guardado");
       }
       qc.invalidateQueries({ queryKey: ["admin-articles"] });
+      qc.invalidateQueries({ queryKey: ["admin-article", res.id] });
 
       if (finalStatus === "published" && toIg && res.id) {
         toast.info("Publicando en Instagram (post + historia)…");
@@ -339,6 +347,9 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
               <input type="datetime-local" value={form.scheduled_at} onChange={(e) => set("scheduled_at", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" />
             </Field>
           )}
+          <Field label="Autor">
+            <AuthorField value={form.author} onChange={(v) => set("author", v)} isEditor={isEditor} original={!!initial?.is_original} />
+          </Field>
           <Field label="Categoría">
             <select value={form.category} onChange={(e) => set("category", e.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm">
               {CATEGORIES.filter(c => c.slug !== "historias" || initial?.category === "historias").map(c =>

@@ -67,15 +67,20 @@ test("saveArticle preserves historical authorship when an editor saves", async (
     }},
   }));
   const data={id:userId,title:"Noticia de prueba",excerpt:"Resumen de prueba",content:"Un texto de prueba para revisar.",category:"futbol",article_type:"noticia",status:"draft",author:"Otra firma"};
-  let saved:any;
-  const writer={from:(table:string)=>table==="user_roles"?supabase.from(table):{
+  let saved:any; const signed:any[]=[];
+  const writer={rpc:async(name:string,args:any)=>{signed.push([name,args]);return {};},from:(table:string)=>table==="user_roles"?supabase.from(table):{
     select:()=>({eq:()=>({maybeSingle:async()=>({data})})}),
     update:(payload:any)=>{
       saved=payload;
       return {eq:()=>({select:()=>({maybeSingle:async()=>({data:{id:userId}})})})};
     },
   }};
+  const {author:_,...untouched}=data;
+  await saveArticle({context:{userId,supabase:writer},data:untouched});
+  expect(signed).toEqual([]);
   await saveArticle({context:{userId,supabase:writer},data});
+  // A deliberate change goes through the audited function, never through the direct write.
+  expect(signed).toEqual([["set_article_author",{p_id:userId,p_author:"Otra firma"}]]);
   expect(saved.editor_id).toBe(userId);
   for(const field of ["author_id","author","created_by","approved_by"]) expect(saved).not.toHaveProperty(field);
 });

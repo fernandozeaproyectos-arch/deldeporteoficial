@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Directory, Desk } from "./bureau";
+import { sameAuthor } from "./article-authors";
 import { currentLimits } from "./dispatch-settings.server";
 const db = supabaseAdmin as any;
 async function rows(query: any): Promise<any[]> {
@@ -189,7 +190,14 @@ export async function loadBureau(
 // Public byline projection. Never return the linked account or a private profile.
 export async function publicByline(
   id: string,
+  signature?: string,
 ): Promise<{ slug: string; portrait: string; portrait_y: number | null } | null> {
+  // Newsroom stories signed by a correspondent: matched by the public name of the profile.
+  if (signature) {
+    const { data: people } = await db.from("bureaus").select("slug,name,portrait,portrait_y").eq("visible", true);
+    const match = (people ?? []).find((p: { name: string }) => sameAuthor(p.name, signature));
+    return match ? { slug: match.slug, portrait: match.portrait, portrait_y: match.portrait_y } : null;
+  }
   const { data } = await db.from("bureau_stories").select("bureau").eq("article", id).maybeSingle();
   if (!data?.bureau) return null;
   const { data: profile } = await db

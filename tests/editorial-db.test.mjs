@@ -13,7 +13,7 @@ const submit=(key="NULL",send=false)=>`select save_submission(${key},'Madrid','T
 const insert=(slug,state,n)=>`insert into articles(title,slug,author_id,status) values ('Texto','${slug}','${id(n)}','${state}')`;
 let a,b;
 before(async()=>{
- const fields=readFileSync("src/lib/articles.functions.ts","utf8").match(/PUBLIC_ARTICLE_FIELDS = "([^"]+)"/)[1].split(",");
+ const fields=readFileSync("src/lib/article-projection.ts","utf8").match(/PUBLIC_ARTICLE_FIELDS = "([^"]+)"/)[1].split(",");
  const special="id slug title author status featured category published_at updated_at is_original".split(" ");
  await db.exec(`
  create role anon; create role authenticated; create role service_role bypassrls;
@@ -121,6 +121,17 @@ test("admin reassignment is audited",async()=>{
  [{previous_signature:"Firma 1",next_signature:"Firma 2",actor:id(6)}]);
 });
 
+test("only publishers change the signature of a newsroom story, and it is audited",async()=>{
+ await db.exec("reset role"); await db.exec(sql("20261227000200_article_author"));
+ const [{id:n,origin}]=await run("select id,content_origin as origin from articles where slug='legacy'"); assert.equal(origin,null);
+ for (const who of [0,1,3,4,7,9]) { await as(who); await reject(`select set_article_author('${n}','EL KELBYS')`); }
+ await as(5); await run(`select set_article_author('${n}','  EL   KELBYS ')`);
+ await reject(`select set_article_author('${n}',' ')`); await reject(`select set_article_author('${a}','Otra firma')`);
+ await reject(`update articles set author='Directo' where id='${n}'`);
+ await db.exec("reset role");
+ assert.deepEqual(await run("select author,content_origin,content,status::text from articles where slug='legacy'"),[{author:"EL KELBYS",content_origin:"newsroom",content:"Texto original",status:"published"}]);
+ assert.deepEqual(await run("select previous_signature,next_signature,actor from app_private.author_changes where article_id='"+n+"'"),[{previous_signature:"Firma original",next_signature:"EL KELBYS",actor:id(5)}]);
+});
 test("scheduled original requires an editor and the private scheduler",async()=>{
  await as(2); await reject("select publish_scheduled_articles()");
  await as(5); await reject("select publish_scheduled_articles()");
