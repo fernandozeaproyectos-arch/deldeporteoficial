@@ -1,4 +1,4 @@
--- Radar Deportivo, fase 1. NO aplicada: requiere autorización del propietario.
+-- Radar Deportivo, fase 1. Aplicada en producción el 27 de diciembre de 2026.
 -- Solo crea objetos nuevos (radar_*). No modifica ni borra ninguna tabla existente.
 -- Todo es de servidor: ni visitantes ni sesiones leen o escriben estas tablas.
 

@@ -3,7 +3,7 @@
 Selección editorial de videos de YouTube en tarjetas que abren el original. No se descargan, reproducen ni copian videos ni miniaturas.
 
 ## Piezas
-- `docs/pending-migrations/radar-deportivo.sql`: tablas `radar_*`, solo de servidor. **No aplicada.**
+- `docs/pending-migrations/radar-deportivo.sql`: tablas `radar_*`, solo de servidor. aplicada en producción el 27 de diciembre de 2026.
 - `src/lib/radar.ts`: reglas puras (clasificar, excluir, ordenar, detectar Shorts). `src/lib/radar-sources.ts`: canales sugeridos.
 - `src/lib/radar.server.ts`: única puerta a la YouTube Data API y lectura pública. Ningún visitante genera una consulta.
 - `src/lib/radar.functions.ts`: funciones públicas y del panel. Permisos `radar` (admin y editor: videos y estadísticas) y `radarSources` (solo admin: fuentes y ajustes).
@@ -44,7 +44,7 @@ Cada llamada cuesta 1 unidad; la cuota estándar es de 10,000 al día. Un canal 
 
 ## Límites conocidos
 - YouTube no indica en su API qué es un Short: se deduce por formato vertical y hasta 3 minutos.
-- Las etiquetas salen del título. Sin pista clara, vale el deporte del canal; un editor puede corregirlas.
+- Las etiquetas salen del título. Sin pista clara, los clubes y ligas usan su deporte y país; los medios y creadores van a Más deportes. Un editor puede corregirlas.
 - Un video eliminado puede seguir visible hasta 6 horas. «Retirar ahora» actúa como máximo en un minuto.
 
 ## Validación jurídica pendiente

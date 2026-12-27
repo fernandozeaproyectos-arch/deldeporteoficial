@@ -62,6 +62,7 @@ export async function findChannel(input: { by: string; value: string }) {
 }
 
 type Channel = {
+  title: string;
   id: string; channel_id: string; uploads: string; kind: ChannelKind; sport: RadarSport; status: string;
   auto_publish: boolean; daily_limit: number; shorts: boolean; exclude: string[]; last_video_at: string | null;
 };
@@ -95,7 +96,7 @@ export async function syncRadar(force = false, now = Date.now()) {
 
     // 2. New uploads of the sources whose turn it is.
     const due = await db.from("radar_channels")
-      .select("id,channel_id,uploads,kind,sport,status,auto_publish,daily_limit,shorts,exclude,last_video_at")
+      .select("id,channel_id,uploads,kind,sport,status,auto_publish,daily_limit,shorts,exclude,last_video_at,title")
       .eq("status", "active").lte("next_check_at", at(now)).order("next_check_at").limit(20);
     must(due, "No se pudieron leer las fuentes");
     const wanted = new Map<string, Channel>();
@@ -144,7 +145,7 @@ export async function syncRadar(force = false, now = Date.now()) {
     }
 
     // 4. Save. Anything YouTube no longer offers leaves the page and loses its data.
-    const all = await db.from("radar_channels").select("id,kind,sport,auto_publish,daily_limit,shorts,exclude,status");
+    const all = await db.from("radar_channels").select("id,title,kind,sport,auto_publish,daily_limit,shorts,exclude,status");
     must(all, "No se pudieron leer las fuentes");
     const channels = new Map<string, Channel>(all.data.map((c: Channel) => [c.id, c]));
     const facts = (v: ApiVideo) => ({
@@ -161,7 +162,7 @@ export async function syncRadar(force = false, now = Date.now()) {
         }
         const c = channels.get(row.channel)!;
         const patch: Record<string, unknown> = facts(v);
-        if (!row.locked) Object.assign(patch, classify(v.snippet!.title!, c.sport));
+        if (!row.locked) Object.assign(patch, classify(v.snippet!.title!, c.sport, c));
         // A new title can bring an excluded word. Whatever a person decided stays.
         if (!row.decided_by && excluded(v.snippet!.title!, global, c.exclude)) patch.status = "rejected";
         must(await db.from("radar_videos").update(patch).eq("video_id", row.video_id), "No se pudo actualizar un video");
@@ -183,7 +184,7 @@ export async function syncRadar(force = false, now = Date.now()) {
         const used = today.get(c.id) ?? 0;
         const publish = !refused && c.auto_publish && used < c.daily_limit;
         if (publish) today.set(c.id, used + 1);
-        return { ...row, ...classify(row.title, c.sport), video_id: v.id, channel: c.id, published_at: v.snippet!.publishedAt!, status: refused ? "rejected" : publish ? "published" : "pending" };
+        return { ...row, ...classify(row.title, c.sport, c), video_id: v.id, channel: c.id, published_at: v.snippet!.publishedAt!, status: refused ? "rejected" : publish ? "published" : "pending" };
       });
     found = fresh.length;
     if (fresh.length) must(await db.from("radar_videos").upsert(fresh, { onConflict: "video_id", ignoreDuplicates: true }), "No se pudieron guardar los videos");

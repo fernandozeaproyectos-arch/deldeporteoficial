@@ -1,5 +1,5 @@
 import type { CategorySlug } from "./categories";
-import { footballRegion } from "./football-region";
+import { classifyFootball, footballRegion } from "./football-region";
 
 /** Radar Deportivo: pure rules. Nothing here calls YouTube or the database. */
 export const RADAR_LEGEND =
@@ -122,21 +122,21 @@ export function thumbnail(v: ApiVideo): string | null {
 }
 
 const SPORT_WORDS: [RadarSport, RegExp][] = [
-  ["nfl", /\b(?:nfl|super bowl|quarterback|touchdowns?|mahomes|cowboys|chiefs|patriots|steelers|49ers)\b/],
-  ["nba", /\b(?:nba|lakers|celtics|warriors|knicks|lebron|curry|wembanyama|doncic)\b/],
+  ["nfl", /\b(?:nfl|super bowl|quarterback|touchdowns?|mahomes|cowboys|chiefs|patriots|steelers|49ers|packers|eagles|ravens|dolphins|raiders|jerry jones|shanahan)\b/],
+  ["nba", /\b(?:nba|lakers|celtics|warriors|knicks|timberwolves|thunder|nuggets|76ers|sixers|mavericks|spurs|bucks|clippers|raptors|cavaliers|pistons|pacers|rockets|grizzlies|pelicans|trail blazers|miami heat|chicago bulls|brooklyn nets|jokic|antetokounmpo|lebron|curry|wembanyama|doncic)\b/],
   ["formula-1", /\b(?:formula ?1|f1|verstappen|checo perez|colapinto|norris|piastri|leclerc)\b/],
   ["motogp", /\b(?:moto ?gp|marc marquez|bagnaia|moto2|moto3)\b/],
   ["tenis", /\b(?:tenis|tennis|atp|wta|wimbledon|roland garros|alcaraz|sinner|djokovic)\b/],
-  ["otros-deportes", /\b(?:box|boxeo|boxing|canelo|ufc|mma|beisbol|baseball|mlb|ciclismo|atletismo|golf|padel|rugby|voleibol|baloncesto|basketball|euroliga|futsal|balonmano|lucha libre|wwe|olimpic\w*)\b/],
-  ["futbol", /\b(?:futbol|football club|soccer|gol(?:es|azo)?|laliga|liga mx|premier league|champions(?: league)?|libertadores|sudamericana|mundial|fifa|uefa|bundesliga|serie a|ligue 1|mls|clasico|penalti|penal)\b/],
+  ["otros-deportes", /\b(?:(?:\w+ )?bowl(?! lii?i?v?\b)|college football|ncaa|nhl|box|boxeo|boxing|canelo|ufc|mma|beisbol|baseball|mlb|ciclismo|atletismo|golf|padel|rugby|voleibol|baloncesto|basketball|euroliga|futsal|balonmano|lucha libre|wwe|olimpic\w*)\b/],
+  ["futbol", /\b(?:futbol|football club|soccer|gol(?:es|azo)?|laliga|liga mx|premier league|champions(?: league)?|libertadores|sudamericana|mundial(?:es)?|fifa|uefa|bundesliga|serie a|ligue 1|mls|clasico|penalti|penal)\b/],
 ];
 const COMPETITION_WORDS: [string, RegExp][] = [
   ["champions", /\bchampions(?: league)?\b|\bucl\b/],
   ["uefa", /\b(?:europa league|conference league|nations league|eurocopa)\b/],
   ["libertadores", /\blibertadores\b/],
   ["sudamericana", /\bsudamericana\b/],
-  ["mundial", /\b(?:mundial|world cup|copa del mundo)\b/],
-  ["mexico", /\b(?:liga ?mx|liguilla|chivas|club america|cruz azul|pumas|tigres|rayados|monterrey|toluca|seleccion mexicana|el tri)\b/],
+  ["mundial", /\b(?:mundial(?:es)?|world cup|copa del mundo)\b/],
+  ["mexico", /\b(?:liga (?:bbva )?mx|ligamx|liguilla|chivas|club america|cruz azul|pumas|tigres|rayados|monterrey|toluca|seleccion mexicana|el tri)\b/],
   ["espana", /\b(?:laliga|la liga(?! mx)|copa del rey|real madrid|barcelona|barca|atletico de madrid|supercopa de espana)\b/],
   ["inglaterra", /\b(?:premier league|fa cup|carabao|arsenal|liverpool|chelsea|manchester|tottenham)\b/],
   ["italia", /\b(?:serie a|calcio|juventus|napoli|inter de milan|ac milan)\b/],
@@ -149,16 +149,21 @@ const COMPETITION_WORDS: [string, RegExp][] = [
 const TOPIC_WORDS: [RadarTopic, RegExp][] = [
   ["entrevista", /\b(?:entrevista|interview|rueda de prensa|conferencia de prensa|press conference|habla con|declaraciones)\b/],
   ["previa", /\b(?:previa|preview|antes del partido|calentamiento|como llegan)\b/],
-  ["analisis", /\b(?:analisis|analysis|debate|opinion|tertulia|podcast|tactic\w*|explained|reaccion\w*)\b/],
-  ["resumen", /\b(?:resumen|highlights?|goles|goals?|gol(?:azo)?|mejores jugadas|extended|recap|top \d+)\b/],
+  ["analisis", /\b(?:analisis|analysis|debate|opinion|tertulia|podcast|tactic\w*|explained|reaccion\w* al?)\b/],
+  ["resumen", /\b(?:resumen|highlights?|goles|goals?|gol(?:azo)?|mejores jugadas|extended|recap|top \d+|anotaciones|atajadas|saves)\b/],
 ];
 /** Labels come from the title; without a clear clue, the sport chosen for the channel stands. */
-export function classify(title: string, fallback: RadarSport) {
+export function classify(title: string, fallback: RadarSport, channel?: { kind: ChannelKind; title: string }) {
   const text = plain(title);
   // The channel's own sport wins when the title mentions several.
   const hits = SPORT_WORDS.filter(([, words]) => words.test(text)).map(([sport]) => sport);
-  const sport = hits.includes(fallback) || !hits.length ? fallback : hits[0]!;
-  const competition = sport === "futbol" ? (COMPETITION_WORDS.find(([, words]) => words.test(text))?.[0] ?? null) : null;
+  const place = (value: string) => COMPETITION_WORDS.find(([, words]) => words.test(plain(value)))?.[0] ?? classifyFootball({ title: value });
+  const own = channel?.kind === "club" || channel?.kind === "competicion";
+  // Media and creators cover many sports: a title without any clue is not assumed to be football.
+  const unsure = !!channel && !own && fallback === "futbol" && !place(title);
+  const sport = hits.includes(fallback) ? fallback : (hits[0] ?? (unsure ? "otros-deportes" : fallback));
+  // Clubs and leagues lend their own country to the videos that name none.
+  const competition = sport === "futbol" ? (place(title) ?? (own ? place(channel!.title) : null)) : null;
   return { sport, competition, topic: (TOPIC_WORDS.find(([, words]) => words.test(text))?.[0] ?? "noticias") as RadarTopic };
 }
 export const competitionName = (slug: string | null) => footballRegion(slug)?.name ?? null;

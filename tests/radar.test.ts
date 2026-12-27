@@ -93,3 +93,19 @@ test("the report adds our own counts and never invents a rate", () => {
   expect(ctr(r.lines.find((l) => l.key === "originals")!)).toBeNull();
 });
 test("the legend keeps the approved wording", () => expect(RADAR_LEGEND).toContain("Los derechos de propiedad intelectual corresponden a sus respectivos titulares"));
+
+test("etiquetas con títulos reales de canales mixtos y de club", () => {
+  const espn = { kind: "medio" as const, title: "ESPN MX" };
+  const madrid = { kind: "club" as const, title: "Real Madrid" };
+  const at = (title: string, channel: Parameters<typeof classify>[2]) => classify(title, "futbol", channel);
+  expect(at("Illinois 35-14 North Carolina ¡FIGHTING ILLINI VENCE a TAR HEELS en el MAYO BOWL de DUKE! | Resumen", espn).sport).toBe("otros-deportes");
+  expect(at("Oklahoma City Thunder 114-107 Minnesota Timberwolves | Thunder arrebata el triunfo", espn).sport).toBe("nba");
+  expect(at("Super Bowl LX: resumen", espn).sport).toBe("nfl");
+  expect(at("Un regreso inesperado", espn).sport).toBe("otros-deportes");
+  expect(at("EL FIN DE UNA ERA: MESSI y CRISTIANO se despiden de los MUNDIALES | Futbol Picante", espn)).toMatchObject({ sport: "futbol", competition: "mundial" });
+  expect(at("España 2026 vs España 2010 ¿Cuál tiene MEJORES JUGADORES?", espn)).toMatchObject({ sport: "futbol", competition: "espana" });
+  expect(at("Strike a Christmas pose!", madrid)).toMatchObject({ sport: "futbol", competition: "espana" });
+  expect(at("Real Madrid 3-0 Liverpool | Champions League", madrid).competition).toBe("champions");
+  expect(at("Voit le cumplió el sueño a un par de aficionados", { kind: "competicion", title: "LIGA BBVA MX" }).competition).toBe("mexico");
+  expect(at("Escucha la reacción de su compañero.", madrid).topic).toBe("noticias");
+});
