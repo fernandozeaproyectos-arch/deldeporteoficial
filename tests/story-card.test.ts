@@ -16,7 +16,7 @@ test("la ficha de una nota lleva foto propia, crédito, firma y fecha de México
 });
 test("sin foto verificada o sin firma no inventa nada", () => {
   const card = storyCard({ ...story, image_status: "missing", author: "", category: "tenis" } as never);
-  expect(card).toMatchObject({ photo: null, author: "Redacción DelDeporte", label: null, section: "Tenis" });
+  expect(card).toMatchObject({ photo: null, author: "Redacción DelDeporte", label: null, section: "Más deportes" });
 });
 test("la ventana sólo ofrece enviar, copiar y descargar", () => {
   const source = readFileSync("src/components/share/ShareButton.tsx", "utf8");

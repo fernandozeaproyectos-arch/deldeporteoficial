@@ -7,7 +7,7 @@ import { articleQuerySchema } from "../src/lib/public-api";
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 test("el menú principal deja Más deportes al final sin reordenar las demás secciones públicas", () => {
   expect(PUBLIC_NAV_CATEGORIES.map((c) => c.short)).toEqual([
-    "Fútbol", "F1", "NBA", "Tenis", "NFL", "Historias", "Más deportes",
+    "Fútbol", "F1", "NBA", "NFL", "Historias", "Más deportes",
   ]);
   expect(PUBLIC_NAV_CATEGORIES.map((c) => c.slug).sort()).toEqual(PUBLIC_CATEGORIES.map((c) => c.slug).sort());
   expect(PUBLIC_CATEGORIES[0]?.slug).toBe("otros-deportes");
@@ -18,20 +18,22 @@ const card = (id: string, category: string, hoursAgo: number, extra: Record<stri
   published_at: new Date(NOW - hoursAgo * 3_600_000).toISOString(), updated_at: null, ...extra,
 });
 
-test("MotoGP se muestra dentro de Más deportes y el resto conserva su sección", () => {
+test("MotoGP y Tenis se muestran dentro de Más deportes y el resto conserva su sección", () => {
   expect(publicSection("motogp")).toBe("otros-deportes");
+  expect(publicSection("tenis")).toBe("otros-deportes");
   expect(publicSectionMeta("motogp").name).toBe("Más deportes");
-  for (const c of CATEGORIES) if (c.slug !== "motogp") expect(publicSection(c.slug)).toBe(c.slug);
+  for (const c of CATEGORIES) if (!["motogp", "tenis"].includes(c.slug)) expect(publicSection(c.slug)).toBe(c.slug);
 });
 
-test("las secciones públicas omiten MotoGP sin quitarlo de la lista interna", () => {
+test("las secciones públicas omiten MotoGP y Tenis sin quitarlo de la lista interna", () => {
   expect(PUBLIC_CATEGORIES.map((c) => c.slug)).not.toContain("motogp");
-  expect(PUBLIC_CATEGORIES).toHaveLength(CATEGORIES.length - 1);
+  expect(PUBLIC_CATEGORIES.map((c) => c.slug)).not.toContain("tenis");
+  expect(PUBLIC_CATEGORIES).toHaveLength(CATEGORIES.length - 2);
   expect(CATEGORIES.map((c) => c.slug)).toContain("motogp");
 });
 
-test("el listado de Más deportes consulta ambas categorías; el filtro motogp sigue siendo propio", () => {
-  expect(sectionCategories("otros-deportes")).toEqual(["otros-deportes", "motogp"]);
+test("el listado de Más deportes consulta las tres categorías; el filtro motogp sigue siendo propio", () => {
+  expect(sectionCategories("otros-deportes")).toEqual(["otros-deportes", "motogp", "tenis"]);
   expect(sectionCategories("motogp")).toEqual(["motogp"]);
   expect(sectionCategories("futbol")).toEqual(["futbol"]);
   expect(articleQuerySchema.parse({ category: "motogp" }).category).toBe("motogp");

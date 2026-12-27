@@ -7,6 +7,7 @@ import { CATEGORIES, CATEGORY_MAP, type CategoryMeta, type CategorySlug } from "
  */
 const MERGED_INTO: Partial<Record<CategorySlug, CategorySlug>> = {
   motogp: "otros-deportes",
+  tenis: "otros-deportes",
 };
 
 /** Sección pública donde se muestra una categoría interna. */

@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getHomeFeed, type ArticleRow } from "@/lib/articles.functions";
-import { mosaicCoverKey, mosaicColumns, pairHomeCategories, pickHomeCategory, pickLatestHeadlines } from "@/lib/home-feed";
+import { mosaicCoverKey, mosaicColumns, pickHomeCategory, pickLatestHeadlines } from "@/lib/home-feed";
 import { pickHomeStories } from "@/lib/stories";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -181,13 +181,11 @@ function Home() {
   const f1 = categoryItems("formula-1", 4);
   const nfl = categoryItems("nfl", 4);
   const nba = categoryItems("nba", 4);
-  const tenis = categoryItems("tenis", 4);
-  // Más deportes reúne también el motociclismo en un único bloque.
+  // Más deportes reúne también el tenis y el motociclismo en un único bloque.
   const otrosDeportes = categoryItems(sectionCategories("otros-deportes"), 4);
-  const paired = pairHomeCategories(nba.length, tenis.length);
   // "Ahora": sólo últimas 24 h, de la más reciente a la más antigua, sin repetir
   // lo que la portada ya muestra en su sección.
-  const inSections = new Set([...futbol, ...f1, ...nfl, ...nba, ...tenis, ...otrosDeportes].map((a) => a.id));
+  const inSections = new Set([...futbol, ...f1, ...nfl, ...nba, ...otrosDeportes].map((a) => a.id));
   const sidebar = scored
     .filter((s) => s.age <= 24 && !prominentIds.has(s.a.id) && !inSections.has(s.a.id))
     .sort((x, y) => x.age - y.age)
@@ -196,7 +194,7 @@ function Home() {
   // Historias: selección editorial con su fecha real, aparte de la actualidad.
   // Sólo aparece con al menos tres piezas que ningún módulo anterior mostró.
   const beforeStories = new Set(
-    [...sliderArticles, ...related, ...sidebar, ...futbol, ...f1, ...nfl, ...nba, ...tenis, ...otrosDeportes]
+    [...sliderArticles, ...related, ...sidebar, ...futbol, ...f1, ...nfl, ...nba, ...otrosDeportes]
       .map((a) => a.id),
   );
   const historias = pickHomeStories(data.stories ?? [], beforeStories, failedCovers, nowMs);
@@ -339,26 +337,14 @@ function Home() {
               </SectionBlock>
             )}
 
-            {/* NBA + Tenis side-by-side */}
-            {(nba.length > 0 || tenis.length > 0) && (
-              <section className={`mx-auto max-w-[1400px] px-4 mt-12 grid gap-10 ${paired ? "md:grid-cols-2" : "grid-cols-1"}`}>
-                {nba.length > 0 && (
-                  <div>
-                    <SectionTitle title="NBA" slug="nba" />
-                    <CategoryMosaic articles={nba} onCoverUnavailable={markFailedCover} compact={paired} className="mt-5" />
-                  </div>
-                )}
-                {tenis.length > 0 && (
-                  <div>
-                    <SectionTitle title="Tenis" slug="tenis" />
-                    <CategoryMosaic articles={tenis} onCoverUnavailable={markFailedCover} compact={paired} className="mt-5" />
-                  </div>
-                )}
-              </section>
+            {nba.length > 0 && (
+              <SectionBlock title="NBA" slug="nba">
+                <CategoryMosaic articles={nba} onCoverUnavailable={markFailedCover} />
+              </SectionBlock>
             )}
 
             {otrosDeportes.length > 0 && (
-              <SectionBlock title="Más deportes" slug="otros-deportes" subtitle="Boxeo, UFC, béisbol, motociclismo, golf y otras disciplinas">
+              <SectionBlock title="Más deportes" slug="otros-deportes" subtitle="Tenis, boxeo, UFC, béisbol, motociclismo, golf y otras disciplinas">
                 <CategoryMosaic articles={otrosDeportes} onCoverUnavailable={markFailedCover} />
               </SectionBlock>
             )}
@@ -381,14 +367,13 @@ function Home() {
 }
 
 
-function CategoryMosaic({ articles, onCoverUnavailable, compact = false, className = "" }: {
+function CategoryMosaic({ articles, onCoverUnavailable, className = "" }: {
   articles: ArticleRow[];
   onCoverUnavailable: (article: ArticleRow) => void;
-  compact?: boolean;
   className?: string;
 }) {
   return (
-    <div className={`grid gap-4 sm:gap-6 ${mosaicColumns(articles.length, compact)} ${className}`}>
+    <div className={`grid gap-4 sm:gap-6 ${mosaicColumns(articles.length)} ${className}`}>
       {articles.map((article, index) => (
         <ArticleCard key={mosaicCoverKey(article)} article={article} size="md" row={index > 0}
           onCoverUnavailable={() => onCoverUnavailable(article)} />

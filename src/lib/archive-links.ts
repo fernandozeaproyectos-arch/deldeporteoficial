@@ -1,8 +1,10 @@
+import type { CategorySlug } from "./categories";
+import { publicSection } from "./public-sections";
 import { sportsEntities } from "./sports-entities";
 
 export function legacyCategory(path: string) {
   const match = /^\/category\/(futbol|historias|nfl|tenis)(?:\/page\/1)?\/?$/.exec(path);
-  if (match) return "/categoria/" + match[1];
+  if (match) return "/categoria/" + publicSection(match[1] as CategorySlug);
   if (/^\/category\/futbol\/page\/3\/?$/.test(path)) return "/categoria/futbol?pagina=3";
 }
 

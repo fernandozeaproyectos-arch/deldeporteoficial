@@ -61,15 +61,11 @@ export function pickHomeCategory<T extends MosaicArticle>(
 }
 
 /** Use only populated columns. Compact four-card sections retain their 2×2 layout. */
-export function mosaicColumns(count: number, compact = false) {
+export function mosaicColumns(count: number) {
   if (count <= 1) return "grid-cols-1";
   if (count === 2) return "grid-cols-1 sm:grid-cols-2";
   if (count === 3) return "grid-cols-1 sm:grid-cols-3";
-  return compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
-}
-
-export function pairHomeCategories(left: number, right: number) {
-  return left === right && (left === 2 || left === 4);
+  return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
 }
 
 type Headline = { id: string; published_at: string; is_archive_recovery?: boolean | null };

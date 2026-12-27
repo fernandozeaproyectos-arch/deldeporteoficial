@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mosaicColumns, mosaicCoverKey, pairHomeCategories, pickHomeCategory } from "../src/lib/home-feed";
+import { mosaicColumns, mosaicCoverKey, pickHomeCategory } from "../src/lib/home-feed";
 
 const now = Date.parse("2026-12-19T18:00:00Z");
 const row = (id: string, hours: number, extra = {}) => ({
@@ -38,9 +38,4 @@ test("returns only eligible stories and adjusts the grid to actual counts", () =
   expect(mosaicColumns(2)).toContain("sm:grid-cols-2");
   expect(mosaicColumns(3)).toContain("sm:grid-cols-3");
   expect(mosaicColumns(4)).toContain("lg:grid-cols-4");
-  expect(mosaicColumns(4, true)).toBe("grid-cols-1 sm:grid-cols-2");
-  expect(pairHomeCategories(4,4)).toBe(true);
-  expect(pairHomeCategories(2,2)).toBe(true);
-  expect(pairHomeCategories(3,3)).toBe(false);
-  expect(pairHomeCategories(4,2)).toBe(false);
 });
