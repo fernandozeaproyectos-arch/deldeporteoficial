@@ -104,7 +104,6 @@ export function SiteHeader() {
           <nav aria-label="Navegación principal" className="site-header__nav">
             {PUBLIC_NAV_CATEGORIES.map((c) => (
               <span key={c.slug} className="site-header__item">
-              {c.slug === "otros-deportes" && <Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link>}
               <Link
                 key={c.slug}
                 to="/categoria/$slug"
@@ -119,6 +118,7 @@ export function SiteHeader() {
                   <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
               )}
+              {c.slug === "futbol" && <Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link>}
               </span>
             ))}
           </nav>
@@ -269,7 +269,6 @@ export function SiteHeader() {
         <nav ref={railRef} aria-label="Navegación principal" className="site-header__rail mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2">
           {PUBLIC_NAV_CATEGORIES.map((c) => (
             <span key={c.slug} className="contents">
-            {c.slug === "otros-deportes" && <Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link>}
             <Link
               key={c.slug}
               to="/categoria/$slug"
@@ -284,6 +283,7 @@ export function SiteHeader() {
                   <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
               )}
+            {c.slug === "futbol" && <Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link>}
             </span>
           ))}
         </nav>

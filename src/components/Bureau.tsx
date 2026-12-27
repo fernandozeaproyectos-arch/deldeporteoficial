@@ -5,7 +5,7 @@ import { LiveCard } from "./LiveCard";
 import { ArticleCard } from "./ArticleCard";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Globe2, ArrowUpRight } from "lucide-react";
+import { Globe2, ArrowUpRight, Play } from "lucide-react";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { VideoEmbed } from "./VideoEmbed";
@@ -54,8 +54,7 @@ export function BureauHome() {
     </section>
   );
 }
-/** ElKelbys at a glance for other sections: profile and three latest pieces, without live polling. */
-export function BureauPreview({ enabled }: { enabled: boolean }) {
+function useCorrespondent(enabled = true) {
   const { data } = useQuery({ ...bureauQuery, enabled, refetchInterval: false, staleTime: 300_000, refetchOnWindowFocus: false });
   const p = data?.people.find((x) => x.slug === "el-kelbys");
   if (!enabled || !data || !p) return null;
@@ -63,6 +62,74 @@ export function BureauPreview({ enabled }: { enabled: boolean }) {
   // Pieces with a real photograph first; a bare player says little at a glance.
   const covered = (x: Story) => !!x.image_url && hasReadyCover(x) && !isFallbackCover(x.image_url);
   const latest = [...stories.filter(covered), ...stories.filter((x) => !covered(x))].slice(0, 3);
+  return { data, p, latest, project: data.projects.find((x) => x.bureau === p.slug) };
+}
+
+/** Invitation to the correspondent inside the football pages: a card beside the main story or a wide banner. */
+export function BureauTeaser({ look, className = "" }: { look: "side" | "banner"; className?: string }) {
+  const found = useCorrespondent();
+  const [noCover, setNoCover] = useState(false);
+  if (!found) return null;
+  const { p, latest, project: s } = found;
+  const side = look === "side";
+  const topics = (s?.topics || "").split(/[,;]/).map((t) => t.trim()).filter(Boolean).slice(0, 3);
+  const news = latest.slice(0, side ? 3 : 2);
+  return (
+    <aside
+      data-bureau-teaser={look}
+      aria-label={"Corresponsal: " + p.name}
+      className={`bureau group/teaser relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl bg-[#0E1217] text-white ${side ? "" : "lg:grid lg:grid-cols-[1fr_1.1fr] lg:items-center"} ${className}`}
+    >
+      <div className={`relative flex min-w-0 flex-col justify-end overflow-hidden ${side ? "min-h-44 p-5" : "min-h-56 p-5 sm:p-8 lg:min-h-80 lg:self-stretch"}`}>
+        {p.cover_url && !noCover && (
+          <img src={p.cover_url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setNoCover(true)}
+            className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 group-hover/teaser:scale-105 motion-reduce:transition-none" />
+        )}
+        <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0E1217] via-[#0E1217]/75 to-[#098926]/35" />
+        <div className="flex items-end gap-3">
+          {p.portrait && <PortraitImage src={p.portrait} position={p.portrait_y} alt="" onError={() => undefined} className={`shrink-0 ring-2 ring-[#DE9300] ${side ? "size-16" : "size-20 sm:size-24"}`} />}
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-[#F0AE33]">Corresponsal en {p.city}</p>
+            <h2 className={`font-display leading-none ${side ? "text-4xl" : "text-4xl sm:text-6xl"}`}>{p.name}</h2>
+          </div>
+        </div>
+        {topics.length > 0 && <p className="mt-3 text-sm text-white/85">{topics.join(" · ")}</p>}
+      </div>
+      <div className={`flex min-w-0 flex-1 flex-col ${side ? "px-5 pb-5" : "px-5 pb-5 sm:px-8 sm:pb-8 lg:py-8 lg:pl-2"}`}>
+        <p className="border-b border-white/15 pb-2 text-xs font-bold uppercase tracking-widest text-white/70">Lo más reciente</p>
+        <ul className="mb-5 mt-3 grid gap-3">
+          {news.map((a) => (
+            <li key={a.id} className="min-w-0">
+              <a href={"/noticia/" + a.slug} className="group/piece flex min-w-0 items-center gap-3">
+                <TeaserCover story={a} wide={!side} />
+                <span className="line-clamp-3 min-w-0 text-sm font-bold leading-snug sm:text-[15px]">{a.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href={profile(p)} className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#098926] px-5 text-sm font-bold text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DE9300] sm:self-start">
+          Entrar a su sección <ArrowUpRight className="size-4" aria-hidden="true" />
+        </a>
+      </div>
+    </aside>
+  );
+}
+function TeaserCover({ story: a, wide }: { story: Story; wide: boolean }) {
+  const [bad, setBad] = useState(false);
+  const photo = !bad && a.image_url && hasReadyCover(a) && !isFallbackCover(a.image_url);
+  return (
+    <span className={`relative flex aspect-video shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-[#112b42] to-[#176335] ${wide ? "w-32 sm:w-44" : "w-28"}`}>
+      {photo && <img src={a.image_url!} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} className="absolute inset-0 size-full object-cover" />}
+      {a.video_url && <span className="relative flex size-8 items-center justify-center rounded-full bg-black/60 ring-1 ring-white/70 transition-transform group-hover/piece:scale-110 motion-reduce:transition-none"><Play className="ml-0.5 size-4 fill-white" aria-hidden="true" /></span>}
+    </span>
+  );
+}
+
+/** ElKelbys at a glance for other sections: profile and three latest pieces, without live polling. */
+export function BureauPreview({ enabled }: { enabled: boolean }) {
+  const found = useCorrespondent(enabled);
+  if (!found) return null;
+  const { data, p, latest } = found;
   return (
     <section data-bureau-preview className="bureau mt-10" aria-label={p.name}>
       {data.demo && <Demo />}

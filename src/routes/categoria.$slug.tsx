@@ -1,5 +1,5 @@
 import { archiveLinks } from "@/lib/archive-links";
-import { CORRESPONDENT_REGION, SPORTS_CATEGORY_PAGE_SIZE } from "@/lib/sports-category-pagination";
+import { SPORTS_CATEGORY_PAGE_SIZE } from "@/lib/sports-category-pagination";
 import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { listArticleCards, listFootballRegion, listStories } from "@/lib/articles.functions";
@@ -11,9 +11,10 @@ import { FootballRegions } from "@/components/FootballRegions";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
-import { BureauPreview, bureauQuery } from "@/components/Bureau";
+import { BureauPreview, BureauTeaser, bureauQuery } from "@/components/Bureau";
 import { HomeAnalytics, homeRacesQuery } from "@/components/HomeAnalytics";
 import { REGION_LEAGUE } from "@/lib/analytics/leagues";
+import { teaserStyle } from "@/lib/bureau-teaser";
 import { LiveScores } from "@/components/LiveScores";
 
 const VALID = ["futbol", "formula-1", "nba", "tenis", "nfl", "motogp", "historias", "otros-deportes"] as const;
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/categoria/$slug")({
     const [result]=await Promise.all([
       context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug,deps.page,region)),
       first?context.queryClient.prefetchQuery(homeRacesQuery):null,
-      first&&region===CORRESPONDENT_REGION?context.queryClient.prefetchQuery(bureauQuery):null,
+      first?context.queryClient.prefetchQuery(bureauQuery):null,
     ]);
     if(deps.page>1&&!result.articles.length)throw notFound();
     return {page:deps.page,empty:!result.articles.length,region};
@@ -146,6 +147,15 @@ function CategoryPage() {
   return slug === "historias" ? <StoriesPage /> : <SportPage />;
 }
 
+function Stories({ list }: { list: Parameters<typeof ArticleCard>[0]["article"][] }) {
+  if (!list.length) return null;
+  return (
+    <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+      {list.map((a) => <ArticleCard key={a.id} article={a} size="md" />)}
+    </div>
+  );
+}
+
 function SportPage() {
   const { slug } = Route.useParams();
   const cat = CATEGORY_MAP[slug as CategorySlug];
@@ -160,6 +170,9 @@ function SportPage() {
   const featured = articles[0];
   const rest = articles.slice(1);
   const first = page === 1 && slug === "futbol";
+  const teaser = first ? teaserStyle(selected) : null;
+  // Two complete rows of stories before the banner.
+  const lead = teaser === "banner" ? 6 : rest.length;
   const analytics = first && <HomeAnalytics league={region ? REGION_LEAGUE[region.slug as keyof typeof REGION_LEAGUE] : undefined} className="mt-8" />;
 
   return (
@@ -192,19 +205,19 @@ function SportPage() {
         ) : (
           <>
             {featured && (
-              <div className="mt-8">
+              <div className={teaser === "side" ? "mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]" : "mt-8"}>
                 <ArticleCard article={featured} size="hero" />
+                {teaser === "side" && <BureauTeaser look="side" />}
               </div>
             )}
             {analytics}
-            <div className="mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-              {rest.map((a) => (
-                <ArticleCard key={a.id} article={a} size="md" />
-              ))}
-            </div>
-            {first && selected === CORRESPONDENT_REGION && <BureauPreview enabled />}
+            <Stories list={rest.slice(0, lead)} />
+            {teaser === "banner" && <BureauTeaser look="banner" className="mt-10" />}
+            <Stories list={rest.slice(lead)} />
+            {teaser === "strip" && <BureauPreview enabled />}
           </>
         )}
+        {articles.length === 0 && first && <BureauTeaser look="banner" className="mt-10" />}
         {(page > 1 || data.hasMore) && (
           <nav aria-label="Archivo de la sección" className="my-8 flex flex-wrap items-center justify-center gap-2 text-primary">
             {archiveLinks(page, data.pages ?? (page + Number(data.hasMore))).map(n =>
