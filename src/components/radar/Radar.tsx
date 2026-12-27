@@ -161,7 +161,14 @@ export function Originals({ articles, surface, kicker = "Producción propia", ti
   );
 }
 
-export function RadarLegend() {
+export function RadarLegend({ short = false }: { short?: boolean }) {
+  if (short) return (
+    <p data-radar-legend className="mt-4 text-xs leading-relaxed text-muted-foreground">
+      {RADAR_LEGEND}{" "}
+      <Link className="underline" to="/politica-de-privacidad" hash="youtube">Uso de los servicios de YouTube</Link>{" · "}
+      <a className="underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Condiciones de YouTube</a>
+    </p>
+  );
   return (
     <aside data-radar-legend aria-label="Aviso sobre los videos de terceros" className="mt-10 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
       <p>{RADAR_LEGEND}</p>

@@ -1,5 +1,6 @@
 import { relevantStories } from "@/lib/archive-links";
 import { PortraitImage } from "@/components/PortraitImage";
+import { RadarPreview } from "@/components/radar/RadarPreview";
 import { TalentBanner } from "@/components/TalentBanner";
 import { CoverBoundary } from "@/components/CoverBoundary";
 import { hasReadyCover } from "@/lib/cover-delivery";
@@ -582,6 +583,7 @@ function ArticlePage() {
           </div>
         </section>
       )}
+      {article.category === "futbol" && <RadarPreview sport="futbol" region={footballLabel(article)} className="mx-auto max-w-7xl px-4 pb-16" />}
 
       <SiteFooter />
     </div>
