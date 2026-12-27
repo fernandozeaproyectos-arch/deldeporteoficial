@@ -1,5 +1,7 @@
 import { relevantStories } from "@/lib/archive-links";
 import { PortraitImage } from "@/components/PortraitImage";
+import { ShareButton } from "@/components/share/ShareButton";
+import { storyCard } from "@/lib/share-cards";
 import { RadarPreview } from "@/components/radar/RadarPreview";
 import { TalentBanner } from "@/components/TalentBanner";
 import { CoverBoundary } from "@/components/CoverBoundary";
@@ -402,6 +404,7 @@ function ArticlePage() {
   const sourceLabel = formatSourceLabel(article.source, article.source_url);
   const imageCaption = String((article as any).image_caption ?? "").trim();
   const imageCredit = String((article as any).image_credit ?? "").trim();
+  const share = { card: () => storyCard(article), text: `${article.title} — DelDeporte.com`, path: `/noticia/${article.slug}` };
   // Recuperación de archivo: se indica siempre la fecha real de los hechos.
   const archiveDate = (article as any).archive_event_date as string | undefined;
   const archiveLabel = (article as any).is_archive_recovery
@@ -468,6 +471,7 @@ function ArticlePage() {
             </>
           )}
           {article.reading_time ? <><span>·</span><span>{article.reading_time} min de lectura</span></> : null}
+          <ShareButton {...share} className="ml-auto normal-case tracking-normal" />
         </div>
 
         {article.category==="futbol" && !article.byline && /\bReal Madrid\b/i.test(article.title+" "+article.excerpt) && <a className="my-3 block font-semibold text-primary underline" href="/corresponsales">Más coberturas de fútbol de nuestros corresponsales</a>}
@@ -538,6 +542,11 @@ function ArticlePage() {
             <StoryPeople article={article} region={footballLabel(article)} />
           </>
         )}
+
+        <div data-share-story className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-4 border-primary bg-secondary/60 p-4">
+          <p className="font-display text-2xl leading-none">¿Te gustó la nota? Compártela</p>
+          <ShareButton {...share} label="Compartir la nota" tone="gold" />
+        </div>
 
         {sourceLabel && (
           <p className="mt-8 rounded border border-border bg-card p-3 text-xs text-muted-foreground">

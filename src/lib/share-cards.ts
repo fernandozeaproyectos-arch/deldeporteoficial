@@ -3,7 +3,12 @@ import { chance, day, fmt, kickoffTime } from "./analytics/format";
 import type { MatchCenter } from "./analytics/match.server";
 import { LINE_NAME } from "./profiles/clubs";
 import type { ClubProfile, DuelSide, PlayerProfile } from "./profiles/profiles.server";
-import type { ShareCard } from "./share-card";
+import type { ArticleRow } from "./articles.functions";
+import { CATEGORY_MAP } from "./categories";
+import { hasReadyCover } from "./cover-delivery";
+import { footballLabel, footballRegion } from "./football-region";
+import { publicSectionMeta } from "./public-sections";
+import type { ShareCard, StoryCard } from "./share-card";
 
 const sourceOf = (archive: { license: string } | null) => `Datos: ${!archive ? "API-Sports" : archive.license === "CC0-1.0" ? "OpenFootball (CC0)" : "OpenFootball (CC0) y Jingbifen, jingbifen.net (CC BY 4.0)"}.`;
 const PAST = (last: string | null) => `Partidos ya jugados hasta el ${day(last)}. No es un pronóstico. +18.`;
@@ -86,5 +91,18 @@ export function duelCard(league: string, a: DuelSide, b: DuelSide): ShareCard {
     kicker: `${league} · ¿Quién llega mejor?`, title: [a.fan, b.fan], crests: [a.name, b.name], columns: [a.fan, b.fan],
     rows: [row("Partidos analizados", a.sample, b.sample, 0), row("Puntos por partido", a.points, b.points), row("Goles a favor", a.gf, b.gf), row("Goles en contra", a.ga, b.ga)],
     note: PAST(a.last > b.last ? a.last : b.last), source: "Promedios calculados por DelDeporte con sus últimos partidos de liga.",
+  };
+}
+/** The photograph comes from our own address, the only one a browser lets us draw. */
+export function storyCard(article: ArticleRow): StoryCard {
+  const known = CATEGORY_MAP[article.category as keyof typeof CATEGORY_MAP];
+  return {
+    section: known ? publicSectionMeta(known.slug).name : "Noticias",
+    label: article.category === "futbol" ? footballRegion(footballLabel(article))?.name : null,
+    headline: article.title,
+    photo: hasReadyCover(article) ? `/api/public/article-image?article=${article.id}` : null,
+    credit: String((article as { image_credit?: string | null }).image_credit ?? "").trim() || undefined,
+    author: article.author || "Redacción DelDeporte",
+    date: new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" }).format(new Date(article.published_at)),
   };
 }

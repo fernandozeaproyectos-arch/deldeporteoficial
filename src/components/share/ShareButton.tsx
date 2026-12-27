@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Copy, Download, Share2, X } from "lucide-react";
-import { drawShareCard, shareUrl, type ShareCard } from "@/lib/share-card";
+import { drawShareCard, shareUrl, type ShareCard, type StoryCard } from "@/lib/share-card";
 
 type Props = {
   /** Built only when somebody shares. */
-  card: () => ShareCard;
+  card: () => ShareCard | StoryCard;
   /** One line for the message; the address goes after it. */
   text: string;
   /** Address inside the portal; a function when it depends on the current filters. */
@@ -14,6 +14,8 @@ type Props = {
   tone?: "gold" | "plain";
 };
 const option = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-bold text-foreground no-underline transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary";
+const main = " !border-primary !bg-primary !text-primary-foreground";
+const small = " whitespace-nowrap max-[420px]:!px-2.5 max-[420px]:!text-[13px] max-[339px]:!px-1.5 max-[339px]:!text-xs";
 
 /** Same button and same branded picture across the portal. */
 export function ShareButton({ card, text, path, label = "Compartir", className = "", tone = "plain" }: Props) {
@@ -41,36 +43,20 @@ export function ShareButton({ card, text, path, label = "Compartir", className =
   }, [open]);
   const show = () => { setOpen(true); dialog.current?.showModal(); };
   const native = !!file && typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [file] });
-  const send = async () => {
-    try { await navigator.share({ files: [file!], text: `${text}\n${shareUrl(to, "movil")}` }); }
-    catch (e) { if ((e as Error).name !== "AbortError") setStatus("Tu dispositivo no pudo compartirla. Descarga la imagen."); }
+  const send = () => {
+    // On iPhone a text next to the picture hides Instagram and TikTok from the list: it goes alone, with the address copied.
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const address = shareUrl(to, "imagen");
+    // Not awaited: the share sheet must open within the same tap.
+    const copied = apple ? (navigator.clipboard?.writeText(address).then(() => true, () => false) ?? Promise.resolve(false)) : Promise.resolve(false);
+    navigator.share(apple ? { files: [file!] } : { files: [file!], text: `${text}\n${address}` })
+      .then(async () => { if (await copied) setStatus("También copiamos el enlace, por si quieres pegarlo junto a la imagen."); })
+      .catch((e: Error) => { if (e.name !== "AbortError") setStatus("Tu dispositivo no pudo compartirla. Descarga la imagen."); });
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(shareUrl(to, "enlace")); setStatus("Enlace copiado."); }
     catch { setStatus("No se pudo copiar el enlace."); }
   };
-  /** Instagram and TikTok have no web address to post to. On a phone they receive the picture alone, because a text next to it can hide them from the list. */
-  const toApp = (app: "Instagram" | "TikTok") => {
-    if (!file) return;
-    if (native && window.matchMedia("(pointer: coarse)").matches) {
-      // Not awaited: the share sheet must open within the same tap.
-      const copied = navigator.clipboard?.writeText(shareUrl(to, app.toLowerCase())).then(() => true, () => false);
-      navigator.share({ files: [file] })
-        .then(async () => { if (await copied) setStatus("También copiamos el enlace, por si quieres pegarlo en tu publicación."); })
-        .catch((e: Error) => { if (e.name !== "AbortError") setStatus(`Tu dispositivo no pudo abrir ${app}. Descarga la imagen y publícala desde la aplicación.`); });
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = preview; a.download = "deldeporte.png"; a.click();
-    if (app === "TikTok") return setStatus("Imagen descargada. Pásala a tu teléfono y publícala como foto en la aplicación de TikTok.");
-    window.open("https://www.instagram.com/", "_blank", "noopener");
-    setStatus("Imagen descargada. En Instagram, pulsa Crear y elígela.");
-  };
-  const web = [
-    ["WhatsApp", `https://wa.me/?text=${encodeURIComponent(`${text}\n${shareUrl(to, "whatsapp")}`)}`],
-    ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl(to, "facebook"))}`],
-    ["X", `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl(to, "x"))}`],
-  ];
   return (
     <>
       <button type="button" data-share onClick={show}
@@ -78,24 +64,22 @@ export function ShareButton({ card, text, path, label = "Compartir", className =
         <Share2 className="size-4" aria-hidden="true" /> {label}
       </button>
       <dialog ref={dialog} aria-label="Compartir" onClose={() => setOpen(false)} onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-        className="m-auto max-h-[94dvh] w-[min(94vw,46rem)] overflow-y-auto rounded-2xl border border-border bg-background p-0 text-foreground backdrop:bg-black/70">
+        className="m-auto max-h-[96dvh] text-left text-base font-normal normal-case tracking-normal w-[min(96vw,30rem)] overflow-y-auto rounded-2xl border border-border bg-background p-0 text-foreground backdrop:bg-black/70 md:w-[min(94vw,58rem)]">
         {open && (
-          <div className="p-4 sm:p-6">
-            <div className="flex items-center justify-between gap-3">
+          <div className="grid gap-3 p-3 sm:p-5 md:grid-cols-[auto_minmax(15rem,1fr)] md:grid-rows-[auto_1fr] md:gap-x-7">
+            <div className="flex items-center justify-between gap-3 md:col-start-2 md:self-start">
               <h2 className="font-display text-3xl tracking-wide">Compartir</h2>
               <button type="button" aria-label="Cerrar" onClick={() => dialog.current?.close()} className="inline-flex size-11 items-center justify-center rounded-full border border-border hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"><X className="size-5" aria-hidden="true" /></button>
             </div>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2 sm:gap-6">
-              <div className="mx-auto aspect-[4/5] w-full max-w-[15rem] overflow-hidden rounded-xl bg-[#0E1217] sm:max-w-none">
-                {preview && <img src={preview} alt={`Imagen para compartir: ${text}`} className="size-full object-contain" />}
-              </div>
-              <div className="flex min-w-0 flex-col gap-2">
-                {native && <button type="button" onClick={send} className={option + " !border-primary !bg-primary !text-primary-foreground"}><Share2 className="size-4" aria-hidden="true" /> Enviar la imagen</button>}
-                <div className="grid grid-cols-2 gap-2">{(["Instagram", "TikTok"] as const).map((app) => <button key={app} type="button" onClick={() => toApp(app)} disabled={!file} className={option + " disabled:opacity-50"}>{app}</button>)}{web.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer" className={option}>{name}</a>)}<button type="button" onClick={copy} className={option}><Copy className="size-4 shrink-0" aria-hidden="true" /> Copiar enlace</button></div>
-                <a href={preview || undefined} download="deldeporte.png" aria-disabled={!preview} className={option}><Download className="size-4" aria-hidden="true" /> Descargar la imagen</a>
-                <p role="status" className="min-h-5 text-sm text-muted-foreground">{status}</p>
-                <p className="text-xs text-muted-foreground">{native ? "«Enviar la imagen», Instagram y TikTok comparten la imagen; en el teléfono, elige la aplicación en la lista que se abre. WhatsApp, Facebook y X comparten el enlace." : "Instagram y TikTok descargan la imagen para que la publiques. WhatsApp, Facebook y X comparten el enlace."}</p>
-              </div>
+            {/* The picture takes all the room the screen leaves after the three buttons. */}
+            <div data-share-picture className="mx-auto aspect-[4/5] w-[min(100%,calc((96dvh-14.5rem)*0.8))] overflow-hidden rounded-xl bg-[#0E1217] md:col-start-1 md:row-span-2 md:row-start-1 md:w-[min(34rem,calc((96dvh-3rem)*0.8))]">
+              {preview && <img src={preview} alt={`Imagen para compartir: ${text}`} className="size-full object-contain" />}
+            </div>
+            <div className="grid min-w-0 grid-cols-[auto_1fr] gap-2 md:col-start-2 md:grid-cols-1 md:content-start">
+              {native && <button type="button" onClick={send} className={option + main + " col-span-full"}><Share2 className="size-4" aria-hidden="true" /> Enviar la imagen</button>}
+              <button type="button" onClick={copy} className={option + small}><Copy className="size-4 max-[379px]:hidden" aria-hidden="true" /> Copiar enlace</button>
+              <a href={preview || undefined} download="deldeporte.png" aria-disabled={!preview} className={option + small + (native ? "" : main)}><Download className="size-4 max-[379px]:hidden" aria-hidden="true" /> Descargar la imagen</a>
+              <p role="status" className="col-span-full min-h-5 text-sm text-muted-foreground">{status}</p>
             </div>
           </div>
         )}
