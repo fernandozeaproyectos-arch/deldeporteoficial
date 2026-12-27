@@ -78,7 +78,7 @@ export function ShareButton({ card, text, path, label = "Compartir", className =
                 <a href={preview || undefined} download="deldeporte.png" aria-disabled={!preview} className={option}><Download className="size-4" aria-hidden="true" /> Descargar la imagen</a>
                 <button type="button" onClick={copy} className={option}><Copy className="size-4" aria-hidden="true" /> Copiar el enlace</button>
                 <p role="status" className="min-h-5 text-sm text-muted-foreground">{status}</p>
-                <p className="text-xs text-muted-foreground">{native ? "«Enviar la imagen» abre las aplicaciones de tu teléfono, como WhatsApp o Instagram. Los demás botones comparten el enlace." : "WhatsApp, Facebook y X comparten el enlace. Para publicar la imagen, descárgala primero."}</p>
+                <p className="text-xs text-muted-foreground">{native ? "«Enviar la imagen» abre las aplicaciones de tu dispositivo, como WhatsApp o Instagram. Los demás botones comparten el enlace." : "WhatsApp, Facebook y X comparten el enlace. Para publicar la imagen, descárgala primero."}</p>
               </div>
             </div>
           </div>

@@ -69,7 +69,7 @@ export async function drawShareCard(card: ShareCard): Promise<Blob | null> {
     if (card.title.length > 1) { c.fillStyle = i ? "#DE9300" : "#098926"; c.fillRect(L, 320 + i * 114, 90, 6); }
   });
   images.forEach((image, i) => {
-    const x = R - side + i * 190, y = 195;
+    const x = R - side + i * 190, y = 232;
     c.fillStyle = "#FFFFFF"; c.beginPath(); c.roundRect(x, y, 170, 170, 22); c.fill();
     if (!image) return put(card.crests![i]!.slice(0, 3).toUpperCase(), x + 85, y + 110, 70, "#0E1217", { align: "center", face: title });
     const k = 138 / Math.max(image.width, image.height);
