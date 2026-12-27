@@ -104,6 +104,10 @@ function TerminosDeServicio() {
             <p className="leading-relaxed">
               El Sitio puede contener enlaces a sitios web de terceros. No somos responsables del contenido, políticas de privacidad o prácticas de estos sitios. El acceso a sitios de terceros es bajo tu propio riesgo.
             </p>
+            <p className="leading-relaxed mt-3">
+              La sección Radar Deportivo enlaza videos publicados en YouTube por sus propios canales. Al usarla aceptas quedar vinculado por las{" "}
+              <a className="text-primary underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Condiciones de Servicio de YouTube</a>. Los titulares de derechos pueden pedir la retirada de un enlace en contacto@deldeporte.com.
+            </p>
           </section>
 
           <section>

@@ -59,6 +59,10 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
         }
         if (config.enabled) push("/talento");
         if(latest?.some(row=>row.article_type==="video"))push("/videos");
+        const { feed } = await import("@/lib/radar.server");
+        // Same rule as the page: enough videos, next to our own production.
+        if ((await feed({ shorts: false, limit: 8 }).catch(() => null))?.items.length === 8 && latest?.some((row) => row.article_type === "video"))
+          push("/radar-deportivo", undefined, "daily", "0.6");
         push("/posiciones");
         push("/", latestOverall, "hourly", "1.0");
         push("/noticias", latestOverall, "hourly", "0.8");

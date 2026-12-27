@@ -145,6 +145,21 @@ function PoliticaDePrivacidad() {
             <p>Si tienes al menos 18 años, con tu consentimiento tratamos los datos de contacto, estudios, intereses, disponibilidad y portafolio que envías para evaluar tu candidatura y contactarte. Solo accede el equipo administrador autorizado. Evita incluir datos sensibles. Conservamos la solicitud y las notas hasta 180 días desde el envío. Puedes solicitar acceso, corrección, eliminación o retirar tu consentimiento en privacidad@deldeporte.com.</p>
             <p>Al enviar, usamos una cookie de seguridad de una hora y registros seudónimos para limitar solicitudes automatizadas. Se depuran en el siguiente envío una vez transcurrida una hora.</p>
           </section>
+
+          <section id="youtube" className="scroll-mt-32">
+            <h2 className="font-display text-2xl mb-3">12. Radar Deportivo y servicios de API de YouTube</h2>
+            <p className="leading-relaxed mb-3">
+              Radar Deportivo utiliza los servicios de API de YouTube para mostrar el título, la miniatura, el canal, la fecha y la duración de videos públicos. No accedemos a tu cuenta de YouTube ni de Google, y no te pedimos permisos sobre ella. Guardamos esos datos públicos de forma temporal y los actualizamos o eliminamos en un máximo de 30 días.
+            </p>
+            <p className="leading-relaxed mb-3">
+              Tu navegador descarga las miniaturas directamente de los servidores de YouTube, que por ello reciben datos técnicos como tu dirección IP. Al pulsar un video sales de DelDeporte.com y se aplican la{" "}
+              <a className="text-primary underline" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de Privacidad de Google</a> y las{" "}
+              <a className="text-primary underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Condiciones de Servicio de YouTube</a>.
+            </p>
+            <p className="leading-relaxed">
+              En estas páginas contamos cuántas veces se ve y se pulsa cada tarjeta, con el tipo de dispositivo y el país, siempre como sumas. En ese recuento no guardamos tu dirección IP, identificadores ni cookies, y no se realiza si tu navegador envía la señal «No rastrear» o «Global Privacy Control».
+            </p>
+          </section>
         </div>
       </main>
       <SiteFooter />

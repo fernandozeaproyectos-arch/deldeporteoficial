@@ -34,6 +34,7 @@ import { Route as PoliticaEditorialRouteImport } from './routes/politica-editori
 import { Route as PoliticaIaRouteImport } from './routes/politica-ia'
 import { Route as PosicionesRouteImport } from './routes/posiciones'
 import { Route as QuienesSomosRouteImport } from './routes/quienes-somos'
+import { Route as RadarDeportivoRouteImport } from './routes/radar-deportivo'
 import { Route as ResultadosRouteImport } from './routes/resultados'
 import { Route as RevistaRouteImport } from './routes/revista'
 import { Route as RssDotxmlRouteImport } from './routes/rss[.]xml'
@@ -70,6 +71,7 @@ import { Route as AuthenticatedAdminArticulosRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
 import { Route as AuthenticatedAdminCorresponsalesRouteImport } from './routes/_authenticated/admin.corresponsales'
 import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authenticated/admin.instagram'
+import { Route as AuthenticatedAdminRadarRouteImport } from './routes/_authenticated/admin.radar'
 import { Route as AuthenticatedAdminRedesRouteImport } from './routes/_authenticated/admin.redes'
 import { Route as AuthenticatedAdminTalentoRouteImport } from './routes/_authenticated/admin.talento'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
@@ -100,6 +102,7 @@ import { Route as ApiPublicHooksReprocessIgCoversRouteImport } from './routes/ap
 import { Route as ApiPublicHooksSocialPublishRouteImport } from './routes/api/public/hooks/social-publish'
 import { Route as ApiPublicHooksSyncInstagramRouteImport } from './routes/api/public/hooks/sync-instagram'
 import { Route as ApiPublicHooksSyncLiveFootballRouteImport } from './routes/api/public/hooks/sync-live-football'
+import { Route as ApiPublicHooksSyncRadarRouteImport } from './routes/api/public/hooks/sync-radar'
 import { Route as ApiPublicIgCoverSlugRouteImport } from './routes/api/public/ig-cover/$slug'
 import { Route as ApiPublicIgStorySlugRouteImport } from './routes/api/public/ig-story/$slug'
 import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1'
@@ -232,6 +235,11 @@ const PosicionesRoute = PosicionesRouteImport.update({
 const QuienesSomosRoute = QuienesSomosRouteImport.update({
   id: '/quienes-somos',
   path: '/quienes-somos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RadarDeportivoRoute = RadarDeportivoRouteImport.update({
+  id: '/radar-deportivo',
+  path: '/radar-deportivo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResultadosRoute = ResultadosRouteImport.update({
@@ -423,6 +431,11 @@ const AuthenticatedAdminInstagramRoute =
     path: '/instagram',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminRadarRoute = AuthenticatedAdminRadarRouteImport.update({
+  id: '/radar',
+  path: '/radar',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
 const AuthenticatedAdminRedesRoute = AuthenticatedAdminRedesRouteImport.update({
   id: '/redes',
   path: '/redes',
@@ -592,6 +605,11 @@ const ApiPublicHooksSyncLiveFootballRoute =
     path: '/api/public/hooks/sync-live-football',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksSyncRadarRoute = ApiPublicHooksSyncRadarRouteImport.update({
+  id: '/api/public/hooks/sync-radar',
+  path: '/api/public/hooks/sync-radar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicIgCoverSlugRoute = ApiPublicIgCoverSlugRouteImport.update({
   id: '/api/public/ig-cover/$slug',
   path: '/api/public/ig-cover/$slug',
@@ -666,6 +684,7 @@ export interface FileRoutesByFullPath {
   '/politica-ia': typeof PoliticaIaRoute
   '/posiciones': typeof PosicionesRoute
   '/quienes-somos': typeof QuienesSomosRoute
+  '/radar-deportivo': typeof RadarDeportivoRoute
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
@@ -701,6 +720,7 @@ export interface FileRoutesByFullPath {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/admin/radar': typeof AuthenticatedAdminRadarRoute
   '/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/admin/talento': typeof AuthenticatedAdminTalentoRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -731,6 +751,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/social-publish': typeof ApiPublicHooksSocialPublishRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/hooks/sync-live-football': typeof ApiPublicHooksSyncLiveFootballRoute
+  '/api/public/hooks/sync-radar': typeof ApiPublicHooksSyncRadarRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
   '/api/public/ig-story/$slug': typeof ApiPublicIgStorySlugRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
@@ -766,6 +787,7 @@ export interface FileRoutesByTo {
   '/politica-ia': typeof PoliticaIaRoute
   '/posiciones': typeof PosicionesRoute
   '/quienes-somos': typeof QuienesSomosRoute
+  '/radar-deportivo': typeof RadarDeportivoRoute
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
@@ -800,6 +822,7 @@ export interface FileRoutesByTo {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/admin/radar': typeof AuthenticatedAdminRadarRoute
   '/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/admin/talento': typeof AuthenticatedAdminTalentoRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -830,6 +853,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/social-publish': typeof ApiPublicHooksSocialPublishRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/hooks/sync-live-football': typeof ApiPublicHooksSyncLiveFootballRoute
+  '/api/public/hooks/sync-radar': typeof ApiPublicHooksSyncRadarRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
   '/api/public/ig-story/$slug': typeof ApiPublicIgStorySlugRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
@@ -868,6 +892,7 @@ export interface FileRoutesById {
   '/politica-ia': typeof PoliticaIaRoute
   '/posiciones': typeof PosicionesRoute
   '/quienes-somos': typeof QuienesSomosRoute
+  '/radar-deportivo': typeof RadarDeportivoRoute
   '/resultados': typeof ResultadosRoute
   '/revista': typeof RevistaRoute
   '/rss.xml': typeof RssDotxmlRoute
@@ -903,6 +928,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/_authenticated/admin/radar': typeof AuthenticatedAdminRadarRoute
   '/_authenticated/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/_authenticated/admin/talento': typeof AuthenticatedAdminTalentoRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -933,6 +959,7 @@ export interface FileRoutesById {
   '/api/public/hooks/social-publish': typeof ApiPublicHooksSocialPublishRoute
   '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/hooks/sync-live-football': typeof ApiPublicHooksSyncLiveFootballRoute
+  '/api/public/hooks/sync-radar': typeof ApiPublicHooksSyncRadarRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
   '/api/public/ig-story/$slug': typeof ApiPublicIgStorySlugRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
@@ -971,6 +998,7 @@ export interface FileRouteTypes {
     | '/politica-ia'
     | '/posiciones'
     | '/quienes-somos'
+    | '/radar-deportivo'
     | '/resultados'
     | '/revista'
     | '/rss.xml'
@@ -1006,6 +1034,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/corresponsales'
     | '/admin/instagram'
+    | '/admin/radar'
     | '/admin/redes'
     | '/admin/talento'
     | '/admin/usuarios'
@@ -1036,6 +1065,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/social-publish'
     | '/api/public/hooks/sync-instagram'
     | '/api/public/hooks/sync-live-football'
+    | '/api/public/hooks/sync-radar'
     | '/api/public/ig-cover/$slug'
     | '/api/public/ig-story/$slug'
     | '/api/public/live/f1'
@@ -1071,6 +1101,7 @@ export interface FileRouteTypes {
     | '/politica-ia'
     | '/posiciones'
     | '/quienes-somos'
+    | '/radar-deportivo'
     | '/resultados'
     | '/revista'
     | '/rss.xml'
@@ -1105,6 +1136,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/corresponsales'
     | '/admin/instagram'
+    | '/admin/radar'
     | '/admin/redes'
     | '/admin/talento'
     | '/admin/usuarios'
@@ -1135,6 +1167,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/social-publish'
     | '/api/public/hooks/sync-instagram'
     | '/api/public/hooks/sync-live-football'
+    | '/api/public/hooks/sync-radar'
     | '/api/public/ig-cover/$slug'
     | '/api/public/ig-story/$slug'
     | '/api/public/live/f1'
@@ -1172,6 +1205,7 @@ export interface FileRouteTypes {
     | '/politica-ia'
     | '/posiciones'
     | '/quienes-somos'
+    | '/radar-deportivo'
     | '/resultados'
     | '/revista'
     | '/rss.xml'
@@ -1207,6 +1241,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/corresponsales'
     | '/_authenticated/admin/instagram'
+    | '/_authenticated/admin/radar'
     | '/_authenticated/admin/redes'
     | '/_authenticated/admin/talento'
     | '/_authenticated/admin/usuarios'
@@ -1237,6 +1272,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/social-publish'
     | '/api/public/hooks/sync-instagram'
     | '/api/public/hooks/sync-live-football'
+    | '/api/public/hooks/sync-radar'
     | '/api/public/ig-cover/$slug'
     | '/api/public/ig-story/$slug'
     | '/api/public/live/f1'
@@ -1275,6 +1311,7 @@ export interface RootRouteChildren {
   PoliticaIaRoute: typeof PoliticaIaRoute
   PosicionesRoute: typeof PosicionesRoute
   QuienesSomosRoute: typeof QuienesSomosRoute
+  RadarDeportivoRoute: typeof RadarDeportivoRoute
   ResultadosRoute: typeof ResultadosRoute
   RevistaRoute: typeof RevistaRoute
   RssDotxmlRoute: typeof RssDotxmlRoute
@@ -1324,6 +1361,7 @@ export interface RootRouteChildren {
   ApiPublicHooksSocialPublishRoute: typeof ApiPublicHooksSocialPublishRoute
   ApiPublicHooksSyncInstagramRoute: typeof ApiPublicHooksSyncInstagramRoute
   ApiPublicHooksSyncLiveFootballRoute: typeof ApiPublicHooksSyncLiveFootballRoute
+  ApiPublicHooksSyncRadarRoute: typeof ApiPublicHooksSyncRadarRoute
   ApiPublicIgCoverSlugRoute: typeof ApiPublicIgCoverSlugRoute
   ApiPublicIgStorySlugRoute: typeof ApiPublicIgStorySlugRoute
   ApiPublicLiveF1Route: typeof ApiPublicLiveF1Route
@@ -1510,6 +1548,13 @@ declare module '@tanstack/react-router' {
       path: '/quienes-somos'
       fullPath: '/quienes-somos'
       preLoaderRoute: typeof QuienesSomosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/radar-deportivo': {
+      id: '/radar-deportivo'
+      path: '/radar-deportivo'
+      fullPath: '/radar-deportivo'
+      preLoaderRoute: typeof RadarDeportivoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resultados': {
@@ -1764,6 +1809,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminInstagramRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/radar': {
+      id: '/_authenticated/admin/radar'
+      path: '/radar'
+      fullPath: '/admin/radar'
+      preLoaderRoute: typeof AuthenticatedAdminRadarRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/redes': {
       id: '/_authenticated/admin/redes'
       path: '/redes'
@@ -1974,6 +2026,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksSyncLiveFootballRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/sync-radar': {
+      id: '/api/public/hooks/sync-radar'
+      path: '/api/public/hooks/sync-radar'
+      fullPath: '/api/public/hooks/sync-radar'
+      preLoaderRoute: typeof ApiPublicHooksSyncRadarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ig-cover/$slug': {
       id: '/api/public/ig-cover/$slug'
       path: '/api/public/ig-cover/$slug'
@@ -2045,6 +2104,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminCorresponsalesRoute: typeof AuthenticatedAdminCorresponsalesRoute
   AuthenticatedAdminInstagramRoute: typeof AuthenticatedAdminInstagramRoute
+  AuthenticatedAdminRadarRoute: typeof AuthenticatedAdminRadarRoute
   AuthenticatedAdminRedesRoute: typeof AuthenticatedAdminRedesRoute
   AuthenticatedAdminTalentoRoute: typeof AuthenticatedAdminTalentoRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
@@ -2058,6 +2118,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminCorresponsalesRoute: AuthenticatedAdminCorresponsalesRoute,
   AuthenticatedAdminInstagramRoute: AuthenticatedAdminInstagramRoute,
+  AuthenticatedAdminRadarRoute: AuthenticatedAdminRadarRoute,
   AuthenticatedAdminRedesRoute: AuthenticatedAdminRedesRoute,
   AuthenticatedAdminTalentoRoute: AuthenticatedAdminTalentoRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
@@ -2129,6 +2190,7 @@ const rootRouteChildren: RootRouteChildren = {
   PoliticaIaRoute: PoliticaIaRoute,
   PosicionesRoute: PosicionesRoute,
   QuienesSomosRoute: QuienesSomosRoute,
+  RadarDeportivoRoute: RadarDeportivoRoute,
   ResultadosRoute: ResultadosRoute,
   RevistaRoute: RevistaRoute,
   RssDotxmlRoute: RssDotxmlRoute,
@@ -2179,6 +2241,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksSocialPublishRoute: ApiPublicHooksSocialPublishRoute,
   ApiPublicHooksSyncInstagramRoute: ApiPublicHooksSyncInstagramRoute,
   ApiPublicHooksSyncLiveFootballRoute: ApiPublicHooksSyncLiveFootballRoute,
+  ApiPublicHooksSyncRadarRoute: ApiPublicHooksSyncRadarRoute,
   ApiPublicIgCoverSlugRoute: ApiPublicIgCoverSlugRoute,
   ApiPublicIgStorySlugRoute: ApiPublicIgStorySlugRoute,
   ApiPublicLiveF1Route: ApiPublicLiveF1Route,

@@ -4,7 +4,7 @@ import type { BusinessModule } from "@/lib/admin-navigation";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
-import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2, Eye, CalendarClock, BarChart3, BriefcaseBusiness, Activity, Search, Menu, Globe, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2, Eye, CalendarClock, BarChart3, BriefcaseBusiness, Activity, Search, Menu, Globe, ShieldCheck, Radar } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ location }) => {
@@ -12,6 +12,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
     const path = location.pathname.replace(/\/+$/, "");
     const action = (path.startsWith("/admin/chat") || path.startsWith("/admin/corresponsales")) ? "publish"
       : (path.startsWith("/admin/instagram") || path.startsWith("/admin/redes")) ? "instagram"
+      : path.startsWith("/admin/radar") ? "radar"
       : (path.startsWith("/admin/usuarios") || path.startsWith("/admin/talento")) ? "roles"
       : path.endsWith("/nuevo") || path.endsWith("/editar") ? "save" : "cms";
     if (!allowed(roles, action)) throw redirect({ to: "/" });
@@ -54,6 +55,7 @@ function AdminLayout() {
     <NavGroup label="Redacción">
       <NavItem to="/admin/articulos" icon={<FileText className="h-4 w-4" />}>Artículos</NavItem>
       {allowed(roles, "save") && <NavItem to="/admin/articulos/nuevo" icon={<Newspaper className="h-4 w-4" />}>Nueva noticia</NavItem>}
+      {allowed(roles, "radar") && <NavItem to="/admin/radar" icon={<Radar className="h-4 w-4" />}>Radar Deportivo</NavItem>}
       {allowed(roles, "publish") && <NavItem to="/admin/chat" icon={<MessageSquare className="h-4 w-4" />}>Chat y moderación</NavItem>}
     </NavGroup>
     {allowed(roles, "publish") && <NavGroup label="Equipo">

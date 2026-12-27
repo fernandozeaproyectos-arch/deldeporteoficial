@@ -8,7 +8,9 @@ export function jobKeys(path: string) {
         ? "image_refresh_cron_token"
         : path === "/api/public/hooks/social-publish"
           ? "social_publish_cron_token"
-          : null;
+          : path === "/api/public/hooks/sync-radar"
+            ? "radar_cron_token"
+            : null;
   return key ? [key, "rss_cron_token"] : ["rss_cron_token"];
 }
 export function jobToken(keys: string[], rows: { key: string; value: string | null }[]) {

@@ -290,6 +290,25 @@ export const listByType = createServerFn({ method: "GET" })
     return { articles: (rows ?? []).map(sanitizeRow) };
   });
 
+/** Videos produced by DelDeporte and its correspondents, never those of an agency or outlet. */
+export const listOriginalVideos = createServerFn({ method: "GET" })
+  .inputValidator((d: { limit: number }) => d)
+  .handler(async ({ data }) => {
+    const { data: rows, error } = await supabase
+      .from("articles")
+      .select(PUBLIC_ARTICLE_FIELDS)
+      .eq("article_type", "video" as never)
+      .eq("is_original", true)
+      .eq("status", "published").lte("published_at",new Date().toISOString())
+      .order("published_at", { ascending: false })
+      .limit(Math.min(Math.max(data.limit, 1), 12));
+    if (error) {
+      console.error("listOriginalVideos error", error);
+      return { articles: [] as ArticleRow[] };
+    }
+    return { articles: (rows ?? []).map(sanitizeRow) };
+  });
+
 export const listLive = createServerFn({ method: "GET" }).handler(async () => {
   const { data: rows, error } = await supabase
     .from("articles")
