@@ -88,7 +88,7 @@
   .utility-nav__icon svg { width: 14px; height: 14px; }
 }
 @media (min-width: 640px) {
-  .utility-nav__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding-inline: 12px; }
+  .utility-nav__grid { gap: 6px; padding-inline: 12px; }
   .utility-nav__card { font-size: 11px; min-height: 38px; }
 }
 @media (min-width: 1024px) {
@@ -106,8 +106,3 @@
   .utility-nav__signal[data-live="true"] { animation: none; }
 }
 
-.utility-nav { position: relative; }
-.site-tool-menu { display: grid; min-width: 0; }
-.utility-nav__card--language { border-color: var(--primary); color: var(--primary-text); cursor: pointer; }
-/* En computadora el selector ya está completo en la fila principal. */
-@media (min-width: 1100px) { .site-tool-menu { display: none; } }

@@ -54,28 +54,6 @@ export function LanguageOptions({ stacked = false }: { stacked?: boolean }) {
 /** "Português (Brasil)" → "Português": en un botón basta el nombre. */
 const shortName = () => LANGS[lang()].label.split(" (")[0]!;
 
-/** En la fila de herramientas de teléfonos y tabletas, con el nombre completo. */
-export function LanguageTool() {
-  return (
-    <HeaderMenu
-      wide
-      data-language-tool
-      label={tr("Cambiar idioma. Actual: {0}", [LANGS[lang()].label])}
-      title={tr("Idioma")}
-      className="utility-nav__card utility-nav__card--language"
-      width="w-64"
-      button={
-        <>
-          <span className="utility-nav__icon" aria-hidden="true"><Globe strokeWidth={2} /></span>
-          <span className="utility-nav__label uppercase">{shortName()}</span>
-        </>
-      }
-    >
-      {() => <LanguageOptions stacked />}
-    </HeaderMenu>
-  );
-}
-
 export function LanguageMenu() {
   return (
     <HeaderMenu
