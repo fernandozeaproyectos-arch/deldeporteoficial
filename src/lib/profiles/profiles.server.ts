@@ -82,6 +82,9 @@ const idIn = (rows: Match[], name: string) => {
   return null;
 };
 
+/** The Champions League archive names one club differently. */
+const cupName = (c: ClubEntry) => (c.slug === "real-betis" ? "Real Betis" : c.name);
+
 /** Everything measured comes from the results the portal already has: a visit never calls a provider. */
 async function performance(c: ClubEntry, now: number) {
   const provider = PROVIDER_LEAGUES.has(c.league);
@@ -116,7 +119,7 @@ async function performance(c: ClubEntry, now: number) {
     };
   }
   const europe = c.league === 2 || provider ? null : (() => {
-    const cl = archiveSnapshot(2).rows, latest = Math.max(...cl.map((r) => r.season ?? 0)), own = cl.filter((r) => r.season === latest), cid = idIn(own, c.name);
+    const cl = archiveSnapshot(2).rows, latest = Math.max(...cl.map((r) => r.season ?? 0)), own = cl.filter((r) => r.season === latest), cid = idIn(own, cupName(c));
     if (latest !== season || cid === null) return null;
     const all = standings(own), at = all.findIndex((r) => r.id === cid);
     return { position: at + 1, teams: all.length, ...all[at]! };
@@ -125,7 +128,9 @@ async function performance(c: ClubEntry, now: number) {
     .filter((r) => Date.parse(r.kickoff_at) > now && Date.parse(r.kickoff_at) < now + 15 * DAY && (r.home_team_name === c.name || r.away_team_name === c.name))
     .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at)).slice(0, 5)
     .map((r) => ({ id: r.fixture_id, home: r.home_team_name, away: r.away_team_name, kickoff: r.kickoff_at, league: leagueOf(r.league_id).name }));
-  const planned = (await plannedMatches(c.league)).filter((m) => m.home === c.name || m.away === c.name).slice(0, 4);
+  const planned = (await Promise.all((provider ? [] : [c.league, 2]).map(plannedMatches))).flat()
+    .filter((m) => [m.home, m.away].some((n) => n === c.name || (m.league === 2 && n === cupName(c))))
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
   const power = analysis.power.findIndex((r) => r.id === id);
   return {
     teamId: id, season, table, europe, next, planned,

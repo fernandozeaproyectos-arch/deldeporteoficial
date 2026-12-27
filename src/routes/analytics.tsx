@@ -676,7 +676,7 @@ function MatchHub({ data, onTeam, onPair }: { data: Analysis; onTeam: (id: numbe
         )}
         {data.planned.length > 0 && (
           <>
-            <p className="mt-3 max-w-3xl text-sm text-analytics-muted">{data.upcoming.length ? "Después, según el calendario de la liga." : "Según el calendario de la liga."} El día puede moverse; la hora aparece cuando se confirma. Elige uno para comparar a los equipos.</p>
+            <p className="mt-3 max-w-3xl text-sm text-analytics-muted">{data.planned.some((m) => !m.kickoff) && "Las fechas por confirmar pueden moverse uno o dos días. "}Elige uno para comparar a los equipos.</p>
             <PlannedMatches matches={data.planned} onPick={onPair} />
           </>
         )}
