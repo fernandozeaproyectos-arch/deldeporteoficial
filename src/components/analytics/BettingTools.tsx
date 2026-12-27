@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
-import { Calculator, Download, Link2, Share2 } from "lucide-react";
+import { Calculator } from "lucide-react";
+import { ShareButton } from "@/components/share/ShareButton";
+import { comparisonCard } from "@/lib/share-cards";
 import type { Analysis } from "@/lib/analytics/football";
 import type { Market, MarketGroup } from "@/lib/analytics/markets";
-import { day, fmt, heat } from "@/lib/analytics/format";
-import { crestUrl } from "@/lib/analytics/crests";
+import { fmt, heat } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "./Club";
 import { impliedProbability } from "@/lib/analytics/odds";
 
@@ -217,169 +218,13 @@ export function OddsCalculator({ data, nameA, nameB }: Sides) {
   );
 }
 
-function shareText({ data, nameA, nameB }: Sides) {
-  const m = (id: string) => data.markets.find((x) => x.id === id)!;
-  const line = (id: string) =>
-    `${m(id).label}: ${m(id).a.hits} de ${m(id).a.of} vs. ${m(id).b.hits} de ${m(id).b.of}`;
-  return `${nameA} vs. ${nameB} (${data.league.name})\n${line("win")}\n${line("over25")}\n${line("btts")}\nHistórico hasta ${day(data.coverage.last)}, no es pronóstico.`;
-}
-
-/** Bitmap for the shared image; the card is still produced when a crest cannot be read. */
-async function crestBitmap(name: string) {
-  const url = crestUrl(name);
-  if (!url) return null;
-  try {
-    const res = await fetch(url.replace("w=96&h=96", "w=240&h=240"));
-    return res.ok ? await createImageBitmap(await res.blob()) : null;
-  } catch {
-    return null;
-  }
-}
-
-async function drawCard({ data, nameA, nameB }: Sides): Promise<Blob | null> {
-  const crests = await Promise.all([crestBitmap(nameA), crestBitmap(nameB)]);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1080;
-  const c = canvas.getContext("2d")!;
-  const text = (
-    value: string,
-    x: number,
-    y: number,
-    font: string,
-    color: string,
-    align: CanvasTextAlign = "left",
-    max = 940,
-  ) => {
-    c.font = font;
-    c.fillStyle = color;
-    c.textAlign = align;
-    c.fillText(value, x, y, max);
-  };
-  const title = "'Bebas Neue', sans-serif",
-    body = "'Inter Variable', sans-serif";
-  c.fillStyle = "#0E1217";
-  c.fillRect(0, 0, 1080, 1080);
-  const glow = c.createRadialGradient(1000, 0, 0, 1000, 0, 700);
-  glow.addColorStop(0, "rgba(9,137,38,.6)");
-  glow.addColorStop(1, "rgba(9,137,38,0)");
-  c.fillStyle = glow;
-  c.fillRect(0, 0, 1080, 1080);
-  text("DELDEPORTE ANALYTICS", 70, 110, `46px ${title}`, "#DE9300");
-  text(data.league.name, 70, 160, `600 30px ${body}`, "#B4BDC6");
-  text(nameA, 70, 270, `84px ${title}`, "#FFFFFF", "left", 600);
-  text(`vs. ${nameB}`, 70, 360, `84px ${title}`, "#FFFFFF", "left", 600);
-  crests.forEach((image, i) => {
-    if (!image) return;
-    const x = 700 + i * 165;
-    c.fillStyle = "#FFFFFF";
-    c.beginPath();
-    c.roundRect(x, 215, 145, 145, 20);
-    c.fill();
-    const k = 121 / Math.max(image.width, image.height);
-    c.drawImage(
-      image,
-      x + 72.5 - (image.width * k) / 2,
-      287.5 - (image.height * k) / 2,
-      image.width * k,
-      image.height * k,
-    );
-  });
-  c.fillStyle = "#098926";
-  c.fillRect(70, 285, 90, 6);
-  c.fillStyle = "#DE9300";
-  c.fillRect(70, 375, 90, 6);
-  text(nameA, 690, 450, `700 24px ${body}`, "#B4BDC6", "center", 220);
-  text(nameB, 920, 450, `700 24px ${body}`, "#B4BDC6", "center", 220);
-  ["win", "winDraw", "over25", "btts", "clean"].forEach((id, i) => {
-    const m = data.markets.find((x) => x.id === id)!;
-    const y = 475 + i * 92;
-    c.fillStyle = "#171D24";
-    c.fillRect(70, y, 940, 80);
-    text(m.label, 100, y + 51, `600 32px ${body}`, "#FFFFFF", "left", 440);
-    text(`${m.a.hits} de ${m.a.of}`, 690, y + 56, `48px ${title}`, "#FFFFFF", "center");
-    text(`${m.b.hits} de ${m.b.of}`, 920, y + 56, `48px ${title}`, "#FFFFFF", "center");
-  });
-  text(
-    `Conteos de partidos ya jugados hasta ${day(data.coverage.last)}. No es un pronóstico.`,
-    70,
-    985,
-    `500 24px ${body}`,
-    "#B4BDC6",
-  );
-  text(
-    `Datos: ${!data.archive ? "API-Sports" : data.archive.license === "CC0-1.0" ? "OpenFootball (CC0)" : "OpenFootball (CC0) y Jingbifen, jingbifen.net (CC BY 4.0)"} · +18 · deldeporte.com/analytics`,
-    70,
-    1025,
-    `500 22px ${body}`,
-    "#B4BDC6",
-  );
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-}
-
 export function ShareComparison(props: Sides) {
-  const { data } = props;
-  const [status, setStatus] = useState("");
+  const { data, nameA, nameB } = props;
   if (!data.markets?.length || !data.a?.summary.sample || !data.b?.summary.sample) return null;
-  const url = () => {
-    const q = new URLSearchParams({
-      window: String(data.filters.window),
-      venue: data.filters.venue,
-      teamA: String(data.a!.team.id),
-      teamB: String(data.b!.team.id),
-    });
+  const path = () => {
+    const q = new URLSearchParams({ window: String(data.filters.window), venue: data.filters.venue, teamA: String(data.a!.team.id), teamB: String(data.b!.team.id) });
     if (data.filters.season) q.set("season", String(data.filters.season));
-    return `${window.location.origin}/analytics/${LEAGUE_SLUGS[data.league.id]}?${q}`;
+    return `/analytics/${LEAGUE_SLUGS[data.league.id]}?${q}`;
   };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url());
-      setStatus("Enlace copiado.");
-    } catch {
-      setStatus("No se pudo copiar el enlace.");
-    }
-  };
-  const image = async () => {
-    const blob = await drawCard(props);
-    if (!blob) return setStatus("No se pudo crear la imagen.");
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "deldeporte-analytics.png";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    setStatus("Imagen descargada.");
-  };
-  const button =
-    "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-analytics-line px-4 text-sm font-bold transition-colors hover:border-analytics-signal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-gold sm:flex-none";
-  return (
-    <div
-      className="mt-6 flex flex-wrap items-center gap-2"
-      role="group"
-      aria-label="Compartir comparación"
-    >
-      <button
-        type="button"
-        className={
-          button + " border-analytics-signal bg-analytics-signal text-analytics-signal-ink"
-        }
-        onClick={() =>
-          window.open(
-            `https://wa.me/?text=${encodeURIComponent(`${shareText(props)}\n${url()}`)}`,
-            "_blank",
-            "noopener",
-          )
-        }
-      >
-        <Share2 className="size-4" aria-hidden="true" /> WhatsApp
-      </button>
-      <button type="button" className={button} onClick={image}>
-        <Download className="size-4" aria-hidden="true" /> Imagen
-      </button>
-      <button type="button" className={button} onClick={copy}>
-        <Link2 className="size-4" aria-hidden="true" /> Enlace
-      </button>
-      <span role="status" className="text-xs text-analytics-muted">
-        {status}
-      </span>
-    </div>
-  );
+  return <ShareButton tone="gold" className="mt-6 w-full sm:w-auto" label="Compartir comparación" card={() => comparisonCard(data, nameA, nameB)} text={`${nameA} vs. ${nameB}: ¿quién llega mejor? Compáralos en DelDeporte.`} path={path} />;
 }

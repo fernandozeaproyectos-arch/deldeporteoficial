@@ -422,6 +422,7 @@ function AnalyticsPage() {
           ) : (
             <div key={data.league.id} ref={blocks} tabIndex={-1} aria-busy={q.isPlaceholderData} className={`analytics-blocks outline-none transition-opacity ${q.isPlaceholderData ? "opacity-50" : ""}`}>
               {tab === "trends" && <MatchHub data={data} onTeam={compareTeam} onPair={comparePair} />}
+              {tab === "trends" && <LeagueClubs league={data.league.id} />}
               {tab === "trends" && <PowerRanking data={data} label={<BlockLabel>Índices propios</BlockLabel>} onTeam={compareTeam} />}
               {tab === "trends" && <SeasonOutlook key={data.league.id} data={data} label={<BlockLabel gold>Modelo estadístico</BlockLabel>} onTeam={compareTeam} />}
               {tab === "trends" && <RankingSection data={data} onTeam={compareTeam} />}
@@ -619,7 +620,7 @@ function AnalyticsPage() {
               </section>
             </div>
           )}
-          {data && <LeagueClubs league={data.league.id} />}
+          {data && tab === "compare" && <LeagueClubs league={data.league.id} />}
           {/* After the analysis settles: a short loading page would fetch the news too early. */}
           <div ref={more}>{!q.isPending && <KeepReading />}</div>
         </div>

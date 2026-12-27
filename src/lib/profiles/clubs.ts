@@ -53,3 +53,22 @@ export const clubPath = (name: string) => (byName.has(name) ? `/clubes/${byName.
 export const LINES = [["GK", "Porteros"], ["DF", "Defensas"], ["MF", "Centrocampistas"], ["FW", "Delanteros"]] as const;
 export type Line = (typeof LINES)[number][0];
 export const LINE_NAME: Record<Line, string> = { GK: "Portero", DF: "Defensa", MF: "Centrocampista", FW: "Delantero" };
+
+const RIVALS: Record<string, string[]> = {
+  "real-madrid": ["barcelona", "atletico-de-madrid"], barcelona: ["real-madrid", "atletico-de-madrid"], "atletico-de-madrid": ["real-madrid", "barcelona"],
+  "athletic-club": ["real-sociedad"], "real-sociedad": ["athletic-club"], "real-betis": ["sevilla"], sevilla: ["real-betis"], valencia: ["villarreal"], villarreal: ["valencia"],
+  liverpool: ["manchester-united", "manchester-city"], "manchester-city": ["manchester-united", "liverpool"], "manchester-united": ["manchester-city", "liverpool"],
+  arsenal: ["tottenham", "chelsea"], chelsea: ["arsenal", "tottenham"], tottenham: ["arsenal", "chelsea"],
+  "inter-de-milan": ["milan", "juventus"], milan: ["inter-de-milan", "juventus"], juventus: ["inter-de-milan", "milan"], napoli: ["juventus", "roma"], roma: ["napoli", "juventus"],
+  "bayern-munich": ["borussia-dortmund"], "borussia-dortmund": ["bayern-munich"], "bayer-leverkusen": ["bayern-munich"],
+  "paris-saint-germain": ["olympique-de-marsella"], "olympique-de-marsella": ["paris-saint-germain"],
+  america: ["chivas", "cruz-azul", "pumas"], chivas: ["america"], "cruz-azul": ["america", "pumas"], pumas: ["america", "cruz-azul"], tigres: ["monterrey"], monterrey: ["tigres"], toluca: ["america"],
+  "inter-miami": ["la-galaxy", "lafc"], "la-galaxy": ["lafc"], lafc: ["la-galaxy"], "boca-juniors": ["river-plate"], "river-plate": ["boca-juniors"], millonarios: ["atletico-nacional"], "atletico-nacional": ["millonarios"],
+};
+/** Classic rivals first, then other clubs of the same competition. */
+export function rivalsOf(slug: string): ClubEntry[] {
+  const club = CLUBS.find((c) => c.slug === slug);
+  if (!club) return [];
+  const first = (RIVALS[slug] ?? []).map((r) => CLUBS.find((c) => c.slug === r)!);
+  return [...first, ...CLUBS.filter((c) => c.league === club.league && c !== club && !first.includes(c))].slice(0, 4);
+}

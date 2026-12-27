@@ -3,6 +3,9 @@ import { TeamCrest } from "@/components/analytics/Club";
 import { PlannedMatches } from "@/components/analytics/PlannedMatches";
 import { Career } from "@/components/profiles/Career";
 import { Crumbs, Figure, Frame, NextMatches, Notice, Sources, Stories, Videos, crumbGraph, heading, link, panel, plural, profileHead } from "@/components/profiles/Parts";
+import { PlayerTile } from "@/components/profiles/Discover";
+import { ShareButton } from "@/components/share/ShareButton";
+import { playerCard } from "@/lib/share-cards";
 import { PlayerRow } from "@/components/profiles/Squad";
 import { day, fmt } from "@/lib/analytics/format";
 import { LINES, LINE_NAME } from "@/lib/profiles/clubs";
@@ -48,6 +51,7 @@ function PlayerPage() {
         <Link to="/clubes/$slug" params={{ slug: club.slug }} className="inline-flex items-center gap-2 text-sm font-bold text-analytics-gold underline underline-offset-2"><TeamCrest name={club.name} className="size-9" />{club.name}</Link>
         <h1 className="mt-3 max-w-[85%] break-words font-display text-5xl font-normal leading-[0.95] tracking-wide sm:text-8xl">{d.name}</h1>
         <p className="mt-2 text-sm font-semibold sm:text-base">{[LINE_NAME[d.line], d.no && `Dorsal ${d.no}`, `${d.age} años`].filter(Boolean).join(" · ")}</p>
+        <ShareButton tone="gold" className="relative mt-4" card={() => playerCard(d)} text={`${d.name}: ficha y trayectoria en DelDeporte.`} path={"/jugadores/" + d.slug} />
         <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-analytics-line pt-4 text-sm sm:grid-cols-3">
           {facts.map(([name, value]) => <div key={name} className="min-w-0"><dt className="text-xs text-analytics-muted">{name}</dt><dd className="break-words font-bold">{value}</dd></div>)}
         </dl>
@@ -80,6 +84,13 @@ function PlayerPage() {
 
       <Stories stories={d.stories} title={`Noticias de ${d.name}`} />
       <Videos videos={d.videos} title={`Videos de ${d.name}`} />
+
+      {d.others.length > 0 && (
+        <section data-player-others className="analytics-console relative mt-5 min-w-0 overflow-hidden rounded-2xl border border-analytics-line p-4 sm:p-7">
+          <h2 className="font-display text-3xl font-normal leading-none tracking-wide sm:text-4xl">Otros {LINES.find(([id]) => id === d.line)![1].toLowerCase()} en las noticias</h2>
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{d.others.map((p) => <li key={p.slug} className="min-w-0"><PlayerTile p={p} dark /></li>)}</ul>
+        </section>
+      )}
 
       {d.mates.length > 0 && (
         <section className={panel} data-player-mates>

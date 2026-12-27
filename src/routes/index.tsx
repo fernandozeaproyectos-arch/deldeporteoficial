@@ -1,4 +1,5 @@
 import { HomeAnalytics, homeRacesQuery } from "@/components/HomeAnalytics";
+import { ClubsAndPlayers, newsPlayersQuery } from "@/components/profiles/Discover";
 import { RadarPreview, radarPreviewQuery } from "@/components/radar/RadarPreview";
 import { TalentBanner } from "@/components/TalentBanner";
 import { BureauHome, bureauQuery } from "@/components/Bureau";
@@ -102,6 +103,7 @@ export const Route = createFileRoute("/")({
       context.queryClient.ensureQueryData(feedQuery),
       context.queryClient.prefetchQuery(bureauQuery),
       context.queryClient.prefetchQuery(homeRacesQuery),
+      context.queryClient.prefetchQuery(newsPlayersQuery),
       context.queryClient.prefetchQuery(radarPreviewQuery()),
       context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
       context.queryClient.ensureQueryData(fixturesQuery("live")).catch(() => null),
@@ -321,6 +323,7 @@ function Home() {
             </section>
 
             <BureauHome />
+            <ClubsAndPlayers className="mx-auto mt-12 max-w-[1400px] px-4" />
             <RadarPreview className="mx-auto mt-12 max-w-[1400px] px-4" />
             <div className="mx-auto max-w-[1400px] px-4"><TalentBanner origin="portada" /></div>
             {/* F1 */}

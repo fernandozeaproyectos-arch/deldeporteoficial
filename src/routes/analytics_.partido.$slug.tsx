@@ -1,10 +1,12 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowRight, Share2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Club, TeamCrest } from "@/components/analytics/Club";
 import { GameList } from "@/components/analytics/GameList";
 import { MarketTable, OddsCalculator } from "@/components/analytics/BettingTools";
+import { ShareButton } from "@/components/share/ShareButton";
+import { matchCard } from "@/lib/share-cards";
 import { ClubLinks } from "@/components/profiles/ClubLinks";
 import { PowerDuel } from "@/components/analytics/PowerRanking";
 import { day, fmt, kickoffTime } from "@/lib/analytics/format";
@@ -130,7 +132,6 @@ function MatchPage() {
   const sides = analysis?.a && analysis.b ? [analysis.a, analysis.b] : null;
   const round = roundLabel(m.round);
   const league = { liga: LEAGUE_SLUGS[m.league.id] };
-  const share = `https://wa.me/?text=${encodeURIComponent(`${m.home} vs. ${m.away}: análisis previo en DelDeporte\n${BASE}${pathOf(d)}`)}`;
   return (
     <Frame>
       <nav aria-label="Ruta" className="flex flex-wrap gap-x-2 text-xs text-analytics-muted">
@@ -260,9 +261,7 @@ function MatchPage() {
       <section className="analytics-console relative mt-5 flex min-w-0 overflow-hidden flex-col gap-3 rounded-2xl border border-analytics-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <p className="font-display text-2xl leading-none tracking-wide sm:text-3xl">Más de {m.league.name}</p>
         <div className="flex flex-wrap gap-2">
-          <a href={share} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-analytics-gold px-4 text-sm font-bold text-analytics-gold focus-visible:outline-2 focus-visible:outline-white">
-            <Share2 className="size-4" aria-hidden="true" /> WhatsApp
-          </a>
+          <ShareButton label="Compartir partido" className="!border-analytics-gold !text-analytics-gold" card={() => matchCard(d)} text={`${m.home} vs. ${m.away}: así llegan los dos equipos.`} path={pathOf(d)} />
           <Link to="/analytics/$liga" params={league} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-analytics-gold px-5 text-sm font-extrabold text-[#0E1217] focus-visible:outline-2 focus-visible:outline-white">
             Ranking y estadísticas <ArrowRight className="size-4" aria-hidden="true" />
           </Link>

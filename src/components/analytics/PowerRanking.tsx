@@ -3,6 +3,9 @@ import type { Analysis } from "@/lib/analytics/football";
 import { FORM, TREND_DAYS } from "@/lib/analytics/power";
 import { day } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "./Club";
+import { ShareButton } from "@/components/share/ShareButton";
+import { powerCard } from "@/lib/share-cards";
+import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
 import { StrengthMap } from "./StrengthMap";
 
 const box = "mt-5 min-w-0 rounded-2xl border border-analytics-line bg-analytics-panel p-4 sm:p-6";
@@ -53,6 +56,7 @@ export function PowerRanking({
         hasta {day(data.coverage.last)}; usa todos los partidos y no los filtros de muestra ni
         condición.
       </p>
+      <ShareButton className="mt-3" label="Compartir ranking" card={() => powerCard(data)} text={`Power Ranking de ${data.league.name}: ${data.power[0].name} manda. Mira a tu equipo en DelDeporte.`} path={`/analytics/${LEAGUE_SLUGS[data.league.id]}`} />
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div className="min-w-0">
           <ol className="space-y-1">

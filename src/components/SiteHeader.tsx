@@ -122,7 +122,7 @@ export function SiteHeader() {
                   <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
               )}
-              {c.slug === "futbol" && <Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link>}
+              {c.slug === "futbol" && <><Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link><Link to="/clubes" className="site-header__link" activeProps={{ className: "active" }}>Clubes</Link></>}
               </span>
             ))}
           </nav>
@@ -289,7 +289,7 @@ export function SiteHeader() {
                   <ChevronDown className={`size-4 transition-transform ${footballOpen ? "rotate-180" : ""}`} aria-hidden="true" />
                 </button>
               )}
-            {c.slug === "futbol" && <Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link>}
+            {c.slug === "futbol" && <><Link to="/analytics" search={{}} className="site-header__link" activeProps={{ className: "active" }} activeOptions={{ includeSearch: false }}>Analytics</Link><Link to="/clubes" className="site-header__link" activeProps={{ className: "active" }}>Clubes</Link></>}
             </span>
           ))}
         </nav>

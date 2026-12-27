@@ -1,10 +1,12 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { TeamCrest } from "@/components/analytics/Club";
 import { PlannedMatches } from "@/components/analytics/PlannedMatches";
 import { GameList } from "@/components/analytics/GameList";
 import { BureauTeaser } from "@/components/Bureau";
 import { Bars, Crumbs, Figure, Frame, NextMatches, Notice, Sources, Stories, Tabs, Videos, crumbGraph, heading, link, panel, plural, profileHead } from "@/components/profiles/Parts";
+import { Rivals } from "@/components/profiles/Rivals";
+import { ShareButton } from "@/components/share/ShareButton";
+import { clubCard, squadCard } from "@/lib/share-cards";
 import { PointsPath } from "@/components/profiles/PointsPath";
 import { Squad } from "@/components/profiles/Squad";
 import { chance, day, fmt } from "@/lib/analytics/format";
@@ -48,11 +50,12 @@ function ClubPage() {
       <section data-club-hero className="analytics-console relative mt-3 min-w-0 overflow-hidden rounded-2xl border border-analytics-line p-4 sm:p-7">
         <div className="flex min-w-0 items-center gap-4 sm:gap-6">
           <TeamCrest name={d.name} className="size-20 sm:size-28" />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <Link to="/analytics/$liga" params={{ liga: d.league.slug }} search={{}} className="text-sm font-bold text-analytics-gold underline underline-offset-2">{d.league.name}</Link>
             <h1 className="mt-1 break-words font-display text-4xl font-normal leading-none tracking-wide sm:text-7xl">{d.name}</h1>
           </div>
         </div>
+        {s && <ShareButton tone="gold" className="mt-4" card={() => clubCard(d)} text={`Así llega ${d.name}: ${s.recent.wins} victorias, ${s.recent.draws} empates y ${s.recent.losses} derrotas en sus últimos ${s.recent.sample} partidos.`} path={"/clubes/" + d.slug} />}
         <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-analytics-line pt-4 text-sm sm:grid-cols-3 lg:grid-cols-5">
           {facts.map(([name, value]) => <div key={name} className="min-w-0"><dt className="text-xs text-analytics-muted">{name}</dt><dd className="break-words font-bold">{value}</dd></div>)}
         </dl>
@@ -70,15 +73,10 @@ function ClubPage() {
         ) }] : []),
       ]} />
 
+      <Rivals d={d} />
       {d.slug === "real-madrid" && <BureauTeaser look="banner" className="mt-5" />}
       <Stories stories={d.stories} title={`Noticias de ${d.name}`} />
       <Videos videos={d.videos} title={`Videos de ${d.name}`} />
-      {s && (
-        <section className="analytics-console relative mt-5 flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-analytics-line p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <p className="font-display text-2xl leading-none tracking-wide sm:text-3xl">Compara a {d.name} con cualquier rival</p>
-          <Link to="/analytics/$liga" params={{ liga: d.league.slug }} search={{ teamA: s.teamId }} className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-analytics-gold px-5 text-sm font-extrabold text-[#0E1217] focus-visible:outline-2 focus-visible:outline-white">Abrir el comparador <ArrowRight className="size-4" aria-hidden="true" /></Link>
-        </section>
-      )}
       <Sources retrieved={d.retrieved} squadDate={d.squad && d.facts.squadDate} results={s && { source: s.source, last: s.last }} />
     </Frame>
   );
@@ -149,7 +147,7 @@ function SquadTab({ d }: { d: ClubProfile }) {
     <>
       <section className={panel} data-club-squad><h2 className={heading}>Plantilla</h2><Squad players={d.squad!} /></section>
       <section className={panel} data-club-xray>
-        <h2 className={heading}>Radiografía de la plantilla</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className={heading}>Radiografía de la plantilla</h2><ShareButton card={() => squadCard(d)} text={`Así es la plantilla de ${d.name}: ${f.size} jugadores y ${fmt(f.age)} años de promedio.`} path={"/clubes/" + d.slug} /></div>
         <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Figure value={fmt(f.age)} label="Edad promedio" note="años" />
           <Figure value={f.young} label="Jóvenes" note="21 años o menos" />

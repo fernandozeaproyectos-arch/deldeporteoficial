@@ -104,6 +104,7 @@ function SportsLinks() {
         </li>
       ))}
       <li><Link to="/analytics" className={item}>Analytics</Link></li>
+      <li><Link to="/clubes" className={item}>Clubes y futbolistas</Link></li>
       {PUBLIC_CATEGORIES.filter((c) => c.slug === "otros-deportes").map((c) => (
         <li key={c.slug}>
           <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>{c.name}</Link>

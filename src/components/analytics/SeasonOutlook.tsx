@@ -1,3 +1,6 @@
+import { ShareButton } from "@/components/share/ShareButton";
+import { titleCard } from "@/lib/share-cards";
+import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
 import { useState, type ReactNode } from "react";
 import { ShieldAlert, Trophy } from "lucide-react";
 import type { Analysis } from "@/lib/analytics/football";
@@ -137,6 +140,7 @@ export function SeasonOutlook({
             </p>
           </div>
         </div>
+        <ShareButton className="mt-4" label="Compartir probabilidades" card={() => titleCard(data)} text={`¿Quién ganará ${data.league.name}? Estas son las probabilidades según el modelo de DelDeporte.`} path={`/analytics/${LEAGUE_SLUGS[data.league.id]}`} />
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
           <div className="min-w-0">
             <h3 className="flex items-center gap-2 font-sans text-sm font-extrabold">

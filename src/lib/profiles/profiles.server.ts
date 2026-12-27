@@ -1,5 +1,5 @@
 import catalogJson from "./catalog.json";
-import { CLUBS, type ClubEntry, type Line } from "./clubs";
+import { CLUBS, rivalsOf, type ClubEntry, type Line } from "./clubs";
 import { plain, score } from "./search";
 import { PROVIDER_LEAGUES, ANALYTICS_LEAGUES, type Match } from "@/lib/analytics/football";
 import { archiveSnapshot, getFootballAnalytics } from "@/lib/analytics/football.server";
@@ -131,9 +131,15 @@ async function performance(c: ClubEntry, now: number) {
   const planned = (await Promise.all((provider ? [] : [c.league, 2]).map(plannedMatches))).flat()
     .filter((m) => [m.home, m.away].some((n) => n === c.name || (m.league === 2 && n === cupName(c))))
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const rivals = (await Promise.all(rivalsOf(c.slug).map(async (r) => {
+    const teamId = idIn(thisSeason, r.name);
+    if (teamId === null) return [];
+    const x = (await getFootballAnalytics({ league: c.league, window: 10, venue: "all", season, teamA: teamId })).a?.summary;
+    return x && x.sample >= 5 ? [{ slug: r.slug, name: r.name, teamId, sample: x.sample, points: x.pointsAvg, gf: x.gfAvg, ga: x.gaAvg }] : [];
+  }))).flat();
   const power = analysis.power.findIndex((r) => r.id === id);
   return {
-    teamId: id, season, table, europe, next, planned,
+    teamId: id, season, table, europe, next, planned, rivals,
     recent: { sample: s.sample, wins: s.wins, draws: s.draws, losses: s.losses, gf: s.gfAvg, ga: s.gaAvg, points: s.pointsAvg, cleanSheets: s.cleanSheets, unbeaten: s.unbeatenStreak, winning: s.winStreak, scoring: s.scoringStreak, games: s.games.slice(0, 5) },
     power: power < 0 ? null : { rank: power + 1, of: analysis.power.length, ...analysis.power[power]! },
     title: analysis.outlook?.rows.find((r) => r.name === c.name)?.title ?? null,
@@ -158,9 +164,20 @@ const surname = (p: Player) => plain(p.name).split(" ").filter((w, i) => !i || !
 for (const p of bySlug.values()) surnames.set(surname(p), (surnames.get(surname(p)) ?? 0) + 1);
 /** Full name, or an unusual surname next to the club: a wrong association is worse than none. */
 export function isAbout(p: Player, text: string) {
-  if (p.name.includes(" ") && has(text, p.name)) return true;
+  return isAboutPlain(p, ` ${plain(text)} `, text);
+}
+const within = (padded: string, name: string) => padded.includes(` ${plain(name)} `);
+function isAboutPlain(p: Player, padded: string, text: string) {
+  if (p.name.includes(" ") && within(padded, p.name)) return true;
   const c = CLUBS.find((x) => x.slug === p.club)!, last = surname(p);
-  return last.length >= 5 && surnames.get(last) === 1 && has(text, last) && names(c, text);
+  return last.length >= 5 && surnames.get(last) === 1 && within(padded, last) && names(c, text);
+}
+const byWord = new Map<string, Player[]>();
+for (const p of bySlug.values()) { const w = surname(p); byWord.set(w, [...(byWord.get(w) ?? []), p]); }
+/** Players named in a text, looking only at those whose surname appears in it. */
+export function playersIn(text: string): Player[] {
+  const padded = ` ${plain(text)} `;
+  return [...new Set(padded.split(" "))].flatMap((w) => byWord.get(w) ?? []).filter((p) => isAboutPlain(p, padded, text));
 }
 export function isClubStory(c: ClubEntry, story: { title: string; excerpt: string | null; source_url?: string | null }) {
   const link = newsLink(story, footballLabel(story as Parameters<typeof footballLabel>[0]));
@@ -189,6 +206,32 @@ async function videos(about: (text: string, channel: string) => boolean): Promis
   return (found?.items ?? []).filter((v) => about(v.title, v.channel)).slice(0, 4);
 }
 
+const named = (p: Player) => ({ slug: p.slug, name: p.name, no: p.no, line: p.line, club: CLUBS.find((c) => c.slug === p.club)!.name });
+export type PlayerCard = ReturnType<typeof named>;
+export const storyPlayersOf = (text: string) => playersIn(text).slice(0, 4).map(named);
+let mentions: { rows: unknown; count: Map<Player, number> } | null = null;
+/** Times each player appears in the stories already loaded; `limit` keeps only the newest ones. */
+async function mentionCount() {
+  const rows = await footballStories();
+  if (mentions?.rows === rows) return mentions.count;
+  const count = new Map<Player, number>();
+  for (const s of rows) for (const p of playersIn(`${s.title}. ${s.excerpt ?? ""}`)) count.set(p, (count.get(p) ?? 0) + 1);
+  mentions = { rows, count };
+  return count;
+}
+let front: { rows: unknown; list: PlayerCard[] } | null = null;
+/** Most mentioned in the latest stories, one per club so the row is varied. */
+export async function playersInNews() {
+  const rows = await footballStories();
+  if (front?.rows === rows) return front.list;
+  const count = new Map<Player, number>();
+  for (const s of rows.slice(0, 500)) for (const p of playersIn(`${s.title}. ${s.excerpt ?? ""}`)) if (p.confirmed) count.set(p, (count.get(p) ?? 0) + 1);
+  const seen = new Set<string>();
+  const list = [...count].sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name)).filter(([p]) => !seen.has(p.club) && seen.add(p.club)).slice(0, 8).map(([p]) => named(p));
+  front = { rows, list };
+  return list;
+}
+
 const brief = (p: Player) => ({ slug: p.slug, name: p.name, age: ageOn(p.born), countries: p.countries, height: p.height, line: p.line, no: p.no });
 export type SquadRow = ReturnType<typeof brief>;
 const label = (c: ClubEntry) => ({ slug: c.slug, name: c.name, league: { id: c.league, name: leagueOf(c.league).name, slug: LEAGUE_SLUGS[c.league]! } });
@@ -212,8 +255,9 @@ async function buildPlayer(slug: string) {
   const p = bySlug.get(slug);
   if (!p) return null;
   const c = CLUBS.find((x) => x.slug === p.club)!;
-  const [club, stories, clips] = await Promise.all([
+  const [club, count, stories, clips] = await Promise.all([
     clubProfile(p.club),
+    mentionCount(),
     footballStories().then((all) => all.filter((s) => isAbout(p, `${s.title}. ${s.excerpt ?? ""}`)).map(card)),
     videos((text) => isAbout(p, text) || (p.name.includes(" ") && surname(p).length >= 5 && surnames.get(surname(p)) === 1 && has(text, surname(p)))),
   ]);
@@ -221,7 +265,7 @@ async function buildPlayer(slug: string) {
   const figures = squad && squadFigures(squad);
   return {
     ...p, age: ageOn(p.born), clubInfo: label(c), retrieved: RETRIEVED, squadDate: catalog.clubs[p.club]!.squadDate,
-    squadAge: figures?.age ?? null, mates: (squad ?? []).filter((x) => x.line === p.line && x.slug !== p.slug).map(brief),
+    squadAge: figures?.age ?? null, others: [...count].filter(([x]) => x.line === p.line && x.club !== p.club && x.confirmed).sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name)).slice(0, 6).map(([x]) => named(x)), mates: (squad ?? []).filter((x) => x.line === p.line && x.slug !== p.slug).map(brief),
     clubStats: club?.stats ? { recent: club.stats.recent, next: club.stats.next, planned: club.stats.planned, power: club.stats.power, table: club.stats.table && { position: club.stats.table.position, teams: club.stats.table.teams, points: club.stats.table.points, played: club.stats.table.played }, last: club.stats.last } : null,
     stories: stories.slice(0, 6), storyCount: stories.length, videos: clips,
     indexable: worth(p, stories.length),
@@ -264,10 +308,8 @@ export function searchProfiles(query: string) {
 
 /** Same rules as the pages. */
 export async function profileEntries() {
-  const stories = await footballStories();
-  const texts = stories.map((s) => `${s.title}. ${s.excerpt ?? ""}`);
-  const all = texts.map(plain).join(" | ");
-  const players = [...bySlug.values()].filter((p) => p.confirmed && all.includes(surname(p)) && worth(p, texts.filter((t) => isAbout(p, t)).length));
+  const count = await mentionCount();
+  const players = [...bySlug.values()].filter((p) => worth(p, count.get(p) ?? 0));
   const clubs = CLUBS.filter((c) => squadOf(c.slug));
   return [{ path: "/clubes" }, ...clubs.map((c) => ({ path: "/clubes/" + c.slug })), ...players.map((p) => ({ path: "/jugadores/" + p.slug }))];
 }

@@ -14,6 +14,7 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { BureauTeaser, bureauQuery } from "@/components/Bureau";
 import { FootballVideos, footballRadarQuery } from "@/components/FootballVideos";
 import { HomeAnalytics, homeRacesQuery } from "@/components/HomeAnalytics";
+import { PickClub } from "@/components/profiles/Discover";
 import { REGION_LEAGUE } from "@/lib/analytics/leagues";
 import { teaserStyle } from "@/lib/bureau-teaser";
 import { LiveScores } from "@/components/LiveScores";
@@ -192,6 +193,8 @@ function SportPage() {
             <FootballRegions active={selected ?? ""} inline />
           </nav>
         )}
+
+        {first && <PickClub league={region ? REGION_LEAGUE[region.slug as keyof typeof REGION_LEAGUE] : undefined} className="mt-6" />}
 
         {page === 1 && slug === "futbol" && !region && (
           <div className="mt-8">
