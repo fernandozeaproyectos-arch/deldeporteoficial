@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { TeamCrest } from "@/components/analytics/Club";
+import { PlannedMatches } from "@/components/analytics/PlannedMatches";
 import { GameList } from "@/components/analytics/GameList";
 import { BureauTeaser } from "@/components/Bureau";
 import { Bars, Crumbs, Figure, Frame, NextMatches, Notice, Sources, Stories, Tabs, Videos, crumbGraph, heading, link, panel, plural, profileHead } from "@/components/profiles/Parts";
@@ -63,6 +64,7 @@ function ClubPage() {
         ...(s ? [{ id: "partidos", name: "Partidos", body: (
           <>
             {s.next.length > 0 && <section className={panel}><h2 className={heading}>Próximos partidos</h2><p className="mt-1 text-xs text-analytics-muted">Hora del centro de México. Abre cada uno para ver su análisis.</p><NextMatches matches={s.next} /></section>}
+            {s.planned.length > 0 && <section className={panel}><h2 className={heading}>{s.next.length ? "Más adelante" : "Próximos partidos"}</h2><p className="mt-1 text-xs text-analytics-muted">Según el calendario de {d.league.name}. El día puede moverse; la hora aparece cuando se confirma. Abre uno para comparar a los equipos.</p><PlannedMatches matches={s.planned} /></section>}
             <section className={panel}><h2 className={heading}>Últimos resultados en {d.league.name}</h2><GameList games={s.recent.games} name={d.name} /></section>
           </>
         ) }] : []),
@@ -137,6 +139,7 @@ function Overview({ d }: { d: ClubProfile }) {
         </section>
       )}
       {s.next[0] && <section className={panel}><h2 className={heading}>Próximo partido</h2><NextMatches matches={s.next.slice(0, 1)} /></section>}
+      {!s.next[0] && s.planned[0] && <section className={panel}><h2 className={heading}>Próximo partido de liga</h2><PlannedMatches matches={s.planned.slice(0, 1)} /></section>}
     </>
   );
 }

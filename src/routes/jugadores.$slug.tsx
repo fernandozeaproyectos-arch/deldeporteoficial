@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { TeamCrest } from "@/components/analytics/Club";
+import { PlannedMatches } from "@/components/analytics/PlannedMatches";
 import { Career } from "@/components/profiles/Career";
 import { Crumbs, Figure, Frame, NextMatches, Notice, Sources, Stories, Videos, crumbGraph, heading, link, panel, plural, profileHead } from "@/components/profiles/Parts";
 import { PlayerRow } from "@/components/profiles/Squad";
@@ -72,6 +73,7 @@ function PlayerPage() {
             {s.table ? <Figure value={`${s.table.position}.º`} label="Posición calculada" note={`${s.table.points} puntos en ${s.table.played} partidos`} /> : <Figure value={fmt(s.recent.points, 2)} label="Puntos por partido" />}
           </dl>
           {s.next.length > 0 && <><h3 className="mt-6 font-sans text-base font-extrabold">Próximos partidos del equipo</h3><NextMatches matches={s.next.slice(0, 2)} /></>}
+          {!s.next.length && s.planned.length > 0 && <><h3 className="mt-6 font-sans text-base font-extrabold">Próximos partidos de liga del equipo</h3><PlannedMatches matches={s.planned.slice(0, 2)} /></>}
           <p className="mt-4 text-sm"><Link to="/clubes/$slug" params={{ slug: club.slug }} className={link}>Ver el perfil de {club.name}</Link></p>
         </section>
       )}

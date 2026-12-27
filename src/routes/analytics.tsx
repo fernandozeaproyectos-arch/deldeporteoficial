@@ -35,6 +35,7 @@ import { stickyHeader } from "@/lib/site-chrome";
 import { ViewBar, ViewCards, ViewInvite, type AnalyticsView } from "@/components/analytics/ViewSwitch";
 import { GameList } from "@/components/analytics/GameList";
 import { LeagueClubs } from "@/components/profiles/ClubLinks";
+import { PlannedMatches } from "@/components/analytics/PlannedMatches";
 import { KeepReading } from "@/components/analytics/KeepReading";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
 import { isStale, LEAGUE_SLUGS, leagueBySlug } from "@/lib/analytics/leagues";
@@ -237,6 +238,10 @@ function AnalyticsPage() {
     openView("compare");
     update({ teamA: id, teamB: undefined, fixture: undefined });
   };
+  const comparePair = (teamA: number, teamB: number) => {
+    openView("compare");
+    update({ teamA, teamB, fixture: undefined });
+  };
   const strip = useRef<HTMLDivElement>(null);
   // Centre the active league inside its strip without moving the page.
   useEffect(() => {
@@ -416,7 +421,7 @@ function AnalyticsPage() {
             </section>
           ) : (
             <div key={data.league.id} ref={blocks} tabIndex={-1} aria-busy={q.isPlaceholderData} className={`analytics-blocks outline-none transition-opacity ${q.isPlaceholderData ? "opacity-50" : ""}`}>
-              {tab === "trends" && <MatchHub data={data} onTeam={compareTeam} />}
+              {tab === "trends" && <MatchHub data={data} onTeam={compareTeam} onPair={comparePair} />}
               {tab === "trends" && <PowerRanking data={data} label={<BlockLabel>Índices propios</BlockLabel>} onTeam={compareTeam} />}
               {tab === "trends" && <SeasonOutlook key={data.league.id} data={data} label={<BlockLabel gold>Modelo estadístico</BlockLabel>} onTeam={compareTeam} />}
               {tab === "trends" && <RankingSection data={data} onTeam={compareTeam} />}
@@ -626,7 +631,7 @@ function AnalyticsPage() {
   );
 }
 
-function MatchHub({ data, onTeam }: { data: Analysis; onTeam: (id: number) => void }) {
+function MatchHub({ data, onTeam, onPair }: { data: Analysis; onTeam: (id: number) => void; onPair: (a: number, b: number) => void }) {
   const base = data.baseline;
   const rates: Record<string, number | null | undefined> = {
     over25: base?.lines.find((l) => l.line === 2.5)?.rate,
@@ -642,9 +647,9 @@ function MatchHub({ data, onTeam }: { data: Analysis; onTeam: (id: number) => vo
   return (
     <section className="analytics-console relative mt-5 min-w-0 overflow-hidden rounded-2xl border border-analytics-line p-4 sm:p-6">
       <div>
-        <BlockLabel gold>{data.upcoming.length ? "Match Center" : "Data Lab"}</BlockLabel>
+        <BlockLabel gold>{data.upcoming.length || data.planned.length ? "Match Center" : "Data Lab"}</BlockLabel>
         <h2 className="mt-1 font-display text-3xl font-normal tracking-wide sm:text-4xl">
-          {data.upcoming.length ? "Próximos partidos" : data.archive ? "Hallazgos del archivo" : "Hallazgos de la temporada"}
+          {data.upcoming.length || data.planned.length ? "Próximos partidos" : data.archive ? "Hallazgos del archivo" : "Hallazgos de la temporada"}
         </h2>
         {data.upcoming.length ? (
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -662,12 +667,18 @@ function MatchHub({ data, onTeam }: { data: Analysis; onTeam: (id: number) => vo
               </Link>
             ))}
           </div>
-        ) : (
+        ) : data.planned.length ? null : (
           <p className="mt-2 max-w-3xl text-sm text-analytics-muted">
             No hay próximos encuentros en esta consulta. Esto no confirma que no haya partidos programados: revisa el{" "}
             <Link to="/calendario" className="font-semibold text-analytics-gold underline underline-offset-2">calendario</Link>.
             El radar y el comparador siguen disponibles.
           </p>
+        )}
+        {data.planned.length > 0 && (
+          <>
+            <p className="mt-3 max-w-3xl text-sm text-analytics-muted">{data.upcoming.length ? "Después, según el calendario de la liga." : "Según el calendario de la liga."} El día puede moverse; la hora aparece cuando se confirma. Elige uno para comparar a los equipos.</p>
+            <PlannedMatches matches={data.planned} onPick={onPair} />
+          </>
         )}
         {findings.length ? (
           <div className="mt-4 grid gap-2 sm:grid-cols-3">

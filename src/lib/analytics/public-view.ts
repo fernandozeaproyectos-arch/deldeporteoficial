@@ -1,3 +1,4 @@
+import type { Planned } from "./planned.server";
 import type { Analysis, Summary } from "./football";
 
 /** API-Sports allows "selected results": the last few of each club, never a way to list a season. */
@@ -18,10 +19,10 @@ export function publicAnalysis(analysis: Analysis, source: "open" | "provider", 
     gf: analysis.h2h.reduce((s, g) => s + g.gf, 0),
     ga: analysis.h2h.reduce((s, g) => s + g.ga, 0),
   };
-  if (source === "open") return { ...analysis, h2hRecord, visibleResults: null as number | null };
+  if (source === "open") return { ...analysis, h2hRecord, visibleResults: null as number | null, planned: [] as Planned[] };
   const pick = (games: Summary["games"]) => games.filter((g) => latest.has(g.id)).slice(0, VISIBLE_RESULTS);
   const side = (p: Analysis["a"]) => p && { ...p, summary: { ...p.summary, games: pick(p.summary.games) } };
-  return { ...analysis, a: side(analysis.a), b: side(analysis.b), h2h: pick(analysis.h2h), h2hRecord, visibleResults: VISIBLE_RESULTS as number | null };
+  return { ...analysis, a: side(analysis.a), b: side(analysis.b), h2h: pick(analysis.h2h), h2hRecord, visibleResults: VISIBLE_RESULTS as number | null, planned: [] as Planned[] };
 }
 
 export type PublicAnalysis = ReturnType<typeof publicAnalysis>;

@@ -86,8 +86,11 @@ export async function getFootballAnalytics(filters: AnalysisFilters): Promise<Pu
   // Past seasons have no matches to come.
   const { upcomingMatches } = await import("./provider.server");
   const upcoming = PROVIDER_LEAGUES.has(filters.league) ? [] : await upcomingMatches(filters.league);
-  return publicAnalysis(
+  const { plannedMatches } = await import("./planned.server");
+  const latest = filters.season === undefined || filters.season === Math.max(...old);
+  const result = publicAnalysis(
     buildAnalysis([...snapshot.rows, ...upcoming], filters, Date.now(), false, snapshot.info, seasonOutlook(filters.league)),
     "open",
   );
+  return { ...result, planned: latest ? (await plannedMatches(filters.league)).slice(0, 6) : [] };
 }

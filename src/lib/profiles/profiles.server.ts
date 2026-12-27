@@ -4,6 +4,7 @@ import { plain, score } from "./search";
 import { PROVIDER_LEAGUES, ANALYTICS_LEAGUES, type Match } from "@/lib/analytics/football";
 import { archiveSnapshot, getFootballAnalytics } from "@/lib/analytics/football.server";
 import { currentSeason, upcomingMatches } from "@/lib/analytics/provider.server";
+import { plannedMatches } from "@/lib/analytics/planned.server";
 import { LINKED_CLUBS, newsLink } from "@/lib/analytics/news-link";
 import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
 import { footballLabel } from "@/lib/football-region";
@@ -124,9 +125,10 @@ async function performance(c: ClubEntry, now: number) {
     .filter((r) => Date.parse(r.kickoff_at) > now && Date.parse(r.kickoff_at) < now + 15 * DAY && (r.home_team_name === c.name || r.away_team_name === c.name))
     .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at)).slice(0, 5)
     .map((r) => ({ id: r.fixture_id, home: r.home_team_name, away: r.away_team_name, kickoff: r.kickoff_at, league: leagueOf(r.league_id).name }));
+  const planned = (await plannedMatches(c.league)).filter((m) => m.home === c.name || m.away === c.name).slice(0, 4);
   const power = analysis.power.findIndex((r) => r.id === id);
   return {
-    teamId: id, season, table, europe, next,
+    teamId: id, season, table, europe, next, planned,
     recent: { sample: s.sample, wins: s.wins, draws: s.draws, losses: s.losses, gf: s.gfAvg, ga: s.gaAvg, points: s.pointsAvg, cleanSheets: s.cleanSheets, unbeaten: s.unbeatenStreak, winning: s.winStreak, scoring: s.scoringStreak, games: s.games.slice(0, 5) },
     power: power < 0 ? null : { rank: power + 1, of: analysis.power.length, ...analysis.power[power]! },
     title: analysis.outlook?.rows.find((r) => r.name === c.name)?.title ?? null,
@@ -215,7 +217,7 @@ async function buildPlayer(slug: string) {
   return {
     ...p, age: ageOn(p.born), clubInfo: label(c), retrieved: RETRIEVED, squadDate: catalog.clubs[p.club]!.squadDate,
     squadAge: figures?.age ?? null, mates: (squad ?? []).filter((x) => x.line === p.line && x.slug !== p.slug).map(brief),
-    clubStats: club?.stats ? { recent: club.stats.recent, next: club.stats.next, power: club.stats.power, table: club.stats.table && { position: club.stats.table.position, teams: club.stats.table.teams, points: club.stats.table.points, played: club.stats.table.played }, last: club.stats.last } : null,
+    clubStats: club?.stats ? { recent: club.stats.recent, next: club.stats.next, planned: club.stats.planned, power: club.stats.power, table: club.stats.table && { position: club.stats.table.position, teams: club.stats.table.teams, points: club.stats.table.points, played: club.stats.table.played }, last: club.stats.last } : null,
     stories: stories.slice(0, 6), storyCount: stories.length, videos: clips,
     indexable: worth(p, stories.length),
   };
