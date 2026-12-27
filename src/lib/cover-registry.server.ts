@@ -26,6 +26,8 @@ export interface CoverClaim {
   created_at: string;
   updated_at?: string | null;
   review_reason?: string | null;
+  image_rejection_reason?: string | null;
+  image_checked_at?: string | null;
   fingerprint?: CoverFingerprint;
   needsRepair?: boolean;
 }
@@ -114,7 +116,7 @@ export class CoverRegistry {
 }
 /** Only published stories can be repaired, so only they need their text fields in memory. */
 const LEAN = "id,is_original,image_url,image_original_url,image_source_url,status,created_at";
-const FULL = `${LEAN},source_url,category,title,updated_at,review_reason`;
+const FULL = `${LEAN},source_url,category,title,updated_at,review_reason,image_rejection_reason,image_checked_at`;
 async function loadClaims(client: Client, published: boolean): Promise<CoverClaim[]> {
   const claims: CoverClaim[] = [];
   let after: string | null = null;

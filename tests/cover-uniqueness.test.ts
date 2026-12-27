@@ -180,7 +180,7 @@ test("una promoción de ViX queda marcada para reparación aunque esté almacena
   expect(new CoverRegistry([item]).repairTargets().map((target) => target.id)).toEqual(["promo"]);
 });
 
-test("una portada publicada sin foto exclusiva vuelve a revisión sin tocar texto ni fecha editorial", async () => {
+test("una nota publicada sin foto exclusiva sigue publicada y no se reintenta en cada carga", async () => {
   const { repairPublishedCovers } = await import("../src/lib/cover-repair.server");
   const item = claim({
     source_url: null,
@@ -189,6 +189,7 @@ test("una portada publicada sin foto exclusiva vuelve a revisión sin tocar text
   });
   const registry = new CoverRegistry([item]);
   let patch: Record<string, unknown> = {};
+  let writes = 0;
   const query = {
     eq: () => query,
     is: () => query,
@@ -202,15 +203,20 @@ test("una portada publicada sin foto exclusiva vuelve a revisión sin tocar text
         : {
             update: (data: Record<string, unknown>) => {
               patch = data;
+              writes++;
               return query;
             },
           },
   };
-  expect(await repairPublishedCovers(client as never, registry, async () => {})).toBe(1);
-  expect(patch.status).toBe("review");
+  expect(await repairPublishedCovers(client as never, registry, async () => {})).toBe(0);
+  expect(patch.status).toBeUndefined();
+  expect(patch.image_url).toBeUndefined();
+  expect(String(patch.image_rejection_reason)).toStartWith("Portada exclusiva: ");
   expect(patch.content).toBeUndefined();
   expect(patch.published_at).toBeUndefined();
-  expect(registry.claims[0]!.status).toBe("review");
+  expect(registry.claims[0]!.status).toBe("published");
+  await repairPublishedCovers(client as never, registry, async () => {});
+  expect(writes).toBe(1);
 });
 
 test("la auditoría no sobrescribe una noticia que el editor cambió mientras se revisaba", async () => {

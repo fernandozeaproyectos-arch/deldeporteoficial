@@ -2,8 +2,11 @@ import type { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { type CoverRegistry } from "./cover-registry.server";
 import { resolveCover } from "./cover-image.server";
 
-/** Fix existing published repeats too. If a distinct photo cannot be verified,
- * move only that story to review as explicitly requested by the owner. */
+const WARNING = "Portada exclusiva: ";
+const RETRY_AFTER_MS = 7 * 86_400_000;
+/** Fix existing published repeats too. A story never leaves the site because of its photo
+ * (owner's decision, 27 December 2026): without a distinct one it keeps its cover, the reason
+ * is noted and the search is repeated a week later. */
 export async function repairPublishedCovers(
   client: typeof supabaseAdmin,
   registry: CoverRegistry,
@@ -13,6 +16,7 @@ export async function repairPublishedCovers(
   let repaired = 0;
   for (const claim of registry.repairTargets()) {
     if (signal.aborted) break;
+    if (claim.image_rejection_reason?.startsWith(WARNING) && Date.now() - Date.parse(claim.image_checked_at ?? "") < RETRY_AFTER_MS) continue;
     await assertLease();
     let credit = "Fuente original";
     try {
@@ -34,7 +38,7 @@ export async function repairPublishedCovers(
       : null;
     await assertLease();
     const stored = cover?.image_status === "stored";
-    const warning = `Portada exclusiva: ${cover?.image_rejection_reason ?? "falta una fotografía distinta verificable"}`;
+    const warning = `${WARNING}${cover?.image_rejection_reason ?? "falta una fotografía distinta verificable"}`;
     const patch = stored
       ? {
           image_url: cover.image_url,
@@ -47,13 +51,7 @@ export async function repairPublishedCovers(
           image_caption: cover.image_caption,
           updated_at: new Date().toISOString(),
         }
-      : {
-          status: "review" as const,
-          image_status: "missing",
-          image_rejection_reason: warning,
-          review_reason: [claim.review_reason, warning].filter(Boolean).join(" ").slice(0, 600),
-          updated_at: new Date().toISOString(),
-        };
+      : { image_rejection_reason: warning, image_checked_at: new Date().toISOString() };
     let update = client.from("articles").update(patch).eq("id", claim.id).eq("is_original", false).eq("status", "published");
     update = claim.updated_at
       ? update.eq("updated_at", claim.updated_at)
@@ -61,12 +59,16 @@ export async function repairPublishedCovers(
     const { data, error } = await update.select("id").maybeSingle();
     if (error) throw new Error("No se pudo guardar la corrección de la portada.");
     if (!data) continue;
+    if (!stored) {
+      registry.remember({ ...claim, ...patch });
+      continue;
+    }
     await client.from("app_secrets").delete().eq("key",`cover-repair:${claim.id}`);
     registry.remember({
       ...claim,
       ...patch,
       needsRepair:false,
-      fingerprint: stored ? cover.fingerprint : claim.fingerprint,
+      fingerprint: cover.fingerprint,
     });
     repaired++;
   }
