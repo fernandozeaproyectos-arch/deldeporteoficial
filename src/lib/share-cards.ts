@@ -2,7 +2,7 @@ import type { Analysis } from "./analytics/football";
 import { chance, day, fmt, kickoffTime } from "./analytics/format";
 import type { MatchCenter } from "./analytics/match.server";
 import { LINE_NAME } from "./profiles/clubs";
-import type { ClubProfile, PlayerProfile } from "./profiles/profiles.server";
+import type { ClubProfile, DuelSide, PlayerProfile } from "./profiles/profiles.server";
 import type { ShareCard } from "./share-card";
 
 const sourceOf = (archive: { license: string } | null) => `Datos: ${!archive ? "API-Sports" : archive.license === "CC0-1.0" ? "OpenFootball (CC0)" : "OpenFootball (CC0) y Jingbifen, jingbifen.net (CC BY 4.0)"}.`;
@@ -78,5 +78,13 @@ export function playerCard(d: PlayerProfile): ShareCard {
       ...(d.squadAge ? [{ label: `Edad promedio de ${d.clubInfo.name}`, values: [`${fmt(d.squadAge)} años`] }] : []),
     ],
     note: "Ficha, trayectoria y noticias en DelDeporte.", source: "Datos: Wikidata y Wikipedia (CC BY-SA 4.0).",
+  };
+}
+export function duelCard(league: string, a: DuelSide, b: DuelSide): ShareCard {
+  const row = (label: string, x: number, y: number, d = 2) => ({ label, values: [fmt(x, d), fmt(y, d)] });
+  return {
+    kicker: `${league} · ¿Quién llega mejor?`, title: [a.fan, b.fan], crests: [a.name, b.name], columns: [a.fan, b.fan],
+    rows: [row("Partidos analizados", a.sample, b.sample, 0), row("Puntos por partido", a.points, b.points), row("Goles a favor", a.gf, b.gf), row("Goles en contra", a.ga, b.ga)],
+    note: PAST(a.last > b.last ? a.last : b.last), source: "Promedios calculados por DelDeporte con sus últimos partidos de liga.",
   };
 }

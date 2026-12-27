@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Search } from "lucide-react";
 import { TeamCrest } from "@/components/analytics/Club";
-import { CLUBS, LINE_NAME } from "@/lib/profiles/clubs";
+import { CLUBS, LINE_NAME, fanName } from "@/lib/profiles/clubs";
 import { newsPlayers } from "@/lib/profiles/profiles.functions";
 import type { PlayerCard } from "@/lib/profiles/profiles.server";
 
@@ -18,7 +18,7 @@ export function ClubStrip({ league, dark = false }: { league?: number; dark?: bo
       {clubsOf(league).map((c) => (
         <li key={c.slug} className="shrink-0 snap-start">
           <Link to="/clubes/$slug" params={{ slug: c.slug }} className={`flex h-full w-24 flex-col items-center gap-2 rounded-xl border p-2 text-center text-xs font-bold leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-primary sm:w-28 ${dark ? "border-analytics-line bg-analytics-panel-strong text-analytics-ink hover:border-analytics-gold" : "border-border bg-card text-foreground hover:border-primary"}`}>
-            <TeamCrest name={c.name} className="size-12 sm:size-14" />{c.name}
+            <TeamCrest name={c.name} className="size-12 sm:size-14" />{fanName(c.name)}
           </Link>
         </li>
       ))}

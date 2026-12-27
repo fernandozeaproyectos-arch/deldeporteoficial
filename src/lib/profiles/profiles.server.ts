@@ -1,7 +1,7 @@
 import catalogJson from "./catalog.json";
-import { CLUBS, rivalsOf, type ClubEntry, type Line } from "./clubs";
+import { CLUBS, DUELS, fanName, rivalsOf, type ClubEntry, type Line } from "./clubs";
 import { plain, score } from "./search";
-import { PROVIDER_LEAGUES, ANALYTICS_LEAGUES, type Match } from "@/lib/analytics/football";
+import { PROVIDER_LEAGUES, ANALYTICS_LEAGUES, confirmedMatches, teamGames, type Match } from "@/lib/analytics/football";
 import { archiveSnapshot, getFootballAnalytics } from "@/lib/analytics/football.server";
 import { currentSeason, upcomingMatches } from "@/lib/analytics/provider.server";
 import { plannedMatches } from "@/lib/analytics/planned.server";
@@ -85,6 +85,21 @@ const idIn = (rows: Match[], name: string) => {
 /** The Champions League archive names one club differently. */
 const cupName = (c: ClubEntry) => (c.slug === "real-betis" ? "Real Betis" : c.name);
 
+/** Every match counts here. Only figures and win, draw or loss letters may leave the server: no rival, date or score. */
+const seasonGames = (rows: Match[], id: number, now: number) => teamGames(confirmedMatches(rows, now), id);
+/** Confirmed matches of the next days, and the ones still in the season calendar. */
+async function agenda(c: ClubEntry, now: number, thisSeason: Match[]) {
+  const provider = PROVIDER_LEAGUES.has(c.league);
+  const next = (provider ? thisSeason.filter((r) => r.status_short === "NS") : [...(await upcomingMatches(c.league)), ...(await upcomingMatches(2))])
+    .filter((r) => Date.parse(r.kickoff_at) > now && Date.parse(r.kickoff_at) < now + 15 * DAY && (r.home_team_name === c.name || r.away_team_name === c.name))
+    .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at)).slice(0, 5)
+    .map((r) => ({ id: r.fixture_id, home: r.home_team_name, away: r.away_team_name, kickoff: r.kickoff_at, league: leagueOf(r.league_id).name }));
+  const planned = (await Promise.all((provider ? [] : [c.league, 2]).map(plannedMatches))).flat()
+    .filter((m) => [m.home, m.away].some((n) => n === c.name || (m.league === 2 && n === cupName(c))))
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  return { next, planned };
+}
+
 /** Everything measured comes from the results the portal already has: a visit never calls a provider. */
 async function performance(c: ClubEntry, now: number) {
   const provider = PROVIDER_LEAGUES.has(c.league);
@@ -124,13 +139,7 @@ async function performance(c: ClubEntry, now: number) {
     const all = standings(own), at = all.findIndex((r) => r.id === cid);
     return { position: at + 1, teams: all.length, ...all[at]! };
   })();
-  const next = (provider ? thisSeason.filter((r) => r.status_short === "NS") : [...(await upcomingMatches(c.league)), ...(await upcomingMatches(2))])
-    .filter((r) => Date.parse(r.kickoff_at) > now && Date.parse(r.kickoff_at) < now + 15 * DAY && (r.home_team_name === c.name || r.away_team_name === c.name))
-    .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at)).slice(0, 5)
-    .map((r) => ({ id: r.fixture_id, home: r.home_team_name, away: r.away_team_name, kickoff: r.kickoff_at, league: leagueOf(r.league_id).name }));
-  const planned = (await Promise.all((provider ? [] : [c.league, 2]).map(plannedMatches))).flat()
-    .filter((m) => [m.home, m.away].some((n) => n === c.name || (m.league === 2 && n === cupName(c))))
-    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const { next, planned } = await agenda(c, now, thisSeason);
   const rivals = (await Promise.all(rivalsOf(c.slug).map(async (r) => {
     const teamId = idIn(thisSeason, r.name);
     if (teamId === null) return [];
@@ -140,7 +149,7 @@ async function performance(c: ClubEntry, now: number) {
   const power = analysis.power.findIndex((r) => r.id === id);
   return {
     teamId: id, season, table, europe, next, planned, rivals,
-    recent: { sample: s.sample, wins: s.wins, draws: s.draws, losses: s.losses, gf: s.gfAvg, ga: s.gaAvg, points: s.pointsAvg, cleanSheets: s.cleanSheets, unbeaten: s.unbeatenStreak, winning: s.winStreak, scoring: s.scoringStreak, games: s.games.slice(0, 5) },
+    recent: { sample: s.sample, wins: s.wins, draws: s.draws, losses: s.losses, gf: s.gfAvg, ga: s.gaAvg, points: s.pointsAvg, cleanSheets: s.cleanSheets, unbeaten: s.unbeatenStreak, winning: s.winStreak, scoring: s.scoringStreak, games: s.games.slice(0, 5), last: seasonGames(thisSeason, id, now).slice(0, 5).map((g) => g.result) },
     power: power < 0 ? null : { rank: power + 1, of: analysis.power.length, ...analysis.power[power]! },
     title: analysis.outlook?.rows.find((r) => r.name === c.name)?.title ?? null,
     from: analysis.coverage.first, last: analysis.coverage.last, source: analysis.source,
@@ -296,6 +305,55 @@ export function directory() {
   });
 }
 export type Directory = ReturnType<typeof directory>;
+
+const shortDay = (iso: string) => new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "America/Mexico_City" }).format(new Date(iso)).replace(".", "");
+/** What a supporter wants to know at a glance, from the stored results only. */
+async function pulse(c: ClubEntry, now: number) {
+  const provider = PROVIDER_LEAGUES.has(c.league);
+  const rows = (provider ? await currentSeason(c.league) : archiveSnapshot(c.league))?.rows;
+  if (!rows?.length) return null;
+  const season = Math.max(...rows.map((r) => r.season ?? 0)), current = rows.filter((r) => r.season === season), id = idIn(current, c.name);
+  if (id === null) return null;
+  const { next, planned } = await agenda(c, now, current);
+  const options = [
+    ...next.map((m) => ({ at: m.kickoff, home: m.home, away: m.away, sure: true })),
+    ...planned.map((m) => ({ at: m.kickoff ?? m.date + "T18:00:00Z", home: m.home, away: m.away, sure: !!m.kickoff })),
+  ].sort((x, y) => Date.parse(x.at) - Date.parse(y.at));
+  const m = options[0], home = !!m && [c.name, cupName(c)].includes(m.home);
+  const upcoming = m ? { rival: fanName(home ? m.away : m.home), home, when: (m.sure ? "" : "hacia el ") + shortDay(m.at) } : null;
+  const games = seasonGames(current, id, now).slice(0, 10);
+  if (games.length < 5) return { teamId: id, form: null, upcoming };
+  const points = (n: number) => games.slice(0, n).reduce((sum, g) => sum + (g.gf > g.ga ? 3 : g.gf === g.ga ? 1 : 0), 0);
+  const mean = (f: (g: (typeof games)[number]) => number) => round(games.reduce((sum, g) => sum + f(g), 0) / games.length);
+  return {
+    teamId: id, upcoming,
+    form: {
+      last: games.slice(0, 5).map((g) => g.result),
+      points5: points(5), diff5: games.slice(0, 5).reduce((sum, g) => sum + g.gf - g.ga, 0), at: games[0]!.date,
+      sample: games.length, points: round(points(10) / games.length), gf: mean((g) => g.gf), ga: mean((g) => g.ga),
+    },
+  };
+}
+async function buildBoard() {
+  const now = Date.now();
+  const pulses = new Map(await Promise.all(CLUBS.map(async (c) => [c.slug, await pulse(c, now).catch((e) => { console.error("[perfiles] tablero", c.slug, e); return null; })] as const)));
+  const groups = directory().map((g) => ({ ...g, clubs: g.clubs.map((c) => ({ ...c, fan: fanName(c.name), upcoming: pulses.get(c.slug)?.upcoming ?? null, form: pulses.get(c.slug)?.form?.last ?? null })) }));
+  const side = (slug: string) => {
+    const c = CLUBS.find((x) => x.slug === slug)!, p = pulses.get(slug);
+    return p?.form ? { slug, name: c.name, fan: fanName(c.name), teamId: p.teamId, sample: p.form.sample, points: p.form.points, gf: p.form.gf, ga: p.form.ga, last: p.form.at } : null;
+  };
+  const duels = DUELS.flatMap(([x, y]) => { const one = side(x), two = side(y); return one && two ? [{ league: label(CLUBS.find((c) => c.slug === x)!).league, a: one, b: two }] : []; });
+  // A different first duel each day in central Mexico.
+  const first = duels.length ? Math.floor((now - 6 * 3_600_000) / DAY) % duels.length : 0;
+  // A team that has not played for weeks is not "arriving" in any way.
+  const best = CLUBS.flatMap((c) => { const f = pulses.get(c.slug)?.form; return f && now - Date.parse(f.at) < 35 * DAY ? [{ slug: c.slug, name: c.name, fan: fanName(c.name), league: leagueOf(c.league).name, last: f.last, points: f.points5, diff: f.diff5 }] : []; })
+    .sort((x, y) => y.points - x.points || y.diff - x.diff || x.fan.localeCompare(y.fan, "es")).slice(0, 6);
+  return { groups, duels: [...duels.slice(first), ...duels.slice(0, first)], best };
+}
+const board = cached(() => buildBoard());
+export const clubBoard = () => board("todos");
+export type Board = Awaited<ReturnType<typeof buildBoard>>;
+export type DuelSide = Board["duels"][number]["a"];
 
 export function searchProfiles(query: string) {
   const top = <T>(list: T[], names: (x: T) => string[], n: number) => list.map((x) => ({ x, s: score(query, names(x)) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((r) => r.x);

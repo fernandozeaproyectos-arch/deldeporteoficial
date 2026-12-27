@@ -1,14 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Crumbs, Frame, crumbGraph, link, panel, profileHead } from "@/components/profiles/Parts";
 import { useQuery } from "@tanstack/react-query";
+import { BureauTeaser, bureauQuery } from "@/components/Bureau";
+import { HomeAnalytics, homeRacesQuery } from "@/components/HomeAnalytics";
+import { TeamCrest } from "@/components/analytics/Club";
+import { BestForm, ClubPicker, DailyDuel } from "@/components/profiles/Board";
 import { PlayerTile, newsPlayersQuery } from "@/components/profiles/Discover";
 import { ProfileFinder } from "@/components/profiles/Finder";
-import { TeamCrest } from "@/components/analytics/Club";
-import { leagueLogo } from "@/lib/football-leagues";
+import { Crumbs, Frame, crumbGraph, panel, profileHead } from "@/components/profiles/Parts";
+import { CLUBS, fanName } from "@/lib/profiles/clubs";
 import { clubDirectory } from "@/lib/profiles/profiles.functions";
 
+const POPULAR = ["america", "chivas", "real-madrid", "barcelona", "cruz-azul", "inter-miami"].map((s) => CLUBS.find((c) => c.slug === s)!);
+
 export const Route = createFileRoute("/clubes/")({
-  loader: async ({ context }) => { const [groups] = await Promise.all([clubDirectory(), context.queryClient.prefetchQuery(newsPlayersQuery)]); return groups; },
+  validateSearch: (s: Record<string, unknown>): { liga?: string } => (typeof s.liga === "string" && /^[a-z0-9-]{2,40}$/.test(s.liga) ? { liga: s.liga } : {}),
+  loader: async ({ context: { queryClient } }) => {
+    // prefetchQuery never throws: the page opens even when one of these blocks cannot load.
+    const [board] = await Promise.all([clubDirectory(), queryClient.prefetchQuery(newsPlayersQuery), queryClient.prefetchQuery(homeRacesQuery), queryClient.prefetchQuery(bureauQuery)]);
+    return board;
+  },
+  staleTime: 300_000,
   head: () => profileHead({
     title: "Clubes y futbolistas: plantillas y rendimiento | DelDeporte",
     description: "Perfiles de clubes y futbolistas de México, España, Inglaterra, Italia, Alemania, Francia, Estados Unidos, Argentina y Colombia: plantilla, trayectoria, forma y próximos partidos.",
@@ -18,38 +29,35 @@ export const Route = createFileRoute("/clubes/")({
 });
 
 function Clubs() {
-  const groups = Route.useLoaderData();
+  const { groups, duels, best } = Route.useLoaderData();
+  const { liga } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { data: players = [] } = useQuery(newsPlayersQuery);
+  const active = groups.some((g) => g.league.slug === liga) ? liga! : groups[0]!.league.slug;
   return (
     <Frame>
       <Crumbs items={[{ name: "Analytics", to: "/analytics" }, { name: "Clubes" }]} />
-      <section className="analytics-console relative mt-3 rounded-2xl border border-analytics-line p-4 sm:p-7">
-        <h1 className="font-display text-5xl font-normal leading-none tracking-wide sm:text-7xl">Clubes y futbolistas</h1>
-        <p className="mt-2 max-w-2xl text-sm text-analytics-muted sm:text-base">Plantilla, trayectoria, momento de forma y próximos partidos.</p>
-        <ProfileFinder />
-      </section>
-      {players.length > 0 && <section className={panel}><h2 className="font-display text-3xl tracking-wide">Futbolistas en las noticias</h2><ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{players.map((p) => <li key={p.slug} className="min-w-0"><PlayerTile p={p} /></li>)}</ul></section>}
-      {groups.map((g) => (
-        <section key={g.league.id} className={panel}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-display text-3xl tracking-wide">
-              <img src={leagueLogo(g.league.id === 239 ? 242 : g.league.id)} alt="" className="size-8 rounded bg-white object-contain p-0.5" /> {g.league.name}
-            </h2>
-            <Link to="/analytics/$liga" params={{ liga: g.league.slug }} search={{}} className={`${link} text-sm`}>Estadísticas de la liga</Link>
-          </div>
-          <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {g.clubs.map((c) => (
-              <li key={c.slug} className="min-w-0">
-                <Link to="/clubes/$slug" params={{ slug: c.slug }} className="flex h-full min-w-0 flex-col items-center gap-2 rounded-xl border border-analytics-line bg-analytics-panel-strong p-3 text-center transition-colors hover:border-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal">
-                  <TeamCrest name={c.name} className="size-14" />
-                  <strong className="break-words text-sm leading-tight">{c.name}</strong>
-                  <span className="text-xs text-analytics-muted">{[c.city, c.players > 0 && `${c.players} jugadores`].filter(Boolean).join(" · ")}</span>
-                </Link>
-              </li>
-            ))}
+      <div className="mt-3 grid min-w-0 gap-5 lg:grid-cols-2">
+        <section className="analytics-console relative min-w-0 rounded-2xl border border-analytics-line p-4 sm:p-7">
+          <h1 className="font-display text-5xl font-normal leading-none tracking-wide sm:text-7xl">Clubes y futbolistas</h1>
+          <p className="mt-2 text-sm text-analytics-muted sm:text-base">Cómo llega tu equipo, contra quién juega y quiénes lo forman.</p>
+          <ProfileFinder />
+          <ul aria-label="Clubes populares" data-popular className="mt-4 grid grid-cols-3 gap-2">
+            {POPULAR.map((c) => <li key={c.slug} className="min-w-0"><Link to="/clubes/$slug" params={{ slug: c.slug }} className="flex h-full min-h-11 min-w-0 flex-col items-center gap-1.5 rounded-xl border border-analytics-line bg-analytics-panel-strong p-2 text-center text-xs font-bold leading-tight transition-colors hover:border-analytics-gold focus-visible:outline-2 focus-visible:outline-analytics-gold sm:text-sm"><TeamCrest name={c.name} className="size-10 sm:size-12" />{fanName(c.name)}</Link></li>)}
           </ul>
         </section>
-      ))}
+        <DailyDuel duels={duels} />
+      </div>
+      <ClubPicker groups={groups} active={active} onPick={(slug) => navigate({ search: { liga: slug }, replace: true, resetScroll: false })} />
+      <BestForm best={best} />
+      {players.length > 0 && (
+        <section data-news-players className={panel}>
+          <h2 className="font-display text-3xl font-normal tracking-wide sm:text-4xl">Futbolistas en las noticias</h2>
+          <ul className="-mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">{players.map((p) => <li key={p.slug} className="w-56 shrink-0 snap-start sm:w-auto sm:min-w-0"><PlayerTile p={p} /></li>)}</ul>
+        </section>
+      )}
+      <HomeAnalytics className="mt-5" />
+      <BureauTeaser look="banner" className="mt-5" />
     </Frame>
   );
 }

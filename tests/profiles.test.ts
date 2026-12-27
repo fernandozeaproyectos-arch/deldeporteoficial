@@ -66,3 +66,11 @@ describe("buscador y noticias", () => {
     expect(isAbout(v, "Junior de Barranquilla ganó al Real Cartagena")).toBe(false);
   });
 });
+
+describe("clubs board", () => {
+  test("supporters' names and duels point to real clubs", async () => {
+    const { DUELS, fanName } = await import("../src/lib/profiles/clubs");
+    for (const slug of DUELS.flat()) expect(CLUBS.some((c) => c.slug === slug)).toBe(true);
+    expect(["Deportivo Guadalajara", "FC Internazionale Milano", "Villarreal", "Levante UD", "FC Porto"].map(fanName)).toEqual(["Chivas", "Inter", "Villarreal", "Levante", "Porto"]);
+  });
+});

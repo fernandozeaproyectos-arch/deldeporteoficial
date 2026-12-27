@@ -4,6 +4,7 @@ import { PlannedMatches } from "@/components/analytics/PlannedMatches";
 import { GameList } from "@/components/analytics/GameList";
 import { BureauTeaser } from "@/components/Bureau";
 import { Bars, Crumbs, Figure, Frame, NextMatches, Notice, Sources, Stories, Tabs, Videos, crumbGraph, heading, link, panel, plural, profileHead } from "@/components/profiles/Parts";
+import { Form } from "@/components/profiles/Board";
 import { Rivals } from "@/components/profiles/Rivals";
 import { ShareButton } from "@/components/share/ShareButton";
 import { clubCard, squadCard } from "@/lib/share-cards";
@@ -93,10 +94,7 @@ function Overview({ d }: { d: ClubProfile }) {
         <p className="mt-1 text-sm text-analytics-muted">
           Últimos {r.sample} partidos de {d.league.name}, hasta el {day(s.last)}: <strong className="text-analytics-ink">{r.wins} {r.wins === 1 ? "victoria" : "victorias"}, {plural(r.draws, "empate", "empates")} y {plural(r.losses, "derrota", "derrotas")}</strong>.
         </p>
-        <p className="mt-4 flex items-center gap-2" aria-label={`Del más reciente al más antiguo: ${r.games.map((g) => (g.result === "G" ? "ganó" : g.result === "E" ? "empató" : "perdió")).join(", ")}`}>
-          {r.games.map((g) => <span key={g.id} aria-hidden="true" className={`flex size-9 items-center justify-center rounded-lg text-sm font-extrabold text-analytics-result-ink ${g.result === "G" ? "bg-analytics-win" : g.result === "E" ? "bg-analytics-draw" : "bg-analytics-loss"}`}>{g.result}</span>)}
-          <span aria-hidden="true" className="text-xs text-analytics-muted">Más reciente primero</span>
-        </p>
+        <p className="mt-4 flex flex-wrap items-center gap-2"><Form last={r.last} large /><span aria-hidden="true" className="text-xs text-analytics-muted">Más reciente primero</span></p>
         <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Figure value={fmt(r.points, 2)} label="Puntos por partido" />
           <Figure value={fmt(r.gf, 2)} label="Goles a favor" note="por partido" />

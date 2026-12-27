@@ -72,3 +72,17 @@ export function rivalsOf(slug: string): ClubEntry[] {
   const first = (RIVALS[slug] ?? []).map((r) => CLUBS.find((c) => c.slug === r)!);
   return [...first, ...CLUBS.filter((c) => c.league === club.league && c !== club && !first.includes(c))].slice(0, 4);
 }
+
+const FAN: Record<string, string> = {
+  barcelona: "Barcelona", "atletico-de-madrid": "Atlético de Madrid", "real-betis": "Betis", "real-sociedad": "Real Sociedad", tottenham: "Tottenham",
+  "inter-de-milan": "Inter", milan: "Milan", napoli: "Napoli", roma: "Roma", "bayern-munich": "Bayern Múnich", "bayer-leverkusen": "Leverkusen",
+  "paris-saint-germain": "PSG", "olympique-de-marsella": "Marsella", america: "América", chivas: "Chivas", pumas: "Pumas", tigres: "Tigres", monterrey: "Monterrey",
+  toluca: "Toluca", "inter-miami": "Inter Miami", "la-galaxy": "LA Galaxy", lafc: "LAFC",
+};
+/** The name supporters use, for cards and buttons; the profile keeps the full one. */
+export const fanName = (name: string) => FAN[byName.get(name) ?? ""] ?? (byName.has(name) ? name : name.replace(/^(?:FC|CF|RC|SC) | (?:FC|CF|UD|SC)$/g, ""));
+/** Matches between classic rivals; the page starts on a different one each day. */
+export const DUELS = [
+  ["america", "chivas"], ["real-madrid", "barcelona"], ["manchester-city", "liverpool"], ["tigres", "monterrey"], ["inter-de-milan", "milan"], ["cruz-azul", "pumas"],
+  ["arsenal", "tottenham"], ["boca-juniors", "river-plate"], ["bayern-munich", "borussia-dortmund"], ["paris-saint-germain", "olympique-de-marsella"], ["real-madrid", "atletico-de-madrid"], ["inter-miami", "la-galaxy"],
+] as const;
