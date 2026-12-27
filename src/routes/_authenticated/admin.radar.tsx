@@ -121,7 +121,8 @@ const Info = ({ label, value, note }: { label: string; value: string; note: stri
 function VideoRow({ video: v, channel, act, busy }: { video: AdminVideo; channel: string; act: Act; busy: boolean }) {
   const [labels, setLabels] = useState({ sport: v.sport, competition: v.competition, topic: v.topic });
   const changed = labels.sport !== v.sport || labels.competition !== v.competition || labels.topic !== v.topic;
-  const decide = (status: "published" | "rejected" | "withdrawn", done: string) => act(() => decideRadarVideos({ data: { ids: [v.video_id], status } }), done);
+  // Labels changed on the card are saved with the decision, never dropped.
+  const decide = (status: "published" | "rejected" | "withdrawn", done: string) => act(() => decideRadarVideos({ data: { ids: [v.video_id], status, ...(changed ? { labels: labels as never } : {}) } }), done);
   const featured = !!v.featured_until && Date.parse(v.featured_until) > Date.now();
   return (
     <li className={box + " grid gap-4 md:grid-cols-[200px_1fr]"}>
