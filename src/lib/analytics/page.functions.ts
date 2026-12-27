@@ -18,6 +18,15 @@ export const matchPage = createServerFn({ method: "GET" })
     return matchCenter(data);
   });
 
+/** The short comparison shown under a live score. */
+export const matchCompare = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => z.number().int().positive().max(Number.MAX_SAFE_INTEGER).parse(d))
+  .handler(async ({ data }) => {
+    const [{ matchCenter }, { compareCard }] = await Promise.all([import("./match.server"), import("./compare-card")]);
+    const center = await matchCenter(data);
+    return center && compareCard(center);
+  });
+
 export type TitleRace = Array<{ league: number; team: string; title: number; asOf: string }>;
 /** Leader of each season model, only where the archive covers the current season. */
 export const titleRaces = createServerFn({ method: "GET" }).handler(async (): Promise<TitleRace> => {

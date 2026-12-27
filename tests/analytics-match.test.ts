@@ -70,11 +70,11 @@ test("the estimate adds up to 100 and needs enough matches of both clubs", () =>
   const early = describeMatch(fixture({ kickoff_at: "2025-08-20T20:00:00Z", season: 2025 }), open(140), NOW);
   expect(early.estimate).toBeNull();
 });
-test("states: postponed, started and backup scores are not shown as results", () => {
+test("states: postponed, a started match is not a result and a backup final says so", () => {
   const state = (over: object) => describeMatch(fixture(over), null, Date.parse("2026-12-20T21:00:00Z")).match;
   expect(state({ status_short: "PST" }).state).toBe("off");
   expect(state({ status_short: "1H", home_score: 1, away_score: 0 })).toMatchObject({ state: "started", score: null });
-  expect(state({ status_short: "FT", status_long: "ESPN: Full Time", home_score: 1, away_score: 0 })).toMatchObject({ state: "started", score: null });
+  expect(state({ status_short: "FT", status_long: "ESPN: Full Time", home_score: 1, away_score: 0 })).toMatchObject({ state: "final", score: [1, 0], backup: true });
   expect(state({ status_short: "PEN", home_score: 1, away_score: 1 })).toMatchObject({ state: "final", score: [1, 1], decided: "Se definió en penales" });
 });
 test("with provider data, browsing every match reveals no more than the latest results of each club", () => {

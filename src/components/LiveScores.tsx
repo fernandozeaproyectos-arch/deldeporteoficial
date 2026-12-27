@@ -113,7 +113,7 @@ export function LiveScores({
       </header>
 
       <div className={cn("p-3", variant === "compact" && "max-h-[520px] overflow-y-auto")}>
-        {tab === "formula-1" ? <F1Panel /> : <FootballPanel group={tab} />}
+        {tab === "formula-1" ? <F1Panel /> : <FootballPanel compare={variant === "full"} />}
       </div>
     </section>
   );
@@ -121,9 +121,9 @@ export function LiveScores({
 
 /* ─────────────────────────── FÚTBOL ─────────────────────────── */
 
-function FootballPanel(_props: { group: "futbol" }) {
+function FootballPanel({ compare }: { compare: boolean }) {
   // Datos reales de API-Football almacenados en Supabase (sin llamadas del navegador a la API).
-  return <FootballFixtures mode="live" />;
+  return <FootballFixtures mode="live" compare={compare} />;
 }
 
 function MatchRow({ match }: { match: Match }) {

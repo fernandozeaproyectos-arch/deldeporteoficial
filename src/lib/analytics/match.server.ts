@@ -31,7 +31,7 @@ export function describeMatch(f: StoredMatch, history: History | null, now: numb
   const home = club(f.home_team_name),
     away = club(f.away_team_name);
   const kickoff = Date.parse(f.kickoff_at);
-  const finished = FINAL.includes(f.status_short) && !f.status_long?.startsWith("ESPN:");
+  const finished = FINAL.includes(f.status_short);
   const match = {
     id: f.fixture_id,
     league: { id: league.id, name: league.name },
@@ -48,6 +48,8 @@ export function describeMatch(f: StoredMatch, history: History | null, now: numb
     home: home?.name ?? f.home_team_name,
     away: away?.name ?? f.away_team_name,
     score: finished && f.home_score !== null && f.away_score !== null ? [f.home_score, f.away_score] : null,
+    /** Finals confirmed by the backup source carry the same note as the scoreboard. */
+    backup: finished && !!f.status_long?.startsWith("ESPN:"),
     decided: f.status_short === "AET" ? "Prórroga" : f.status_short === "PEN" ? "Se definió en penales" : null,
   };
   const others = (history?.upcoming ?? [])

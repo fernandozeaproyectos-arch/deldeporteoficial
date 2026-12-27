@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChartNoAxesColumn } from "lucide-react";
@@ -23,6 +23,9 @@ import {
   unconfirmedFixtures,
   useUserTimeZone,
 } from "@/lib/football";
+
+// Loaded only when a comparison is opened: the header shares this file on every page.
+const LiveCompare = lazy(() => import("@/components/analytics/LiveCompare"));
 
 const FIELDS =
   "fixture_id, league_id, league_name, league_logo, country, season, round, kickoff_at, status_short, status_long, elapsed, home_team_name, home_team_logo, away_team_name, away_team_logo, home_score, away_score, venue, updated_at, finished_at";
@@ -148,7 +151,7 @@ export function BoardPill({
 }
 
 /** Fila del tablero con marcador parcial y estado PROX / EN VIVO / FIN. */
-export function BoardRow({ fixture: f, now = Date.now() }: { fixture: Fixture; now?: number }) {
+export function BoardRow({ fixture: f, now = Date.now(), children }: { fixture: Fixture; now?: number; children?: ReactNode }) {
   const state = boardState(f, now) ?? "prox";
   const stale = isStale(f, now);
   const showScore = state !== "prox";
@@ -184,7 +187,52 @@ export function BoardRow({ fixture: f, now = Date.now() }: { fixture: Fixture; n
       {stale && (
         <p className="mt-1 text-[11px] text-muted-foreground">Actualización demorada</p>
       )}
+      {children}
     </li>
+  );
+}
+
+/** Scoreboard rows with the comparison of both clubs below. The first match opens by itself; the rest wait for a tap. */
+function LiveMatches({ board, now }: { board: Fixture[]; now: number }) {
+  const [chosen, setChosen] = useState<Record<number, boolean>>({});
+  const tz = useUserTimeZone();
+  // Kept while it stays on the board, so a new kick-off does not close what someone is reading.
+  const lead = useRef<number | null>(null);
+  if (!board.some((f) => f.fixture_id === lead.current))
+    lead.current = board.find((f) => MATCH_LEAGUES.has(f.league_id))?.fixture_id ?? null;
+  return (
+    <ul className="divide-y divide-border">
+      {board.map((f) => {
+        const id = f.fixture_id;
+        if (!MATCH_LEAGUES.has(f.league_id)) return <BoardRow key={id} fixture={f} now={now} />;
+        const toggle = (open: boolean) => setChosen((c) => ({ ...c, [id]: open }));
+        if (!(chosen[id] ?? id === lead.current))
+          return (
+            <BoardRow key={id} fixture={f} now={now}>
+              <button
+                type="button"
+                onClick={() => toggle(true)}
+                aria-expanded="false"
+                aria-label={`Ver comparador de ${f.home_team_name} y ${f.away_team_name}`}
+                className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary px-4 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <ChartNoAxesColumn className="size-4" aria-hidden="true" /> Ver comparador
+              </button>
+            </BoardRow>
+          );
+        const state = boardState(f, now) ?? "prox";
+        const stale = isStale(f, now);
+        return (
+          <Suspense key={id} fallback={<BoardRow fixture={f} now={now} />}>
+            <LiveCompare fixture={f} state={state} pill={<BoardPill fixture={f} state={state} stale={stale} />} onClose={() => toggle(false)}>
+              {state === "prox" ? <MatchTime iso={f.kickoff_at} /> : tz && <>Marcador actualizado a las {formatKickoff(f.updated_at, tz, false)}, hora local</>}
+              {stale && " · Actualización demorada"}
+              {f.status_long?.startsWith("ESPN: ") && " · Fuente de respaldo: ESPN"}
+            </LiveCompare>
+          </Suspense>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -287,7 +335,7 @@ export function FixtureRow({ fixture: f }: { fixture: Fixture }) {
       {f.status_long?.startsWith("ESPN: ") && (
         <p className="mt-1 text-[11px] text-muted-foreground">Fuente de respaldo: ESPN</p>
       )}
-      {(f.status_short === "NS" || isFinished(f)) && !f.status_long?.startsWith("ESPN: ") && MATCH_LEAGUES.has(f.league_id) && (
+      {(f.status_short === "NS" || isFinished(f)) && MATCH_LEAGUES.has(f.league_id) && (
         <Link
           to="/analytics/partido/$slug"
           params={{ slug: matchSlug(f.home_team_name, f.away_team_name, f.fixture_id) }}
@@ -327,7 +375,7 @@ function TeamLine({
 
 
 /** Lista de partidos según la sección. Diseño reutilizado del sitio. */
-export function FootballFixtures({ mode, leagueId = null }: { mode: Mode; leagueId?: number | null }) {
+export function FootballFixtures({ mode, leagueId = null, compare = false }: { mode: Mode; leagueId?: number | null; /** Comparison of both clubs under each live score. */ compare?: boolean }) {
   const { data, dataUpdatedAt, isLoading, isError } = useFixtures(mode, leagueId);
   const tz = useUserTimeZone();
   const fixtures = data ?? [];
@@ -362,6 +410,8 @@ export function FootballFixtures({ mode, leagueId = null }: { mode: Mode; league
           <p className="px-2 py-4 text-sm text-muted-foreground">
             {pending.length > 0 ? "Marcadores en espera de actualización." : "No hay partidos en vivo en este momento"}
           </p>
+        ) : compare ? (
+          <LiveMatches board={board} now={now} />
         ) : (
           <ul className="divide-y divide-border">
             {board.map((f) => (

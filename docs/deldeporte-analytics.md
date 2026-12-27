@@ -95,3 +95,5 @@ Si cambian los archivos, repite el script y actualiza las cifras de `PowerRankin
 - La lista de clubes es fija: hay que revisarla al empezar cada temporada. `tests/analytics-news-link.test.ts` falla si no coincide con los archivos.
 - **Categoría Fútbol y sus etiquetas:** la primera página muestra la invitación de la portada (`HomeAnalytics`), con la liga de la etiqueta primero cuando tiene estimación de título (`REGION_LEAGUE`).
 - **Fútbol · España:** la primera página lleva 12 notas menos y, al final del listado, la sección de EL KELBYS. `regionPageWindow` corre la paginación para que ninguna nota se pierda ni se repita.
+- **Comparador en vivo:** `LiveCompare` acompaña a cada marcador de En Vivo y Fútbol (`FootballFixtures compare`). El primer partido se abre solo; los demás, con un botón. El marcador sale del tablero y las cifras de `matchCompare`, calculadas con partidos anteriores: ni los goles ni el minuto las cambian. No llama a API-Sports.
+- **Finales de respaldo:** un final confirmado por ESPN muestra su marcador en la página del partido con la misma nota de fuente que el tablero.

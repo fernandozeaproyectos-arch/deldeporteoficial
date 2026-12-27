@@ -161,7 +161,7 @@ function MatchPage() {
           <p className="text-xs text-analytics-muted">Hora del centro de México{m.venue && ` · ${m.venue}`}</p>
           {m.state !== "next" && (
             <p className="mt-2 text-xs font-bold text-analytics-gold">
-              {m.state === "final" ? `Finalizado${m.decided ? ` · ${m.decided}` : ""}. El análisis usa solo datos anteriores al partido.` : m.state === "off" ? "Partido aplazado o suspendido." : <>Ya comenzó. Sigue el marcador en <Link to="/en-vivo" className="underline underline-offset-2">En Vivo</Link>.</>}
+              {m.state === "final" ? `Finalizado${m.decided ? ` · ${m.decided}` : ""}. El análisis usa solo datos anteriores al partido.${m.backup ? " Marcador de respaldo: ESPN." : ""}` : m.state === "off" ? "Partido aplazado o suspendido." : <>Ya comenzó. Sigue el marcador en <Link to="/en-vivo" className="underline underline-offset-2">En Vivo</Link>.</>}
             </p>
           )}
         </div>
@@ -227,7 +227,7 @@ function MatchPage() {
               <p className="mt-3 text-xs text-analytics-muted">Solo se listan los marcadores más recientes; los promedios usan todos los partidos indicados.</p>
             )}
           </section>
-          <section className={panel} aria-label="Mercados y cuotas">
+          <section id="cuotas" className={`${panel} scroll-mt-32`} aria-label="Mercados y cuotas">
             <MarketTable data={analysis} nameA={sides[0].team.name} nameB={sides[1].team.name} />
             <OddsCalculator data={analysis} nameA={sides[0].team.name} nameB={sides[1].team.name} />
           </section>
