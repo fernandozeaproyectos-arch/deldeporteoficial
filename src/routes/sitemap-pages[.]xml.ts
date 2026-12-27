@@ -67,6 +67,8 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
         push("/", latestOverall, "hourly", "1.0");
         push("/noticias", latestOverall, "hourly", "0.8");
         for (const e of analyticsEntries()) push(e.path, e.lastmod, "weekly", "0.8");
+        const { profileEntries } = await import("@/lib/profiles/profiles.server");
+        for (const e of await profileEntries().catch(() => [])) push(e.path, undefined, "weekly", e.path.startsWith("/jugadores") ? "0.6" : "0.7");
         // Without this query the rest of the map is still valid.
         for (const e of regionEntries(football.data ?? [])) push(e.path, e.lastmod, "daily", "0.7");
         for (const p of [

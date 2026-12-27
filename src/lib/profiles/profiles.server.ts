@@ -1,0 +1,266 @@
+import catalogJson from "./catalog.json";
+import { CLUBS, type ClubEntry, type Line } from "./clubs";
+import { plain, score } from "./search";
+import { PROVIDER_LEAGUES, ANALYTICS_LEAGUES, type Match } from "@/lib/analytics/football";
+import { archiveSnapshot, getFootballAnalytics } from "@/lib/analytics/football.server";
+import { currentSeason, upcomingMatches } from "@/lib/analytics/provider.server";
+import { LINKED_CLUBS, newsLink } from "@/lib/analytics/news-link";
+import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
+import { footballLabel } from "@/lib/football-region";
+import type { RadarCard } from "@/lib/radar";
+
+export type Spell = { team: string; from: number | null; to: number | null; national: boolean };
+export type Player = {
+  slug: string; name: string; full: string | null; born: string; birthplace: string | null; countries: string[]; height: number | null;
+  line: Line; no: number | null; club: string; confirmed: boolean; career: Spell[];
+};
+type ClubFacts = { founded: number | null; venue: string | null; capacity: number | null; city: string | null; country: string | null; coach: string | null; squadDate: string | null; listed: number; roster: string[] };
+const catalog = catalogJson as unknown as { retrieved: string; clubs: Record<string, ClubFacts>; players: Record<string, Player> };
+const bySlug = new Map(Object.values(catalog.players).map((p) => [p.slug, p]));
+const leagueOf = (id: number) => ANALYTICS_LEAGUES.find((l) => l.id === id)!;
+export const RETRIEVED = catalog.retrieved;
+
+const DAY = 86_400_000;
+export const ageOn = (born: string, now = Date.now()) => {
+  const b = new Date(born + "T12:00:00Z"), n = new Date(now);
+  return n.getUTCFullYear() - b.getUTCFullYear() - (n.getUTCMonth() < b.getUTCMonth() || (n.getUTCMonth() === b.getUTCMonth() && n.getUTCDate() < b.getUTCDate()) ? 1 : 0);
+};
+const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+
+/** A squad is only shown when nearly all of it could be identified. */
+export function squadOf(slug: string) {
+  const c = catalog.clubs[slug]!;
+  if (c.listed < 18 || c.roster.length / c.listed < 0.85) return null;
+  const players = c.roster.map((id) => catalog.players[id]!).filter(Boolean);
+  return ["GK", "DF", "MF", "FW"].every((l) => players.some((p) => p.line === l)) ? players : null;
+}
+export function squadFigures(players: Player[], now = Date.now()) {
+  const ages = players.map((p) => ageOn(p.born, now));
+  const nations = new Map<string, number>();
+  for (const p of players) if (p.countries[0]) nations.set(p.countries[0], (nations.get(p.countries[0]) ?? 0) + 1);
+  return {
+    size: players.length,
+    age: round(ages.reduce((a, b) => a + b, 0) / ages.length, 1),
+    young: ages.filter((a) => a <= 21).length,
+    veterans: ages.filter((a) => a >= 30).length,
+    bands: [["18 a 21", 18, 21], ["22 a 25", 22, 25], ["26 a 29", 26, 29], ["30 o más", 30, 99]].map(([name, a, b]) => ({ name: name as string, count: ages.filter((x) => x >= (a as number) && x <= (b as number)).length })),
+    nations: [...nations].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es")).map(([name, count]) => ({ name, count })),
+  };
+}
+
+type Row = { id: number; name: string; played: number; wins: number; draws: number; losses: number; gf: number; ga: number; points: number };
+/** Points, goal difference, goals. The official table may break ties in another way. */
+export function standings(rows: Match[]): Row[] {
+  const table = new Map<number, Row>();
+  const add = (id: number, name: string, gf: number, ga: number) => {
+    const r = table.get(id) ?? { id, name, played: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0, points: 0 };
+    r.played++; r.gf += gf; r.ga += ga;
+    if (gf > ga) { r.wins++; r.points += 3; } else if (gf === ga) { r.draws++; r.points++; } else r.losses++;
+    table.set(id, r);
+  };
+  for (const m of rows) {
+    if (m.status_short !== "FT" || m.home_score === null || m.away_score === null || !m.home_team_id || !m.away_team_id) continue;
+    add(m.home_team_id, m.home_team_name, m.home_score, m.away_score);
+    add(m.away_team_id, m.away_team_name, m.away_score, m.home_score);
+  }
+  return [...table.values()].sort((a, b) => b.points - a.points || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf || a.name.localeCompare(b.name));
+}
+/** Points added match by match. */
+export function pointsPath(rows: Match[], id: number): number[] {
+  let sum = 0;
+  return rows.filter((m) => m.status_short === "FT" && m.home_score !== null && m.away_score !== null && (m.home_team_id === id || m.away_team_id === id))
+    .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at))
+    .map((m) => {
+      const own = m.home_team_id === id ? m.home_score! : m.away_score!, other = m.home_team_id === id ? m.away_score! : m.home_score!;
+      return (sum += own > other ? 3 : own === other ? 1 : 0);
+    });
+}
+
+const idIn = (rows: Match[], name: string) => {
+  for (const m of rows) { if (m.home_team_name === name) return m.home_team_id; if (m.away_team_name === name) return m.away_team_id; }
+  return null;
+};
+
+/** Everything measured comes from the results the portal already has: a visit never calls a provider. */
+async function performance(c: ClubEntry, now: number) {
+  const provider = PROVIDER_LEAGUES.has(c.league);
+  const current = provider ? await currentSeason(c.league) : null;
+  if (provider && !current) return null;
+  const rows = current?.rows ?? archiveSnapshot(c.league).rows;
+  const season = Math.max(...rows.map((r) => r.season ?? 0));
+  const thisSeason = rows.filter((r) => r.season === season);
+  const id = idIn(thisSeason, c.name);
+  if (id === null) return null;
+  const analysis = await getFootballAnalytics({ league: c.league, window: 10, venue: "all", season, teamA: id });
+  const s = analysis.a?.summary;
+  if (!s || s.sample < 5) return null;
+  // The stored season of the provider leagues starts late: no table, totals or path are drawn from it.
+  let table = null;
+  if (!provider) {
+    const all = standings(thisSeason), at = all.findIndex((r) => r.id === id), row = all[at]!;
+    const last = rows.filter((r) => r.season === season - 1), before = idIn(last, c.name);
+    const path = pointsPath(thisSeason, id), old = before === null ? [] : pointsPath(last, before);
+    const previous = old.length >= path.length ? standings(last).find((r) => r.id === before) : null;
+    const side = (home: boolean) => {
+      const own = thisSeason.filter((m) => m.status_short === "FT" && (home ? m.home_team_id : m.away_team_id) === id);
+      const r = own.length ? standings(own).find((x) => x.id === id)! : null;
+      return r && { played: r.played, wins: r.wins, draws: r.draws, losses: r.losses, gf: r.gf, ga: r.ga, ppg: round(r.points / r.played) };
+    };
+    table = {
+      position: at + 1, teams: all.length, ...row, home: side(true), away: side(false), path,
+      previous: previous && { path: old.slice(0, path.length), ppg: round(previous.points / previous.played), gf: round(previous.gf / previous.played), ga: round(previous.ga / previous.played) },
+      average: round(all.reduce((a, r) => a + r.gf, 0) / all.reduce((a, r) => a + r.played, 0)),
+      attackRank: 1 + all.filter((r) => r.gf / r.played > row.gf / row.played).length,
+      defenceRank: 1 + all.filter((r) => r.ga / r.played < row.ga / row.played).length,
+    };
+  }
+  const europe = c.league === 2 || provider ? null : (() => {
+    const cl = archiveSnapshot(2).rows, latest = Math.max(...cl.map((r) => r.season ?? 0)), own = cl.filter((r) => r.season === latest), cid = idIn(own, c.name);
+    if (latest !== season || cid === null) return null;
+    const all = standings(own), at = all.findIndex((r) => r.id === cid);
+    return { position: at + 1, teams: all.length, ...all[at]! };
+  })();
+  const next = (provider ? thisSeason.filter((r) => r.status_short === "NS") : [...(await upcomingMatches(c.league)), ...(await upcomingMatches(2))])
+    .filter((r) => Date.parse(r.kickoff_at) > now && Date.parse(r.kickoff_at) < now + 15 * DAY && (r.home_team_name === c.name || r.away_team_name === c.name))
+    .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at)).slice(0, 5)
+    .map((r) => ({ id: r.fixture_id, home: r.home_team_name, away: r.away_team_name, kickoff: r.kickoff_at, league: leagueOf(r.league_id).name }));
+  const power = analysis.power.findIndex((r) => r.id === id);
+  return {
+    teamId: id, season, table, europe, next,
+    recent: { sample: s.sample, wins: s.wins, draws: s.draws, losses: s.losses, gf: s.gfAvg, ga: s.gaAvg, points: s.pointsAvg, cleanSheets: s.cleanSheets, unbeaten: s.unbeatenStreak, winning: s.winStreak, scoring: s.scoringStreak, games: s.games.slice(0, 5) },
+    power: power < 0 ? null : { rank: power + 1, of: analysis.power.length, ...analysis.power[power]! },
+    title: analysis.outlook?.rows.find((r) => r.name === c.name)?.title ?? null,
+    from: analysis.coverage.first, last: analysis.coverage.last, source: analysis.source,
+  };
+}
+
+type Card = { article_type?: string | null; id: string; slug: string; title: string; excerpt: string | null; image_url: string | null; category: string; published_at: string };
+export type ProfileStory = Card;
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const has = (text: string, name: string) => new RegExp(`(?:^| )${escape(plain(name))}(?: |$)`).test(plain(text));
+/** The portal's own verified pattern of each club. */
+const pattern = (c: ClubEntry) => LINKED_CLUBS[c.league]?.find(([, name]) => name === c.name)?.[2];
+const flat = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const names = (c: ClubEntry, text: string) => {
+  const p = pattern(c);
+  return p ? new RegExp(`(?<![\\p{L}\\d])(?:${p})(?![\\p{L}\\d])`, "iu").test(flat(text)) : has(text, c.name);
+};
+const surnames = new Map<string, number>();
+/** "Vinícius Júnior" is known as Vinícius. */
+const surname = (p: Player) => plain(p.name).split(" ").filter((w, i) => !i || !/^(junior|jr|filho|neto|ii|iii)$/.test(w)).at(-1)!;
+for (const p of bySlug.values()) surnames.set(surname(p), (surnames.get(surname(p)) ?? 0) + 1);
+/** Full name, or an unusual surname next to the club: a wrong association is worse than none. */
+export function isAbout(p: Player, text: string) {
+  if (p.name.includes(" ") && has(text, p.name)) return true;
+  const c = CLUBS.find((x) => x.slug === p.club)!, last = surname(p);
+  return last.length >= 5 && surnames.get(last) === 1 && has(text, last) && names(c, text);
+}
+export function isClubStory(c: ClubEntry, story: { title: string; excerpt: string | null; source_url?: string | null }) {
+  const link = newsLink(story, footballLabel(story as Parameters<typeof footballLabel>[0]));
+  return !!link?.clubs.some((x) => x.name === c.name);
+}
+
+let recent: { at: number; rows: Promise<(Card & { source_url: string | null })[]> } | null = null;
+/** One shared read of the latest football stories serves every profile for five minutes. */
+export function footballStories() {
+  if (recent && Date.now() - recent.at < 5 * 60_000) return recent.rows;
+  const rows = (async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { ARTICLE_CARD_FIELDS, sanitizeArticleRow } = await import("@/lib/article-projection");
+    const now = new Date().toISOString();
+    const parts = await Promise.all([0, 1, 2].map((i) => supabaseAdmin.from("articles").select(ARTICLE_CARD_FIELDS + ", source_url")
+      .eq("status", "published").eq("category", "futbol").lte("published_at", now).order("published_at", { ascending: false }).order("id", { ascending: false }).range(i * 1000, i * 1000 + 999)));
+    return parts.flatMap(({ data, error }) => { if (error) throw Error(error.message); return (data ?? []).map((r) => sanitizeArticleRow(r as never) as unknown as Card & { source_url: string | null }); });
+  })().catch((e) => { console.error("[perfiles] noticias", e); recent = null; return []; });
+  recent = { at: Date.now(), rows };
+  return rows;
+}
+const card = ({ source_url: _, ...s }: Card & { source_url?: string | null }): Card => s;
+async function videos(about: (text: string, channel: string) => boolean): Promise<RadarCard[]> {
+  const { feed } = await import("@/lib/radar.server");
+  const found = await feed({ sport: "futbol", shorts: false, limit: 300 }).catch(() => null);
+  return (found?.items ?? []).filter((v) => about(v.title, v.channel)).slice(0, 4);
+}
+
+const brief = (p: Player) => ({ slug: p.slug, name: p.name, age: ageOn(p.born), countries: p.countries, height: p.height, line: p.line, no: p.no });
+export type SquadRow = ReturnType<typeof brief>;
+const label = (c: ClubEntry) => ({ slug: c.slug, name: c.name, league: { id: c.league, name: leagueOf(c.league).name, slug: LEAGUE_SLUGS[c.league]! } });
+const MIN_STORIES = 3;
+
+async function buildClub(slug: string) {
+  const c = CLUBS.find((x) => x.slug === slug);
+  if (!c) return null;
+  const { roster: _, listed: __, ...facts } = catalog.clubs[slug]!;
+  const squad = squadOf(slug);
+  const [stats, stories, clips] = await Promise.all([
+    performance(c, Date.now()).catch((e) => { console.error("[perfiles] rendimiento", slug, e); return null; }),
+    footballStories().then((all) => all.filter((s) => isClubStory(c, s) && !(slug === "real-madrid" && s.article_type === "video")).slice(0, 6).map(card)),
+    videos((text, channel) => names(c, text) || plain(channel) === plain(c.name)),
+  ]);
+  return { ...label(c), facts, retrieved: RETRIEVED, squad: squad?.map(brief) ?? null, figures: squad && squadFigures(squad), stats, stories, videos: clips, indexable: !!stats && !!squad };
+}
+export type ClubProfile = NonNullable<Awaited<ReturnType<typeof buildClub>>>;
+
+async function buildPlayer(slug: string) {
+  const p = bySlug.get(slug);
+  if (!p) return null;
+  const c = CLUBS.find((x) => x.slug === p.club)!;
+  const [club, stories, clips] = await Promise.all([
+    clubProfile(p.club),
+    footballStories().then((all) => all.filter((s) => isAbout(p, `${s.title}. ${s.excerpt ?? ""}`)).map(card)),
+    videos((text) => isAbout(p, text) || (p.name.includes(" ") && surname(p).length >= 5 && surnames.get(surname(p)) === 1 && has(text, surname(p)))),
+  ]);
+  const squad = squadOf(p.club);
+  const figures = squad && squadFigures(squad);
+  return {
+    ...p, age: ageOn(p.born), clubInfo: label(c), retrieved: RETRIEVED, squadDate: catalog.clubs[p.club]!.squadDate,
+    squadAge: figures?.age ?? null, mates: (squad ?? []).filter((x) => x.line === p.line && x.slug !== p.slug).map(brief),
+    clubStats: club?.stats ? { recent: club.stats.recent, next: club.stats.next, power: club.stats.power, table: club.stats.table && { position: club.stats.table.position, teams: club.stats.table.teams, points: club.stats.table.points, played: club.stats.table.played }, last: club.stats.last } : null,
+    stories: stories.slice(0, 6), storyCount: stories.length, videos: clips,
+    indexable: worth(p, stories.length),
+  };
+}
+/** Search engines only get complete pages that two sources confirm and our own coverage enriches. */
+const worth = (p: Player, stories: number) => p.confirmed && p.countries.length > 0 && p.career.filter((x) => !x.national).length > 1 && stories >= MIN_STORIES;
+export type PlayerProfile = NonNullable<Awaited<ReturnType<typeof buildPlayer>>>;
+
+function cached<T>(build: (slug: string) => Promise<T>) {
+  const store = new Map<string, { at: number; value: Promise<T> }>();
+  return (slug: string) => {
+    const hit = store.get(slug);
+    if (hit && Date.now() - hit.at < 5 * 60_000) return hit.value;
+    if (store.size > 300) store.clear();
+    const value = build(slug).catch((e) => { store.delete(slug); throw e; });
+    store.set(slug, { at: Date.now(), value });
+    return value;
+  };
+}
+export const clubProfile = cached(buildClub);
+export const playerProfile = cached(buildPlayer);
+
+export function directory() {
+  return ANALYTICS_LEAGUES.flatMap((l) => {
+    const clubs = CLUBS.filter((c) => c.league === l.id);
+    return clubs.length ? [{ league: { id: l.id, name: l.name, slug: LEAGUE_SLUGS[l.id]! }, clubs: clubs.map((c) => ({ slug: c.slug, name: c.name, city: catalog.clubs[c.slug]!.city, players: squadOf(c.slug)?.length ?? 0 })) }] : [];
+  });
+}
+export type Directory = ReturnType<typeof directory>;
+
+export function searchProfiles(query: string) {
+  const top = <T>(list: T[], names: (x: T) => string[], n: number) => list.map((x) => ({ x, s: score(query, names(x)) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((r) => r.x);
+  return {
+    clubs: top(CLUBS, (c) => [c.name, c.slug.replace(/-/g, " "), ...c.alias], 4).map((c) => ({ slug: c.slug, name: c.name, league: leagueOf(c.league).name })),
+    players: top([...bySlug.values()], (p) => [p.name, ...(p.full ? [p.full] : [])], 5).map((p) => ({ slug: p.slug, name: p.name, line: p.line, club: CLUBS.find((c) => c.slug === p.club)!.name })),
+    leagues: top([...ANALYTICS_LEAGUES], (l) => [l.name, l.region], 2).map((l) => ({ slug: LEAGUE_SLUGS[l.id]!, name: l.name })),
+  };
+}
+
+/** Same rules as the pages. */
+export async function profileEntries() {
+  const stories = await footballStories();
+  const texts = stories.map((s) => `${s.title}. ${s.excerpt ?? ""}`);
+  const all = texts.map(plain).join(" | ");
+  const players = [...bySlug.values()].filter((p) => p.confirmed && all.includes(surname(p)) && worth(p, texts.filter((t) => isAbout(p, t)).length));
+  const clubs = CLUBS.filter((c) => squadOf(c.slug));
+  return [{ path: "/clubes" }, ...clubs.map((c) => ({ path: "/clubes/" + c.slug })), ...players.map((p) => ({ path: "/jugadores/" + p.slug }))];
+}

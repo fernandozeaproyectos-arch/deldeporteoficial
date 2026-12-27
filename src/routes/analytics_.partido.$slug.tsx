@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { Club, TeamCrest } from "@/components/analytics/Club";
 import { GameList } from "@/components/analytics/GameList";
 import { MarketTable, OddsCalculator } from "@/components/analytics/BettingTools";
+import { ClubLinks } from "@/components/profiles/ClubLinks";
 import { PowerDuel } from "@/components/analytics/PowerRanking";
 import { day, fmt, kickoffTime } from "@/lib/analytics/format";
 import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
@@ -166,6 +167,8 @@ function MatchPage() {
           )}
         </div>
       </section>
+
+      <ClubLinks names={[m.home, m.away]} className="mt-4 justify-center" />
 
       {estimate && (
         <section data-match-estimate className={panel} aria-labelledby="estimate-title">

@@ -34,6 +34,7 @@ import { matchSlug } from "@/lib/analytics/match-link";
 import { stickyHeader } from "@/lib/site-chrome";
 import { ViewBar, ViewCards, ViewInvite, type AnalyticsView } from "@/components/analytics/ViewSwitch";
 import { GameList } from "@/components/analytics/GameList";
+import { LeagueClubs } from "@/components/profiles/ClubLinks";
 import { KeepReading } from "@/components/analytics/KeepReading";
 import { ARCHIVE_COVERAGE } from "@/lib/analytics/archive-catalog";
 import { isStale, LEAGUE_SLUGS, leagueBySlug } from "@/lib/analytics/leagues";
@@ -613,6 +614,7 @@ function AnalyticsPage() {
               </section>
             </div>
           )}
+          {data && <LeagueClubs league={data.league.id} />}
           {/* After the analysis settles: a short loading page would fetch the news too early. */}
           <div ref={more}>{!q.isPending && <KeepReading />}</div>
         </div>

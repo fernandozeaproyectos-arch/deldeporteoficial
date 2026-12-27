@@ -30,6 +30,7 @@ import {articleVideo as parseVideo} from "@/lib/article-video";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { LiveTimeline } from "@/components/LiveTimeline";
+import { NewsClubs } from "@/components/profiles/ClubLinks";
 import { NewsAnalytics } from "@/components/analytics/AnalyticsLink";
 import { footballLabel } from "@/lib/football-region";
 import { AdSlot } from "@/components/AdSlot";
@@ -532,7 +533,10 @@ function ArticlePage() {
         {media.urls.map((url) => <VideoEmbed key={url} url={url} title={article.title} />)}
 
         {article.category === "futbol" && !(article as any).is_archive_recovery && (
-          <NewsAnalytics article={article} region={footballLabel(article)} />
+          <>
+            <NewsAnalytics article={article} region={footballLabel(article)} />
+            <NewsClubs article={article} region={footballLabel(article)} />
+          </>
         )}
 
         {sourceLabel && (

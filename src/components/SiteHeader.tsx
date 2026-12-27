@@ -18,6 +18,8 @@ import "./utility-nav.css";
 import "./site-header.css";
 import { FootballRegions } from "./FootballRegions";
 import { ScoreBar } from "./ScoreBar";
+import { useDebounce } from "@/hooks/use-debounce";
+import { ProfileResults, useProfileSearch } from "./profiles/Finder";
 import { openChat } from "@/lib/site-chrome";
 
 export function SiteHeader() {
@@ -51,6 +53,8 @@ export function SiteHeader() {
     staleTime: 30_000,
   });
   const suggestions = data?.articles ?? [];
+  const { data: profiles } = useProfileSearch(debouncedQ);
+  const hasProfiles = !!profiles && profiles.clubs.length + profiles.players.length + profiles.leagues.length > 0;
 
   useEffect(() => {
     if (searchOpen) setTimeout(() => inputRef.current?.focus(), 50);
@@ -136,8 +140,8 @@ export function SiteHeader() {
                   }}
                   onFocus={() => setSearchOpen(true)}
                   type="search"
-                  placeholder="Buscar noticias…"
-                  aria-label="Buscar noticias, equipos, pilotos"
+                  placeholder="Buscar noticias, clubes, jugadores…"
+                  aria-label="Buscar noticias, clubes y jugadores"
                   className="site-header__search-input w-56 lg:w-72 rounded-full border border-border bg-secondary/60 pl-8 pr-3 py-2 text-sm outline-none transition focus:bg-background focus:border-primary"
                 />
               </div>
@@ -159,10 +163,12 @@ export function SiteHeader() {
 
             {searchOpen && q.trim().length >= 2 && (
               <div className="absolute right-0 top-full mt-2 w-[min(92vw,420px)] max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-popover shadow-elegant z-50">
+                <ProfileResults text={debouncedQ} onPick={() => setSearchOpen(false)} className="border-b border-border p-2" />
+                {suggestions.length > 0 && hasProfiles && <p className="px-4 pt-2 text-xs font-bold text-muted-foreground">Noticias</p>}
                 {isFetching && (
                   <div className="px-4 py-3 text-sm text-muted-foreground">Buscando…</div>
                 )}
-                {!isFetching && suggestions.length === 0 && (
+                {!isFetching && suggestions.length === 0 && !hasProfiles && (
                   <div className="px-4 py-3 text-sm text-muted-foreground">Sin resultados.</div>
                 )}
                 {suggestions.map((a) => (
@@ -311,7 +317,7 @@ export function SiteHeader() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               type="search"
-              placeholder="Buscar noticias…"
+              placeholder="Buscar noticias, clubes, jugadores…"
               className="w-full rounded-full border border-border bg-secondary pl-8 pr-3 py-2 text-sm outline-none focus:border-primary"
               autoFocus
             />
@@ -404,14 +410,7 @@ function UtilityNav({ availability }: { availability?: { galeria: boolean; video
   );
 }
 
-function useDebounce<T>(value: T, ms: number) {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return v;
-}
+
 
 /** True while the reader moves down the page: the logo row steps aside until they scroll back up. */
 function useTucked() {

@@ -61,7 +61,11 @@ import { Route as ApiDispatchUploadRouteImport } from './routes/api/dispatch-upl
 import { Route as ArchivoSitemapPageRouteImport } from './routes/archivo-sitemap.$page'
 import { Route as AutorStevenCudrizRouteImport } from './routes/autor.steven-cudriz'
 import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
+import { Route as ClubesIndexRouteImport } from './routes/clubes.index'
+import { Route as ClubesSlugRouteImport } from './routes/clubes.$slug'
 import { Route as CorresponsalesSlugRouteImport } from './routes/corresponsales_.$slug'
+import { Route as JugadoresIndexRouteImport } from './routes/jugadores.index'
+import { Route as JugadoresSlugRouteImport } from './routes/jugadores.$slug'
 import { Route as NoticiaSlugRouteImport } from './routes/noticia.$slug'
 import { Route as ProyectosSlugRouteImport } from './routes/proyectos.$slug'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
@@ -377,9 +381,29 @@ const CategoriaSlugRoute = CategoriaSlugRouteImport.update({
   path: '/categoria/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClubesIndexRoute = ClubesIndexRouteImport.update({
+  id: '/clubes/',
+  path: '/clubes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClubesSlugRoute = ClubesSlugRouteImport.update({
+  id: '/clubes/$slug',
+  path: '/clubes/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CorresponsalesSlugRoute = CorresponsalesSlugRouteImport.update({
   id: '/corresponsales_/$slug',
   path: '/corresponsales/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JugadoresIndexRoute = JugadoresIndexRouteImport.update({
+  id: '/jugadores/',
+  path: '/jugadores/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JugadoresSlugRoute = JugadoresSlugRouteImport.update({
+  id: '/jugadores/$slug',
+  path: '/jugadores/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NoticiaSlugRoute = NoticiaSlugRouteImport.update({
@@ -710,10 +734,14 @@ export interface FileRoutesByFullPath {
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
+  '/clubes/$slug': typeof ClubesSlugRoute
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
+  '/jugadores/$slug': typeof JugadoresSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
   '/analytics/': typeof AnalyticsIndexRoute
+  '/clubes/': typeof ClubesIndexRoute
+  '/jugadores/': typeof JugadoresIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/articulos': typeof AuthenticatedAdminArticulosRoute
@@ -812,10 +840,14 @@ export interface FileRoutesByTo {
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
+  '/clubes/$slug': typeof ClubesSlugRoute
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
+  '/jugadores/$slug': typeof JugadoresSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
   '/analytics': typeof AnalyticsIndexRoute
+  '/clubes': typeof ClubesIndexRoute
+  '/jugadores': typeof JugadoresIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/admin/articulos': typeof AuthenticatedAdminArticulosRoute
@@ -918,10 +950,14 @@ export interface FileRoutesById {
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
+  '/clubes/$slug': typeof ClubesSlugRoute
   '/corresponsales_/$slug': typeof CorresponsalesSlugRoute
+  '/jugadores/$slug': typeof JugadoresSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
   '/analytics/': typeof AnalyticsIndexRoute
+  '/clubes/': typeof ClubesIndexRoute
+  '/jugadores/': typeof JugadoresIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/.mcp/invoke-tool/$tool': typeof Char91DotmcpChar93InvokeToolToolRoute
   '/_authenticated/admin/articulos': typeof AuthenticatedAdminArticulosRoute
@@ -1024,10 +1060,14 @@ export interface FileRouteTypes {
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
     | '/categoria/$slug'
+    | '/clubes/$slug'
     | '/corresponsales/$slug'
+    | '/jugadores/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
     | '/analytics/'
+    | '/clubes/'
+    | '/jugadores/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/articulos'
@@ -1126,10 +1166,14 @@ export interface FileRouteTypes {
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
     | '/categoria/$slug'
+    | '/clubes/$slug'
     | '/corresponsales/$slug'
+    | '/jugadores/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
     | '/analytics'
+    | '/clubes'
+    | '/jugadores'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/admin/articulos'
@@ -1231,10 +1275,14 @@ export interface FileRouteTypes {
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
     | '/categoria/$slug'
+    | '/clubes/$slug'
     | '/corresponsales_/$slug'
+    | '/jugadores/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
     | '/analytics/'
+    | '/clubes/'
+    | '/jugadores/'
     | '/.lovable/oauth/consent'
     | '/.mcp/invoke-tool/$tool'
     | '/_authenticated/admin/articulos'
@@ -1331,9 +1379,13 @@ export interface RootRouteChildren {
   ArchivoSitemapPageRoute: typeof ArchivoSitemapPageRoute
   AutorStevenCudrizRoute: typeof AutorStevenCudrizRoute
   CategoriaSlugRoute: typeof CategoriaSlugRoute
+  ClubesSlugRoute: typeof ClubesSlugRoute
   CorresponsalesSlugRoute: typeof CorresponsalesSlugRoute
+  JugadoresSlugRoute: typeof JugadoresSlugRoute
   NoticiaSlugRoute: typeof NoticiaSlugRoute
   ProyectosSlugRoute: typeof ProyectosSlugRoute
+  ClubesIndexRoute: typeof ClubesIndexRoute
+  JugadoresIndexRoute: typeof JugadoresIndexRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   Char91DotmcpChar93InvokeToolToolRoute: typeof Char91DotmcpChar93InvokeToolToolRoute
   AnalyticsPartidoSlugRoute: typeof AnalyticsPartidoSlugRoute
@@ -1739,11 +1791,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriaSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clubes/': {
+      id: '/clubes/'
+      path: '/clubes'
+      fullPath: '/clubes/'
+      preLoaderRoute: typeof ClubesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clubes/$slug': {
+      id: '/clubes/$slug'
+      path: '/clubes/$slug'
+      fullPath: '/clubes/$slug'
+      preLoaderRoute: typeof ClubesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/corresponsales_/$slug': {
       id: '/corresponsales_/$slug'
       path: '/corresponsales/$slug'
       fullPath: '/corresponsales/$slug'
       preLoaderRoute: typeof CorresponsalesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jugadores/': {
+      id: '/jugadores/'
+      path: '/jugadores'
+      fullPath: '/jugadores/'
+      preLoaderRoute: typeof JugadoresIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jugadores/$slug': {
+      id: '/jugadores/$slug'
+      path: '/jugadores/$slug'
+      fullPath: '/jugadores/$slug'
+      preLoaderRoute: typeof JugadoresSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/noticia/$slug': {
@@ -2211,9 +2291,13 @@ const rootRouteChildren: RootRouteChildren = {
   ArchivoSitemapPageRoute: ArchivoSitemapPageRoute,
   AutorStevenCudrizRoute: AutorStevenCudrizRoute,
   CategoriaSlugRoute: CategoriaSlugRoute,
+  ClubesSlugRoute: ClubesSlugRoute,
   CorresponsalesSlugRoute: CorresponsalesSlugRoute,
+  JugadoresSlugRoute: JugadoresSlugRoute,
   NoticiaSlugRoute: NoticiaSlugRoute,
   ProyectosSlugRoute: ProyectosSlugRoute,
+  ClubesIndexRoute: ClubesIndexRoute,
+  JugadoresIndexRoute: JugadoresIndexRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   Char91DotmcpChar93InvokeToolToolRoute: Char91DotmcpChar93InvokeToolToolRoute,
   AnalyticsPartidoSlugRoute: AnalyticsPartidoSlugRoute,
