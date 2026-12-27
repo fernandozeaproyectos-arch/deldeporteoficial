@@ -48,4 +48,24 @@ describe("Imágenes y vídeos en el cuerpo de la noticia", () => {
     expect(src).toContain('await requireAction(context as any, "save");');
     expect(src).toContain("const prefix = `${context.userId}/`;");
   });
+  it("la comprobación del panel antes de publicar también revisa por párrafos", () => {
+    const src = readFileSync("src/components/admin/ArticleEditor.tsx", "utf8");
+    expect(src).toContain("content: isArticleHtml(raw) ? articleHtmlToText(raw) : text,");
+  });
+  it("cinco párrafos del editor cuentan como cinco párrafos", async () => {
+    const { reviewPublication } = await import("../src/lib/content-quality");
+    const html = [
+      "El atacante del Real Madrid vivió un episodio angustioso durante sus vacaciones en Abiyán, donde acudió como invitado al concierto del rapero Himra ante unos 60.000 espectadores.",
+      "Tras subir al escenario para saludar, decenas de asistentes superaron los controles e invadieron la zona VIP. Le rasgaron la camiseta e intentaron arrebatarle la cadena.",
+      "Los organizadores habían avisado de que el estadio había alcanzado su aforo máximo de seguridad y pidieron a quienes seguían fuera que no intentaran entrar al recinto.",
+      "El episodio abre el debate sobre la seguridad en los grandes eventos y sobre la exposición de los futbolistas de élite cuando regresan a casa durante las vacaciones.",
+      "Se espera que el jugador vuelva a Madrid alrededor del 30 de diciembre para preparar el partido ante el Getafe del 3 de enero en el estadio Santiago Bernabéu.",
+    ].map((t) => `<p>${t}</p>`).join("");
+    const review = reviewPublication({
+      title: "Susto para Yan Diomandé: atrapado en una avalancha en un concierto en Costa de Marfil",
+      excerpt: "Entradilla de prueba con una frase completa.",
+      content: articleHtmlToText(html),
+    });
+    expect(review.reasons.join(" ")).not.toContain("mínimo tres párrafos");
+  });
 });

@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Upload, Save } from "lucide-react";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { reviewPublication } from "@/lib/content-quality";
+import { articleHtmlToText, isArticleHtml } from "@/lib/article-html";
 
 const TYPES = ["noticia","breaking","live","cronica","analisis","entrevista","reportaje","opinion","resultado","galeria","video","podcast","columna"] as const;
 const STATUSES = ["draft","review","scheduled","published","archived"] as const;
@@ -138,10 +139,12 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     if (text.length < 20) return "El cuerpo de la noticia debe tener al menos 20 caracteres.";
     if (payload.status === "scheduled" && !payload.scheduled_at) return "Elige fecha y hora para programar la publicación.";
     if (payload.status === "published" || payload.status === "scheduled") {
+      // Mismo criterio que el servidor: el HTML del editor se revisa por párrafos.
+      const raw = String(payload.content ?? "");
       const review = reviewPublication({
         title: payload.title,
         excerpt: payload.excerpt ?? "",
-        content: text,
+        content: isArticleHtml(raw) ? articleHtmlToText(raw) : text,
         source: payload.source ?? null,
         sourceUrl: payload.source_url ?? null,
         articleType: payload.article_type,
