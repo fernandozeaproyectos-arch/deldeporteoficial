@@ -213,3 +213,27 @@
   .site-header__logo { height: 31px; }
 }
 .dark .site-header { --nav-ink: var(--foreground); }
+
+/* Idioma: el acento verde lo distingue de los demás botones. */
+.site-header__language {
+  height: 36px;
+  min-width: 36px;
+  gap: 5px;
+  padding-inline: 4px;
+  border-color: var(--primary) !important;
+  color: var(--primary-text) !important;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.site-header__language svg { width: 16px; height: 16px; flex: none; }
+.site-header__language-globe, .site-header__language-name, .site-header__language-arrow { display: none; }
+@media (min-width: 640px) {
+  .site-header__language { padding-inline: 11px; }
+  .site-header__language-globe, .site-header__language-arrow { display: block; }
+}
+@media (min-width: 1280px) {
+  .site-header__language { font-size: 13px; }
+  .site-header__language-code { display: none; }
+  .site-header__language-name { display: inline; }
+}

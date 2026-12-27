@@ -105,3 +105,9 @@
   .utility-nav__card:hover, .utility-nav__card:active { transform: none; }
   .utility-nav__signal[data-live="true"] { animation: none; }
 }
+
+.utility-nav { position: relative; }
+.site-tool-menu { display: grid; min-width: 0; }
+.utility-nav__card--language { border-color: var(--primary); color: var(--primary-text); cursor: pointer; }
+/* En computadora el selector ya está completo en la fila principal. */
+@media (min-width: 1100px) { .site-tool-menu { display: none; } }

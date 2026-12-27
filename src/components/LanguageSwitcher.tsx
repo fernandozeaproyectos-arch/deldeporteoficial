@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { Check, Info, X } from "lucide-react";
+import { Check, ChevronDown, Globe, Info, X } from "lucide-react";
 import { HeaderMenu } from "./HeaderMenu";
 import { LANGS, LANG_CODES, lang, tr, type Lang } from "@/lib/i18n/core";
 import { lp } from "@/lib/i18n/paths";
@@ -43,15 +43,47 @@ export function LanguageOptions({ stacked = false }: { stacked?: boolean }) {
   );
 }
 
+/** "Português (Brasil)" → "Português": en un botón basta el nombre. */
+const shortName = () => LANGS[lang()].label.split(" (")[0]!;
+
+/** En la fila de herramientas de teléfonos y tabletas, con el nombre completo. */
+export function LanguageTool() {
+  return (
+    <HeaderMenu
+      wide
+      data-language-tool
+      label={tr("Cambiar idioma. Actual: {0}", [LANGS[lang()].label])}
+      title={tr("Idioma")}
+      className="utility-nav__card utility-nav__card--language"
+      width="w-64"
+      button={
+        <>
+          <span className="utility-nav__icon" aria-hidden="true"><Globe strokeWidth={2} /></span>
+          <span className="utility-nav__label uppercase">{shortName()}</span>
+        </>
+      }
+    >
+      {() => <LanguageOptions stacked />}
+    </HeaderMenu>
+  );
+}
+
 export function LanguageMenu() {
   return (
     <HeaderMenu
       data-language-button
       label={tr("Cambiar idioma. Actual: {0}", [LANGS[lang()].label])}
       title={tr("Idioma")}
-      className="site-header__theme text-xs font-extrabold tracking-wide"
+      className="site-header__language"
       width="w-60"
-      button={LANGS[lang()].short}
+      button={
+        <>
+          <Globe className="site-header__language-globe" aria-hidden="true" />
+          <span className="site-header__language-code">{LANGS[lang()].short}</span>
+          <span className="site-header__language-name">{shortName()}</span>
+          <ChevronDown className="site-header__language-arrow" aria-hidden="true" />
+        </>
+      }
     >
       {() => <LanguageOptions stacked />}
     </HeaderMenu>

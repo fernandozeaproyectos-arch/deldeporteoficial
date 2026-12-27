@@ -21,7 +21,7 @@ import { FootballRegions } from "./FootballRegions";
 import { ScoreBar } from "./ScoreBar";
 import { useDebounce } from "@/hooks/use-debounce";
 import { ThemeMenu } from "./ThemeSwitcher";
-import { LanguageMenu, LanguageNotice } from "./LanguageSwitcher";
+import { LanguageMenu, LanguageNotice, LanguageTool } from "./LanguageSwitcher";
 import { PeopleResults } from "./PeopleResults";
 import { ProfileResults, useProfileSearch } from "./profiles/Finder";
 import { openChat } from "@/lib/site-chrome";
@@ -415,6 +415,7 @@ function UtilityNav({ availability }: { availability?: { galeria: boolean; video
             </Link>
           );
         })}
+        <LanguageTool />
       </div>
     </nav>
   );
