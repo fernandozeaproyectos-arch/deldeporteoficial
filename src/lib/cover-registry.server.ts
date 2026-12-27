@@ -10,6 +10,7 @@ import {
   type CoverFingerprint,
 } from "./cover-fingerprint.server";
 import { imageCandidateProblem, imageHash } from "./cover-image";
+import { CoverIndex } from "./cover-index";
 
 type Client = typeof supabaseAdmin;
 export interface CoverClaim {
@@ -29,10 +30,35 @@ export interface CoverClaim {
   needsRepair?: boolean;
 }
 export class CoverRegistry {
-  constructor(public claims: CoverClaim[]) {}
+  private byId = new Map<string, CoverClaim>();
+  private order = new Map<string, number>();
+  private next = 0;
+  private index: CoverIndex<CoverClaim> | null = null;
+  constructor(claims: CoverClaim[]) {
+    for (const claim of claims) {
+      this.byId.set(claim.id, claim);
+      this.order.set(claim.id, this.next++);
+    }
+  }
+  /** Every known cover, oldest entry first; a remembered one goes to the end. */
+  get claims(): CoverClaim[] {
+    return [...this.byId.values()];
+  }
+  find(id: string) {
+    return this.byId.get(id);
+  }
+  private lookup() {
+    if (!this.index) {
+      this.index = new CoverIndex();
+      for (const claim of this.byId.values()) this.index.add(claim);
+    }
+    return this.index;
+  }
   reason(url: string, fingerprint: CoverFingerprint, articleId?: string): string | null {
     const key = coverAssetKey(url);
-    for (const claim of this.claims) {
+    const candidates = [...this.lookup().candidates({ image_url: url, image_original_url: null, image_source_url: null, fingerprint })]
+      .sort((a, b) => this.order.get(a.id)! - this.order.get(b.id)!);
+    for (const claim of candidates) {
       if (claim.id === articleId || !claim.image_url || isFallbackCover(claim.image_url)) continue;
       const aliases = [claim.image_url, claim.image_original_url, claim.image_source_url];
       if (key && aliases.some((alias) => coverAssetKey(alias) === key))
@@ -48,65 +74,74 @@ export class CoverRegistry {
     return null;
   }
   remember(claim: CoverClaim) {
-    this.claims = this.claims.filter((c) => c.id !== claim.id);
-    this.claims.push(claim);
+    const previous = this.byId.get(claim.id);
+    if (previous) this.index?.remove(previous);
+    this.byId.delete(claim.id);
+    this.byId.set(claim.id, claim);
+    this.order.set(claim.id, this.next++);
+    this.index?.add(claim);
   }
   repairTargets() {
-    const seen: CoverClaim[] = [];
+    const seen = new CoverIndex<CoverClaim>();
     const targets: CoverClaim[] = [];
     for (const claim of [...this.claims].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
       const missing = !claim.image_url || isFallbackCover(claim.image_url);
-      const duplicate = seen.some((previous) => {
-        const aliases = [claim.image_url, claim.image_original_url, claim.image_source_url]
-          .map(coverAssetKey)
-          .filter(Boolean);
-        return (
-          [previous.image_url, previous.image_original_url, previous.image_source_url].some(
-            (url) => {
-              const key = coverAssetKey(url);
-              return key && aliases.includes(key);
-            },
-          ) ||
-          (claim.fingerprint &&
-            previous.fingerprint &&
-            visuallyRepeated(claim.fingerprint, previous.fingerprint))
-        );
-      });
+      // Only published newsroom stories can need a repair; the rest just occupy their photograph.
+      if (claim.is_original || claim.status !== "published") {
+        if (!missing) seen.add(claim);
+        continue;
+      }
+      const fingerprint = claim.fingerprint;
+      const duplicate =
+        seen.hasAddress(claim) ||
+        (fingerprint !== undefined &&
+          [...seen.candidates(claim)].some(
+            (previous) => previous.fingerprint && visuallyRepeated(fingerprint, previous.fingerprint),
+          ));
       const unrelated = [
         claim.image_url,
         claim.image_original_url,
         claim.image_source_url,
       ].some((url) => url && imageCandidateProblem(url));
       if (
-        !claim.is_original && claim.status === "published" &&
-        (missing || duplicate || unrelated || claim.needsRepair)
+        missing || duplicate || unrelated || claim.needsRepair
       )
         targets.push(claim);
-      if (!missing) seen.push(claim);
+      if (!missing) seen.add(claim);
     }
     return targets;
   }
 }
-/** Existing table/cache only: no schema changes or image providers. */
-export async function loadCoverRegistry(client: Client): Promise<CoverRegistry> {
+/** Only published stories can be repaired, so only they need their text fields in memory. */
+const LEAN = "id,is_original,image_url,image_original_url,image_source_url,status,created_at";
+const FULL = `${LEAN},source_url,category,title,updated_at,review_reason`;
+async function loadClaims(client: Client, published: boolean): Promise<CoverClaim[]> {
   const claims: CoverClaim[] = [];
   let after: string | null = null;
   while (true) {
-    let query = client
-      .from("articles")
-      .select(
-        "id,is_original,image_url,image_original_url,image_source_url,source_url,category,title,status,created_at,updated_at,review_reason",
-      )
+    const source = client.from("articles").select(published ? FULL : LEAN);
+    let query = (published ? source.eq("status", "published") : source.neq("status", "published"))
       .order("id", { ascending: true })
-      .limit(500);
+      .limit(1000);
     if (after) query = query.gt("id", after);
     const { data, error } = await query;
     if (error) throw new Error("No se pudo verificar la exclusividad de las portadas.");
-    if (!data?.length) break;
-    claims.push(...data);
-    after = data.at(-1)!.id;
-    if (data.length < 500) break;
+    const rows = (data ?? []) as unknown as CoverClaim[];
+    for (const row of rows) {
+      // Most rows repeat the same address: keep a single copy of the text.
+      if (row.image_original_url === row.image_url) row.image_original_url = row.image_url;
+      if (row.image_source_url === row.image_original_url) row.image_source_url = row.image_original_url;
+      claims.push(row);
+    }
+    // The server may cap a page below the requested size, never below 500.
+    if (rows.length < 500) return claims;
+    after = rows.at(-1)!.id;
   }
+}
+/** Existing table/cache only: no schema changes or image providers. */
+export async function loadCoverRegistry(client: Client): Promise<CoverRegistry> {
+  const [published, others] = await Promise.all([loadClaims(client, true), loadClaims(client, false)]);
+  const claims = [...published, ...others];
   let lastRepairKey: string | null = null;
   const repairIds = new Set<string>();
   while (true) {

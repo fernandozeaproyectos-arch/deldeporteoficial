@@ -28,6 +28,8 @@ function reader(claims: CoverClaim[], cached: Array<{ key: string; value: string
         let prefix = "";
         const query = {
           select: () => query,
+          eq: () => query,
+          neq: () => query,
           order: () => query,
           limit: () => query,
           gt: () => query,

@@ -8,13 +8,16 @@ export interface CoverFingerprint {
 }
 export function visualDistance(a: string, b: string): number {
   if (!/^[0-9a-f]{16}$/.test(a) || !/^[0-9a-f]{16}$/.test(b)) return 64;
-  let n = BigInt(`0x${a}`) ^ BigInt(`0x${b}`);
-  let count = 0;
-  while (n) {
-    count++;
-    n &= n - 1n;
-  }
-  return count;
+  return (
+    differentBits(parseInt(a.slice(0, 8), 16) ^ parseInt(b.slice(0, 8), 16)) +
+    differentBits(parseInt(a.slice(8), 16) ^ parseInt(b.slice(8), 16))
+  );
+}
+/** Bits set in a 32-bit number, without walking them one by one. */
+function differentBits(n: number): number {
+  n -= (n >>> 1) & 0x55555555;
+  n = (n & 0x33333333) + ((n >>> 2) & 0x33333333);
+  return Math.imul((n + (n >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
 }
 export function visuallyRepeated(a: CoverFingerprint, b: CoverFingerprint): boolean {
   return (

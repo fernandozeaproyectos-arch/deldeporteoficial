@@ -59,7 +59,7 @@ export async function restoreCoverDeferredArticles(
     const { data: saved, error: saveError } = await update.select("id").maybeSingle();
     if (saveError) throw new Error("No se pudo recuperar la visibilidad de la noticia.");
     if (!saved) continue;
-    const claim = registry.claims.find((claim) => claim.id === row.id);
+    const claim = registry.find(row.id);
     if (claim) registry.remember({ ...claim, ...patch });
     restored++;
   }
