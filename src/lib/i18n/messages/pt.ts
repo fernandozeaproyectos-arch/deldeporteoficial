@@ -1698,4 +1698,8 @@ export default {
   "Intentar de nuevo": "Tentar de novo",
   "Traducido del español.": "Traduzido do espanhol.",
   "Leer el original": "Ler o original",
+  "Traducido del español con ayuda de IA.": "Traduzido do espanhol com a ajuda de IA.",
+  "Traducciones": "Traduções",
+  "Usamos IA únicamente para traducir noticias propias al inglés y al portugués.": "Usamos IA apenas para traduzir notícias próprias para o inglês e o português.",
+  "Usamos IA únicamente para traducir noticias propias al inglés y al portugués. Estas traducciones se publican de forma automática y la redacción corrige los errores que detecta. Cada una enlaza a su original en español.": "Usamos IA apenas para traduzir notícias próprias para o inglês e o português. Essas traduções são publicadas automaticamente, e a redação corrige os erros que detecta. Cada uma traz um link para o original em espanhol.",
 } satisfies Messages;

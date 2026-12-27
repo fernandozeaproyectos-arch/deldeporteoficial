@@ -78,6 +78,6 @@ Textos en el código, sin traducción por visita, sin servicios nuevos. Las trad
 - Sólo noticias propias (`is_original`, o `content_origin` correspondent/newsroom). El servidor rechaza las que parten de medios externos.
 - Tabla `article_translations` (`docs/pending-migrations/article-translations.sql`, pendiente de autorización). Sin ella el sitio sigue en español y el panel lo explica.
 - La tabla no tiene acceso público: lee y escribe el servidor. Los listados piden los titulares de un idioma una vez por minuto (`useLocalStories`).
-- Panel `/admin/traducciones` (administrador y editor): borrador → aprobar y publicar → retirar. Los lotes (JSON) entran siempre como borrador y nunca pisan una traducción publicada.
+- Panel `/admin/traducciones` (administrador y editor): corregir, publicar y retirar. Los lotes (JSON) se publican solos si cifras, enlaces y formato coinciden con el original; si no, quedan por aprobar. Nunca pisan una traducción publicada ni republican una retirada.
 - `source_hash` marca como desactualizada la traducción cuyo original cambió.
 - Con menos de 80 palabras se puede leer, pero lleva `noindex` y no entra en hreflang ni en los mapas.

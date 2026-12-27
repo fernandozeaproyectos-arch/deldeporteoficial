@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAction } from "./editorial-access";
-import { STORY_LANGS, storySlug } from "./translations";
+import { compareTexts, STORY_LANGS, storySlug } from "./translations";
 
 const lang = z.enum(STORY_LANGS);
 const optional = (max: number) => z.string().trim().max(max).nullish().transform((x) => x || null);
@@ -55,8 +55,12 @@ async function store(db: any, lib: typeof import("./translations.server"), actor
   const { data: prior } = await db.from("article_translations").select("status").eq("article_id", id).eq("lang", code).maybeSingle();
   // Un lote nunca pisa lo que una persona ya publicó.
   if (method === "claude-code" && prior?.status === "published") throw new Error("Ya está publicada: edítala desde el panel");
-  const { error: failed } = await db.from("article_translations").upsert({ article_id: id, lang: code, slug: address, ...rest, method, source_hash: hash, editor_id: actor, updated_at: new Date().toISOString() }, { onConflict: "article_id,lang" });
+  // Se publica sola la primera vez; si las cifras, enlaces o formato no cuadran, espera revisión.
+  // Lo que alguien retiró sigue retirado.
+  const live = method === "claude-code" && !prior && !compareTexts({ title: a.title ?? "", excerpt: a.excerpt ?? "", content: a.content ?? "" }, input).length;
+  const { error: failed } = await db.from("article_translations").upsert({ article_id: id, lang: code, slug: address, ...rest, method, source_hash: hash, editor_id: actor, updated_at: new Date().toISOString(), ...(live && { status: "published", published_at: new Date().toISOString() }) }, { onConflict: "article_id,lang" });
   if (failed) throw new Error(failed.code === "23505" ? "Otra noticia ya usa esa dirección en este idioma" : "No se pudo guardar la traducción");
+  return live;
 }
 
 export const saveTranslation = createServerFn({ method: "POST" })
@@ -76,12 +80,12 @@ export const importTranslations = createServerFn({ method: "POST" })
     await requireAction(context, "translations");
     const { db, lib } = await open();
     const errors: string[] = [];
-    let saved = 0;
+    let saved = 0, published = 0;
     for (const { hash, ...row } of data) {
-      try { await store(db, lib, context.userId, row, "claude-code", hash); saved += 1; }
+      try { if (await store(db, lib, context.userId, row, "claude-code", hash)) published += 1; saved += 1; }
       catch (error) { errors.push(`${row.title.slice(0, 60)} (${row.lang.toUpperCase()}): ${(error as Error).message}`); }
     }
-    return { saved, errors };
+    return { saved, published, errors };
   });
 
 export const publishTranslation = createServerFn({ method: "POST" })

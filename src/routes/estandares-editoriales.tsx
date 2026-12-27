@@ -50,7 +50,7 @@ function Page() {
             </li>
             <li className="min-w-0 border-t border-border pt-3">
               <Link to="/politica-ia" className={link}>{tr("Uso de IA")}</Link>
-              <p className={text}>{tr("Automatización editorial sin IA: el motor RSS organiza fuentes identificadas mediante reglas locales. La generación de textos e imágenes con IA está desactivada.")}</p>
+              <p className={text}>{tr("Usamos IA únicamente para traducir noticias propias al inglés y al portugués.")}{" "}{tr("Automatización editorial sin IA: el motor RSS organiza fuentes identificadas mediante reglas locales. La generación de textos e imágenes con IA está desactivada.")}</p>
             </li>
           </ul>
         </nav>

@@ -43,7 +43,7 @@ function TranslationsAdmin() {
   };
   if (isPending) return <p className="p-6 text-sm text-muted-foreground">Cargando…</p>;
   if (isError) return <div className="p-6"><p>No se pudieron cargar las traducciones.</p><button className={button + " mt-3"} onClick={() => refetch()}>Reintentar</button></div>;
-  const heading = <header><h1 className="text-2xl font-bold">Traducciones</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">Noticias propias en inglés y portugués de Brasil. Nada se publica hasta que alguien lo aprueba. Las notas que parten de medios externos no aparecen aquí.</p></header>;
+  const heading = <header><h1 className="text-2xl font-bold">Traducciones</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">Noticias propias en inglés y portugués de Brasil. Los lotes se publican solos; si las cifras, los enlaces o el formato no coinciden con el original, esperan tu aprobación. Puedes corregir o retirar cualquiera. Las notas que parten de medios externos no aparecen aquí.</p></header>;
   if (!data.installed) return <div className="space-y-4 p-4 sm:p-6">{heading}<p role="status" className={box}>Falta instalar la tabla de traducciones en la base de datos. El sitio público sigue funcionando con las noticias en español.</p></div>;
 
   const stories = data.stories.filter(MATCH[filter]);
@@ -58,9 +58,9 @@ function TranslationsAdmin() {
     let rows: unknown;
     try { rows = JSON.parse(await f.text()); } catch { throw new Error("El archivo no es un lote válido"); }
     if (!Array.isArray(rows) || !rows.length || rows.length > 100) throw new Error("El lote debe tener entre 1 y 100 traducciones");
-    const { saved, errors } = await importTranslations({ data: rows as never });
+    const { saved, published, errors } = await importTranslations({ data: rows as never });
     if (!saved) throw new Error("No se importó nada. " + errors.join(" · "));
-    return `${saved} borradores importados.` + (errors.length ? ` No se importaron ${errors.length}: ${errors.join(" · ")}` : "");
+    return `${published} traducciones publicadas.` + (saved > published ? ` ${saved - published} quedaron por aprobar.` : "") + (errors.length ? ` No se importaron ${errors.length}: ${errors.join(" · ")}` : "");
   });
   return (
     <div className="space-y-4 p-4 sm:p-6">
@@ -76,7 +76,7 @@ function TranslationsAdmin() {
             ))}
           </div>
           <div className={`${box} flex flex-wrap items-center gap-2`}>
-            <p className="min-w-56 flex-1 text-sm text-muted-foreground">Trabajo por lotes: descarga lo pendiente, tradúcelo y súbelo. Llega siempre como borrador.</p>
+            <p className="min-w-56 flex-1 text-sm text-muted-foreground">Trabajo por lotes: descarga lo pendiente, tradúcelo y súbelo. Lo que retires no vuelve a publicarse solo.</p>
             <button type="button" className={button} onClick={download}><Download className="size-4" aria-hidden="true" />Descargar pendientes</button>
             <button type="button" className={button} disabled={busy} onClick={() => file.current?.click()}><Upload className="size-4" aria-hidden="true" />Subir lote</button>
             <input ref={file} type="file" accept="application/json,.json" aria-label="Archivo del lote" className="sr-only" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
