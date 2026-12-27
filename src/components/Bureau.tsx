@@ -54,7 +54,7 @@ export function BureauHome() {
     </section>
   );
 }
-function useCorrespondent(enabled = true) {
+export function useCorrespondent(enabled = true) {
   const { data } = useQuery({ ...bureauQuery, enabled, refetchInterval: false, staleTime: 300_000, refetchOnWindowFocus: false });
   const p = data?.people.find((x) => x.slug === "el-kelbys");
   if (!enabled || !data || !p) return null;
@@ -62,7 +62,7 @@ function useCorrespondent(enabled = true) {
   // Pieces with a real photograph first; a bare player says little at a glance.
   const covered = (x: Story) => !!x.image_url && hasReadyCover(x) && !isFallbackCover(x.image_url);
   const latest = [...stories.filter(covered), ...stories.filter((x) => !covered(x))].slice(0, 3);
-  return { data, p, latest, project: data.projects.find((x) => x.bureau === p.slug) };
+  return { data, p, latest, videos: stories.filter((x) => x.video_url), project: data.projects.find((x) => x.bureau === p.slug) };
 }
 
 /** Invitation to the correspondent inside the football pages: a card beside the main story or a wide banner. */

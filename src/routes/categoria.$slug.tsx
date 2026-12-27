@@ -1,5 +1,5 @@
 import { archiveLinks } from "@/lib/archive-links";
-import { SPORTS_CATEGORY_PAGE_SIZE } from "@/lib/sports-category-pagination";
+import { categoryPageSize } from "@/lib/sports-category-pagination";
 import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { listArticleCards, listFootballRegion, listStories } from "@/lib/articles.functions";
@@ -11,7 +11,8 @@ import { FootballRegions } from "@/components/FootballRegions";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
-import { BureauPreview, BureauTeaser, bureauQuery } from "@/components/Bureau";
+import { BureauTeaser, bureauQuery } from "@/components/Bureau";
+import { FootballVideos, footballRadarQuery } from "@/components/FootballVideos";
 import { HomeAnalytics, homeRacesQuery } from "@/components/HomeAnalytics";
 import { REGION_LEAGUE } from "@/lib/analytics/leagues";
 import { teaserStyle } from "@/lib/bureau-teaser";
@@ -24,7 +25,7 @@ const catQuery = (slug: CategorySlug, page:number, region?:string) =>
     queryKey: ["category", slug,page,region??""],
     queryFn: () => region
       ? listFootballRegion({ data: { region, page } })
-      : listArticleCards({ data: { category: slug, limit: SPORTS_CATEGORY_PAGE_SIZE,page } }),
+      : listArticleCards({ data: { category: slug, limit: categoryPageSize(slug),page } }),
   });
 
 /** Historias: selección editorial transversal en la URL de siempre. */
@@ -65,6 +66,7 @@ export const Route = createFileRoute("/categoria/$slug")({
       context.queryClient.ensureQueryData(catQuery(params.slug as CategorySlug,deps.page,region)),
       first?context.queryClient.prefetchQuery(homeRacesQuery):null,
       first?context.queryClient.prefetchQuery(bureauQuery):null,
+      first?context.queryClient.prefetchQuery(footballRadarQuery(region)):null,
     ]);
     if(deps.page>1&&!result.articles.length)throw notFound();
     return {page:deps.page,empty:!result.articles.length,region};
@@ -214,7 +216,6 @@ function SportPage() {
             <Stories list={rest.slice(0, lead)} />
             {teaser === "banner" && <BureauTeaser look="banner" className="mt-10" />}
             <Stories list={rest.slice(lead)} />
-            {teaser === "strip" && <BureauPreview enabled />}
           </>
         )}
         {articles.length === 0 && first && <BureauTeaser look="banner" className="mt-10" />}
@@ -232,6 +233,7 @@ function SportPage() {
             )}
           </nav>
         )}
+        {first && <FootballVideos region={selected} teaser={teaser !== "strip" || !articles.length} />}
       </main>
       <SiteFooter />
     </div>

@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { CategorySlug } from "./categories";
 import { footballLabel, footballRegion } from "./football-region";
 import { sectionCategories } from "./public-sections";
-import { SPORTS_CATEGORY_PAGE_SIZE, regionPages, regionPageWindow, sportsPageWindow } from "./sports-category-pagination";
+import { FOOTBALL_PAGE_SIZE, SPORTS_CATEGORY_PAGE_SIZE, sportsPageWindow } from "./sports-category-pagination";
 import {
   ARTICLE_CARD_FIELDS,
   PUBLIC_ARTICLE_FIELDS,
@@ -219,10 +219,10 @@ export const listFootballRegion = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     if (!footballRegion(data.region)) throw Error("Etiqueta no válida");
     const page = Number.isInteger(data.page) && data.page! > 0 && data.page! <= 10000 ? data.page! : 1;
-    const { start, endExclusive } = regionPageWindow(data.region, page);
+    const { start, endExclusive } = sportsPageWindow(page, FOOTBALL_PAGE_SIZE);
     const all = (await footballIndex()).get(data.region) ?? [];
     const ids = all.slice(start, endExclusive);
-    const pages = regionPages(data.region, all.length);
+    const pages = Math.ceil(all.length / FOOTBALL_PAGE_SIZE);
     if (!ids.length) return { pages, articles: [] as ArticleRow[], hasMore: false };
     const { data: rows, error } = await supabase.from("articles").select(CARD_FIELDS)
       .in("id", ids).eq("status", "published")

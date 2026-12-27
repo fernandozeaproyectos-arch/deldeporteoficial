@@ -138,15 +138,17 @@ export function SectionTitle({ kicker, title, children, id }: { kicker: string; 
 }
 
 /** Our own production always goes first and larger. */
-export function Originals({ articles, surface }: { articles: ArticleRow[]; surface: Surface }) {
+export function Originals({ articles, surface, kicker = "Producción propia", title = "DelDeporte Originals", action = "Desde Madrid con EL KELBYS", children = "Entrevistas, coberturas y reportajes de nuestros corresponsales." }: {
+  articles: Parameters<typeof ArticleCard>[0]["article"][]; surface: Surface; kicker?: string; title?: string; action?: string; children?: ReactNode;
+}) {
   if (!articles.length) return null;
   const [first, ...rest] = articles;
   return (
     <section data-originals aria-labelledby="originals" className="mt-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <SectionTitle id="originals" kicker="Producción propia" title="DelDeporte Originals">Entrevistas, coberturas y reportajes de nuestros corresponsales.</SectionTitle>
+        <SectionTitle id="originals" kicker={kicker} title={title}>{children}</SectionTitle>
         <a href="/corresponsales/el-kelbys" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground hover:brightness-110">
-          Desde Madrid con EL KELBYS <ArrowUpRight className="size-4" aria-hidden="true" />
+          {action} <ArrowUpRight className="size-4" aria-hidden="true" />
         </a>
       </div>
       <div className="mt-5 grid gap-6 lg:grid-cols-[1.7fr_1fr]">
