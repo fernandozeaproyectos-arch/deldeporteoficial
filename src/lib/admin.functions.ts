@@ -141,10 +141,14 @@ export const saveArticle = createServerFn({ method: "POST" })
     // Redactors can only save as draft/review
     let status = data.status;
     // Puerta ÚNICA de publicación: mismo filtro en panel, importación y MCP.
+    // El editor visual envía HTML (formato, imágenes y vídeos): se revisa su texto por
+    // párrafos y se guarda el HTML saneado, sin perder lo insertado en el cuerpo.
+    const { isArticleHtml, articleHtmlToText, sanitizeArticleHtml } = await import("@/lib/article-html");
+    const html = isArticleHtml(data.content);
     const review = reviewPublication({
       title: data.title,
       excerpt: data.excerpt,
-      content: data.content,
+      content: html ? articleHtmlToText(sanitizeArticleHtml(data.content)) : data.content,
       source: data.source ?? null,
       sourceUrl: data.source_url ?? null,
       articleType: data.article_type,
@@ -177,7 +181,7 @@ export const saveArticle = createServerFn({ method: "POST" })
       ...data,
       title: review.clean.title || cleanEditorialField(data.title),
       excerpt: cleanEditorialField(data.excerpt),
-      content: review.clean.content || data.content,
+      content: html ? sanitizeArticleHtml(data.content) : review.clean.content || data.content,
       status,
       ...(!data.id && { author_id: context.userId, created_by: context.userId, content_origin: "newsroom" }),
       published_at: status === "published" ? now : data.scheduled_at ?? now,
