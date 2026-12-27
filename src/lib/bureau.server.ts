@@ -187,6 +187,13 @@ export async function loadBureau(
   };
 }
 
+/** Public name and photo of the visible correspondents, for the site search. */
+export async function publicPeople(): Promise<{ slug: string; name: string; portrait: string; portrait_y: number | null }[]> {
+  const { data, error } = await db.from("bureaus").select("slug,name,portrait,portrait_y").eq("visible", true);
+  if (error) throw error;
+  return data ?? [];
+}
+
 // Public byline projection. Never return the linked account or a private profile.
 export async function publicByline(
   id: string,

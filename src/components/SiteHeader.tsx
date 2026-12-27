@@ -19,6 +19,7 @@ import "./site-header.css";
 import { FootballRegions } from "./FootballRegions";
 import { ScoreBar } from "./ScoreBar";
 import { useDebounce } from "@/hooks/use-debounce";
+import { PeopleResults } from "./PeopleResults";
 import { ProfileResults, useProfileSearch } from "./profiles/Finder";
 import { openChat } from "@/lib/site-chrome";
 
@@ -33,6 +34,7 @@ export function SiteHeader() {
   const { railRef, more, showMore } = useRail(pathname);
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
   const authWrapRef = useRef<HTMLDivElement>(null);
   const search = useServerFn(searchArticles);
   const fetchAvailability = useServerFn(getPublicContentAvailability);
@@ -53,6 +55,7 @@ export function SiteHeader() {
     staleTime: 30_000,
   });
   const suggestions = data?.articles ?? [];
+  const people = data?.people ?? [];
   const { data: profiles } = useProfileSearch(debouncedQ);
   const hasProfiles = !!profiles && profiles.clubs.length + profiles.players.length + profiles.leagues.length > 0;
 
@@ -62,7 +65,7 @@ export function SiteHeader() {
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node) && !phoneRef.current?.contains(e.target as Node)) {
         setSearchOpen(false);
       }
       if (authWrapRef.current && !authWrapRef.current.contains(e.target as Node)) {
@@ -94,6 +97,48 @@ export function SiteHeader() {
     setSearchOpen(false);
     navigate({ to: "/buscar", search: { q: term } });
   }
+
+  const results = searchOpen && q.trim().length >= 2 && (
+    <div className="max-h-[60vh] overflow-y-auto rounded-lg border border-border bg-popover shadow-elegant md:max-h-[70vh]">
+      <PeopleResults people={people} onPick={() => setSearchOpen(false)} className="border-b border-border p-2" />
+      <ProfileResults text={debouncedQ} onPick={() => setSearchOpen(false)} className="border-b border-border p-2" />
+      {suggestions.length > 0 && (hasProfiles || people.length > 0) && <p className="px-4 pt-2 text-xs font-bold text-muted-foreground">Noticias</p>}
+      {isFetching && (
+        <div className="px-4 py-3 text-sm text-muted-foreground">Buscando…</div>
+      )}
+      {!isFetching && suggestions.length === 0 && !hasProfiles && people.length === 0 && (
+        <div className="px-4 py-3 text-sm text-muted-foreground">Sin resultados.</div>
+      )}
+      {suggestions.map((a) => (
+        <Link
+          key={a.id}
+          to="/noticia/$slug"
+          params={{ slug: a.slug }}
+          onClick={() => setSearchOpen(false)}
+          className="flex gap-3 px-3 py-2.5 hover:bg-secondary border-b border-border last:border-b-0"
+        >
+          {a.image_url ? (
+            <img src={a.image_url} alt="" className="h-12 w-16 rounded object-cover shrink-0" loading="lazy" />
+          ) : (
+            <div className="h-12 w-16 rounded bg-muted shrink-0" />
+          )}
+          <div className="min-w-0">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-primary">{a.category}</div>
+            <div className="text-sm font-semibold leading-snug break-words">{a.title}</div>
+          </div>
+        </Link>
+      ))}
+      {suggestions.length > 0 && (
+        <button
+          type="button"
+          onClick={submit as any}
+          className="block w-full bg-secondary px-4 py-2.5 text-sm font-semibold text-primary hover:bg-secondary/70"
+        >
+          Ver todos los resultados →
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <header ref={footballRef} className="site-header">
@@ -161,46 +206,7 @@ export function SiteHeader() {
               </button>
             )}
 
-            {searchOpen && q.trim().length >= 2 && (
-              <div className="absolute right-0 top-full mt-2 w-[min(92vw,420px)] max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-popover shadow-elegant z-50">
-                <ProfileResults text={debouncedQ} onPick={() => setSearchOpen(false)} className="border-b border-border p-2" />
-                {suggestions.length > 0 && hasProfiles && <p className="px-4 pt-2 text-xs font-bold text-muted-foreground">Noticias</p>}
-                {isFetching && (
-                  <div className="px-4 py-3 text-sm text-muted-foreground">Buscando…</div>
-                )}
-                {!isFetching && suggestions.length === 0 && !hasProfiles && (
-                  <div className="px-4 py-3 text-sm text-muted-foreground">Sin resultados.</div>
-                )}
-                {suggestions.map((a) => (
-                  <Link
-                    key={a.id}
-                    to="/noticia/$slug"
-                    params={{ slug: a.slug }}
-                    onClick={() => setSearchOpen(false)}
-                    className="flex gap-3 px-3 py-2.5 hover:bg-secondary border-b border-border last:border-b-0"
-                  >
-                    {a.image_url ? (
-                      <img src={a.image_url} alt="" className="h-12 w-16 rounded object-cover shrink-0" loading="lazy" />
-                    ) : (
-                      <div className="h-12 w-16 rounded bg-muted shrink-0" />
-                    )}
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-bold uppercase tracking-widest text-primary">{a.category}</div>
-                      <div className="text-sm font-semibold leading-snug break-words">{a.title}</div>
-                    </div>
-                  </Link>
-                ))}
-                {suggestions.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={submit as any}
-                    className="block w-full bg-secondary px-4 py-2.5 text-sm font-semibold text-primary hover:bg-secondary/70"
-                  >
-                    Ver todos los resultados →
-                  </button>
-                )}
-              </div>
-            )}
+            {results && <div className="absolute right-0 top-full z-50 mt-2 hidden w-[420px] md:block">{results}</div>}
           </div>
 
           {/* Auth / Panel button */}
@@ -310,7 +316,7 @@ export function SiteHeader() {
 
       {/* Mobile search drawer */}
       {searchOpen && (
-        <div className="md:hidden border-b border-border bg-background px-3 py-2">
+        <div ref={phoneRef} className="relative md:hidden border-b border-border bg-background px-3 py-2">
           <form onSubmit={submit} className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
@@ -318,10 +324,12 @@ export function SiteHeader() {
               onChange={(e) => setQ(e.target.value)}
               type="search"
               placeholder="Buscar noticias, clubes, jugadores…"
+              aria-label="Buscar noticias, clubes y jugadores"
               className="w-full rounded-full border border-border bg-secondary pl-8 pr-3 py-2 text-sm outline-none focus:border-primary"
               autoFocus
             />
           </form>
+          {results && <div className="absolute inset-x-3 top-full z-50 mt-1">{results}</div>}
         </div>
       )}
       </div>

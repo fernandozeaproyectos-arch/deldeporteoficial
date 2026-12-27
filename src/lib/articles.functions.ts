@@ -1,4 +1,5 @@
 import { DEFAULT_AUTHOR, EDITOR_AUTHOR, sameAuthor } from "./article-authors";
+import { namedPeople, searchFilter, searchTerm } from "./article-search";
 import { CATEGORIES } from "./categories";
 import { mergeHomeFeed } from "./home-feed";
 import { createServerFn } from "@tanstack/react-start";
@@ -256,25 +257,29 @@ export const listStories = createServerFn({ method: "GET" })
     return { articles:(list.data??[]).slice(0,size).map(sanitizeCard), hasMore:(list.data?.length??0)>size };
   });
 
+export type SearchPerson = { slug: string; name: string; portrait: string; portrait_y: number | null };
+
 export const searchArticles = createServerFn({ method: "GET" })
   .inputValidator((d: { q: string; limit?: number }) => d)
   .handler(async ({ data }) => {
-    const q = data.q.trim();
-    if (!q) return { articles: [] as ArticleRow[] };
+    const q = searchTerm(data.q);
+    if (!q) return { articles: [] as ArticleRow[], people: [] as SearchPerson[] };
     const limit = Math.min(Math.max(data.limit ?? 30, 1), 60);
-    const pattern = `%${q.replace(/[%_]/g, "")}%`;
+    const { publicPeople } = await import("./bureau.server");
+    // Without the directory the search still works by headline and summary.
+    const people: SearchPerson[] = namedPeople(await publicPeople().catch(() => []), q);
     const { data: rows, error } = await supabase
       .from("articles")
       .select(PUBLIC_ARTICLE_FIELDS)
       .eq("status", "published").lte("published_at",new Date().toISOString())
-      .or(`title.ilike.${pattern},excerpt.ilike.${pattern}`)
+      .or(searchFilter(q, people))
       .order("published_at", { ascending: false })
       .limit(limit);
     if (error) {
       console.error("searchArticles error", error);
-      return { articles: [] as ArticleRow[] };
+      return { articles: [] as ArticleRow[], people };
     }
-    return { articles: (rows ?? []).map(sanitizeRow) };
+    return { articles: (rows ?? []).map(sanitizeRow), people };
   });
 
 export const listByType = createServerFn({ method: "GET" })

@@ -5,6 +5,7 @@ import { searchArticles } from "@/lib/articles.functions";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
+import { PeopleResults } from "@/components/PeopleResults";
 import { ProfileResults } from "@/components/profiles/Finder";
 
 export const Route = createFileRoute("/buscar")({
@@ -47,6 +48,7 @@ function SearchPage() {
             Escribe en el buscador del encabezado para empezar.
           </p>
         )}
+        <PeopleResults people={data?.people ?? []} className="mt-6 max-w-2xl rounded-xl border border-border bg-card p-3" />
         <ProfileResults text={q} className="mt-6 max-w-2xl rounded-xl border border-border bg-card p-3" />
         {q && isLoading && (
           <p className="mt-6 text-sm text-muted-foreground">Buscando…</p>
