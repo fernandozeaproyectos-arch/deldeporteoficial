@@ -1,3 +1,4 @@
+import { useLocalStories } from "@/hooks/useLocalStories";
 import { locale, tr } from "@/lib/i18n/core";
 import type { ReactNode } from "react";
 import { CirclePlay } from "lucide-react";
@@ -39,7 +40,8 @@ const ArchiveTag = () => (
   <span className="inline-flex items-center rounded border border-border bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{tr("Archivo")}</span>
 );
 
-export function ArticleCard(props: Props) {
+export function ArticleCard(given: Props) {
+  const props = { ...given, article: useLocalStories()(given.article) };
   // An original video without a verified poster stays accessible and retains its card layout.
   // A mosaic that supplies its own replacement callback keeps that behavior on image failure.
   const fallback = props.coverFallback ?? (props.article.article_type === "video"

@@ -72,3 +72,12 @@ Textos en el código, sin traducción por visita, sin servicios nuevos. Las trad
 - Lo anterior del sitio: temas, compartir, clubes, perfiles, Fútbol, Tenis, autor y buscador, sin fallos.
 - Unitarias: 687 bien y 1 fallo, que ya existía antes de este trabajo.
 - TypeScript y compilación sin errores.
+
+## Noticias traducidas
+
+- Sólo noticias propias (`is_original`, o `content_origin` correspondent/newsroom). El servidor rechaza las que parten de medios externos.
+- Tabla `article_translations` (`docs/pending-migrations/article-translations.sql`, pendiente de autorización). Sin ella el sitio sigue en español y el panel lo explica.
+- La tabla no tiene acceso público: lee y escribe el servidor. Los listados piden los titulares de un idioma una vez por minuto (`useLocalStories`).
+- Panel `/admin/traducciones` (administrador y editor): borrador → aprobar y publicar → retirar. Los lotes (JSON) entran siempre como borrador y nunca pisan una traducción publicada.
+- `source_hash` marca como desactualizada la traducción cuyo original cambió.
+- Con menos de 80 palabras se puede leer, pero lleva `noindex` y no entra en hreflang ni en los mapas.

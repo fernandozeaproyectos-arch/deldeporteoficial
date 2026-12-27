@@ -24,6 +24,10 @@ export interface LiveUpdate { time: string; title?: string; body: string; import
 
 export interface ArticleRow {
   automated?:boolean;
+  /** Traducciones publicadas de esta nota. */
+  seo_title?: string | null;
+  seo_description?: string | null;
+  versions?: import("./translations").StoryVersions;
   byline?: {slug:string;portrait:string;portrait_y:number|null} | null;
   id: string;
   slug: string;
@@ -99,12 +103,14 @@ export const listArticles = createServerFn({ method: "GET" })
   });
 
 export const getArticleBySlug = createServerFn({ method: "GET" })
-  .inputValidator((d: { slug: string }) => d)
+  .inputValidator((d: { slug: string; lang?: "en" | "pt" }) => d)
   .handler(async ({ data }) => {
+    const code = data.lang === "en" || data.lang === "pt" ? data.lang : null;
+    const translated = code ? await (await import("./translations.server")).storyId(code, data.slug).catch(() => null) : null;
     const { data: row, error } = await supabase
       .from("articles")
       .select(PUBLIC_ARTICLE_FIELDS)
-      .eq("slug", data.slug)
+      .eq(translated ? "id" : "slug", translated ?? data.slug)
       .eq("status", "published").lte("published_at",new Date().toISOString())
       .maybeSingle();
     if (error) {
@@ -124,6 +130,8 @@ export const getArticleBySlug = createServerFn({ method: "GET" })
       const { publicByline } = await import("./bureau.server");
       article.byline = await publicByline(article.id, article.author).catch(() => null);
     }
+    // Sólo las notas propias pueden tener traducciones: las demás no consultan nada.
+    if (article && !article.automated) return { article: await (await import("./translations.server")).localize(article, code ?? "es").catch(() => article) };
     return { article };
   });
 

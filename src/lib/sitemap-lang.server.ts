@@ -13,6 +13,12 @@ export async function languageSitemap(code: Exclude<Lang, "es">) {
     .map(([tag, href]) => `    <xhtml:link rel="alternate" hreflang="${tag}" href="${href}"/>`).join("\n");
   const urls = entries.filter((e) => isTranslated(e.path)).map((e) =>
     `  <url>\n    <loc>${pageUrl("https://deldeporte.com" + e.path, code)}</loc>\n${e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>\n` : ""}${alternates(e.path)}\n  </url>`);
+  const { translatedEntries } = await import("./translations.server");
+  for (const t of await translatedEntries(code).catch(() => [])) {
+    const at = (l: Lang) => pageUrl("https://deldeporte.com/noticia/" + t.slugs[l], l);
+    const links = [...LANG_CODES.filter((l) => t.slugs[l]).map((l) => [LANGS[l].tag, at(l)]), ["x-default", at("es")]].map(([tag, href]) => `    <xhtml:link rel="alternate" hreflang="${tag}" href="${href}"/>`).join("\n");
+    urls.push(`  <url>\n    <loc>${at(code)}</loc>\n    <lastmod>${t.lastmod}</lastmod>\n${links}\n  </url>`);
+  }
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>`, {
     headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
   });

@@ -1,6 +1,6 @@
 import { lp } from "@/lib/i18n/paths";
-import { pageLinks, pageUrl } from "@/lib/i18n/seo";
-import { locale, tr } from "@/lib/i18n/core";
+import { pageUrl, storyIndexable, storyLinks, storyUrl } from "@/lib/i18n/seo";
+import { LANGS, lang, locale, tr } from "@/lib/i18n/core";
 import { relevantStories } from "@/lib/archive-links";
 import { PortraitImage } from "@/components/PortraitImage";
 import { ShareButton } from "@/components/share/ShareButton";
@@ -12,7 +12,7 @@ import { hasReadyCover } from "@/lib/cover-delivery";
 import { articleMedia } from "@/lib/article-video";
 import { stevenByline } from "@/lib/editorial-access";
 import { sanitizeArticleHtml } from "@/lib/article-html";
-import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
 import { trackView } from "@/lib/stats.functions";
@@ -128,7 +128,7 @@ function formatSourceLabel(source?: string | null, url?: string | null): string 
 const articleQuery = (slug: string) =>
   queryOptions({
     queryKey: ["article", slug],
-    queryFn: () => getArticleBySlug({ data: { slug } }),
+    queryFn: () => { const code = lang(); return getArticleBySlug({ data: { slug, ...(code !== "es" && { lang: code }) } }); },
   });
 
 export const Route = createFileRoute("/noticia/$slug")({
@@ -138,6 +138,9 @@ export const Route = createFileRoute("/noticia/$slug")({
       if (!hasRecoveredExcerpt) throw error;
       return { article: null };
     });
+    // Cada idioma tiene su propia dirección: la española lleva a la traducida cuando existe.
+    const own = res.article?.versions?.slugs[lang()];
+    if (own && own !== params.slug) throw redirect({ to: "/noticia/$slug", params: { slug: own }, statusCode: 301 });
     if (res.article) return res;
     if (hasRecoveredExcerpt) return { article: null };
     throw notFound();
@@ -172,9 +175,10 @@ export const Route = createFileRoute("/noticia/$slug")({
     const url = `https://deldeporte.com/noticia/${params.slug}`;
     const readyCover = hasReadyCover(a) && !!publicImage(a.image_url);
     const dispatchCover = readyCover && a.image_url?.match(/^\/api\/public\/(dispatch|media)\//) ? "https://deldeporte.com"+a.image_url : undefined;
-    const ogImage = readyCover ? (dispatchCover || `https://deldeporte.com/api/public/og/${params.slug}.jpg`) : HOME_SOCIAL_IMAGE;
+    const ogImage = readyCover ? (dispatchCover || `https://deldeporte.com/api/public/og/${a.slug}.jpg`) : HOME_SOCIAL_IMAGE;
     const ogImageAlt = readyCover ? a.title : HOME_SOCIAL_IMAGE_ALT;
     const t = a.article_type;
+    const shown = a.versions?.shown ?? "es";
     const extraSchemas: any[] = [];
     if ((t === "live" || a.is_live) && Array.isArray(a.live_updates)) {
       extraSchemas.push({
@@ -225,8 +229,9 @@ export const Route = createFileRoute("/noticia/$slug")({
     }
     return {
       meta: [
-        { title: `${a.title} — DelDeporte.com` },
-        { name: "description", content: a.excerpt },
+        { title: `${(shown !== "es" && a.seo_title) || a.title} — DelDeporte.com` },
+        { name: "description", content: (shown !== "es" && a.seo_description) || a.excerpt },
+        ...(shown !== "es" && storyIndexable(a) ? [{ name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" }] : []),
         { name: "news_keywords", content: a.category.replace("-", " ") },
         { property: "og:title", content: a.title },
         { property: "og:description", content: a.excerpt },
@@ -249,7 +254,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         { name: "twitter:image", content: ogImage },
         { name: "twitter:image:alt", content: ogImageAlt },
       ],
-      links: pageLinks(url),
+      links: storyLinks(a),
       scripts: [
         {
           type: "application/ld+json",
@@ -299,7 +304,8 @@ export const Route = createFileRoute("/noticia/$slug")({
               : {}),
             articleSection: a.category,
             mentions:sportsEntities(a.title+" "+a.excerpt),
-            inLanguage: "es",
+            inLanguage: LANGS[shown].tag,
+            ...(shown !== "es" && { translationOfWork: { "@type": "NewsArticle", inLanguage: "es", url: storyUrl(a, "es") } }),
             isAccessibleForFree: true,
           }),
         },
@@ -403,7 +409,8 @@ function ArticlePage() {
   const sourceLabel = formatSourceLabel(article.source, article.source_url);
   const imageCaption = String((article as any).image_caption ?? "").trim();
   const imageCredit = String((article as any).image_credit ?? "").trim();
-  const share = { card: () => storyCard(article), text: `${article.title} — DelDeporte.com`, path: `/noticia/${article.slug}` };
+  const original = article.versions && article.versions.shown !== "es" ? storyUrl(article, "es").replace("https://deldeporte.com", "") : null;
+  const share = { card: () => storyCard(article), text: `${article.title} — DelDeporte.com`, path: `/noticia/${slug}` };
   // Recuperación de archivo: se indica siempre la fecha real de los hechos.
   const archiveDate = (article as any).archive_event_date as string | undefined;
   const archiveLabel = (article as any).is_archive_recovery
@@ -423,7 +430,7 @@ function ArticlePage() {
           <Link to="/" className="hover:text-foreground">{tr("Inicio")}</Link>
           <span className="mx-2">/</span>
           <Link to="/categoria/$slug" params={{ slug: publicSection(article.category) }} className="hover:text-foreground">
-            {publicSectionMeta(article.category)?.name}
+            {tr(publicSectionMeta(article.category)?.name)}
           </Link>
           <span className="mx-2">/</span>
           <span className="text-foreground inline-block max-w-[60ch] align-bottom break-words">{article.title}</span>
@@ -472,6 +479,7 @@ function ArticlePage() {
         </div>
 
         {article.category==="futbol" && !article.byline && /\bReal Madrid\b/i.test(article.title+" "+article.excerpt) && <a className="my-3 block font-semibold text-primary underline" href={lp("/corresponsales")}>{tr("Más coberturas de fútbol de nuestros corresponsales")}</a>}
+        {original && <p data-story-translated className="my-3 text-sm text-muted-foreground">{tr("Traducido del español. ")}<a className="font-semibold underline underline-offset-2" href={original} lang="es" hrefLang="es">{tr("Leer el original")}</a></p>}
         {article.automated && <p className="my-3 text-sm text-muted-foreground">{tr("Resumen automatizado de información de terceros · ")}<a className="underline" href={lp("/politica-ia")}>{tr("Cómo se prepara")}</a> · <a className="underline" href={lp("/politica-de-correcciones")}>{tr("Solicitar corrección")}</a></p>}
         {article.is_original && article.video_url && <VideoEmbed dispatch poster={article.image_url} url={article.video_url} title={article.title} />}
         {article.article_type !== "video" && hasReadyCover(article) && (

@@ -1696,4 +1696,6 @@ export default {
   "No pudimos cargar esta página": "Não foi possível carregar esta página",
   "Algo falló de nuestro lado. Vuelve a intentarlo o regresa a la portada.": "Algo falhou do nosso lado. Tente de novo ou volte para a página inicial.",
   "Intentar de nuevo": "Tentar de novo",
+  "Traducido del español.": "Traduzido do espanhol.",
+  "Leer el original": "Ler o original",
 } satisfies Messages;

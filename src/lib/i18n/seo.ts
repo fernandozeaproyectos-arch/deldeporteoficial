@@ -28,3 +28,20 @@ export function pageLinks(url: string) {
     { rel: "alternate", hrefLang: "x-default", href: url },
   ];
 }
+
+type Versioned = { slug: string; versions?: { slugs: Partial<Record<Lang, string>>; indexable: Lang[]; shown: Lang } };
+/** Dirección de una nota en un idioma: su traducción publicada o, si no la hay, la española. */
+export const storyUrl = (a: Versioned, code: Lang) => pageUrl(BASE + "/noticia/" + (a.versions?.slugs[code] ?? a.slug), a.versions?.slugs[code] ? code : "es");
+export const storyIndexable = (a: Versioned) => !!a.versions?.indexable.includes(a.versions.shown);
+/** Los buscadores sólo conocen las versiones con texto suficiente. */
+export function storyLinks(a: Versioned) {
+  const v = a.versions, now = lang();
+  if (now !== "es" && v?.shown !== now) return [];
+  const canonical = { rel: "canonical", href: storyUrl(a, now) };
+  if (!v || v.indexable.length < 2 || !v.indexable.includes(now)) return [canonical];
+  return [
+    canonical,
+    ...LANG_CODES.filter((code) => v.indexable.includes(code)).map((code) => ({ rel: "alternate", hrefLang: LANGS[code].tag, href: storyUrl(a, code) })),
+    { rel: "alternate", hrefLang: "x-default", href: storyUrl(a, "es") },
+  ];
+}

@@ -1,3 +1,4 @@
+import { useLocalStories } from "@/hooks/useLocalStories";
 import { tr } from "@/lib/i18n/core";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
@@ -27,6 +28,7 @@ import { ProfileResults, useProfileSearch } from "./profiles/Finder";
 import { openChat } from "@/lib/site-chrome";
 
 export function SiteHeader() {
+  const local = useLocalStories();
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState("");
   const [footballOpen, setFootballOpen] = useState(false);
@@ -112,7 +114,7 @@ export function SiteHeader() {
       {!isFetching && suggestions.length === 0 && !hasProfiles && people.length === 0 && (
         <div className="px-4 py-3 text-sm text-muted-foreground">{tr("Sin resultados.")}</div>
       )}
-      {suggestions.map((a) => (
+      {suggestions.map(local).map((a) => (
         <Link
           key={a.id}
           to="/noticia/$slug"

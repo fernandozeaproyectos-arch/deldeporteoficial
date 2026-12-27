@@ -1,3 +1,4 @@
+import { useLocalStories } from "@/hooks/useLocalStories";
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
 import { locale, tr } from "@/lib/i18n/core";
 import { HomeAnalytics, homeRacesQuery } from "@/components/HomeAnalytics";
@@ -117,6 +118,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { data } = useSuspenseQuery(feedQuery);
+  const local = useLocalStories();
   const [failedCovers, setFailedCovers] = useState<ReadonlySet<string>>(() => new Set());
   function markFailedCover(article: ArticleRow) {
     const key = mosaicCoverKey(article);
@@ -244,7 +246,7 @@ function Home() {
                             <FootballTag region={leadStory.region} />
                           </div>
                           <h4 className="mt-1 font-sans text-[17px] font-bold leading-snug tracking-tight break-words hover:text-primary">
-                            {leadStory.title}
+                            {local(leadStory).title}
                           </h4>
                           <div className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">
                             {formatHomeDate(leadStory.published_at)}
@@ -253,7 +255,7 @@ function Home() {
                         </Link></CoverBoundary>
                       )}
                       <ol className="divide-y divide-border">
-                        {secondaryStories.map((a) => (
+                        {secondaryStories.map(local).map((a) => (
                           <CoverBoundary key={a.id}><li key={a.id}>
                             <Link
                               to="/noticia/$slug"

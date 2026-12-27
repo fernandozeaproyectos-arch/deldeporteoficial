@@ -205,7 +205,7 @@ export function Editorial({
   s?: Series;
   cards: (a: Story[]) => ReactNode;
 }) {
-  const [filter, set] = useState("Todo");
+  const [filter, set] = useState("");
   const posts = data.stories.filter(
     (x) => (!p || x.bureau === p.slug) && (!s || x.series === s.slug),
   );
@@ -213,8 +213,8 @@ export function Editorial({
   const projects = data.projects.filter((x) => !p || x.bureau === p.slug);
   const live = posts.filter((x) => x.stream === "En vivo");
   const owner = (v: Series) => data.people.find((x) => x.slug === v.bureau);
-  const activeFilter = regular.some((x) => format(x) === filter) ? filter : tr("Todo");
-  const shown = regular.filter((x) => activeFilter === "Todo" || format(x) === activeFilter);
+  const activeFilter = regular.some((x) => format(x) === filter) ? filter : "";
+  const shown = regular.filter((x) => !activeFilter || format(x) === activeFilter);
   const wide = shown.filter((x) => !isVertical(x));
   const vertical = shown.filter(isVertical);
   const topics = s?.topics
@@ -377,11 +377,11 @@ export function Editorial({
         <section id={s ? "coberturas" : undefined} className={s ? "ed-project-feed" : p ? "ed-profile-feed" : undefined}>
           <h2 className="ed-title">{s ? tr("Últimas coberturas") : tr("Últimas publicaciones")}</h2>
           <div className="ed-tabs">
-            {[tr("Todo"), tr("Artículo"), tr("Vídeo"), tr("Short"), tr("Entrevista"), tr("Fotografía"), tr("Cobertura")]
-              .filter((t) => t === "Todo" || regular.some((x) => format(x) === t))
+            {["", tr("Artículo"), tr("Vídeo"), tr("Short"), tr("Entrevista"), tr("Fotografía"), tr("Cobertura")]
+              .filter((t) => !t || regular.some((x) => format(x) === t))
               .map((t) => (
                 <button key={t} aria-pressed={activeFilter === t} onClick={() => set(t)}>
-                  {t} · {t==="Todo"?regular.length:regular.filter(x=>format(x)===t).length}
+                  {t || tr("Todo")} · {!t?regular.length:regular.filter(x=>format(x)===t).length}
                 </button>
               ))}
           </div>

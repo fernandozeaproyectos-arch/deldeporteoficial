@@ -1,3 +1,4 @@
+import { useLocalStories } from "@/hooks/useLocalStories";
 import { lp } from "@/lib/i18n/paths";
 import { tr } from "@/lib/i18n/core";
 import { Link } from "@tanstack/react-router";
@@ -37,7 +38,8 @@ function StoryCover({ article, eager = false }: { article: ArticleRow; eager?: b
   );
 }
 
-function StoryCard({ article }: { article: ArticleRow }) {
+function StoryCard({ article: given }: { article: ArticleRow }) {
+  const article = useLocalStories()(given);
   return (
     <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group flex h-full flex-col gap-3">
       <StoryCover article={article} />
@@ -56,7 +58,8 @@ function StoryCard({ article }: { article: ArticleRow }) {
 }
 
 export function StoriesHub({ articles, page, hasMore }: Props) {
-  const lead = page === 1 ? articles.find(hasReadyCover) : undefined;
+  const local = useLocalStories(), found = page === 1 ? articles.find(hasReadyCover) : undefined;
+  const lead = found && local(found);
   const rest = articles.filter((article) => article.id !== lead?.id);
   const href = (n: number) => {
     const query = n > 1 ? "pagina=" + n : "";

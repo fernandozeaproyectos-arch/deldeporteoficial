@@ -5,7 +5,7 @@ const permissions = {
   privatePhoto: ["fotografo", "contributor"], photoAssignments: ["fotografo"],
   cms: staff, images: staff, instagram: publishers, correspondentStats: ["admin"], portalAnalytics: ["admin"],
   save: [...publishers, "redactor"], publish: publishers, roles: ["admin"],
-  radar: publishers, radarSources: ["admin"],
+  radar: publishers, translations: publishers, radarSources: ["admin"],
   writeMcp: [...publishers, "redactor"], submission: ["contributor"],
 };
 

@@ -1,3 +1,4 @@
+import { useLocalStories } from "@/hooks/useLocalStories";
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
 import { tr } from "@/lib/i18n/core";
 import { createFileRoute, Link, notFound, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
@@ -92,6 +93,7 @@ const pager = "min-h-11 rounded border border-border px-4 py-2.5 text-sm font-se
 function ArchivePage() {
   const { page } = Route.useLoaderData();
   const { data } = useSuspenseQuery(archiveQuery(page));
+  const local = useLocalStories();
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
@@ -106,7 +108,7 @@ function ArchivePage() {
           <div className="mt-10 rounded border border-border bg-card p-10 text-center text-muted-foreground">{tr("Aún no hay noticias publicadas. Vuelve pronto.")}</div>
         ) : (
           <ol className="divide-y divide-border">
-            {data.articles.map((article) => (
+            {data.articles.map(local).map((article) => (
               <li key={article.id}>
                 <Link to="/noticia/$slug" params={{ slug: article.slug }} className="group block py-3">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs">

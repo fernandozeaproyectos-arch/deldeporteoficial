@@ -80,6 +80,7 @@ import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminRadarRouteImport } from './routes/_authenticated/admin.radar'
 import { Route as AuthenticatedAdminRedesRouteImport } from './routes/_authenticated/admin.redes'
 import { Route as AuthenticatedAdminTalentoRouteImport } from './routes/_authenticated/admin.talento'
+import { Route as AuthenticatedAdminTraduccionesRouteImport } from './routes/_authenticated/admin.traducciones'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin.usuarios'
 import { Route as AnalyticsPartidoSlugRouteImport } from './routes/analytics_.partido.$slug'
 import { Route as ApiPublicIndexRouteImport } from './routes/api/public.index'
@@ -483,6 +484,12 @@ const AuthenticatedAdminTalentoRoute =
     path: '/talento',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminTraduccionesRoute =
+  AuthenticatedAdminTraduccionesRouteImport.update({
+    id: '/traducciones',
+    path: '/traducciones',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminUsuariosRoute =
   AuthenticatedAdminUsuariosRouteImport.update({
     id: '/usuarios',
@@ -765,6 +772,7 @@ export interface FileRoutesByFullPath {
   '/admin/radar': typeof AuthenticatedAdminRadarRoute
   '/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/admin/talento': typeof AuthenticatedAdminTalentoRoute
+  '/admin/traducciones': typeof AuthenticatedAdminTraduccionesRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/analytics/partido/$slug': typeof AnalyticsPartidoSlugRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
@@ -873,6 +881,7 @@ export interface FileRoutesByTo {
   '/admin/radar': typeof AuthenticatedAdminRadarRoute
   '/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/admin/talento': typeof AuthenticatedAdminTalentoRoute
+  '/admin/traducciones': typeof AuthenticatedAdminTraduccionesRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/analytics/partido/$slug': typeof AnalyticsPartidoSlugRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
@@ -985,6 +994,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/radar': typeof AuthenticatedAdminRadarRoute
   '/_authenticated/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/_authenticated/admin/talento': typeof AuthenticatedAdminTalentoRoute
+  '/_authenticated/admin/traducciones': typeof AuthenticatedAdminTraduccionesRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/analytics_/partido/$slug': typeof AnalyticsPartidoSlugRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
@@ -1097,6 +1107,7 @@ export interface FileRouteTypes {
     | '/admin/radar'
     | '/admin/redes'
     | '/admin/talento'
+    | '/admin/traducciones'
     | '/admin/usuarios'
     | '/analytics/partido/$slug'
     | '/api/public/article-image'
@@ -1205,6 +1216,7 @@ export interface FileRouteTypes {
     | '/admin/radar'
     | '/admin/redes'
     | '/admin/talento'
+    | '/admin/traducciones'
     | '/admin/usuarios'
     | '/analytics/partido/$slug'
     | '/api/public/article-image'
@@ -1316,6 +1328,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/radar'
     | '/_authenticated/admin/redes'
     | '/_authenticated/admin/talento'
+    | '/_authenticated/admin/traducciones'
     | '/_authenticated/admin/usuarios'
     | '/analytics_/partido/$slug'
     | '/api/public/article-image'
@@ -1950,6 +1963,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminTalentoRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/traducciones': {
+      id: '/_authenticated/admin/traducciones'
+      path: '/traducciones'
+      fullPath: '/admin/traducciones'
+      preLoaderRoute: typeof AuthenticatedAdminTraduccionesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/usuarios': {
       id: '/_authenticated/admin/usuarios'
       path: '/usuarios'
@@ -2227,6 +2247,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminRadarRoute: typeof AuthenticatedAdminRadarRoute
   AuthenticatedAdminRedesRoute: typeof AuthenticatedAdminRedesRoute
   AuthenticatedAdminTalentoRoute: typeof AuthenticatedAdminTalentoRoute
+  AuthenticatedAdminTraduccionesRoute: typeof AuthenticatedAdminTraduccionesRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminArticulosNuevoRoute: typeof AuthenticatedAdminArticulosNuevoRoute
@@ -2241,6 +2262,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminRadarRoute: AuthenticatedAdminRadarRoute,
   AuthenticatedAdminRedesRoute: AuthenticatedAdminRedesRoute,
   AuthenticatedAdminTalentoRoute: AuthenticatedAdminTalentoRoute,
+  AuthenticatedAdminTraduccionesRoute: AuthenticatedAdminTraduccionesRoute,
   AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   AuthenticatedAdminArticulosNuevoRoute: AuthenticatedAdminArticulosNuevoRoute,

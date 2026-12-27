@@ -1,3 +1,4 @@
+import { titlesQuery } from "@/hooks/useLocalStories";
 import { lp } from "@/lib/i18n/paths";
 import { tr } from "@/lib/i18n/core";
 import {privateRoute} from "@/lib/editorial-seo";
@@ -84,11 +85,15 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: () => ({
+  loader: async ({ context }) => {
+    const code = lang();
+    if (code !== "es") await context.queryClient.ensureQueryData(titlesQuery(code)).catch(() => null);
+    return {
     gscToken: process.env.GOOGLE_SITE_VERIFICATION ?? "",
     bingToken: process.env.BING_SITE_VERIFICATION ?? "",
     gaId: process.env.GA_MEASUREMENT_ID ?? "",
-  }),
+    };
+  },
   head: ({ loaderData,matches }) => {
     const gscToken = loaderData?.gscToken || undefined;
     const bingToken = loaderData?.bingToken || undefined;

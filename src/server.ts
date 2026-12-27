@@ -56,8 +56,8 @@ function withSecurityHeaders(response: Response,path:string): Response {
   if (!type.includes("text/html")) return response;
   const headers = new Headers(response.headers);
   if(privateRoute(path)||response.status>=400) headers.set("X-Robots-Tag","noindex, noarchive");
-  // Una versión sin contenido traducido no se ofrece a los buscadores, diga lo que diga la página.
-  if(lang()!=="es"&&!isTranslated(path)) headers.set("X-Robots-Tag","noindex, follow");
+  // Las notas lo deciden una a una en su etiqueta robots. Una versión sin contenido traducido no se ofrece a los buscadores, diga lo que diga la página.
+  if(lang()!=="es"&&!isTranslated(path)&&!path.startsWith("/noticia/")) headers.set("X-Robots-Tag","noindex, follow");
   if(privateRoute(path)) headers.set("Cache-Control","private, no-store");
   if (!headers.has("X-Content-Type-Options")) headers.set("X-Content-Type-Options", "nosniff");
   if (!headers.has("Referrer-Policy")) headers.set("Referrer-Policy", "strict-origin-when-cross-origin");

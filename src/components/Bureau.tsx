@@ -1,3 +1,4 @@
+import { useLocalStories } from "@/hooks/useLocalStories";
 import { lp } from "@/lib/i18n/paths";
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
 import { countryName, locale, tr } from "@/lib/i18n/core";
@@ -71,11 +72,12 @@ export function useCorrespondent(enabled = true) {
 export function BureauTeaser({ look, className = "" }: { look: "side" | "banner"; className?: string }) {
   const found = useCorrespondent();
   const [noCover, setNoCover] = useState(false);
+  const local = useLocalStories();
   if (!found) return null;
   const { p, latest, project: s } = found;
   const side = look === "side";
   const topics = (s?.topics || "").split(/[,;]/).map((t) => t.trim()).filter(Boolean).slice(0, 3);
-  const news = latest.slice(0, side ? 3 : 2);
+  const news = latest.slice(0, side ? 3 : 2).map(local);
   return (
     <aside
       data-bureau-teaser={look}
@@ -206,9 +208,10 @@ function Cards({
   /** One sliding row on phones. */
   strip?: boolean;
 }) {
+  const local = useLocalStories();
   return (
     <div className={strip ? "mt-4 flex snap-x gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:gap-5 lg:grid-cols-3" : "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
-      {stories.map((a) => (
+      {stories.map(local).map((a) => (
         <article key={a.id} className={strip ? "w-[78%] min-w-0 shrink-0 snap-start sm:w-auto" : "min-w-0"}>
           <p className="text-xs font-bold text-primary">
             <a href={lp("/corresponsales/" + a.bureau)}>{a.signature}</a> · {tr(a.kind)}{" "}

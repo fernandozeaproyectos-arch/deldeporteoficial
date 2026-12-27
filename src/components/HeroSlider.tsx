@@ -1,3 +1,4 @@
+import { useLocalStories } from "@/hooks/useLocalStories";
 import { locale, tr } from "@/lib/i18n/core";
 import { hasReadyCover } from "@/lib/cover-delivery";
 import { useState, useEffect, useRef } from "react";
@@ -27,6 +28,7 @@ function formatDate(iso: string) {
 }
 
 export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleRow[]; intervalMs?: number }) {
+  const local = useLocalStories();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [unavailable,setUnavailable]=useState<string[]>([]);
@@ -71,7 +73,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
         className="flex items-stretch transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${index * 100}%)` }}
       >
-        {slides.map((a, i) => {
+        {slides.map(local).map((a, i) => {
           const cat = CATEGORY_MAP[a.category];
           return (
             <Link

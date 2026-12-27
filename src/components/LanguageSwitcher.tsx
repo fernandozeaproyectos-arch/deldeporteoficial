@@ -4,6 +4,7 @@ import { Check, ChevronDown, Globe, Info, X } from "lucide-react";
 import { HeaderMenu } from "./HeaderMenu";
 import { LANGS, LANG_CODES, lang, tr, type Lang } from "@/lib/i18n/core";
 import { lp } from "@/lib/i18n/paths";
+import type { StoryVersions } from "@/lib/translations";
 import { isTranslated, LEGAL } from "@/lib/i18n/seo";
 
 const KEY = "deldeporte-lang", LATER = "deldeporte-lang-later";
@@ -15,9 +16,16 @@ function useHere() {
   return useRouterState({ select: (s) => s.location.pathname + s.location.searchStr });
 }
 
+/** Versiones de la nota abierta, si es una nota traducida. */
+function useVersions(): StoryVersions | undefined {
+  return useRouterState({ select: (s) => (s.matches.at(-1)?.loaderData as { article?: { versions?: StoryVersions } } | undefined)?.article?.versions });
+}
+const target = (here: string, code: Lang, versions?: StoryVersions) =>
+  lp(versions ? "/noticia/" + (versions.slugs[code] ?? versions.slugs.es) : here, code);
+
 /** Enlaces reales: funcionan sin JavaScript y los buscadores pueden seguirlos. */
 export function LanguageOptions({ stacked = false }: { stacked?: boolean }) {
-  const here = useHere(), now = lang(), id = useId();
+  const here = useHere(), versions = useVersions(), now = lang(), id = useId();
   return (
     <div data-language-options className="min-w-0">
       <p id={id} className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Idioma")}</p>
@@ -25,7 +33,7 @@ export function LanguageOptions({ stacked = false }: { stacked?: boolean }) {
         {LANG_CODES.map((code) => (
           <li key={code}>
             <a
-              href={lp(here, code)}
+              href={target(here, code, versions)}
               lang={LANGS[code].tag}
               hrefLang={LANGS[code].tag}
               aria-current={code === now ? "true" : undefined}
@@ -93,7 +101,8 @@ export function LanguageMenu() {
 /** Avisa, sin alarma, de lo que todavía está sólo en español. */
 export function LanguageNotice() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  if (lang() === "es") return null;
+  const versions = useVersions();
+  if (lang() === "es" || versions?.shown === lang()) return null;
   const legal = LEGAL.test(path);
   if (!legal && isTranslated(path)) return null;
   return (
@@ -116,7 +125,7 @@ const OFFER: Record<Lang, { text: string; go: string; close: string }> = {
 };
 /** Propone el idioma elegido antes o el del navegador. Nunca cambia de página por su cuenta. */
 export function LanguageOffer() {
-  const here = useHere(), [offer, setOffer] = useState<Lang | null>(null);
+  const here = useHere(), versions = useVersions(), [offer, setOffer] = useState<Lang | null>(null);
   useEffect(() => {
     if (read("sessionStorage", LATER)) return;
     const saved = read("localStorage", KEY) as Lang | null;
@@ -124,12 +133,12 @@ export function LanguageOffer() {
     if (wanted && wanted !== lang()) setOffer(wanted);
   }, []);
   const path = here.split(/[?#]/)[0]!;
-  if (!offer || (offer !== "es" && !isTranslated(path))) return null;
+  if (!offer || (offer !== "es" && !isTranslated(path) && !versions?.slugs[offer])) return null;
   const words = OFFER[offer];
   return (
     <aside data-language-offer lang={LANGS[offer].tag} aria-label={LANGS[offer].label} className="fixed bottom-20 left-4 right-4 z-40 flex items-center gap-3 rounded-xl border border-border bg-popover p-3 text-sm text-popover-foreground shadow-elegant sm:bottom-4 sm:right-auto sm:max-w-md">
       <p className="min-w-0 flex-1">{words.text}{" "}
-        <a href={lp(here, offer)} hrefLang={LANGS[offer].tag} onClick={() => save("localStorage", KEY, offer)} className="inline-block py-1 font-bold text-primary-text underline underline-offset-2">{words.go}</a>
+        <a href={target(here, offer, versions)} hrefLang={LANGS[offer].tag} onClick={() => save("localStorage", KEY, offer)} className="inline-block py-1 font-bold text-primary-text underline underline-offset-2">{words.go}</a>
       </p>
       <button type="button" aria-label={words.close} title={words.close} onClick={() => { save("sessionStorage", LATER, "1"); setOffer(null); }} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
         <X className="size-4" aria-hidden="true" />
