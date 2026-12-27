@@ -1,5 +1,6 @@
 import { QueryClient, dehydrate, hydrate } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { rewrite } from "./lib/i18n/paths";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
@@ -7,6 +8,8 @@ export const getRouter = () => {
 
   const router = createRouter({
     routeTree,
+    // /en/clubs y /pt-br/clubes abren la misma ruta que /clubes.
+    rewrite,
     context: { queryClient },
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,

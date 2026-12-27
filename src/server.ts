@@ -1,5 +1,10 @@
 import { legacyCategory } from "./lib/archive-links";
 import "./lib/error-capture";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { addMessages, langOfPath, serverLang, type Lang } from "./lib/i18n/core";
+import en from "./lib/i18n/messages/en";
+import pt from "./lib/i18n/messages/pt";
+import { toInternal } from "./lib/i18n/paths";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -7,6 +12,11 @@ import { renderErrorPage } from "./lib/error-page";
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
+
+const visitLang = new AsyncLocalStorage<Lang>();
+serverLang(() => visitLang.getStore());
+addMessages("en", en);
+addMessages("pt", pt);
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
@@ -66,8 +76,10 @@ export default {
         return withSecurityHeaders(new Response(null, {status: 301, headers: { Location: target }}), path);
       }
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response),new URL(request.url).pathname);
+      return await visitLang.run(langOfPath(path), async () => {
+        const response = await handler.fetch(request, env, ctx);
+        return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), toInternal(path));
+      });
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
