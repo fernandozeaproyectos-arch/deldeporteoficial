@@ -1,4 +1,5 @@
 import { titlesQuery } from "@/hooks/useLocalStories";
+import { LiveNowBanner } from "@/components/LiveNowBanner";
 import { lp } from "@/lib/i18n/paths";
 import { tr } from "@/lib/i18n/core";
 import {privateRoute} from "@/lib/editorial-seo";
@@ -229,6 +230,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <LiveNowBanner />
       <Outlet />
       <GlobalLiveChat />
       <LanguageOffer />
