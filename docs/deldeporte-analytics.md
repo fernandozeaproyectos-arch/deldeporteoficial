@@ -125,7 +125,7 @@ Cubre Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Champions, Europa y 
 1. `node scripts/update-analytics.mjs --report informe.md` revisa sin escribir nada.
 2. `node scripts/update-analytics.mjs --apply --report informe.md` escribe archivos, catálogo y próximos partidos.
 3. `npx -y bun@1 scripts/build-analytics-outlook.ts` recalcula las estimaciones.
-4. `npx tsc --noEmit`, `npx -y bun@1 test tests` y `npm run build`.
+4. `npx tsc --noEmit`, `npx -y bun@1 test tests` y `npm run build` (en Windows, antes: `node scripts/fix-windows-build.mjs`).
 
 Reglas:
 
