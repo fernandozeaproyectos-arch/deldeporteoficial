@@ -80,4 +80,4 @@ Textos en el código, sin traducción por visita, sin servicios nuevos. Las trad
 - La tabla no tiene acceso público: lee y escribe el servidor. Los listados piden los titulares de un idioma una vez por minuto (`useLocalStories`).
 - Panel `/admin/traducciones` (administrador y editor): corregir, publicar y retirar. Los lotes (JSON) se publican solos si cifras, enlaces y formato coinciden con el original; si no, quedan por aprobar. Nunca pisan una traducción publicada ni republican una retirada.
 - `source_hash` marca como desactualizada la traducción cuyo original cambió.
-- Con menos de 80 palabras se puede leer, pero lleva `noindex` y no entra en hreflang ni en los mapas.
+- Con menos de 60 palabras se puede leer, pero lleva `noindex` y no entra en hreflang ni en los mapas.

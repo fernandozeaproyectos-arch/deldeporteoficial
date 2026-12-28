@@ -3,7 +3,7 @@ import type { Lang } from "./i18n/core";
 export type StoryLang = Exclude<Lang, "es">;
 export const STORY_LANGS = ["en", "pt"] as const satisfies readonly StoryLang[];
 /** Mismo mínimo que exige el panel a una noticia: con menos texto no se ofrece a los buscadores. */
-export const MIN_INDEXABLE_WORDS = 80;
+export const MIN_INDEXABLE_WORDS = 60;
 
 export type TranslationText = {
   slug: string; title: string; excerpt: string; content: string;

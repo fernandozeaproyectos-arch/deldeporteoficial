@@ -1005,7 +1005,7 @@ export function sourceCopyReasons(articleText: string, sourceText?: string | nul
 }
 
 /** Minimum length of a story written in the panel (automatic ones keep their own rule). */
-export const NEWSROOM_MIN_WORDS = 80;
+export const NEWSROOM_MIN_WORDS = 60;
 export const NEWSROOM_MIN_PARAGRAPHS = 2;
 
 export function reviewPublication(input: {

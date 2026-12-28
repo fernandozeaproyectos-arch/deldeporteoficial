@@ -23,6 +23,6 @@ test("dos párrafos con palabras suficientes bastan", () => {
   expect(minimum(review([`${second} ${extra}`, third]))).toEqual([]);
 });
 test("una nota corta dice cuánto le falta", () => {
-  expect(minimum(review([first]))[0]).toMatch(/^La nota tiene \d+ palabras y 1 párrafo; el mínimo es 80 palabras y 2 párrafos\.$/);
+  expect(minimum(review([first]))[0]).toMatch(/^La nota tiene \d+ palabras y 1 párrafo; el mínimo es 60 palabras y 2 párrafos\.$/);
   expect(minimum(review([`${second} ${extra} ${third}`]))).toHaveLength(1);
 });
