@@ -2,12 +2,16 @@ import { lp } from "@/lib/i18n/paths";
 import { countryName, tr } from "@/lib/i18n/core";
 import { PortraitImage } from "./PortraitImage";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Radio } from "lucide-react";
+import { ArrowUpRight, MessageCircle, Radio } from "lucide-react";
+import { openChat } from "@/lib/site-chrome";
 import { activeLive, social } from "@/lib/dispatch-media";
 import type { Directory, Story } from "@/lib/bureau";
 export function LiveCard({ story: x, data }: { story: Story; data: Directory }) {
   const [broken, mark] = useState("");
   const [now, tick] = useState(Date.now);
+  // El chat de YouTube solo se puede incrustar indicando el dominio que lo muestra.
+  const [host, setHost] = useState("");
+  useEffect(() => setHost(window.location.hostname), []);
   useEffect(() => {
     tick(Date.now());
     const id = setTimeout(
@@ -24,6 +28,7 @@ export function LiveCard({ story: x, data }: { story: Story; data: Directory }) 
     return null;
   const date = new Date(now).toISOString().slice(0, 10);
   const embed = player?.name === "YouTube" && player.embed;
+  const videoId = embed ? embed.split("/embed/")[1] : "";
   return (
     <article className="my-5 overflow-hidden rounded-2xl bg-slate-950 text-white shadow-lg">
       <div className={"grid items-center " + (embed ? "md:grid-cols-2" : "")}>
@@ -85,12 +90,45 @@ export function LiveCard({ story: x, data }: { story: Story; data: Directory }) 
             className="aspect-video w-full border-0"
             allowFullScreen
             title={x.title}
-            src={embed}
+            src={embed + "?autoplay=1&mute=1&playsinline=1"}
             referrerPolicy="strict-origin-when-cross-origin"
             allow="encrypted-media; picture-in-picture; fullscreen"
           />
         )}
       </div>
+      {embed && videoId && (
+        <div className="border-t border-white/10">
+          {/* Comentarios en directo: el chat oficial de YouTube, que Kelbys ve en su emisión. */}
+          {host && (
+            <iframe
+              className="hidden h-[460px] w-full border-0 bg-white md:block"
+              title={tr("Chat en directo")}
+              src={`https://www.youtube.com/live_chat?v=${videoId}&embed_domain=${host}`}
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-3 p-4 text-sm">
+            <a
+              className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 font-bold text-white"
+              href={`https://www.youtube.com/watch?v=${videoId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle size={16} />
+              {tr("Comentar en el directo")}
+            </a>
+            <button
+              type="button"
+              onClick={openChat}
+              className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2.5 font-bold text-white"
+            >
+              {tr("Chat de DelDeporte")}
+            </button>
+            <span className="text-slate-400">
+              {tr("Los comentarios en YouTube le llegan a {0} en directo.", [p.name])}
+            </span>
+          </div>
+        </div>
+      )}
       {s?.sponsor &&
         s.commercial &&
         (!s.since || s.since <= date) &&
