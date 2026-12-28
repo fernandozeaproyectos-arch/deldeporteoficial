@@ -2,7 +2,13 @@
 // Mismos filtros que el directorio público (publicado, aprobado, confirmado y sin vencer).
 import { createServerFn } from "@tanstack/react-start";
 
-export type LiveNow = { bureau: string; name: string; title: string; youtube: boolean };
+export type LiveNow = {
+  bureau: string;
+  name: string;
+  title: string;
+  youtube: boolean;
+  href?: string;
+};
 
 export const liveNow = createServerFn({ method: "GET" }).handler(async (): Promise<LiveNow[]> => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -24,6 +30,33 @@ export const liveNow = createServerFn({ method: "GET" }).handler(async (): Promi
     .lte("bureau_stories.begins", now)
     .gt("bureau_stories.ends_at", now)
     .limit(5);
+  // Directos emitidos con Restream (YouTube + TikTok), detectados con su API.
+  const { activeLives, syncAll } = await import("@/lib/restream.server");
+  await syncAll().catch(() => null);
+  const restream = await activeLives();
+  if (restream.length) {
+    const { data: people } = await db
+      .from("bureaus")
+      .select("slug,name")
+      .in(
+        "slug",
+        restream.map((l) => l.bureau),
+      )
+      .eq("visible", true);
+    const names = new Map(
+      (people ?? []).map((p: { slug: string; name: string }) => [p.slug, p.name]),
+    );
+    const found = restream
+      .filter((l) => names.has(l.bureau))
+      .map((l) => ({
+        bureau: l.bureau,
+        name: names.get(l.bureau) as string,
+        title: l.title || "Directo",
+        youtube: !!l.youtube_url,
+        href: `/directo/${l.bureau}`,
+      }));
+    if (found.length) return found;
+  }
   if (error || !data?.length) return [];
   const slugs = [
     ...new Set(data.map((a: { bureau_stories: { bureau: string } }) => a.bureau_stories.bureau)),

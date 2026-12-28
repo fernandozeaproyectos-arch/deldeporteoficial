@@ -54,6 +54,7 @@ import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedEstadisticasRedesRouteImport } from './routes/_authenticated/estadisticas-redes'
+import { Route as AuthenticatedMiDirectoRouteImport } from './routes/_authenticated/mi-directo'
 import { Route as AuthenticatedMiRedaccionRouteImport } from './routes/_authenticated/mi-redaccion'
 import { Route as AuthenticatedMisEstadisticasRouteImport } from './routes/_authenticated/mis-estadisticas'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
@@ -66,6 +67,7 @@ import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
 import { Route as ClubesIndexRouteImport } from './routes/clubes.index'
 import { Route as ClubesSlugRouteImport } from './routes/clubes.$slug'
 import { Route as CorresponsalesSlugRouteImport } from './routes/corresponsales_.$slug'
+import { Route as DirectoSlugRouteImport } from './routes/directo.$slug'
 import { Route as JugadoresIndexRouteImport } from './routes/jugadores.index'
 import { Route as JugadoresSlugRouteImport } from './routes/jugadores.$slug'
 import { Route as NoticiaSlugRouteImport } from './routes/noticia.$slug'
@@ -87,6 +89,7 @@ import { Route as ApiPublicIndexRouteImport } from './routes/api/public.index'
 import { Route as ApiPublicArticleImageRouteImport } from './routes/api/public/article-image'
 import { Route as ApiPublicCorrespondentsRouteImport } from './routes/api/public/correspondents'
 import { Route as ApiSocialInstagramCallbackRouteImport } from './routes/api/social/instagram-callback'
+import { Route as ApiSocialRestreamCallbackRouteImport } from './routes/api/social/restream-callback'
 import { Route as ApiSocialTiktokCallbackRouteImport } from './routes/api/social/tiktok-callback'
 import { Route as AuthenticatedAdminArticulosNuevoRouteImport } from './routes/_authenticated/admin.articulos_.nuevo'
 import { Route as ApiPublicAnalyticsFootballRouteImport } from './routes/api/public/analytics/football'
@@ -347,6 +350,11 @@ const AuthenticatedEstadisticasRedesRoute =
     path: '/estadisticas-redes',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMiDirectoRoute = AuthenticatedMiDirectoRouteImport.update({
+  id: '/mi-directo',
+  path: '/mi-directo',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMiRedaccionRoute =
   AuthenticatedMiRedaccionRouteImport.update({
     id: '/mi-redaccion',
@@ -407,6 +415,11 @@ const ClubesSlugRoute = ClubesSlugRouteImport.update({
 const CorresponsalesSlugRoute = CorresponsalesSlugRouteImport.update({
   id: '/corresponsales_/$slug',
   path: '/corresponsales/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DirectoSlugRoute = DirectoSlugRouteImport.update({
+  id: '/directo/$slug',
+  path: '/directo/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JugadoresIndexRoute = JugadoresIndexRouteImport.update({
@@ -520,6 +533,12 @@ const ApiSocialInstagramCallbackRoute =
   ApiSocialInstagramCallbackRouteImport.update({
     id: '/api/social/instagram-callback',
     path: '/api/social/instagram-callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiSocialRestreamCallbackRoute =
+  ApiSocialRestreamCallbackRouteImport.update({
+    id: '/api/social/restream-callback',
+    path: '/api/social/restream-callback',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiSocialTiktokCallbackRoute = ApiSocialTiktokCallbackRouteImport.update({
@@ -747,6 +766,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/estadisticas-redes': typeof AuthenticatedEstadisticasRedesRoute
+  '/mi-directo': typeof AuthenticatedMiDirectoRoute
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
   '/studio': typeof AuthenticatedStudioRoute
@@ -757,6 +777,7 @@ export interface FileRoutesByFullPath {
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/clubes/$slug': typeof ClubesSlugRoute
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
+  '/directo/$slug': typeof DirectoSlugRoute
   '/jugadores/$slug': typeof JugadoresSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
@@ -778,6 +799,7 @@ export interface FileRoutesByFullPath {
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/api/public/correspondents': typeof ApiPublicCorrespondentsRoute
   '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
+  '/api/social/restream-callback': typeof ApiSocialRestreamCallbackRoute
   '/api/social/tiktok-callback': typeof ApiSocialTiktokCallbackRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/': typeof ApiPublicIndexRoute
@@ -856,6 +878,7 @@ export interface FileRoutesByTo {
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/estadisticas-redes': typeof AuthenticatedEstadisticasRedesRoute
+  '/mi-directo': typeof AuthenticatedMiDirectoRoute
   '/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
   '/studio': typeof AuthenticatedStudioRoute
@@ -866,6 +889,7 @@ export interface FileRoutesByTo {
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/clubes/$slug': typeof ClubesSlugRoute
   '/corresponsales/$slug': typeof CorresponsalesSlugRoute
+  '/directo/$slug': typeof DirectoSlugRoute
   '/jugadores/$slug': typeof JugadoresSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
@@ -887,6 +911,7 @@ export interface FileRoutesByTo {
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/api/public/correspondents': typeof ApiPublicCorrespondentsRoute
   '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
+  '/api/social/restream-callback': typeof ApiSocialRestreamCallbackRoute
   '/api/social/tiktok-callback': typeof ApiSocialTiktokCallbackRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public': typeof ApiPublicIndexRoute
@@ -969,6 +994,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/estadisticas-redes': typeof AuthenticatedEstadisticasRedesRoute
+  '/_authenticated/mi-directo': typeof AuthenticatedMiDirectoRoute
   '/_authenticated/mi-redaccion': typeof AuthenticatedMiRedaccionRoute
   '/_authenticated/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
@@ -979,6 +1005,7 @@ export interface FileRoutesById {
   '/categoria/$slug': typeof CategoriaSlugRoute
   '/clubes/$slug': typeof ClubesSlugRoute
   '/corresponsales_/$slug': typeof CorresponsalesSlugRoute
+  '/directo/$slug': typeof DirectoSlugRoute
   '/jugadores/$slug': typeof JugadoresSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
@@ -1000,6 +1027,7 @@ export interface FileRoutesById {
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/api/public/correspondents': typeof ApiPublicCorrespondentsRoute
   '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
+  '/api/social/restream-callback': typeof ApiSocialRestreamCallbackRoute
   '/api/social/tiktok-callback': typeof ApiSocialTiktokCallbackRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/': typeof ApiPublicIndexRoute
@@ -1082,6 +1110,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/admin'
     | '/estadisticas-redes'
+    | '/mi-directo'
     | '/mi-redaccion'
     | '/mis-estadisticas'
     | '/studio'
@@ -1092,6 +1121,7 @@ export interface FileRouteTypes {
     | '/categoria/$slug'
     | '/clubes/$slug'
     | '/corresponsales/$slug'
+    | '/directo/$slug'
     | '/jugadores/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
@@ -1113,6 +1143,7 @@ export interface FileRouteTypes {
     | '/api/public/article-image'
     | '/api/public/correspondents'
     | '/api/social/instagram-callback'
+    | '/api/social/restream-callback'
     | '/api/social/tiktok-callback'
     | '/admin/'
     | '/api/public/'
@@ -1191,6 +1222,7 @@ export interface FileRouteTypes {
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
     | '/estadisticas-redes'
+    | '/mi-directo'
     | '/mi-redaccion'
     | '/mis-estadisticas'
     | '/studio'
@@ -1201,6 +1233,7 @@ export interface FileRouteTypes {
     | '/categoria/$slug'
     | '/clubes/$slug'
     | '/corresponsales/$slug'
+    | '/directo/$slug'
     | '/jugadores/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
@@ -1222,6 +1255,7 @@ export interface FileRouteTypes {
     | '/api/public/article-image'
     | '/api/public/correspondents'
     | '/api/social/instagram-callback'
+    | '/api/social/restream-callback'
     | '/api/social/tiktok-callback'
     | '/admin'
     | '/api/public'
@@ -1303,6 +1337,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/admin'
     | '/_authenticated/estadisticas-redes'
+    | '/_authenticated/mi-directo'
     | '/_authenticated/mi-redaccion'
     | '/_authenticated/mis-estadisticas'
     | '/_authenticated/studio'
@@ -1313,6 +1348,7 @@ export interface FileRouteTypes {
     | '/categoria/$slug'
     | '/clubes/$slug'
     | '/corresponsales_/$slug'
+    | '/directo/$slug'
     | '/jugadores/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
@@ -1334,6 +1370,7 @@ export interface FileRouteTypes {
     | '/api/public/article-image'
     | '/api/public/correspondents'
     | '/api/social/instagram-callback'
+    | '/api/social/restream-callback'
     | '/api/social/tiktok-callback'
     | '/_authenticated/admin/'
     | '/api/public/'
@@ -1420,6 +1457,7 @@ export interface RootRouteChildren {
   CategoriaSlugRoute: typeof CategoriaSlugRoute
   ClubesSlugRoute: typeof ClubesSlugRoute
   CorresponsalesSlugRoute: typeof CorresponsalesSlugRoute
+  DirectoSlugRoute: typeof DirectoSlugRoute
   JugadoresSlugRoute: typeof JugadoresSlugRoute
   NoticiaSlugRoute: typeof NoticiaSlugRoute
   ProyectosSlugRoute: typeof ProyectosSlugRoute
@@ -1431,6 +1469,7 @@ export interface RootRouteChildren {
   ApiPublicArticleImageRoute: typeof ApiPublicArticleImageRoute
   ApiPublicCorrespondentsRoute: typeof ApiPublicCorrespondentsRoute
   ApiSocialInstagramCallbackRoute: typeof ApiSocialInstagramCallbackRoute
+  ApiSocialRestreamCallbackRoute: typeof ApiSocialRestreamCallbackRoute
   ApiSocialTiktokCallbackRoute: typeof ApiSocialTiktokCallbackRoute
   ApiPublicIndexRoute: typeof ApiPublicIndexRoute
   ApiPublicAnalyticsFootballRoute: typeof ApiPublicAnalyticsFootballRoute
@@ -1781,6 +1820,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEstadisticasRedesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/mi-directo': {
+      id: '/_authenticated/mi-directo'
+      path: '/mi-directo'
+      fullPath: '/mi-directo'
+      preLoaderRoute: typeof AuthenticatedMiDirectoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mi-redaccion': {
       id: '/_authenticated/mi-redaccion'
       path: '/mi-redaccion'
@@ -1863,6 +1909,13 @@ declare module '@tanstack/react-router' {
       path: '/corresponsales/$slug'
       fullPath: '/corresponsales/$slug'
       preLoaderRoute: typeof CorresponsalesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/directo/$slug': {
+      id: '/directo/$slug'
+      path: '/directo/$slug'
+      fullPath: '/directo/$slug'
+      preLoaderRoute: typeof DirectoSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/jugadores/': {
@@ -2010,6 +2063,13 @@ declare module '@tanstack/react-router' {
       path: '/api/social/instagram-callback'
       fullPath: '/api/social/instagram-callback'
       preLoaderRoute: typeof ApiSocialInstagramCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/social/restream-callback': {
+      id: '/api/social/restream-callback'
+      path: '/api/social/restream-callback'
+      fullPath: '/api/social/restream-callback'
+      preLoaderRoute: typeof ApiSocialRestreamCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/social/tiktok-callback': {
@@ -2276,6 +2336,7 @@ const AuthenticatedAdminRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedEstadisticasRedesRoute: typeof AuthenticatedEstadisticasRedesRoute
+  AuthenticatedMiDirectoRoute: typeof AuthenticatedMiDirectoRoute
   AuthenticatedMiRedaccionRoute: typeof AuthenticatedMiRedaccionRoute
   AuthenticatedMisEstadisticasRoute: typeof AuthenticatedMisEstadisticasRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
@@ -2284,6 +2345,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedEstadisticasRedesRoute: AuthenticatedEstadisticasRedesRoute,
+  AuthenticatedMiDirectoRoute: AuthenticatedMiDirectoRoute,
   AuthenticatedMiRedaccionRoute: AuthenticatedMiRedaccionRoute,
   AuthenticatedMisEstadisticasRoute: AuthenticatedMisEstadisticasRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRoute,
@@ -2357,6 +2419,7 @@ const rootRouteChildren: RootRouteChildren = {
   CategoriaSlugRoute: CategoriaSlugRoute,
   ClubesSlugRoute: ClubesSlugRoute,
   CorresponsalesSlugRoute: CorresponsalesSlugRoute,
+  DirectoSlugRoute: DirectoSlugRoute,
   JugadoresSlugRoute: JugadoresSlugRoute,
   NoticiaSlugRoute: NoticiaSlugRoute,
   ProyectosSlugRoute: ProyectosSlugRoute,
@@ -2368,6 +2431,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicArticleImageRoute: ApiPublicArticleImageRoute,
   ApiPublicCorrespondentsRoute: ApiPublicCorrespondentsRoute,
   ApiSocialInstagramCallbackRoute: ApiSocialInstagramCallbackRoute,
+  ApiSocialRestreamCallbackRoute: ApiSocialRestreamCallbackRoute,
   ApiSocialTiktokCallbackRoute: ApiSocialTiktokCallbackRoute,
   ApiPublicIndexRoute: ApiPublicIndexRoute,
   ApiPublicAnalyticsFootballRoute: ApiPublicAnalyticsFootballRoute,

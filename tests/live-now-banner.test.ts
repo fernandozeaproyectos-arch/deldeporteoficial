@@ -17,10 +17,14 @@ describe("Aviso de directo en toda la web", () => {
       expect(fn).toContain(f);
   });
   it("no expone datos internos: solo perfil, nombre, título y si hay YouTube", () => {
-    expect(fn).toContain("export type LiveNow = { bureau: string; name: string; title: string; youtube: boolean };");
+    expect(fn.replace(/\s+/g, " ")).toContain(
+      "export type LiveNow = { bureau: string; name: string; title: string; youtube: boolean; href?: string; };",
+    );
   });
   it("se oculta en el panel y se actualiza cada minuto", () => {
-    expect(banner).toContain("/^\\/(admin|studio|estadisticas-redes|mi-redaccion|mis-estadisticas|login|auth)/");
+    expect(banner).toContain(
+      "/^\\/(admin|studio|estadisticas-redes|mi-redaccion|mis-estadisticas|login|auth)/",
+    );
     expect(banner).toContain("refetchInterval: 60_000");
   });
 });

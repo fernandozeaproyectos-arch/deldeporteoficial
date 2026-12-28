@@ -14,6 +14,9 @@ async function run() {
     // Seguidores de las cuentas una vez al día (para el antes y después).
     const { snapshotAccounts } = await import("@/lib/social/analytics.server");
     await snapshotAccounts().catch(() => console.error("[social-publish] account snapshot failed"));
+    // Directos con Restream: detecta si un corresponsal ha empezado o terminado.
+    const { syncAll } = await import("@/lib/restream.server");
+    await syncAll().catch(() => console.error("[social-publish] restream sync failed"));
     return Response.json(queue, {
       headers: { "Cache-Control": "no-store" },
     });

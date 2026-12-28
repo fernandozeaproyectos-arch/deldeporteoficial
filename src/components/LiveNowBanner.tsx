@@ -19,7 +19,7 @@ export function LiveNowBanner() {
   });
   const live = data?.[0];
   if (hidden || !live) return null;
-  const href = lp(`/corresponsales/${live.bureau}`);
+  const href = lp(live.href ?? `/corresponsales/${live.bureau}`);
   if (path === href) return null;
   return (
     <a

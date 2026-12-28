@@ -4,7 +4,7 @@ import type { BusinessModule } from "@/lib/admin-navigation";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
-import { Languages, LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2, Eye, CalendarClock, BarChart3, BriefcaseBusiness, Activity, Search, Menu, Globe, ShieldCheck, Radar } from "lucide-react";
+import { Languages, LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2, Eye, CalendarClock, BarChart3, BriefcaseBusiness, Activity, Search, Menu, Globe, ShieldCheck, Radar, Radio } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ location }) => {
@@ -70,6 +70,7 @@ function AdminLayout() {
       <NavItem to="/admin/instagram" icon={<Instagram className="h-4 w-4" />}>Instagram</NavItem>
       <AnchorItem href="/studio" icon={<Share2 className="h-4 w-4" />}>Social Media Studio</AnchorItem>
       {isAdmin && <AnchorItem href="/estadisticas-redes" icon={<BarChart3 className="h-4 w-4" />}>Estadísticas de redes</AnchorItem>}
+      {isAdmin && <AnchorItem href="/mi-directo" icon={<Radio className="h-4 w-4" />}>Directos (Restream)</AnchorItem>}
     </NavGroup>}
     {isAdmin && <NavGroup label="Negocio y crecimiento">
       <BusinessItem modulo="portal" icon={<Activity className="h-4 w-4" />}>Estadísticas del portal</BusinessItem>

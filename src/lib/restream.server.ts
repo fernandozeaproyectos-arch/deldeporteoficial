@@ -1,0 +1,297 @@
+// Conexión con Restream: OAuth de la cuenta del corresponsal, renovación de tokens
+// y detección del directo en curso. Los tokens y el secreto de la app se quedan
+// en el servidor (app_secrets y restream_connections).
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { pickLive, type RestreamEvent } from "./restream";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- tablas sin tipos generados
+const db = supabaseAdmin as any;
+const API = "https://api.restream.io";
+const KEYS = { id: "restream_client_id", secret: "restream_client_secret" } as const;
+export const RESTREAM_SCOPES = "profile.read stream.read chat.read";
+/** Como mucho una consulta a Restream por perfil cada 45 segundos. */
+const MIN_CHECK_MS = 45_000;
+
+export async function restreamApp() {
+  const { data } = await db
+    .from("app_secrets")
+    .select("key,value")
+    .in("key", [KEYS.id, KEYS.secret]);
+  const m = new Map<string, string>(
+    (data ?? []).map((r: { key: string; value: string }) => [r.key, r.value]),
+  );
+  return {
+    id: m.get(KEYS.id) || process.env.RESTREAM_CLIENT_ID || "",
+    secret: m.get(KEYS.secret) || process.env.RESTREAM_CLIENT_SECRET || "",
+  };
+}
+
+export async function saveRestreamApp(id?: string, secret?: string) {
+  const now = new Date().toISOString();
+  const rows = [
+    ...(id ? [{ key: KEYS.id, value: id, updated_at: now }] : []),
+    ...(secret ? [{ key: KEYS.secret, value: secret, updated_at: now }] : []),
+  ];
+  if (!rows.length) return;
+  const { error } = await db.from("app_secrets").upsert(rows, { onConflict: "key" });
+  if (error) throw Error("No se pudieron guardar los datos de la app de Restream");
+}
+
+function missing(e: { message?: string } | null) {
+  return /restream_|does not exist|schema cache/i.test(e?.message ?? "");
+}
+function check(e: { message?: string } | null, what: string) {
+  if (!e) return;
+  if (missing(e))
+    throw Error(
+      "Falta aplicar en Supabase la migración supabase/migrations/20261228000200_restream_live.sql",
+    );
+  throw Error(what);
+}
+
+async function tokenRequest(body: Record<string, string>) {
+  const app = await restreamApp();
+  if (!app.id || !app.secret) throw Error("Faltan los datos de la app de Restream");
+  const res = await fetch(API + "/oauth/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Authorization: "Basic " + btoa(`${app.id}:${app.secret}`),
+    },
+    body: new URLSearchParams(body).toString(),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const json = (await res.json().catch(() => null)) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+  } | null;
+  if (!res.ok || !json?.access_token || !json.refresh_token)
+    throw Error("Restream rechazó la autorización. Vuelve a conectar la cuenta.");
+  return {
+    access_token: json.access_token,
+    refresh_token: json.refresh_token,
+    expires_at: new Date(Date.now() + (json.expires_in ?? 3600) * 1000).toISOString(),
+  };
+}
+
+async function api<T>(path: string, token: string): Promise<T> {
+  const res = await fetch(API + path, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw Object.assign(Error("Restream no respondió"), { status: res.status });
+  return (await res.json()) as T;
+}
+
+export async function authorizeUrl(state: string, redirectUri: string) {
+  const app = await restreamApp();
+  if (!app.id) throw Error("Falta el Client ID de la app de Restream (lo guarda administración)");
+  const u = new URL(API + "/login");
+  u.searchParams.set("response_type", "code");
+  u.searchParams.set("client_id", app.id);
+  u.searchParams.set("redirect_uri", redirectUri);
+  u.searchParams.set("state", state);
+  return u.toString();
+}
+
+export async function startConnect(bureau: string, userId: string, redirectUri: string) {
+  const state = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+  await db
+    .from("restream_oauth_states")
+    .delete()
+    .lt("created_at", new Date(Date.now() - 600_000).toISOString());
+  const { error } = await db
+    .from("restream_oauth_states")
+    .insert({ state, bureau, user_id: userId, redirect_uri: redirectUri });
+  check(error, "No se pudo iniciar la conexión con Restream");
+  return authorizeUrl(state, redirectUri);
+}
+
+function back(request: Request, ok: boolean, message?: string) {
+  const url = new URL("/mi-directo", request.url);
+  url.searchParams.set("restream", ok ? "ok" : "error");
+  if (message) url.searchParams.set("mensaje", message.slice(0, 200));
+  return new Response(null, {
+    status: 302,
+    headers: { Location: url.toString(), "Cache-Control": "no-store" },
+  });
+}
+
+export async function handleCallback(request: Request) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get("state") ?? "";
+  const code = url.searchParams.get("code");
+  if (!/^[0-9a-f]{48}$/.test(state)) return back(request, false, "Estado de conexión inválido");
+  const { data: saved } = await db
+    .from("restream_oauth_states")
+    .delete()
+    .eq("state", state)
+    .select("bureau,user_id,redirect_uri,created_at")
+    .maybeSingle();
+  if (!saved || Date.now() - Date.parse(saved.created_at) > 600_000)
+    return back(request, false, "La conexión caducó. Vuelve a intentarlo.");
+  if (!code) return back(request, false, "Permiso denegado en Restream");
+  try {
+    const t = await tokenRequest({
+      grant_type: "authorization_code",
+      redirect_uri: saved.redirect_uri,
+      code,
+    });
+    const profile = await api<{ username?: string }>("/v2/user/profile", t.access_token).catch(
+      () => null,
+    );
+    const chat = await api<{ webchatUrl?: string }>("/v2/user/webchat/url", t.access_token).catch(
+      () => null,
+    );
+    const webchat =
+      chat?.webchatUrl && /^https:\/\/chat\.restream\.io\//.test(chat.webchatUrl)
+        ? chat.webchatUrl
+        : null;
+    const { error } = await db.from("restream_connections").upsert(
+      {
+        bureau: saved.bureau,
+        ...t,
+        username: profile?.username ?? null,
+        webchat_url: webchat,
+        connected_by: saved.user_id,
+        checked_at: null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "bureau" },
+    );
+    if (error) throw Error("No se pudo guardar la conexión");
+    return back(request, true);
+  } catch (e) {
+    return back(request, false, e instanceof Error ? e.message : "No se pudo conectar Restream");
+  }
+}
+
+type Connection = {
+  bureau: string;
+  access_token: string;
+  refresh_token: string;
+  expires_at: string;
+  checked_at: string | null;
+};
+
+async function freshToken(c: Connection) {
+  if (Date.parse(c.expires_at) - Date.now() > 120_000) return c.access_token;
+  const t = await tokenRequest({ grant_type: "refresh_token", refresh_token: c.refresh_token });
+  await db
+    .from("restream_connections")
+    .update({ ...t, updated_at: new Date().toISOString() })
+    .eq("bureau", c.bureau);
+  return t.access_token;
+}
+
+/** Consulta Restream y guarda si el corresponsal está en directo. */
+export async function syncBureau(c: Connection, force = false) {
+  if (!force && c.checked_at && Date.now() - Date.parse(c.checked_at) < MIN_CHECK_MS) return;
+  await db
+    .from("restream_connections")
+    .update({ checked_at: new Date().toISOString() })
+    .eq("bureau", c.bureau);
+  const token = await freshToken(c);
+  const events = await api<RestreamEvent[]>("/v2/user/events/in-progress", token);
+  const live = pickLive(Array.isArray(events) ? events : []);
+  const now = new Date().toISOString();
+  if (live) {
+    await db.from("restream_lives").upsert(
+      {
+        bureau: c.bureau,
+        event_id: live.eventId,
+        title: live.title,
+        youtube_url: live.youtubeUrl,
+        tiktok_url: live.tiktokUrl,
+        started_at: live.startedAt,
+        ended_at: null,
+        updated_at: now,
+      },
+      { onConflict: "bureau" },
+    );
+  } else {
+    await db
+      .from("restream_lives")
+      .update({ ended_at: now, updated_at: now })
+      .eq("bureau", c.bureau)
+      .is("ended_at", null);
+  }
+  return live;
+}
+
+/** Revisa todas las cuentas conectadas (proceso de cada minuto o visitas a la web). */
+export async function syncAll() {
+  const { data, error } = await db
+    .from("restream_connections")
+    .select("bureau,access_token,refresh_token,expires_at,checked_at");
+  if (error) return;
+  for (const c of (data ?? []) as Connection[])
+    await syncBureau(c).catch(() => console.error("[restream] sync failed"));
+}
+
+export async function syncOne(bureau: string) {
+  const { data, error } = await db
+    .from("restream_connections")
+    .select("bureau,access_token,refresh_token,expires_at,checked_at")
+    .eq("bureau", bureau)
+    .maybeSingle();
+  check(error, "No se pudo leer la conexión con Restream");
+  if (!data) throw Error("Este perfil no tiene Restream conectado");
+  return syncBureau(data as Connection, true);
+}
+
+export async function disconnect(bureau: string) {
+  const { error } = await db.from("restream_connections").delete().eq("bureau", bureau);
+  check(error, "No se pudo desconectar Restream");
+  await db
+    .from("restream_lives")
+    .update({ ended_at: new Date().toISOString() })
+    .eq("bureau", bureau)
+    .is("ended_at", null);
+}
+
+/** Estado para el panel: nunca incluye tokens. */
+export async function status(bureaus: string[]) {
+  const [{ data: conns, error }, { data: lives }] = await Promise.all([
+    db
+      .from("restream_connections")
+      .select("bureau,username,checked_at,updated_at")
+      .in("bureau", bureaus),
+    db
+      .from("restream_lives")
+      .select("bureau,title,youtube_url,tiktok_url,started_at,ended_at")
+      .in("bureau", bureaus),
+  ]);
+  check(error, "No se pudo leer el estado de Restream");
+  return { connections: conns ?? [], lives: lives ?? [] };
+}
+
+/** Directos de Restream activos (máximo 12 h, por si Restream no informa del final). */
+export async function activeLives() {
+  const since = new Date(Date.now() - 12 * 3600_000).toISOString();
+  const { data, error } = await db
+    .from("restream_lives")
+    .select("bureau,title,youtube_url,tiktok_url,started_at")
+    .is("ended_at", null)
+    .gt("started_at", since);
+  if (error) return [];
+  return (data ?? []) as {
+    bureau: string;
+    title: string;
+    youtube_url: string | null;
+    tiktok_url: string | null;
+    started_at: string;
+  }[];
+}
+
+export async function webchatUrl(bureau: string) {
+  const { data } = await db
+    .from("restream_connections")
+    .select("webchat_url")
+    .eq("bureau", bureau)
+    .maybeSingle();
+  return (data?.webchat_url as string | null) ?? null;
+}
