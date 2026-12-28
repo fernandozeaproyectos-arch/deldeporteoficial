@@ -1,3 +1,4 @@
+import { profileText } from "@/lib/correspondent-texts";
 import { useLocalStories } from "@/hooks/useLocalStories";
 import { lp } from "@/lib/i18n/paths";
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
@@ -97,7 +98,7 @@ export function BureauTeaser({ look, className = "" }: { look: "side" | "banner"
             <h2 className={`font-display leading-none ${side ? "text-4xl" : "text-4xl sm:text-6xl"}`}>{p.name}</h2>
           </div>
         </div>
-        {topics.length > 0 && <p className="mt-3 text-sm text-white/85">{topics.join(" · ")}</p>}
+        {topics.length > 0 && <p className="mt-3 text-sm text-white/85">{topics.map(profileText).join(" · ")}</p>}
       </div>
       <div className={`flex min-w-0 flex-1 flex-col ${side ? "px-5 pb-5" : "px-5 pb-5 sm:px-8 sm:pb-8 lg:py-8 lg:pl-2"}`}>
         <p className="border-b border-white/15 pb-2 text-xs font-bold uppercase tracking-widest text-white/70">{tr("Lo más reciente")}</p>
@@ -269,7 +270,7 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
     " | DelDeporte";
   const description = (
     s?.description ||
-    p?.bio ||
+    (p?.bio && profileText(p.bio)) ||
     tr("Crónicas, vídeos y coberturas de la red de corresponsales de DelDeporte.")
   ).slice(0, 160);
   const url = "https://deldeporte.com" + (s ? project(s) : p ? profile(p) : "/corresponsales");
@@ -314,7 +315,7 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
     scripts:[{type:"application/ld+json",children:JSON.stringify({
       "@context":"https://schema.org","@type":s?"CollectionPage":p?"ProfilePage":"CollectionPage",url,name:title,description,
       publisher:{"@id":"https://deldeporte.com/#editor"},
-      ...(p?{[s?"author":"mainEntity"]:{"@type":"Person","@id":"https://deldeporte.com"+profile(p)+"#persona",url:"https://deldeporte.com"+profile(p),name:p.name,description:p.bio||undefined,image:publicImage(p.portrait),jobTitle:tr("Corresponsal"),sameAs:[p.youtube,p.instagram,p.tiktok].filter(Boolean)}}:{})
+      ...(p?{[s?"author":"mainEntity"]:{"@type":"Person","@id":"https://deldeporte.com"+profile(p)+"#persona",url:"https://deldeporte.com"+profile(p),name:p.name,description:p.bio?profileText(p.bio):undefined,image:publicImage(p.portrait),jobTitle:tr("Corresponsal"),sameAs:[p.youtube,p.instagram,p.tiktok].filter(Boolean)}}:{})
     }).replace(/</g,"\\u003c")}],
     links: pageLinks(url),
   };

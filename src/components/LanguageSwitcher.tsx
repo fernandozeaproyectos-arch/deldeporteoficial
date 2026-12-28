@@ -88,7 +88,7 @@ export function LanguageNotice() {
       <p className="mx-auto flex max-w-7xl items-start gap-2 px-4 py-2 text-xs sm:text-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-primary-text" aria-hidden="true" />
         <span>
-          {legal ? tr("Traducción informativa. El documento original está en español.") : tr("Las noticias, los videos y sus títulos están por ahora en español.")}{" "}
+          {legal ? tr("Traducción informativa. El documento original está en español.") : tr("Parte de las noticias y los videos está por ahora sólo en español.")}{" "}
           {legal && <a href={path} lang="es" hrefLang="es" className="font-semibold underline underline-offset-2">Ver el original</a>}
         </span>
       </p>

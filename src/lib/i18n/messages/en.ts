@@ -1702,4 +1702,11 @@ export default {
   "Traducciones": "Translations",
   "Usamos IA únicamente para traducir noticias propias al inglés y al portugués.": "We use AI only to translate our own stories into English and Portuguese.",
   "Usamos IA únicamente para traducir noticias propias al inglés y al portugués. Estas traducciones se publican de forma automática y la redacción corrige los errores que detecta. Cada una enlaza a su original en español.": "We use AI only to translate our own stories into English and Portuguese. These translations are published automatically, and our newsroom corrects any errors it finds. Each one links to its original in Spanish.",
+  "Por {0}": "By {0}",
+  "Parte de las noticias y los videos está por ahora sólo en español.": "Some stories and videos are only available in Spanish for now.",
+  "Fútbol español": "Spanish football",
+  "Llegadas al entrenamiento": "Training ground arrivals",
+  "Entrevistas con aficionados": "Fan interviews",
+  "Previa y pospartido": "Pre- and post-match",
+  "Creador de contenido y comunicador deportivo con más de 10 años de trayectoria en plataformas digitales, especializado en información futbolística y centrado en el Real Madrid C.F. Cuenta con formación en Community Management avalada por la Comunidad de Madrid. Durante los últimos tres años ha realizado cobertura presencial continua de la actualidad madridista, documentando la llegada y salida de jugadores en los entrenamientos de la Ciudad Real Madrid (Valdebebas), así como el ambiente, noticias de última hora y reacciones de la afición en las inmediaciones del Estadio Santiago Bernabéu. Compagina su labor en Deldeporte.com con la gestión de sus propios canales de difusión": "Content creator and sports communicator with more than 10 years of experience on digital platforms, specialising in football news with a focus on Real Madrid C.F. Trained in Community Management, with certification endorsed by the Community of Madrid. The last three years have brought continuous on-site coverage of Real Madrid news, documenting players arriving at and leaving training at Real Madrid City (Valdebebas), as well as the atmosphere, breaking news and fan reactions around the Santiago Bernabéu Stadium. Alongside this work at Deldeporte.com, also runs independent channels",
 } satisfies Messages;

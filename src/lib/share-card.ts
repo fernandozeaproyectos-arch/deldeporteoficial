@@ -114,7 +114,7 @@ async function drawStoryCard(card: StoryCard): Promise<Blob | null> {
   do text = lines(card.headline, `${size}px ${TITLE}`); while ((text.length * size * 1.02 > room || text.some((line) => c.measureText(line).width > R - L)) && (size -= 2) > 30);
   let y = top + 24 + Math.max(0, (room - text.length * size * 1.02) / 2) + size * 0.86;
   for (const line of text) { put(line, L, y, size, "#FFFFFF", { face: TITLE }); y += size * 1.02; }
-  put(`Por ${card.author}`, L, bottom + 22, 32, "#FFFFFF", { weight: "700", max: 600 });
+  put(tr("Por {0}", [card.author]), L, bottom + 22, 32, "#FFFFFF", { weight: "700", max: 600 });
   put(card.date, R, bottom + 22, 28, "#B4BDC6", { align: "right", weight: "500", max: 320 });
   return blob();
 }

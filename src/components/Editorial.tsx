@@ -1,3 +1,4 @@
+import { profileText } from "@/lib/correspondent-texts";
 import { lp } from "@/lib/i18n/paths";
 import { countryName, tr } from "@/lib/i18n/core";
 import { social } from "@/lib/dispatch-media";
@@ -16,7 +17,7 @@ const motto = "El fútbol desde donde sucede";
 const sports = (p: Person) =>
   p.specialties
     ?.split(/[;,]/)
-    .map((x) => x.trim().replace(/^futbol$/i, "Fútbol"))
+    .map((x) => profileText(x.trim().replace(/^futbol$/i, "Fútbol")))
     .filter(Boolean)
     .join(" · ") || (p.slug === "el-kelbys" ? tr("Fútbol · Real Madrid") : "");
 const clean = (url?: string) =>
@@ -244,7 +245,7 @@ export function Editorial({
           <>
             <a href={lp("/corresponsales")}>{tr("Corresponsales")}</a>
             <ChevronRight size={14} />
-            {s ? <a href={lp(profile(p))}>{p.name}</a> : p.country}
+            {s ? <a href={lp(profile(p))}>{p.name}</a> : countryName(p.country)}
           </>
         ) : (
           tr("DelDeporte · Internacional")
@@ -276,7 +277,7 @@ export function Editorial({
                 </h2>
                 <b>{sports(a)}</b>
                 {!multiple && a.bio && (
-                  <p>{a.bio.match(/^.*?[.!?](?:\s|$)/s)?.[0] || a.bio.slice(0, 185)}</p>
+                  <p>{profileText(a.bio).match(/^.*?[.!?](?:\s|$)/s)?.[0] || profileText(a.bio).slice(0, 185)}</p>
                 )}
                 <a className="ed-arrow" href={lp(profile(a))}>{tr("Ver perfil ")}<ArrowRight size={18} />
                 </a>
@@ -289,7 +290,7 @@ export function Editorial({
           <header className="ed-project-hero">
             <Photo p={p} s={s} />
             <div className="ed-project-hero-copy">
-              <span className="ed-label">{tr("Proyecto editorial · {0}, {1}", [p.city, p.country])}</span>
+              <span className="ed-label">{tr("Proyecto editorial · {0}, {1}", [p.city, countryName(p.country)])}</span>
               <h1>{s.name}</h1>
               {madrid(s) && <p>{motto}</p>}
               {!!regular.length && (
@@ -321,7 +322,7 @@ export function Editorial({
             <section className="ed-project-topics">
               <h2 className="ed-title">{tr("Temas de cobertura")}</h2>
               <p className="ed-topics">
-                {topics.map((x) => <span key={x}>{x}</span>)}
+                {topics.map((x) => <span key={x}>{profileText(x)}</span>)}
               </p>
             </section>
           ) : null}
@@ -340,7 +341,7 @@ export function Editorial({
                 </div>
               </div>
             </div>
-            {p.bio && <Bio text={p.bio} />}
+            {p.bio && <Bio text={profileText(p.bio)} />}
             <Socials p={p} />
           </div>
           <div className="ed-profile-location"><Photo p={p} /></div>
@@ -359,7 +360,7 @@ export function Editorial({
                     <div>
                       <span>
                         <MapPin size={14} />
-                        {a.city}, {a.country}
+                        {a.city}, {countryName(a.country)}
                       </span>
                       <h3>{v.name}</h3>
                       <p>{madrid(v) ? motto : v.description || a.name}</p>
