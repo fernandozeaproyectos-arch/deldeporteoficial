@@ -1,4 +1,5 @@
 import { dateFormat, tr } from "@/lib/i18n/core";
+import { LEAGUE_PHASE } from "@/lib/analytics/football";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { GitCompareArrows, Shuffle } from "lucide-react";
@@ -69,7 +70,7 @@ export function ClubPicker({ groups, active, onPick }: { groups: Board["groups"]
       {groups.map((g) => (
         <div key={g.league.id} hidden={g.league.slug !== active} data-league={g.league.slug}>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3">
-            <h3 className="font-sans text-base font-extrabold">{g.league.id === 2 ? tr("Más clubes de {0}", [g.league.name]) : tr("Clubes de {0}", [g.league.name])}</h3>
+            <h3 className="font-sans text-base font-extrabold">{LEAGUE_PHASE.has(g.league.id) ? tr("Más clubes de {0}", [g.league.name]) : tr("Clubes de {0}", [g.league.name])}</h3>
             <Link to="/analytics/$liga" params={{ liga: g.league.slug }} search={{}} className={`${link} inline-flex min-h-11 items-center text-sm`}>{tr("Estadísticas de {0}", [g.league.name])}</Link>
           </div>
           <ul className="mt-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

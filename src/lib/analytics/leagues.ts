@@ -8,6 +8,8 @@ import type { FootballRegion } from "@/lib/football-region";
 /** Public address of each competition: /analytics/<slug>. Published URLs, do not rename. */
 export const LEAGUE_SLUGS: Record<number, string> = {
   2: "champions-league",
+  3: "europa-league",
+  848: "conference-league",
   262: "liga-mx",
   140: "laliga",
   39: "premier-league",
@@ -51,7 +53,7 @@ const BASE = "https://deldeporte.com";
 const HUB = {
   title: "DelDeporte Analytics | Comparador y análisis de fútbol",
   description:
-    "Compara equipos, analiza rendimiento, goles, rachas y tendencias de catorce competiciones de fútbol, con fecha de corte y fuente.",
+    "Compara equipos, analiza rendimiento, goles, rachas y tendencias de dieciséis competiciones de fútbol, con fecha de corte y fuente.",
   og: "DelDeporte Analytics",
   ogDescription: "Inteligencia avanzada detrás de cada jugada.",
   url: `${BASE}/analytics`,

@@ -105,6 +105,30 @@ export const CLUBS = [
   club("neom", 307, "Neom", "Neom SC", [], { founded: null }),
   club("al-ettifaq", 307, "Al-Ettifaq", "Al-Ettifaq FC", ["al ettifaq"]),
   club("al-shabab", 307, "Al-Shabab", "Al Shabab FC (Riyadh)", ["al shabab"], { venue: null, capacity: null }),
+  club("benfica", 3, "Sport Lisboa e Benfica", "S.L. Benfica", ["aguilas de lisboa"]),
+  club("celtic", 3, "Celtic", "Celtic F.C.", ["celtic de glasgow"]),
+  club("olympiacos", 3, "PAE Olympiakos", "Olympiacos F.C.", ["olympiakos","olimpiacos"]),
+  club("besiktas", 3, "Beşiktaş", "Beşiktaş J.K."),
+  club("az-alkmaar", 3, "AZ", "AZ Alkmaar", ["alkmaar"], { capacity: null }),
+  club("union-saint-gilloise", 3, "Royale Union Saint-Gilloise", "Royale Union Saint-Gilloise", ["union sg"], { capacity: null }),
+  club("dinamo-zagreb", 3, "Dinamo Zagreb", "GNK Dinamo Zagreb", [], { capacity: null }),
+  club("anderlecht", 3, "Anderlecht", "R.S.C. Anderlecht"),
+  club("red-bull-salzburg", 3, "Red Bull Salzburg", "FC Red Bull Salzburg", ["salzburgo"]),
+  club("ajax", 848, "AFC Ajax", "AFC Ajax", ["ajax de amsterdam"]),
+  club("braga", 848, "Braga", "S.C. Braga", ["sporting de braga"]),
+  club("copenhague", 848, "FC København", "F.C. Copenhagen", ["fc copenhagen","kobenhavn"]),
+  club("estrella-roja", 848, "Red Star Belgrade", "Red Star Belgrade", ["red star"]),
+  club("panathinaikos", 848, "Panathinaikos", "Panathinaikos F.C."),
+  club("trabzonspor", 848, "Trabzonspor", "Trabzonspor"),
+  club("bournemouth", 39, "AFC Bournemouth", "AFC Bournemouth", [], { capacity: null }),
+  club("sunderland", 39, "Sunderland", "Sunderland A.F.C."),
+  club("celta", 140, "RC Celta de Vigo", "RC Celta de Vigo", ["celta de vigo"], { capacity: null }),
+  club("getafe", 140, "Getafe", "Getafe CF", [], { venue: "Coliseum", capacity: null }),
+  club("rayo-vallecano", 140, "Rayo Vallecano de Madrid", "Rayo Vallecano", ["rayo"]),
+  club("friburgo", 78, "SC Freiburg", "SC Freiburg", ["freiburg"], { venue: "Europa-Park Stadion" }),
+  club("hoffenheim", 78, "TSG 1899 Hoffenheim", "TSG 1899 Hoffenheim"),
+  club("rennes", 61, "Stade Rennais FC 1901", "Stade Rennais FC", ["stade rennais"], { city: "Rennes", venue: "Roazhon Park", capacity: null }),
+  club("estrasburgo", 61, "RC Strasbourg Alsace", "RC Strasbourg Alsace", ["strasbourg"]),
 ];
 
 const byName = new Map(CLUBS.map((c) => [c.name, c.slug]));
@@ -147,6 +171,9 @@ const RIVALS: Record<string, string[]> = {
   "galatasaray": ["fenerbahce"],
   "fenerbahce": ["galatasaray"],
   "psv": ["feyenoord"],
+  "olympiacos": ["celtic"], "celtic": ["olympiacos"], "besiktas": ["red-bull-salzburg"], "anderlecht": ["union-saint-gilloise"], "union-saint-gilloise": ["anderlecht"], "benfica": ["celtic", "olympiacos"],
+  "estrella-roja": ["panathinaikos"], "panathinaikos": ["estrella-roja"], "ajax": ["copenhague", "braga"], "copenhague": ["ajax"], "braga": ["ajax"], "trabzonspor": ["panathinaikos"], "az-alkmaar": ["anderlecht"], "dinamo-zagreb": ["red-bull-salzburg"], "red-bull-salzburg": ["dinamo-zagreb"],
+  "bournemouth": ["brighton"], "sunderland": ["newcastle"], "celta": ["villarreal"], "getafe": ["rayo-vallecano", "atletico-de-madrid"], "rayo-vallecano": ["getafe", "atletico-de-madrid"], "friburgo": ["stuttgart"], "hoffenheim": ["stuttgart"], "rennes": ["lille"], "estrasburgo": ["lyon"],
   "feyenoord": ["psv"],
   "racing-club": ["independiente","river-plate"],
   "independiente": ["racing-club","boca-juniors"],
@@ -189,6 +216,7 @@ export function rivalsOf(slug: string): ClubEntry[] {
 }
 
 const FAN: Record<string, string> = {
+  benfica: "Benfica", olympiacos: "Olympiacos", "union-saint-gilloise": "Union Saint-Gilloise", ajax: "Ajax", copenhague: "Copenhague", bournemouth: "Bournemouth", celta: "Celta de Vigo", "rayo-vallecano": "Rayo Vallecano", friburgo: "Friburgo", hoffenheim: "Hoffenheim", rennes: "Rennes", estrasburgo: "Estrasburgo", "estrella-roja": "Estrella Roja",
   barcelona: "Barcelona", "atletico-de-madrid": "Atlético de Madrid", "real-betis": "Betis", "real-sociedad": "Real Sociedad", tottenham: "Tottenham",
   "inter-de-milan": "Inter", milan: "Milan", napoli: "Napoli", roma: "Roma", "bayern-munich": "Bayern Múnich", "bayer-leverkusen": "Leverkusen",
   "paris-saint-germain": "PSG", "olympique-de-marsella": "Marsella", america: "América", chivas: "Chivas", pumas: "Pumas", tigres: "Tigres", monterrey: "Monterrey",

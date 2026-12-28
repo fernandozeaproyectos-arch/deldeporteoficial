@@ -131,7 +131,7 @@ function Overview({ d }: { d: ClubProfile }) {
             ))}
           </div>
           <p className="mt-4 text-sm">{tr("Tiene el ")}<strong>{tr("{0}.º ataque", [t.attackRank])}</strong>{tr(" ({0} goles por partido) y la ", [fmt(t.gf / t.played, 2)])}<strong>{tr("{0}.ª defensa", [t.defenceRank])}</strong>{tr(" ({0} recibidos). La media de la liga es {1}.", [fmt(t.ga / t.played, 2), fmt(t.average, 2)])}</p>
-          {s.europe && <p className="mt-2 text-sm">{tr("En la Champions League suma {0} puntos en {1} partidos: {2}.º de {3}.", [s.europe.points, s.europe.played, s.europe.position, s.europe.teams])}</p>}
+          {s.europe && <p className="mt-2 text-sm">{tr("En la {4} suma {0} puntos en {1} partidos: {2}.º de {3}.", [s.europe.points, s.europe.played, s.europe.position, s.europe.teams, s.europe.cup])}</p>}
           <p className="mt-3 text-xs text-analytics-muted">{tr("La posición ordena por puntos, diferencia de goles y goles a favor; la tabla oficial puede desempatar de otra forma o incluir sanciones.")}</p>
         </section>
       )}

@@ -32,7 +32,7 @@ const base = { league: 262, window: 5, venue: "all" };
 test("the requested competitions are prioritized exactly, Colombia uses fixture ID 239", () =>
   assert.deepEqual(
     ANALYTICS_LEAGUES.map((l) => l.id),
-    [2, 262, 140, 39, 135, 78, 61, 253, 128, 239, 71, 13, 11, 307],
+    [2, 3, 848, 262, 140, 39, 135, 78, 61, 253, 128, 239, 71, 13, 11, 307],
   ));
 test("strict query accepts only supported leagues, windows and bounded IDs", () => {
   assert.equal(analyticsQuery.parse({ league: "239", window: "20" }).window, 20);
@@ -197,7 +197,7 @@ test("the isolated beta provides all fourteen licensed archives with matching co
       total+=rows.length;
     }
   } finally {globalThis.fetch=oldFetch;}
-  assert.equal(total,5337);
+  assert.equal(total,5888);
 });
 
 test("page render accepts tracking parameters and preserves valid filters even when others are invalid", () => {
@@ -394,6 +394,7 @@ test("the South American and Saudi archives are complete and agree with the publ
   assert.equal(brazil[0].name, FINISHED[71].champion);
   assert.deepEqual(brazil.slice(-4).map((r) => r.name), ["Botafogo", "Internacional", "Remo", "Chapecoense"]);
   assert.equal(brazil.reduce((n, r) => n + r.gf, 0), 1011);
+  assert.deepEqual([3, 848].map((id) => [season(id, 2025).length, season(id, 2026).length]), [[184, 108], [151, 108]]);
   for (const id of [13, 11]) {
     const last = season(id, 2026).at(-1), winner = last.home_score > last.away_score ? last.home_team_name : last.away_team_name;
     assert.equal(winner, FINISHED[id].champion);

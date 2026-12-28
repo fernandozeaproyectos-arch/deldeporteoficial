@@ -75,7 +75,7 @@ Cada bloque muestra la competición activa y permite cambiarla sin perder la pos
 `src/lib/analytics/power.ts` deriva Power, Ataque, Defensa y Momento del mismo modelo de goles de la temporada
 (`outlook-model.ts`). Usa todos los partidos confirmados de la competición, no los filtros de muestra ni condición, y no se
 publica hasta que el 75 % de los equipos tenga 5 partidos (50 % en Libertadores y Sudamericana, donde muchos clubes caen en las fases previas). `scripts/backtest-analytics-power.ts` lo valida sin datos futuros:
-3,558 partidos, Brier 0.587 frente a 0.635 de las frecuencias de la liga. El Momento no anticipa resultados (r = 0.035) y se
+3,749 partidos, Brier 0.587 frente a 0.634 de las frecuencias de la liga. El Momento no anticipa resultados (r = 0.036) y se
 presenta como descripción. Se descartó un índice de consistencia: no se mantiene entre partidos pares e impares (r = 0.06).
 Si cambian los archivos, repite el script y actualiza las cifras de `PowerRanking.tsx`.
 
@@ -85,7 +85,7 @@ Si cambian los archivos, repite el script y actualiza las cifras de `PowerRankin
 - Todo se calcula con partidos anteriores, también cuando el partido ya terminó. Los archivos abiertos no guardan la hora, así que se excluye el día completo del partido.
 - Con datos de API-Sports se mantiene el límite de cinco resultados visibles por club.
 - Las ligas europeas toman el calendario de API-Sports y el historial de los archivos abiertos. `clubIdentity` empareja los nombres; un club desconocido no se adivina: la página sale sin análisis y con `noindex`. **Al empezar cada temporada hay que revisar los ascensos** (`tests/analytics-match.test.ts`).
-- Se publica la estimación de local, empate y visitante (Brier 0.5874 frente a 0.6347 de la base, 3,558 partidos). **No** se publican probabilidades del modelo para goles ni marcador exacto: en la misma prueba no mejoraron de forma significativa a la frecuencia de la liga (más de 2.5: −0.0019 ± 0.0032; ambos anotan: −0.0012 ± 0.0027).
+- Se publica la estimación de local, empate y visitante (Brier 0.5874 frente a 0.6337 de la base, 3,749 partidos). **No** se publican probabilidades del modelo para goles ni marcador exacto: en la misma prueba no mejoraron de forma significativa a la frecuencia de la liga (más de 2.5: −0.0019 ± 0.0032; ambos anotan: −0.0012 ± 0.0027).
 - No hay marcador en vivo en esta página; remite a En Vivo.
 
 ## Enlaces desde el resto del portal
@@ -105,6 +105,13 @@ Si cambian los archivos, repite el script y actualiza las cifras de `PowerRankin
 - **Noveno campo de cada fila** (opcional): la fuente confirma el marcador, pero no el día. Un número es la jornada; `"2026-02/2026-05"` son los meses. La fecha de esa fila solo sirve para ordenar y **nunca se muestra** (`when()` en `format.ts`). Afecta a 7 partidos de Brasil, 93 de Arabia 2025/26 y 69 de Arabia 2026/27.
 - `FINISHED` en `football.ts` guarda el campeón de las temporadas terminadas: en lugar de probabilidades se muestra el campeón. Hay que quitar la línea al incorporar una temporada nueva y añadir la liga a `OUTLOOK_RULES`.
 - Las cuatro no están en `ALLOWED_LEAGUES`: no hay marcadores en vivo ni próximos partidos de ellas hasta que se autorice ampliar la sincronización.
+
+## Europa League y Conference League
+- Archivos `3.json` y `848.json`: 551 marcadores desde la fase de liga 2025/26 (Europa hasta el 10 de diciembre y Conference hasta el 17 de diciembre de 2026). Fuente: Wikipedia (CC BY-SA 4.0); los 468 de fase de liga coinciden en marcador y descanso con Jingbifen (CC BY 4.0) y las 35 eliminatorias a doble partido, con su resumen publicado. Siete partidos con prórroga quedan fuera. No incluyen fases previas.
+- Los clubes llevan el mismo nombre que en su liga o en la Champions para compartir ficha y escudo.
+- `OUTLOOK_RULES.matches` es el número de partidos de la fase de liga (8 y 6). La de la Conference ya terminó: sus cruces se simulan con las reglas de emparejamiento hasta el sorteo del 15 de enero de 2027.
+- En la Conference el modelo apenas iguala a la referencia (Brier 0.6138 frente a 0.6164, 79 partidos); la página lo avisa.
+- `calendar-europa.json` sale de `scripts/update-calendar.mjs`. La Conference (848) no está en `ALLOWED_LEAGUES`: no hay marcadores en vivo de ella.
 
 ## Clubes y jugadores
 - `bun scripts/build-profiles.ts [carpeta de caché]` rehace `catalog.json` con Wikidata (CC0) y las plantillas de Wikipedia. Sin menores, sin fotos ni datos económicos.

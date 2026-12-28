@@ -3,6 +3,10 @@ export const ARCHIVE_COVERAGE: Record<number, { last: string; matches: number }>
     "last": "2026-12-09",
     "matches": 294
   },
+  "3": {
+    "last": "2026-12-10",
+    "matches": 292
+  },
   "11": {
     "last": "2026-11-21",
     "matches": 314
@@ -54,5 +58,9 @@ export const ARCHIVE_COVERAGE: Record<number, { last: string; matches: number }>
   "307": {
     "last": "2026-12-21",
     "matches": 450
+  },
+  "848": {
+    "last": "2026-12-17",
+    "matches": 259
   }
 };

@@ -121,7 +121,7 @@ function PowerNotes({ least }: { least?: number }) {
         <strong className="text-analytics-ink">{tr("Cómo leerlo:")}</strong>{tr(" un Power de 60 significa que el modelo le calcula el 60% de los puntos posibles ante un rival promedio en cancha neutral. En ataque y defensa, 100 es el promedio de la liga y más alto es mejor. «Momento» son los puntos por partido que sacó de más o de menos en los últimos {0}, según sus rivales.", [FORM])}</p>
       <details>
         <summary className="min-h-8 cursor-pointer font-semibold text-analytics-signal">{tr("Qué tan fiable es")}</summary>
-        <p className="mt-1">{tr("Lo probamos con 3,558 partidos pasados, usando solo lo ocurrido antes de cada uno. Sin contar los empates, el equipo con mejor Power ganó 66 de cada 100. El Momento no sirvió para anticipar el siguiente resultado: describe lo que ya pasó. Es una estimación basada solo en marcadores; no conoce lesiones, fichajes ni alineaciones, y no es una recomendación de apuesta.{0}", [least !== undefined &&
+        <p className="mt-1">{tr("Lo probamos con 3,749 partidos pasados, usando solo lo ocurrido antes de cada uno. Sin contar los empates, el equipo con mejor Power ganó 65 de cada 100. El Momento no sirvió para anticipar el siguiente resultado: describe lo que ya pasó. Es una estimación basada solo en marcadores; no conoce lesiones, fichajes ni alineaciones, y no es una recomendación de apuesta.{0}", [least !== undefined &&
             least < 10 &&
             tr(" Aquí hay equipos con apenas {0} partidos en la temporada, así que su puesto puede cambiar rápido.", [least])])}</p>
       </details>

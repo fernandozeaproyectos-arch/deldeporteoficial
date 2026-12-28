@@ -4,6 +4,8 @@ import { powerRanking } from "./power";
 /** Analytics is observational: only confirmed regulation-time results are comparable. */
 export const ANALYTICS_LEAGUES = [
   { id: 2, name: "Champions League", region: "Europa" },
+  { id: 3, name: "Europa League", region: "Europa" },
+  { id: 848, name: "Conference League", region: "Europa" },
   { id: 262, name: "Liga MX", region: "México" },
   { id: 140, name: "LaLiga", region: "España" },
   { id: 39, name: "Premier League", region: "Inglaterra" },
@@ -25,7 +27,9 @@ export const CALENDAR_YEAR: ReadonlySet<number> = new Set([253, 128, 239, 71, 13
 export const seasonLabel = (league: number, season: number) =>
   CALENDAR_YEAR.has(league) ? String(season) : `${season}/${String(season + 1).slice(-2)}`;
 /** Cups whose clubs mostly play six to ten matches: samples and rankings start at five. */
-export const SHORT_CUPS: ReadonlySet<number> = new Set([13, 11]);
+export const SHORT_CUPS: ReadonlySet<number> = new Set([13, 11, 3, 848]);
+/** European cups open with one table of 36 clubs. */
+export const LEAGUE_PHASE: ReadonlySet<number> = new Set([2, 3, 848]);
 /** Competitions whose newest archived season is over, with its winner. Remove the line when a new season is added. */
 export const FINISHED: Record<number, { season: number; champion: string }> = {
   71: { season: 2026, champion: "Flamengo" },

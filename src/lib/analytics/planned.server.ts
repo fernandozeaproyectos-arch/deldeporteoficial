@@ -1,15 +1,16 @@
 import calendar from "./calendar.json";
 import champions from "./calendar-champions.json";
-import { PROVIDER_LEAGUES } from "./football";
+import europa from "./calendar-europa.json";
+import { LEAGUE_PHASE, PROVIDER_LEAGUES } from "./football";
 import { archiveSnapshot, displayName, hash } from "./football.server";
 import { clubIdentity } from "./provider.server";
 
 /** A match of the season calendar; without `kickoff`, its day and time are not confirmed. */
 export type Planned = { id: string; league: number; round: number | null; date: string; home: string; away: string; homeId: number; awayId: number; kickoff: string | null };
 type Row = [number, number | null, string, string, string, string?];
-const ROWS = [...calendar.rows, ...champions.rows] as Row[];
-/** The Champions League pauses for weeks between matchdays. */
-const DAYS = (league: number) => (league === 2 ? 35 : 21);
+const ROWS = [...calendar.rows, ...champions.rows, ...europa.rows] as Row[];
+/** European cups pause for weeks between matchdays. */
+const DAYS = (league: number) => (LEAGUE_PHASE.has(league) ? 35 : 21);
 const TTL = 10 * 60_000;
 type Pair = { league_id: number; home_team_name: string; away_team_name: string };
 const key = (league: number, home: string, away: string) => `${league}|${home}|${away}`;

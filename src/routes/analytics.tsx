@@ -301,7 +301,7 @@ function AnalyticsPage() {
 
           <section className="mt-4" aria-labelledby="analytics-leagues-title">
             <h2 id="analytics-leagues-title" className="mb-2 font-sans text-sm font-extrabold">{tr("Elige una competición")}</h2>
-            <div ref={strip} className="relative -mx-3 flex gap-2 overflow-x-auto px-3 pb-2 pt-1 sm:-mx-6 sm:px-6 xl:mx-0 xl:grid xl:grid-cols-7 xl:overflow-visible xl:px-0">
+            <div ref={strip} className="relative -mx-3 flex gap-2 overflow-x-auto px-3 pb-2 pt-1 sm:-mx-6 sm:px-6 xl:mx-0 xl:grid xl:grid-cols-8 xl:overflow-visible xl:px-0">
               {ANALYTICS_LEAGUES.map((l) => {
                 const active = filters.league === l.id;
                 return (

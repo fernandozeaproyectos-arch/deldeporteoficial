@@ -13,10 +13,12 @@ export type Result = {
 };
 export type OutlookRules =
   | { kind: "league"; relegated: number; playoff: number }
-  | { kind: "champions" };
+  | { kind: "champions"; matches: number };
 /** Leagues whose archive covers the current season. Playoff = the place that defends its spot in a play-off. */
 export const OUTLOOK_RULES: Record<number, OutlookRules> = {
-  2: { kind: "champions" },
+  2: { kind: "champions", matches: 8 },
+  3: { kind: "champions", matches: 8 },
+  848: { kind: "champions", matches: 6 },
   39: { kind: "league", relegated: 3, playoff: 0 },
   140: { kind: "league", relegated: 3, playoff: 0 },
   135: { kind: "league", relegated: 3, playoff: 0 },
@@ -170,7 +172,7 @@ export function simulate(
     if (rules.kind === "league") for (const [h, a] of fixtures) add(table, h, a, ...play(h, a));
     else {
       // The archive has no fixture list: missing league-phase rivals are drawn at random.
-      const left = played.map((x) => Math.max(0, 8 - x));
+      const left = played.map((x) => Math.max(0, rules.matches - x));
       while (left.some((x) => x > 0)) {
         const pool = names.map((_, i) => i).filter((i) => left[i] > 0);
         for (let i = pool.length - 1; i > 0; i--) {

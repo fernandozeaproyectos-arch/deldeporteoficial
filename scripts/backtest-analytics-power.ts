@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fit, type Result } from "../src/lib/analytics/outlook-model";
 import { expectedGoals, outcome, powerOf } from "../src/lib/analytics/power";
 
-const LEAGUES = [2, 39, 61, 78, 128, 135, 140, 239, 253, 262, 71, 13, 11, 307];
+const LEAGUES = [2, 3, 848, 39, 61, 78, 128, 135, 140, 239, 253, 262, 71, 13, 11, 307];
 type Case = {
   league: number;
   result: 0 | 1 | 2;

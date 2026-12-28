@@ -7,6 +7,8 @@ import a11 from "./archives/11.json";
 import a13 from "./archives/13.json";
 import a71 from "./archives/71.json";
 import a307 from "./archives/307.json";
+import a3 from "./archives/3.json";
+import a848 from "./archives/848.json";
 import a2 from "./archives/2.json";
 import a39 from "./archives/39.json";
 import a61 from "./archives/61.json";
@@ -18,7 +20,7 @@ import a239 from "./archives/239.json";
 import a253 from "./archives/253.json";
 import a262 from "./archives/262.json";
 
-const archives: Record<number, { license: string; retrieved: string; sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number; license?: string }>; rows: Array<Array<string | number | null>> }> = { 2:a2,39:a39,61:a61,78:a78,128:a128,135:a135,140:a140,239:a239,253:a253,262:a262,71:a71,13:a13,11:a11,307:a307 };
+const archives: Record<number, { license: string; retrieved: string; sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number; license?: string }>; rows: Array<Array<string | number | null>> }> = { 2:a2,3:a3,848:a848,39:a39,61:a61,78:a78,128:a128,135:a135,140:a140,239:a239,253:a253,262:a262,71:a71,13:a13,11:a11,307:a307 };
 const snapshots = new Map<number, { rows: Match[]; info: ArchiveInfo }>();
 export function hash(value: string) {
   let h = 2166136261;

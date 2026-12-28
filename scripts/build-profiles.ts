@@ -68,7 +68,7 @@ function squad(text) {
 }
 
 /** Football nationality, by the FIFA code (or English name) of the squad list. */
-const FIFA = "ESP España|MEX México|ARG Argentina|ENG Inglaterra|ITA Italia|COL Colombia|FRA Francia|USA Estados Unidos|GER Alemania|BRA Brasil|URU Uruguay|NED Países Bajos|POR Portugal|BEL Bélgica|MAR Marruecos|SEN Senegal|CAN Canadá|UKR Ucrania|NGA Nigeria|ECU Ecuador|CRO Croacia|CIV Costa de Marfil|SWE Suecia|SUI Suiza|JPN Japón|DEN Dinamarca|CMR Camerún|ALG Argelia|SCO Escocia|PAR Paraguay|PRY Paraguay|GRE Grecia|CHI Chile|VEN Venezuela|TUR Turquía|POL Polonia|NOR Noruega|NIR Irlanda del Norte|WAL Gales|SRB Serbia|HUN Hungría|GHA Ghana|AUT Austria|KOR Corea del Sur|GEO Georgia|SVK Eslovaquia|MNE Montenegro|MLI Malí|KOS Kosovo|GUI Guinea|EGY Egipto|CZE República Checa|ALB Albania|SVN Eslovenia|RUS Rusia|ROU Rumanía|ROM Rumanía|KEN Kenia|JAM Jamaica|IRL Irlanda|FIN Finlandia|DOM República Dominicana|CRC Costa Rica|COD República Democrática del Congo|DRC República Democrática del Congo|ARM Armenia|ZIM Zimbabue|UZB Uzbekistán|TUN Túnez|PER Perú|PAN Panamá|MKD Macedonia del Norte|LUX Luxemburgo|KAZ Kazajistán|ISR Israel|ISL Islandia|IDN Indonesia|HON Honduras|HAI Haití|GUA Guatemala|GNB Guinea-Bisáu|GLP Guadalupe|GAB Gabón|CTA República Centroafricana|CPV Cabo Verde|BUL Bulgaria|BIH Bosnia y Herzegovina|BFA Burkina Faso|KSA Arabia Saudita|SAU Arabia Saudita|BOL Bolivia|AUS Australia|QAT Catar|IRQ Irak|IRN Irán|JOR Jordania|GAM Gambia|ANG Angola|RSA Sudáfrica|CGO República del Congo|TOG Togo|BEN Benín|CUW Curazao|SUR Surinam|NZL Nueva Zelanda|CYP Chipre|BLR Bielorrusia|MTN Mauritania|COM Comoras|MOZ Mozambique|ZAM Zambia|SLE Sierra Leona|LBY Libia|SYR Siria|PLE Palestina|SLV El Salvador|CUB Cuba|EQG Guinea Ecuatorial|EST Estonia|LVA Letonia|LTU Lituania|AZE Azerbaiyán|MDA Moldavia|FRO Islas Feroe|MAD Madagascar|YEM Yemen|SDN Sudán|LBR Liberia|UGA Uganda|TAN Tanzania|RWA Ruanda|BDI Burundi|CHA Chad|MTQ Martinica|TRI Trinidad y Tobago|NCA Nicaragua|SLO Eslovenia|SPA España|Spain España|Italy Italia|Bolivia Bolivia|Venezuela Venezuela|Morocco Marruecos|Panama Panamá|Angola Angola|Portugal Portugal|Belgium Bélgica|Guinea Guinea|Haiti Haití|New Zealand Nueva Zelanda|NGR Nigeria|GIN Guinea|SER Serbia|Mexico México|Argentina Argentina|Brazil Brasil|Uruguay Uruguay|Colombia Colombia|Paraguay Paraguay|France Francia|Ecuador Ecuador|Chile Chile|Peru Perú";
+const FIFA = "NIG Níger|SUD Sudán|PHI Filipinas|KVX Kosovo|SWI Suiza|CHE Suiza|ESP España|MEX México|ARG Argentina|ENG Inglaterra|ITA Italia|COL Colombia|FRA Francia|USA Estados Unidos|GER Alemania|BRA Brasil|URU Uruguay|NED Países Bajos|POR Portugal|BEL Bélgica|MAR Marruecos|SEN Senegal|CAN Canadá|UKR Ucrania|NGA Nigeria|ECU Ecuador|CRO Croacia|CIV Costa de Marfil|SWE Suecia|SUI Suiza|JPN Japón|DEN Dinamarca|CMR Camerún|ALG Argelia|SCO Escocia|PAR Paraguay|PRY Paraguay|GRE Grecia|CHI Chile|VEN Venezuela|TUR Turquía|POL Polonia|NOR Noruega|NIR Irlanda del Norte|WAL Gales|SRB Serbia|HUN Hungría|GHA Ghana|AUT Austria|KOR Corea del Sur|GEO Georgia|SVK Eslovaquia|MNE Montenegro|MLI Malí|KOS Kosovo|GUI Guinea|EGY Egipto|CZE República Checa|ALB Albania|SVN Eslovenia|RUS Rusia|ROU Rumanía|ROM Rumanía|KEN Kenia|JAM Jamaica|IRL Irlanda|FIN Finlandia|DOM República Dominicana|CRC Costa Rica|COD República Democrática del Congo|DRC República Democrática del Congo|ARM Armenia|ZIM Zimbabue|UZB Uzbekistán|TUN Túnez|PER Perú|PAN Panamá|MKD Macedonia del Norte|LUX Luxemburgo|KAZ Kazajistán|ISR Israel|ISL Islandia|IDN Indonesia|HON Honduras|HAI Haití|GUA Guatemala|GNB Guinea-Bisáu|GLP Guadalupe|GAB Gabón|CTA República Centroafricana|CPV Cabo Verde|BUL Bulgaria|BIH Bosnia y Herzegovina|BFA Burkina Faso|KSA Arabia Saudita|SAU Arabia Saudita|BOL Bolivia|AUS Australia|QAT Catar|IRQ Irak|IRN Irán|JOR Jordania|GAM Gambia|ANG Angola|RSA Sudáfrica|CGO República del Congo|TOG Togo|BEN Benín|CUW Curazao|SUR Surinam|NZL Nueva Zelanda|CYP Chipre|BLR Bielorrusia|MTN Mauritania|COM Comoras|MOZ Mozambique|ZAM Zambia|SLE Sierra Leona|LBY Libia|SYR Siria|PLE Palestina|SLV El Salvador|CUB Cuba|EQG Guinea Ecuatorial|EST Estonia|LVA Letonia|LTU Lituania|AZE Azerbaiyán|MDA Moldavia|FRO Islas Feroe|MAD Madagascar|YEM Yemen|SDN Sudán|LBR Liberia|UGA Uganda|TAN Tanzania|RWA Ruanda|BDI Burundi|CHA Chad|MTQ Martinica|TRI Trinidad y Tobago|NCA Nicaragua|SLO Eslovenia|SPA España|Spain España|Italy Italia|Bolivia Bolivia|Venezuela Venezuela|Morocco Marruecos|Panama Panamá|Angola Angola|Portugal Portugal|Belgium Bélgica|Guinea Guinea|Haiti Haití|New Zealand Nueva Zelanda|NGR Nigeria|GIN Guinea|SER Serbia|Mexico México|Argentina Argentina|Brazil Brasil|Uruguay Uruguay|Colombia Colombia|Paraguay Paraguay|France Francia|Ecuador Ecuador|Chile Chile|Peru Perú";
 const NATIONS = new Map(FIFA.split("|").map((x) => { const [, code, name] = /^(New Zealand|\S+) (.+)$/.exec(x)!; return [code, name]; }));
 const unknown = new Set();
 function nation(code) { const k = code?.trim(); if (!k) return null; if (!NATIONS.has(k)) unknown.add(k); return NATIONS.get(k) ?? null; }
@@ -142,7 +142,7 @@ for (const c of CLUBS) {
       players[id] = { slug, name, full: f[0].pLabel === name ? null : f[0].pLabel, born: born[0], birthplace: one(f.filter((x) => !/hospital|clínica|maternidad/i.test(x.cityLabel ?? "")), "cityLabel")?.replace(/^Municipio de /, "") ?? null, countries: nations(s.nat, f), height: cm.length && Math.max(...cm) - Math.min(...cm) <= 3 ? Math.round(cm[0]) : null, line: s.line, no: s.no, club: c.slug,
         // Both sources place the player here today.
         confirmed: path.some((x) => x.item === q && x.to === null), career: path.map(({ item, ...x }) => x) };
-    } else if (players[id].club !== c.slug) { players[id].conflict = true; }
+    } else if (players[id].club !== c.slug) { (players[id].conflict ??= []).push(c.slug); }
     roster.push(id);
   }
   const caps = [...new Set(v.map((x) => Number(x.cap)).filter((n) => n >= 1000))];
@@ -151,7 +151,20 @@ for (const c of CLUBS) {
 // One coach cannot lead two clubs: the open data is late for at least one of them.
 for (const c of Object.values(clubs)) c.twice = c.coach && Object.values(clubs).filter((x) => x.coach === c.coach).length > 1;
 for (const c of Object.values(clubs)) { if (c.twice) c.coach = null; delete c.twice; }
-// A player listed by two clubs belongs to none until the sources agree.
+// A player listed by two clubs belongs to the only one where the dated career places them this year (a signing
+// announced for January is still at the old club); otherwise, to none until the sources agree.
+const thisYear = Number(today.slice(0, 4));
+for (const [id, p] of Object.entries(players)) {
+  if (!p.conflict) continue;
+  const at = (slug) => (spells.get(id) ?? []).some((x) => x.t === clubs[slug].item && year(x.from) !== null && year(x.from) <= thisYear && (until(x.to) === null || until(x.to) >= thisYear));
+  const now = [p.club, ...p.conflict].filter(at);
+  if (now.length !== 1) continue;
+  for (const slug of [p.club, ...p.conflict]) if (slug !== now[0]) clubs[slug].roster = clubs[slug].roster.filter((x) => x !== id);
+  if (now[0] !== p.club) { p.club = now[0]; p.no = squads.get(now[0]).find((x) => playerItems.get(x.title) === id)?.no ?? null; }
+  p.confirmed = (spells.get(id) ?? []).some((x) => x.t === clubs[now[0]].item && until(x.to) === null);
+  delete p.conflict;
+  console.log("en dos plantillas", p.name, "→", now[0]);
+}
 const bad = new Set(Object.keys(players).filter((id) => players[id].conflict));
 for (const id of bad) delete players[id];
 for (const c of Object.values(clubs)) c.roster = c.roster.filter((id) => !bad.has(id));

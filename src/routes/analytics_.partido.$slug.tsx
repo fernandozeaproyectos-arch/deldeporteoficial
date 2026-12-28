@@ -90,7 +90,7 @@ export const Route = createFileRoute("/analytics_/partido/$slug")({
     };
   },
   notFoundComponent: () => (
-    <Notice title={tr("Este partido no está disponible")}>{tr("Mostramos los partidos de los próximos días y los de las últimas semanas de nuestras catorce competiciones.")}</Notice>
+    <Notice title={tr("Este partido no está disponible")}>{tr("Mostramos los partidos de los próximos días y los de las últimas semanas de nuestras dieciséis competiciones.")}</Notice>
   ),
   errorComponent: () => <Notice title={tr("No pudimos cargar el partido")}>{tr("Inténtalo de nuevo en unos minutos.")}</Notice>,
   component: MatchPage,
@@ -190,7 +190,7 @@ function MatchPage() {
               </div>
             ))}
           </dl>
-          <p className="mt-4 text-xs leading-relaxed text-analytics-muted">{tr("Es una estimación, no una garantía ni una recomendación de apuesta. Solo conoce marcadores: ignora lesiones, alineaciones y fichajes. En 3,558 partidos pasados, cuando dio al local entre 60% y 70%, el local ganó el 64%.{0} +18.", [m.league.id === 253 && tr(" En la MLS la prueba fue corta y no permite confirmar que supere a las frecuencias de la liga.")])}</p>
+          <p className="mt-4 text-xs leading-relaxed text-analytics-muted">{tr("Es una estimación, no una garantía ni una recomendación de apuesta. Solo conoce marcadores: ignora lesiones, alineaciones y fichajes. En 3,749 partidos pasados, cuando dio al local entre 60% y 70%, el local ganó el 65%.{0} +18.", [m.league.id === 253 && tr(" En la MLS la prueba fue corta y no permite confirmar que supere a las frecuencias de la liga.")])}</p>
         </section>
       )}
 

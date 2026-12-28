@@ -1,7 +1,7 @@
 import catalogJson from "./catalog.json";
 import { CLUBS, DUELS, fanName, rivalsOf, type ClubEntry, type Line } from "./clubs";
 import { plain, score } from "./search";
-import { PROVIDER_LEAGUES, SHORT_CUPS, ANALYTICS_LEAGUES, confirmedMatches, teamGames, type Match } from "@/lib/analytics/football";
+import { LEAGUE_PHASE, PROVIDER_LEAGUES, SHORT_CUPS, ANALYTICS_LEAGUES, confirmedMatches, teamGames, type Match } from "@/lib/analytics/football";
 import { archiveSnapshot, getFootballAnalytics } from "@/lib/analytics/football.server";
 import { currentSeason, upcomingMatches } from "@/lib/analytics/provider.server";
 import { plannedMatches } from "@/lib/analytics/planned.server";
@@ -93,11 +93,11 @@ const seasonGames = (rows: Match[], id: number, now: number) => teamGames(confir
 /** Confirmed matches of the next days, and the ones still in the season calendar. */
 async function agenda(c: ClubEntry, now: number, thisSeason: Match[]) {
   const provider = PROVIDER_LEAGUES.has(c.league);
-  const next = (provider ? thisSeason.filter((r) => r.status_short === "NS") : (await Promise.all([...new Set([c.league, 2])].map(upcomingMatches))).flat())
+  const next = (provider ? thisSeason.filter((r) => r.status_short === "NS") : (await Promise.all([...new Set([c.league, ...LEAGUE_PHASE])].map(upcomingMatches))).flat())
     .filter((r) => Date.parse(r.kickoff_at) > now && Date.parse(r.kickoff_at) < now + 15 * DAY && (r.home_team_name === c.name || r.away_team_name === c.name))
     .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at)).slice(0, 5)
     .map((r) => ({ id: r.fixture_id, home: r.home_team_name, away: r.away_team_name, kickoff: r.kickoff_at, league: leagueOf(r.league_id).name }));
-  const planned = (await Promise.all((provider ? [] : [...new Set([c.league, 2])]).map(plannedMatches))).flat()
+  const planned = (await Promise.all((provider ? [] : [...new Set([c.league, ...LEAGUE_PHASE])]).map(plannedMatches))).flat()
     .filter((m) => [m.home, m.away].some((n) => n === c.name || (m.league === 2 && n === cupName(c))))
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
   return { next, planned };
@@ -119,7 +119,7 @@ async function performance(c: ClubEntry, now: number) {
   // The stored season of the provider leagues starts late: no table, totals or path are drawn from it.
   // A cup with qualifying rounds, groups and knockouts has no single table either.
   let table = null;
-  if (!provider && !SHORT_CUPS.has(c.league)) {
+  if (!provider && (LEAGUE_PHASE.has(c.league) || !SHORT_CUPS.has(c.league))) {
     const all = standings(thisSeason), at = all.findIndex((r) => r.id === id), row = all[at]!;
     const last = rows.filter((r) => r.season === season - 1), before = idIn(last, c.name);
     const path = pointsPath(thisSeason, id), old = before === null ? [] : pointsPath(last, before);
@@ -138,10 +138,13 @@ async function performance(c: ClubEntry, now: number) {
     };
   }
   const europe = !DOMESTIC_EUROPE.has(c.league) ? null : (() => {
-    const cl = archiveSnapshot(2).rows, latest = Math.max(...cl.map((r) => r.season ?? 0)), own = cl.filter((r) => r.season === latest), cid = idIn(own, cupName(c));
-    if (latest !== season || cid === null) return null;
+    for (const cup of LEAGUE_PHASE) {
+    const cl = archiveSnapshot(cup).rows, latest = Math.max(...cl.map((r) => r.season ?? 0)), own = cl.filter((r) => r.season === latest), cid = idIn(own, cup === 2 ? cupName(c) : c.name);
+    if (latest !== season || cid === null) continue;
     const all = standings(own), at = all.findIndex((r) => r.id === cid);
-    return { position: at + 1, teams: all.length, ...all[at]! };
+    return { cup: leagueOf(cup).name, position: at + 1, teams: all.length, ...all[at]! };
+    }
+    return null;
   })();
   const { next, planned } = await agenda(c, now, thisSeason);
   const rivals = (await Promise.all(rivalsOf(c.slug).map(async (r) => {
@@ -305,8 +308,8 @@ export const clubProfile = cached(buildClub);
 export const playerProfile = cached(buildPlayer);
 
 export function directory() {
-  // The Champions League only adds clubs whose own league is not covered: it comes after the leagues.
-  return [...ANALYTICS_LEAGUES].sort((a, b) => Number(a.id === 2) - Number(b.id === 2)).flatMap((l) => {
+  // European cups only add clubs whose own league is not covered: they come after the leagues.
+  return [...ANALYTICS_LEAGUES].sort((a, b) => Number(LEAGUE_PHASE.has(a.id)) - Number(LEAGUE_PHASE.has(b.id))).flatMap((l) => {
     const clubs = CLUBS.filter((c) => c.league === l.id);
     return clubs.length ? [{ league: { id: l.id, name: l.name, slug: LEAGUE_SLUGS[l.id]! }, clubs: clubs.map((c) => ({ slug: c.slug, name: c.name, city: catalog.clubs[c.slug]!.city, players: squadOf(c.slug)?.length ?? 0 })) }] : [];
   });
