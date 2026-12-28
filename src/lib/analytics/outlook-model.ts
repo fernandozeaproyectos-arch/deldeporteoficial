@@ -22,6 +22,7 @@ export const OUTLOOK_RULES: Record<number, OutlookRules> = {
   135: { kind: "league", relegated: 3, playoff: 0 },
   78: { kind: "league", relegated: 2, playoff: 1 },
   61: { kind: "league", relegated: 2, playoff: 1 },
+  307: { kind: "league", relegated: 3, playoff: 0 },
 };
 export type OutlookRow = {
   name: string;

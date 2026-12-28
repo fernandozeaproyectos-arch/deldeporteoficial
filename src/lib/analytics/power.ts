@@ -1,4 +1,4 @@
-import type { Match } from "./football";
+import { SHORT_CUPS, type Match } from "./football";
 import { fit, type Fit, type Result } from "./outlook-model";
 
 /**
@@ -26,6 +26,8 @@ export const TREND_DAYS = 28;
 export const MIN_SAMPLE = 5;
 /** Early in a season a table with only some of the clubs would mislead: it waits until most qualify. */
 export const MIN_SHARE = 0.75;
+/** In a cup with qualifying rounds many clubs leave after two matches and never qualify. */
+export const MIN_CUP_SHARE = 0.5;
 const DAY = 86400000;
 const round = (n: number, digits: number) => Math.round(n * 10 ** digits) / 10 ** digits;
 
@@ -107,7 +109,7 @@ export function powerRanking(matches: Match[]): PowerRow[] {
     return { model, rows };
   };
   const now = rank(matches, last);
-  if (!now || now.rows.length < MIN_SHARE * names.size) return [];
+  if (!now || now.rows.length < (SHORT_CUPS.has(matches[0].league_id) ? MIN_CUP_SHARE : MIN_SHARE) * names.size) return [];
   const cut = Date.parse(last) - TREND_DAYS * DAY;
   const earlier = matches.filter((m) => Date.parse(m.kickoff_at) <= cut);
   const before = earlier.length ? rank(earlier, new Date(cut).toISOString()) : null;

@@ -1,4 +1,4 @@
-import { locale } from "@/lib/i18n/core";
+import { locale, tr } from "@/lib/i18n/core";
 export const fmt = (n: number | null, digits = 1) =>
   n === null ? "—" : new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(n);
 export const day = (value: string | null) =>
@@ -10,6 +10,14 @@ export const day = (value: string | null) =>
         timeZone: "America/Mexico_City",
       }).format(new Date(value))
     : "—";
+/** The day of a match, or what is known of it when the source does not confirm the day. */
+export const when = (g: { date: string; when?: number | string }) => {
+  if (g.when === undefined) return day(g.date);
+  if (typeof g.when === "number") return tr("Jornada {0}", [g.when]);
+  const [from, to] = g.when.split("/").map((m) => new Date(m + "-15T12:00:00Z"));
+  const part = (d: Date, year = false) => new Intl.DateTimeFormat(locale(), { month: "short", ...(year && { year: "numeric" }), timeZone: "UTC" }).format(d);
+  return `${part(from)}–${part(to, true)}`;
+};
 /** Sequential brand-green scale for heat maps; 0–100 intensity. */
 export const heat = (value: number) => ({
   background: `color-mix(in srgb, #098926 ${value > 90 ? 100 : Math.round(4 + value * 0.9)}%, #FFFFFF)`,

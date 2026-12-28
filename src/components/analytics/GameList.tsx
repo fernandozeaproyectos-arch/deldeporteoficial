@@ -1,6 +1,6 @@
 import { tr } from "@/lib/i18n/core";
 import type { Game } from "@/lib/analytics/football";
-import { day } from "@/lib/analytics/format";
+import { when } from "@/lib/analytics/format";
 import { Club } from "./Club";
 
 export function GameList({ games, name }: { games: Game[]; name: string }) {
@@ -12,7 +12,7 @@ export function GameList({ games, name }: { games: Game[]; name: string }) {
         <li key={g.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 text-sm">
           <div className="min-w-0">
             <p className="font-semibold"><Club name={g.opponent} /></p>
-            <p className="mt-0.5 text-xs text-analytics-muted">{day(g.date)} · {g.venue === "home" ? tr("Local") : tr("Visitante")}</p>
+            <p className="mt-0.5 text-xs text-analytics-muted">{when(g)} · {g.venue === "home" ? tr("Local") : tr("Visitante")}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="font-sans text-lg font-extrabold tabular-nums" aria-label={tr("Marcador desde la perspectiva de {0}: {1} a {2}", [name, g.gf, g.ga])}>

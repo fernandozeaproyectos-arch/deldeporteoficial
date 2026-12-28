@@ -13,9 +13,25 @@ export const ANALYTICS_LEAGUES = [
   { id: 253, name: "MLS", region: "Estados Unidos y Canadá" },
   { id: 128, name: "Liga Argentina", region: "Argentina" },
   { id: 239, name: "Liga Colombia", region: "Colombia" },
+  { id: 71, name: "Brasileirão", region: "Brasil" },
+  { id: 13, name: "Copa Libertadores", region: "Sudamérica" },
+  { id: 11, name: "Copa Sudamericana", region: "Sudamérica" },
+  { id: 307, name: "Saudi Pro League", region: "Arabia Saudita" },
 ] as const;
 /** Their open archives stopped in May 2025: the current season comes from the portal's own match database. */
 export const PROVIDER_LEAGUES: ReadonlySet<number> = new Set([262, 253, 128, 239]);
+/** Seasons named by one year instead of two. */
+export const CALENDAR_YEAR: ReadonlySet<number> = new Set([253, 128, 239, 71, 13, 11]);
+export const seasonLabel = (league: number, season: number) =>
+  CALENDAR_YEAR.has(league) ? String(season) : `${season}/${String(season + 1).slice(-2)}`;
+/** Cups whose clubs mostly play six to ten matches: samples and rankings start at five. */
+export const SHORT_CUPS: ReadonlySet<number> = new Set([13, 11]);
+/** Competitions whose newest archived season is over, with its winner. Remove the line when a new season is added. */
+export const FINISHED: Record<number, { season: number; champion: string }> = {
+  71: { season: 2026, champion: "Flamengo" },
+  13: { season: 2026, champion: "Palmeiras" },
+  11: { season: 2026, champion: "Boca Juniors" },
+};
 export type WindowSize = 5 | 10 | 20;
 /** "split" compares team A at home with team B away; rankings then use every match. */
 export type Venue = "all" | "home" | "away" | "split";
@@ -33,12 +49,15 @@ export type Match = {
   away_score: number | null;
   half_home?: number | null;
   half_away?: number | null;
+  /** The source confirms the score but not the day: its round, or the months it was played in. */
+  when?: number | string;
   updated_at: string;
 };
 export type Team = { id: number; name: string; games: number };
 export type Game = {
   id: number;
   date: string;
+  when?: number | string;
   opponent: string;
   venue: "home" | "away";
   gf: number;
@@ -88,9 +107,9 @@ export type Summary = {
   away: { sample: number; wins: number; draws: number; losses: number };
 };
 export type ArchiveInfo = {
-  license: "CC0-1.0" | "CC0-1.0 + CC-BY-4.0";
+  license: "CC0-1.0" | "CC0-1.0 + CC-BY-4.0" | "CC-BY-SA-4.0";
   retrieved: string;
-  sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number; license?: "CC-BY-4.0" }>;
+  sources: Array<{ repo: string; path: string; blob: string; season: number; rows: number; totalEntries: number; excluded: number; license?: "CC-BY-4.0" | "CC-BY-SA-4.0" }>;
 };
 /** Model estimate for the rest of the season; `ids` links each club to the comparator. */
 export type Outlook = {
@@ -165,6 +184,7 @@ export function teamGames(matches: Match[], id: number, venue: Venue = "all"): G
       {
         id: r.fixture_id,
         date: r.kickoff_at,
+        ...(r.when !== undefined && { when: r.when }),
         opponent: home ? r.away_team_name : r.home_team_name,
         venue: home ? "home" : "away",
         gf,
@@ -482,7 +502,7 @@ export function buildAnalysis(
       updatedAt: latest,
       truncated,
     },
-    source: archive ? (archive.license === "CC0-1.0" ? "OpenFootball · archivos históricos de resultados (CC0-1.0)." : "OpenFootball (CC0-1.0) y Jingbifen (CC BY 4.0) · resultados de archivo.") : "Resultados de la temporada actual guardados por DelDeporte, con datos de API-Sports.",
+    source: archive ? (archive.license === "CC-BY-SA-4.0" ? archive.sources.some((s) => s.license === "CC-BY-4.0") ? "Wikipedia (CC BY-SA 4.0), OpenFootball (CC0-1.0) y Jingbifen (CC BY 4.0) · resultados contrastados entre sí." : archive.sources.some((s) => !s.license) ? "Wikipedia (CC BY-SA 4.0) y OpenFootball (CC0-1.0) · resultados contrastados entre sí." : "Wikipedia (CC BY-SA 4.0) · resultados contrastados con la tabla de cada temporada." : archive.license === "CC0-1.0" ? "OpenFootball · archivos históricos de resultados (CC0-1.0)." : "OpenFootball (CC0-1.0) y Jingbifen (CC BY 4.0) · resultados de archivo.") : "Resultados de la temporada actual guardados por DelDeporte, con datos de API-Sports.",
     methodology:
       "Solo partidos FT con ambos marcadores e IDs válidos. Ventanas de encuentros disponibles en esta competición; no incluye prórrogas ni penales. Local/visita se refiere a la designación de la fuente. Los parciales solo se calculan con marcadores de medio tiempo válidos. Los datos faltantes no se estiman.",
   };

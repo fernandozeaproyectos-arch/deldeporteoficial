@@ -4,7 +4,7 @@ import { titleCard } from "@/lib/share-cards";
 import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
 import { useState, type ReactNode } from "react";
 import { ShieldAlert, Trophy } from "lucide-react";
-import type { Analysis } from "@/lib/analytics/football";
+import { FINISHED, type Analysis } from "@/lib/analytics/football";
 import type { OutlookRow } from "@/lib/analytics/outlook-model";
 import { chance, day, fmt } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "./Club";
@@ -78,6 +78,23 @@ export function SeasonOutlook({
       {outlook?.kind === "league" || !outlook ? tr("Título y descenso") : tr("Camino al título")}
     </h2>
   );
+  const ended = data.archive && FINISHED[data.league.id];
+  if (!outlook && ended)
+    return (
+      <section className={box} aria-labelledby="outlook-title">
+        {label}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 id="outlook-title" className="mt-1 font-display text-3xl font-normal tracking-wide sm:text-4xl">{tr("Campeón {0}", [ended.season])}</h2>
+            <p className="mt-2 max-w-2xl text-sm text-analytics-muted">{tr("La temporada {0} ya terminó, así que no hay probabilidades de título que estimar. Compara a los equipos con todos sus resultados.", [ended.season])}</p>
+          </div>
+          <button type="button" onClick={() => { const team = data.teams.find((t) => t.name === ended.champion); if (team) onTeam(team.id); }} className="flex min-h-11 items-center gap-3 rounded-xl border border-analytics-gold bg-analytics-panel-strong p-3 text-left transition-transform motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-gold">
+            <TeamCrest name={ended.champion} className="size-14" />
+            <span className="min-w-0 text-xs text-analytics-muted">{data.league.name}<strong className="block font-display text-2xl font-normal leading-tight text-analytics-ink">{ended.champion}</strong></span>
+          </button>
+        </div>
+      </section>
+    );
   if (!outlook)
     return (
       <section className={box} aria-labelledby="outlook-title">

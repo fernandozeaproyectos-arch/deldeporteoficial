@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import catalog from "../src/lib/profiles/catalog.json";
 import { CLUBS } from "../src/lib/profiles/clubs";
 import { score, typos } from "../src/lib/profiles/search";
-import { ageOn, directory, isAbout, pointsPath, searchProfiles, squadFigures, squadOf, standings } from "../src/lib/profiles/profiles.server";
+import { ageOn, directory, isAbout, nearlyComplete, pointsPath, searchProfiles, squadFigures, squadOf, standings } from "../src/lib/profiles/profiles.server";
 import { joinSpells } from "../src/components/profiles/Career";
 import { archiveSnapshot } from "../src/lib/analytics/football.server";
 import { PROVIDER_LEAGUES } from "../src/lib/analytics/football";
@@ -28,6 +28,9 @@ describe("catálogo de perfiles", () => {
   test("una plantilla incompleta no se publica", () => {
     expect(squadOf("real-madrid")!.length).toBeGreaterThan(20);
     expect(squadOf("millonarios")).toBeNull();
+    // Most of the squad is known: it is listed, without averages.
+    expect(squadOf("al-nassr")!.some((p) => p.slug === "cristiano-ronaldo")).toBe(true);
+    expect([nearlyComplete("al-nassr"), nearlyComplete("sao-paulo"), nearlyComplete("flamengo")]).toEqual([false, false, true]);
     expect(directory().flatMap((g) => g.clubs).length).toBe(CLUBS.length);
   });
 });
@@ -63,6 +66,7 @@ describe("buscador y noticias", () => {
     expect(isAbout(p, "Kylian Mbappé firma un doblete")).toBe(true);
     expect(isAbout(p, "Mbappé rescata al Real Madrid")).toBe(true);
     expect(isAbout(p, "Ethan Mbappé brilla con el Lille")).toBe(false);
+    expect(isAbout(p, "Mbappé, protagonista del Lille contra el Real Madrid")).toBe(false);
     expect(isAbout(v, "Junior de Barranquilla ganó al Real Cartagena")).toBe(false);
   });
 });

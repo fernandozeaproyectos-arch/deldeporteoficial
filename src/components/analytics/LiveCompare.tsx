@@ -6,7 +6,7 @@ import { ArrowRight, Calculator, ChevronUp } from "lucide-react";
 import { TeamCrest } from "./Club";
 import type { Fixture } from "@/lib/football";
 import type { CompareCard } from "@/lib/analytics/compare-card";
-import { day, fmt } from "@/lib/analytics/format";
+import { day, when, fmt } from "@/lib/analytics/format";
 import { matchSlug, roundLabel } from "@/lib/analytics/match-link";
 import { matchCompare } from "@/lib/analytics/page.functions";
 
@@ -153,8 +153,8 @@ function Figures({ card, state }: { card: CompareCard; state: "prox" | "live" | 
               {s.games.length ? (
                 <ol className="mt-2 grid grid-cols-5 gap-1.5">
                   {s.games.map((g, n) => (
-                    <li key={g.id} title={tr("{0} {1} a {2} ante {3}, {4}", [tr(RESULT[g.result][0]), g.gf, g.ga, g.opponent, day(g.date)])} className="analytics-cell flex min-w-0 flex-col items-center gap-1 rounded-lg border border-analytics-line bg-analytics-panel px-0.5 py-2" style={{ animationDelay: `${n * 70}ms` }}>
-                      <span className="sr-only">{tr("{0} {1} a {2} ante {3}, {4}", [tr(RESULT[g.result][0]), g.gf, g.ga, g.opponent, day(g.date)])}</span>
+                    <li key={g.id} title={tr("{0} {1} a {2} ante {3}, {4}", [tr(RESULT[g.result][0]), g.gf, g.ga, g.opponent, when(g)])} className="analytics-cell flex min-w-0 flex-col items-center gap-1 rounded-lg border border-analytics-line bg-analytics-panel px-0.5 py-2" style={{ animationDelay: `${n * 70}ms` }}>
+                      <span className="sr-only">{tr("{0} {1} a {2} ante {3}, {4}", [tr(RESULT[g.result][0]), g.gf, g.ga, g.opponent, when(g)])}</span>
                       <span aria-hidden="true" className="contents">
                         <TeamCrest name={g.opponent} className="size-7" />
                         <span className="text-xs font-extrabold tabular-nums">{g.gf}–{g.ga}</span>

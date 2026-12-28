@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ANALYTICS_LEAGUES, PROVIDER_LEAGUES } from "./football";
+import { ANALYTICS_LEAGUES, PROVIDER_LEAGUES, SHORT_CUPS } from "./football";
 export const analyticsQuery = z
   .object({
     league: z.coerce
@@ -36,7 +36,7 @@ export function analyticsPageSearch(input: Record<string, unknown>) {
  * the public API retains its strict schema for direct requests. */
 export function analyticsPageFilters(input: Record<string, unknown>) {
   const filters = analyticsQuery.parse(analyticsPageSearch(input));
-  // Their stored season is still short: with ten matches most clubs would drop out of the rankings.
-  if (input.window === undefined && PROVIDER_LEAGUES.has(filters.league)) filters.window = 5;
+  // Their season is still short, or is a cup: with ten matches most clubs would drop out of the rankings.
+  if (input.window === undefined && (PROVIDER_LEAGUES.has(filters.league) || SHORT_CUPS.has(filters.league))) filters.window = 5;
   return filters;
 }

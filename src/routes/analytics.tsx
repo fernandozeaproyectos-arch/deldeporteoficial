@@ -23,10 +23,12 @@ import {
   type Venue,
   type WindowSize,
   type Baseline,
+  FINISHED,
+  seasonLabel,
 } from "@/lib/analytics/football";
 import type { PublicAnalysis as Analysis } from "@/lib/analytics/public-view";
 import { analyticsPageFilters, analyticsPageSearch } from "@/lib/analytics/query";
-import { day, fmt, heat, kickoffTime } from "@/lib/analytics/format";
+import { day, fmt, heat, kickoffTime, when } from "@/lib/analytics/format";
 import { Club, TeamCrest } from "@/components/analytics/Club";
 import { SeasonOutlook } from "@/components/analytics/SeasonOutlook";
 import { PowerDuel, PowerRanking } from "@/components/analytics/PowerRanking";
@@ -277,7 +279,7 @@ function AnalyticsPage() {
                 </div>
                 <h1 className="mt-3 max-w-3xl font-display text-3xl font-normal leading-none tracking-wide sm:text-5xl">
                   {own || search.league ? (
-                    <>{league.name}: <span className="text-analytics-gold">{PROVIDER_LEAGUES.has(league.id) || isStale(league.id) ? tr("estadísticas, goles y rachas") : tr("estadísticas y probabilidades")}</span></>
+                    <>{league.name}: <span className="text-analytics-gold">{PROVIDER_LEAGUES.has(league.id) || FINISHED[league.id] || isStale(league.id) ? tr("estadísticas, goles y rachas") : tr("estadísticas y probabilidades")}</span></>
                   ) : (
                     <>{tr("Inteligencia avanzada ")}<span className="text-analytics-gold">{tr("detrás de cada jugada.")}</span></>
                   )}
@@ -287,7 +289,7 @@ function AnalyticsPage() {
                 </p>
               </div>
               <div className="hidden flex-wrap items-center gap-2 md:flex md:justify-end">
-                <span className="rounded-full border border-analytics-line bg-analytics-panel/70 px-3 py-2 text-xs font-semibold text-analytics-muted">{tr("10 competiciones")}</span>
+                <span className="rounded-full border border-analytics-line bg-analytics-panel/70 px-3 py-2 text-xs font-semibold text-analytics-muted">{tr("{0} competiciones", [ANALYTICS_LEAGUES.length])}</span>
                 <Link
                   to="/resultados"
                   className="flex items-center gap-1.5 rounded-full border border-analytics-signal bg-analytics-signal px-3 py-2 text-xs font-bold text-analytics-signal-ink transition-colors hover:bg-analytics-signal/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal"
@@ -299,7 +301,7 @@ function AnalyticsPage() {
 
           <section className="mt-4" aria-labelledby="analytics-leagues-title">
             <h2 id="analytics-leagues-title" className="mb-2 font-sans text-sm font-extrabold">{tr("Elige una competición")}</h2>
-            <div ref={strip} className="relative -mx-3 flex gap-2 overflow-x-auto px-3 pb-2 pt-1 sm:-mx-6 sm:px-6 xl:mx-0 xl:grid xl:grid-cols-10 xl:overflow-visible xl:px-0">
+            <div ref={strip} className="relative -mx-3 flex gap-2 overflow-x-auto px-3 pb-2 pt-1 sm:-mx-6 sm:px-6 xl:mx-0 xl:grid xl:grid-cols-7 xl:overflow-visible xl:px-0">
               {ANALYTICS_LEAGUES.map((l) => {
                 const active = filters.league === l.id;
                 return (
@@ -377,7 +379,7 @@ function AnalyticsPage() {
                   <option value="">{PROVIDER_LEAGUES.has(filters.league) ? tr("Actual") : tr("Todas")}</option>
                   {[...new Set([...(data?.seasons ?? []), ...(filters.season ? [filters.season] : [])])].map((n) => (
                     <option key={n} value={n}>
-                      {[253, 128, 239].includes(filters.league) ? n : `${n}/${String(n + 1).slice(-2)}`}
+                      {seasonLabel(filters.league, n)}
                     </option>
                   ))}
                 </select>
@@ -542,7 +544,7 @@ function AnalyticsPage() {
                 </dl>
               </section>
 
-              {data.archive && (
+              {data.archive && !FINISHED[data.league.id] && (
                 <p className="mt-3 text-xs leading-relaxed text-analytics-muted sm:text-sm">{tr("Historial parcial y archivado hasta {0}. La ausencia de partidos posteriores no significa que no se hayan disputado. Para actividad actual consulta ", [day(data.coverage.last)])}<Link to="/resultados" className="font-semibold text-analytics-signal underline underline-offset-2">{tr("Resultados")}</Link>.
                 </p>
               )}
@@ -557,7 +559,8 @@ function AnalyticsPage() {
                 <p className="mt-2">{tr(data.source)}</p>
                 {data.archive && (
                   <p className="mt-1 break-words">{tr("Licencias: ")}<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">{tr("CC0 1.0")}</a>
-                    {data.archive.license !== "CC0-1.0" && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">{tr("CC BY 4.0")}</a> · <a href="https://jingbifen.net" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">{tr("Jingbifen (jingbifen.net)")}</a></>}
+                    {data.archive.license === "CC-BY-SA-4.0" && <> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">{tr("CC BY-SA 4.0")}</a></>}
+                    {data.archive.sources.some((s) => s.license === "CC-BY-4.0") && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">{tr("CC BY 4.0")}</a> · <a href="https://jingbifen.net" target="_blank" rel="noreferrer" className="font-semibold text-analytics-signal underline underline-offset-2">{tr("Jingbifen (jingbifen.net)")}</a></>}
                   </p>
                 )}
                 <p className="mt-2">
@@ -573,10 +576,10 @@ function AnalyticsPage() {
                     {data.archive && (
                       <>
                         <p>
-                          {data.archive.license !== "CC0-1.0" && <>{tr("Fechas convertidas de Beijing a la jornada europea; nombres normalizados y registros repetidos excluidos. ")}</>}{tr("Escudos: marcas de cada club, solo con fines de identificación · datos de archivo, no de la API de resultados en vivo.")}</p>
+                          {data.archive.license === "CC-BY-SA-4.0" && <>{tr("Marcadores de los 90 minutos, contrastados entre fuentes. Cuando la fuente confirma el resultado pero no el día, se indica la jornada o los meses en que se jugó y el orden es aproximado. ")}</>}{data.archive.license === "CC0-1.0 + CC-BY-4.0" && <>{tr("Fechas convertidas de Beijing a la jornada europea; nombres normalizados y registros repetidos excluidos. ")}</>}{tr("Escudos: marcas de cada club, solo con fines de identificación · datos de archivo, no de la API de resultados en vivo.")}</p>
                         {data.archive.sources.map((src) => (
                           <p key={`${src.repo}/${src.path}/${src.blob}`} className="break-words">
-                            <a target="_blank" rel="noreferrer" href={`https://github.com/${src.repo}/blob/${src.license ? "HEAD" : "master"}/${src.path}`} className="text-analytics-signal underline underline-offset-2">{src.repo} / {src.path}</a>{tr(" · {0} marcadores incorporados de {1} registros {2}", [src.rows, src.totalEntries, src.license ? tr("de la competición; CC BY 4.0") : tr("del archivo; CC0")])}</p>
+                            <a target="_blank" rel="noreferrer" href={src.license === "CC-BY-SA-4.0" ? `https://${src.repo}/wiki/Special:Permalink/${src.blob}` : `https://github.com/${src.repo}/blob/${src.license ? "HEAD" : "master"}/${src.path}`} className="text-analytics-signal underline underline-offset-2">{src.repo} / {src.path}</a>{src.rows === 0 ? tr(" · {0} marcadores usados para contrastar", [src.totalEntries]) : tr(" · {0} marcadores incorporados de {1} registros {2}", [src.rows, src.totalEntries, src.license === "CC-BY-SA-4.0" ? tr("de la competición; CC BY-SA 4.0") : src.license ? tr("de la competición; CC BY 4.0") : tr("del archivo; CC0")])}</p>
                         ))}
                       </>
                     )}
@@ -883,7 +886,7 @@ function GoalMatrix({ summary, name }: { summary: Summary; name: string }) {
       <h3 className="font-sans text-sm font-bold"><Club name={name} /> <span className="font-normal text-analytics-muted">{tr("· mapa de goles")}</span></h3>
       <div className="mt-3 grid grid-cols-5 gap-1">
         {games.map((g) => (
-          <div key={g.id} title={`${g.opponent} · ${g.gf}-${g.ga} · ${day(g.date)}`} className="rounded p-2 text-center text-sm font-bold tabular-nums" style={heat(Math.min(g.gf + g.ga, 5) * 20)}>
+          <div key={g.id} title={`${g.opponent} · ${g.gf}-${g.ga} · ${when(g)}`} className="rounded p-2 text-center text-sm font-bold tabular-nums" style={heat(Math.min(g.gf + g.ga, 5) * 20)}>
             {g.gf + g.ga}
             <span className="block text-[11px] font-normal">{g.gf}-{g.ga}</span>
           </div>
@@ -962,7 +965,7 @@ function Comparison({ data }: { data: Analysis }) {
               <span className="text-[11px] text-analytics-muted">{tr("Muestra: {0}/{1} · {2} disponibles", [x.sample, x.requested, x.totalAvailable])}</span>
             </div>
             <h3 className="mt-3 break-words font-sans text-xl font-extrabold tracking-tight sm:text-2xl"><Club name={team.name} crest="size-12" className="gap-3" /></h3>
-            <p className="mt-1 text-xs text-analytics-muted">{day(x.first)} – {day(x.last)}</p>
+            <p className="mt-1 text-xs text-analytics-muted">{x.games.length === x.sample && x.sample ? <>{when(x.games.at(-1)!)} – {when(x.games[0])}</> : <>{day(x.first)} – {day(x.last)}</>}</p>
             {x.sample < x.requested && <p className="mt-2 text-xs font-semibold text-analytics-muted">{tr("Historial insuficiente para la ventana completa.")}</p>}
 
             <dl className="mt-4 grid grid-cols-3 gap-2 border-y border-analytics-line py-4">

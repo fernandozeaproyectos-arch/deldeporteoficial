@@ -32,7 +32,7 @@ const base = { league: 262, window: 5, venue: "all" };
 test("the requested competitions are prioritized exactly, Colombia uses fixture ID 239", () =>
   assert.deepEqual(
     ANALYTICS_LEAGUES.map((l) => l.id),
-    [2, 262, 140, 39, 135, 78, 61, 253, 128, 239],
+    [2, 262, 140, 39, 135, 78, 61, 253, 128, 239, 71, 13, 11, 307],
   ));
 test("strict query accepts only supported leagues, windows and bounded IDs", () => {
   assert.equal(analyticsQuery.parse({ league: "239", window: "20" }).window, 20);
@@ -168,7 +168,7 @@ test("radar frequencies use only confirmed scores and half-time denominators", (
   assert.equal(data.radar.find(x=>x.id==="firstHalf").entries.length,0);
 });
 
-test("the isolated beta provides all ten licensed archives with matching coverage and no upcoming games", async () => {
+test("the isolated beta provides all fourteen licensed archives with matching coverage and no upcoming games", async () => {
   const { archiveSnapshot,getFootballAnalytics }=await import("../src/lib/analytics/football.server.ts");
   const { ARCHIVE_COVERAGE }=await import("../src/lib/analytics/archive-catalog.ts");
   let total=0;
@@ -177,8 +177,8 @@ test("the isolated beta provides all ten licensed archives with matching coverag
   try {
     for(const league of ANALYTICS_LEAGUES) {
       const {rows,info}=archiveSnapshot(league.id);
-      assert.ok(["CC0-1.0", "CC0-1.0 + CC-BY-4.0"].includes(info.license));
-      assert.ok(info.sources.every(x=>/^[0-9a-f]{40}$/.test(x.blob) && (x.repo.startsWith("openfootball/") || (x.repo === "marksixdata/football-basketball-results" && x.license === "CC-BY-4.0"))));
+      assert.ok(["CC0-1.0", "CC0-1.0 + CC-BY-4.0", "CC-BY-SA-4.0"].includes(info.license));
+      assert.ok(info.sources.every(x=>(/^(en|fr)\.wikipedia\.org$/.test(x.repo) && x.license === "CC-BY-SA-4.0" && info.license === "CC-BY-SA-4.0" && /^\d+$/.test(x.blob)) || /^[0-9a-f]{40}$/.test(x.blob) && (x.repo.startsWith("openfootball/") || (x.repo === "marksixdata/football-basketball-results" && x.license === "CC-BY-4.0"))));
       assert.ok(rows.length>0);
       assert.equal(new Set(rows.map(x=>x.fixture_id)).size,rows.length);
       for(const row of rows) {
@@ -197,7 +197,7 @@ test("the isolated beta provides all ten licensed archives with matching coverag
       total+=rows.length;
     }
   } finally {globalThis.fetch=oldFetch;}
-  assert.equal(total,3503);
+  assert.equal(total,5337);
 });
 
 test("page render accepts tracking parameters and preserves valid filters even when others are invalid", () => {
@@ -380,4 +380,34 @@ test("power ranking ignores window and venue, and never sees matches after a sel
   assert.deepEqual(power({ window: 5 }), power({ window: 20, venue: "home" }));
   const later = make(99, { kickoff_at: new Date(now + 86400000).toISOString(), home_team_id: 6, away_team_id: 1, home_score: 9 });
   assert.deepEqual(powerRanking(confirmedMatches([...rows, later], now)), powerRanking(confirmedMatches(rows, now)));
+});
+
+test("the South American and Saudi archives are complete and agree with the published tables", async () => {
+  const { archiveSnapshot } = await import("../src/lib/analytics/football.server.ts");
+  const { FINISHED } = await import("../src/lib/analytics/football.ts");
+  const { standings } = await import("../src/lib/profiles/profiles.server.ts");
+  const season = (id, y) => archiveSnapshot(id).rows.filter((r) => r.season === y);
+  assert.deepEqual([71, 13, 11, 307].map((id) => [season(id, 2025).length, season(id, 2026).length]), [[380, 380], [155, 155], [157, 157], [306, 144]]);
+  for (const id of [71, 13, 11, 307]) for (const r of season(id, 2026)) if (r.half_home != null) assert.ok(r.half_home <= r.home_score && r.half_away <= r.away_score);
+  const brazil = standings(season(71, 2026));
+  assert.deepEqual([brazil[0].name, brazil[0].points, brazil[0].gf - brazil[0].ga], ["Flamengo", 82, 43]);
+  assert.equal(brazil[0].name, FINISHED[71].champion);
+  assert.deepEqual(brazil.slice(-4).map((r) => r.name), ["Botafogo", "Internacional", "Remo", "Chapecoense"]);
+  assert.equal(brazil.reduce((n, r) => n + r.gf, 0), 1011);
+  for (const id of [13, 11]) {
+    const last = season(id, 2026).at(-1), winner = last.home_score > last.away_score ? last.home_team_name : last.away_team_name;
+    assert.equal(winner, FINISHED[id].champion);
+  }
+});
+test("a match without a confirmed day shows its round or months, never a date", async () => {
+  const { archiveSnapshot } = await import("../src/lib/analytics/football.server.ts");
+  const { teamGames } = await import("../src/lib/analytics/football.ts");
+  const { when } = await import("../src/lib/analytics/format.ts");
+  const count = (id, y) => archiveSnapshot(id).rows.filter((r) => r.season === y && r.when !== undefined).length;
+  assert.deepEqual([count(71, 2025) + count(71, 2026), count(307, 2025), count(307, 2026)], [7, 93, 69]);
+  const rows = archiveSnapshot(307).rows, open = rows.find((r) => typeof r.when === "number");
+  const game = teamGames(rows, open.home_team_id).find((g) => g.id === open.fixture_id);
+  assert.equal(when(game), "Jornada " + open.when);
+  assert.match(when({ date: "2026-03-27T12:00:00Z", when: "2026-02/2026-05" }), /^feb.*–may.* 2026$/);
+  assert.equal(when({ date: "2026-12-21T12:00:00Z" }).includes("2026"), true);
 });

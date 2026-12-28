@@ -1,6 +1,6 @@
 import { tr } from "@/lib/i18n/core";
 /** Competitions with match pages. Kept apart from the engine so other sections can link cheaply. */
-export const MATCH_LEAGUES: ReadonlySet<number> = new Set([2, 262, 140, 39, 135, 78, 61, 253, 128, 239]);
+export const MATCH_LEAGUES: ReadonlySet<number> = new Set([2, 262, 140, 39, 135, 78, 61, 253, 128, 239, 71, 13, 11, 307]);
 
 const plain = (name: string) =>
   name

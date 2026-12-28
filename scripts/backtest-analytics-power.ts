@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fit, type Result } from "../src/lib/analytics/outlook-model";
 import { expectedGoals, outcome, powerOf } from "../src/lib/analytics/power";
 
-const LEAGUES = [2, 39, 61, 78, 128, 135, 140, 239, 253, 262];
+const LEAGUES = [2, 39, 61, 78, 128, 135, 140, 239, 253, 262, 71, 13, 11, 307];
 type Case = {
   league: number;
   result: 0 | 1 | 2;
@@ -20,7 +20,9 @@ for (const league of LEAGUES) {
   const { rows } = JSON.parse(
     readFileSync(`src/lib/analytics/archives/${league}.json`, "utf8"),
   ) as { rows: unknown[][] };
+  // Without a confirmed day a match could leak into the past of another one.
   const all = rows
+    .filter((r) => r[8] === undefined)
     .map(([season, date, home, away, hg, ag]) => ({ season, date, home, away, hg, ag }) as Result)
     .sort((a, b) => a.date.localeCompare(b.date));
   for (const day of [...new Set(all.map((r) => r.date))]) {

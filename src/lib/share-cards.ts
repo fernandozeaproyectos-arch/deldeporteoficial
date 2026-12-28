@@ -11,7 +11,7 @@ import { footballLabel, footballRegion } from "./football-region";
 import { publicSectionMeta } from "./public-sections";
 import type { ShareCard, StoryCard } from "./share-card";
 
-const sourceOf = (archive: { license: string } | null) => tr("Datos: {0}.", [!archive ? "API-Sports" : archive.license === "CC0-1.0" ? tr("OpenFootball (CC0)") : tr("OpenFootball (CC0) y Jingbifen, jingbifen.net (CC BY 4.0)")]);
+const sourceOf = (archive: { license: string; sources: Array<{ license?: string }> } | null) => tr("Datos: {0}.", [!archive ? "API-Sports" : archive.license === "CC-BY-SA-4.0" ? archive.sources.some((s) => s.license === "CC-BY-4.0") ? tr("Wikipedia (CC BY-SA 4.0), OpenFootball (CC0) y Jingbifen, jingbifen.net (CC BY 4.0)") : archive.sources.some((s) => !s.license) ? tr("Wikipedia (CC BY-SA 4.0) y OpenFootball (CC0)") : tr("Wikipedia (CC BY-SA 4.0)") : archive.license === "CC0-1.0" ? tr("OpenFootball (CC0)") : tr("OpenFootball (CC0) y Jingbifen, jingbifen.net (CC BY 4.0)")]);
 const PAST = (last: string | null) => tr("Partidos ya jugados hasta el {0}. No es un pronóstico. +18.", [day(last)]);
 
 export function comparisonCard(data: Analysis, nameA: string, nameB: string): ShareCard {

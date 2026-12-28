@@ -68,8 +68,8 @@ function squad(text) {
 }
 
 /** Football nationality, by the FIFA code (or English name) of the squad list. */
-const FIFA = "ESP España|MEX México|ARG Argentina|ENG Inglaterra|ITA Italia|COL Colombia|FRA Francia|USA Estados Unidos|GER Alemania|BRA Brasil|URU Uruguay|NED Países Bajos|POR Portugal|BEL Bélgica|MAR Marruecos|SEN Senegal|CAN Canadá|UKR Ucrania|NGA Nigeria|ECU Ecuador|CRO Croacia|CIV Costa de Marfil|SWE Suecia|SUI Suiza|JPN Japón|DEN Dinamarca|CMR Camerún|ALG Argelia|SCO Escocia|PAR Paraguay|PRY Paraguay|GRE Grecia|CHI Chile|VEN Venezuela|TUR Turquía|POL Polonia|NOR Noruega|NIR Irlanda del Norte|WAL Gales|SRB Serbia|HUN Hungría|GHA Ghana|AUT Austria|KOR Corea del Sur|GEO Georgia|SVK Eslovaquia|MNE Montenegro|MLI Malí|KOS Kosovo|GUI Guinea|EGY Egipto|CZE República Checa|ALB Albania|SVN Eslovenia|RUS Rusia|ROU Rumanía|ROM Rumanía|KEN Kenia|JAM Jamaica|IRL Irlanda|FIN Finlandia|DOM República Dominicana|CRC Costa Rica|COD República Democrática del Congo|DRC República Democrática del Congo|ARM Armenia|ZIM Zimbabue|UZB Uzbekistán|TUN Túnez|PER Perú|PAN Panamá|MKD Macedonia del Norte|LUX Luxemburgo|KAZ Kazajistán|ISR Israel|ISL Islandia|IDN Indonesia|HON Honduras|HAI Haití|GUA Guatemala|GNB Guinea-Bisáu|GLP Guadalupe|GAB Gabón|CTA República Centroafricana|CPV Cabo Verde|BUL Bulgaria|BIH Bosnia y Herzegovina|BFA Burkina Faso|Mexico México|Argentina Argentina|Brazil Brasil|Uruguay Uruguay|Colombia Colombia|Paraguay Paraguay|France Francia|Ecuador Ecuador|Chile Chile|Peru Perú";
-const NATIONS = new Map(FIFA.split("|").map((x) => [x.slice(0, x.indexOf(" ")), x.slice(x.indexOf(" ") + 1)]));
+const FIFA = "ESP España|MEX México|ARG Argentina|ENG Inglaterra|ITA Italia|COL Colombia|FRA Francia|USA Estados Unidos|GER Alemania|BRA Brasil|URU Uruguay|NED Países Bajos|POR Portugal|BEL Bélgica|MAR Marruecos|SEN Senegal|CAN Canadá|UKR Ucrania|NGA Nigeria|ECU Ecuador|CRO Croacia|CIV Costa de Marfil|SWE Suecia|SUI Suiza|JPN Japón|DEN Dinamarca|CMR Camerún|ALG Argelia|SCO Escocia|PAR Paraguay|PRY Paraguay|GRE Grecia|CHI Chile|VEN Venezuela|TUR Turquía|POL Polonia|NOR Noruega|NIR Irlanda del Norte|WAL Gales|SRB Serbia|HUN Hungría|GHA Ghana|AUT Austria|KOR Corea del Sur|GEO Georgia|SVK Eslovaquia|MNE Montenegro|MLI Malí|KOS Kosovo|GUI Guinea|EGY Egipto|CZE República Checa|ALB Albania|SVN Eslovenia|RUS Rusia|ROU Rumanía|ROM Rumanía|KEN Kenia|JAM Jamaica|IRL Irlanda|FIN Finlandia|DOM República Dominicana|CRC Costa Rica|COD República Democrática del Congo|DRC República Democrática del Congo|ARM Armenia|ZIM Zimbabue|UZB Uzbekistán|TUN Túnez|PER Perú|PAN Panamá|MKD Macedonia del Norte|LUX Luxemburgo|KAZ Kazajistán|ISR Israel|ISL Islandia|IDN Indonesia|HON Honduras|HAI Haití|GUA Guatemala|GNB Guinea-Bisáu|GLP Guadalupe|GAB Gabón|CTA República Centroafricana|CPV Cabo Verde|BUL Bulgaria|BIH Bosnia y Herzegovina|BFA Burkina Faso|KSA Arabia Saudita|SAU Arabia Saudita|BOL Bolivia|AUS Australia|QAT Catar|IRQ Irak|IRN Irán|JOR Jordania|GAM Gambia|ANG Angola|RSA Sudáfrica|CGO República del Congo|TOG Togo|BEN Benín|CUW Curazao|SUR Surinam|NZL Nueva Zelanda|CYP Chipre|BLR Bielorrusia|MTN Mauritania|COM Comoras|MOZ Mozambique|ZAM Zambia|SLE Sierra Leona|LBY Libia|SYR Siria|PLE Palestina|SLV El Salvador|CUB Cuba|EQG Guinea Ecuatorial|EST Estonia|LVA Letonia|LTU Lituania|AZE Azerbaiyán|MDA Moldavia|FRO Islas Feroe|MAD Madagascar|YEM Yemen|SDN Sudán|LBR Liberia|UGA Uganda|TAN Tanzania|RWA Ruanda|BDI Burundi|CHA Chad|MTQ Martinica|TRI Trinidad y Tobago|NCA Nicaragua|SLO Eslovenia|SPA España|Spain España|Italy Italia|Bolivia Bolivia|Venezuela Venezuela|Morocco Marruecos|Panama Panamá|Angola Angola|Portugal Portugal|Belgium Bélgica|Guinea Guinea|Haiti Haití|New Zealand Nueva Zelanda|NGR Nigeria|GIN Guinea|SER Serbia|Mexico México|Argentina Argentina|Brazil Brasil|Uruguay Uruguay|Colombia Colombia|Paraguay Paraguay|France Francia|Ecuador Ecuador|Chile Chile|Peru Perú";
+const NATIONS = new Map(FIFA.split("|").map((x) => { const [, code, name] = /^(New Zealand|\S+) (.+)$/.exec(x)!; return [code, name]; }));
 const unknown = new Set();
 function nation(code) { const k = code?.trim(); if (!k) return null; if (!NATIONS.has(k)) unknown.add(k); return NATIONS.get(k) ?? null; }
 const PLAIN = { "Reino de los Países Bajos": "Países Bajos", "Reino de Dinamarca": "Dinamarca", "Estados Unidos de América": "Estados Unidos" };
@@ -132,21 +132,25 @@ for (const c of CLUBS) {
       const name = s.title.replace(/ \(.*\)$/, "");
       let slug = slugOf(name);
       if (taken.has(slug)) slug += "-" + born[0].slice(0, 4);
+      if (taken.has(slug)) slug += "-" + c.slug;
       taken.add(slug);
       const cm = f.filter((x) => x.height).map((x) => (x.unit === "Q174728" ? +x.height : x.unit === "Q11573" ? +x.height * 100 : NaN)).filter((n) => n > 150 && n < 215);
       const seen = new Set();
       const path = (spells.get(id) ?? []).filter((x) => !/^Q\d+$/.test(x.tLabel)).map((x) => ({ item: x.t, team: teamName(x.t, x.tLabel), from: year(x.from), to: until(x.to), national: x.nation === "true" }))
         .sort((x, y) => (x.from ?? 0) - (y.from ?? 0) || (x.to ?? 9999) - (y.to ?? 9999))
         .filter((x) => { const k = [x.team, x.from, x.to].join(); if (seen.has(k)) return false; seen.add(k); return true; });
-      players[id] = { slug, name, full: f[0].pLabel === name ? null : f[0].pLabel, born: born[0], birthplace: one(f, "cityLabel")?.replace(/^Municipio de /, "") ?? null, countries: nations(s.nat, f), height: cm.length && Math.max(...cm) - Math.min(...cm) <= 3 ? Math.round(cm[0]) : null, line: s.line, no: s.no, club: c.slug,
+      players[id] = { slug, name, full: f[0].pLabel === name ? null : f[0].pLabel, born: born[0], birthplace: one(f.filter((x) => !/hospital|clínica|maternidad/i.test(x.cityLabel ?? "")), "cityLabel")?.replace(/^Municipio de /, "") ?? null, countries: nations(s.nat, f), height: cm.length && Math.max(...cm) - Math.min(...cm) <= 3 ? Math.round(cm[0]) : null, line: s.line, no: s.no, club: c.slug,
         // Both sources place the player here today.
         confirmed: path.some((x) => x.item === q && x.to === null), career: path.map(({ item, ...x }) => x) };
     } else if (players[id].club !== c.slug) { players[id].conflict = true; }
     roster.push(id);
   }
-  const caps = [...new Set(v.map((x) => Number(x.cap)).filter(Boolean))];
+  const caps = [...new Set(v.map((x) => Number(x.cap)).filter((n) => n >= 1000))];
   clubs[c.slug] = { item: q, founded: Number(one(v.map((x) => ({ y: String(year(x.founded) ?? "") })), "y")) || null, venue: one(v, "venueLabel"), capacity: caps.length === 1 ? caps[0] : null, city: one(v, "cityLabel"), country: one(v, "countryLabel"), coach: now.length === 1 ? now[0] : null, squadDate: texts.get(c.article)?.timestamp?.slice(0, 10) ?? null, listed: squads.get(c.slug).length, roster, ...c.fix };
 }
+// One coach cannot lead two clubs: the open data is late for at least one of them.
+for (const c of Object.values(clubs)) c.twice = c.coach && Object.values(clubs).filter((x) => x.coach === c.coach).length > 1;
+for (const c of Object.values(clubs)) { if (c.twice) c.coach = null; delete c.twice; }
 // A player listed by two clubs belongs to none until the sources agree.
 const bad = new Set(Object.keys(players).filter((id) => players[id].conflict));
 for (const id of bad) delete players[id];

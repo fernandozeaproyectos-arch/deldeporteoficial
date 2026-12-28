@@ -17,7 +17,7 @@ test("every linked club exists with that same address in its competition", () =>
     const league = Number(id);
     if (PROVIDER_LEAGUES.has(league)) for (const [club, name] of clubs) expect([name, clubIdentity(league)(name)!.id]).toEqual([name, club]);
     else {
-      const current = archiveSnapshot(league).rows.filter((r) => r.season === 2026).map((r) => [r.home_team_id, r.home_team_name] as const);
+      const current = archiveSnapshot(league).rows.filter((r) => r.season === 2026).flatMap((r) => [[r.home_team_id, r.home_team_name], [r.away_team_id, r.away_team_name]] as const);
       expect(new Map(clubs.map(([club, name]) => [club, name]))).toEqual(new Map([...new Map(current)].sort()) as Map<number, string>);
     }
     for (const [, name] of clubs) expect([name, crestUrl(name) !== null]).toEqual([name, true]);
@@ -31,6 +31,13 @@ test("real headlines lead to the clubs they name", () => {
   expect(link("Barcelona vs. Manchester City, por la Champions League: hora y formaciones")).toEqual([2, "FC Barcelona", "Manchester City"]);
   expect(link("¿Se termina el reinado de Inglaterra en la Champions League?")).toEqual([2]);
 });
+test("the new competitions link to the right club", () => {
+  expect(link("El golazo de Palmeiras en Brasil")).toEqual([71, "Palmeiras"]);
+  expect(link("Cristiano Ronaldo marca un doblete con el Al-Nassr en la Saudi Pro League")).toEqual([307, "Al-Nassr"]);
+  expect(link("Palmeiras vence a Estudiantes y gana la Copa Libertadores")?.[0]).toBe(13);
+  expect(link("Boca Juniors, campeón de la Copa Sudamericana")?.[0]).toBe(11);
+  expect(link("Santos Laguna cae ante Toluca en la Liga MX")?.includes("Santos")).toBeFalsy();
+});
 test("no link when the statistics would be of another team, another match or out of place", () => {
   for (const title of [
     "Dónde ver América vs Pumas de la Liga MX Femenil",
@@ -39,7 +46,6 @@ test("no link when the statistics would be of another team, another match or out
     "Un ex Celta y Valencia entró en la cárcel para cumplir cuatro años de prisión por abuso sexual",
     "Asaltaron la casa de Ionut Radu, arquero del Celta",
     "Málaga - Barcelona, el partido de LaLiga en directo | Flick repite el once de Champions ante el Manchester City",
-    "El golazo de Palmeiras en Brasil",
     "España buscará la clasificación para la Eurocopa 2028",
   ])
     expect([title, link(title)]).toEqual([title, null]);

@@ -1,6 +1,6 @@
 import { tr } from "@/lib/i18n/core";
 /** Points added match by match, this season against the same stretch of the last one. */
-type Props = { now: number[]; before: number[] | null; season: number };
+type Props = { now: number[]; before: number[] | null; season: number; calendar?: boolean };
 export function PointsPath(props: Props) {
   if (props.now.length < 3) return null;
   // The phone gets its own proportions, so the text keeps its size.
@@ -11,8 +11,8 @@ export function PointsPath(props: Props) {
     </figure>
   );
 }
-function Drawing({ now, before, season, width: W }: Props & { width: number }) {
-  const H = 240, L = 34, R = 90, T = 14, B = 30;
+function Drawing({ now, before, season, calendar, width: W }: Props & { width: number }) {
+  const H = 246, L = 34, R = 90, T = 28, B = 30;
   const top = Math.max(10, Math.ceil(Math.max(...now, ...(before ?? [])) / 10) * 10);
   const x = (i: number) => L + ((W - L - R) * i) / Math.max(1, now.length);
   const y = (v: number) => T + (H - T - B) * (1 - v / top);
@@ -21,7 +21,7 @@ function Drawing({ now, before, season, width: W }: Props & { width: number }) {
   // The two final labels never overlap.
   const gap = old === undefined ? 0 : Math.max(0, 30 - Math.abs(y(end) - y(old))) / 2;
   const up = old !== undefined && end < old ? 1 : -1;
-  const name = (s: number) => `${s}-${String(s + 1).slice(2)}`;
+  const name = (s: number) => calendar ? String(s) : `${s}-${String(s + 1).slice(2)}`;
   return (
       <svg viewBox={`0 0 ${W} ${H}`} role="img" className="h-auto w-full" aria-label={tr("Puntos acumulados: {0} en {1} partidos{2}.", [end, now.length, old === undefined ? "" : tr(", frente a {0} en el mismo tramo de la temporada anterior", [old])])}>
         {[0, top / 2, top].map((v) => (

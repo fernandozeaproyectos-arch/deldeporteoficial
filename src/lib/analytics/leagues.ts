@@ -1,6 +1,6 @@
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
 import { tr } from "@/lib/i18n/core";
-import { ANALYTICS_LEAGUES, PROVIDER_LEAGUES } from "./football";
+import { ANALYTICS_LEAGUES, FINISHED, PROVIDER_LEAGUES } from "./football";
 import { ARCHIVE_COVERAGE } from "./archive-catalog";
 import { day } from "./format";
 import type { FootballRegion } from "@/lib/football-region";
@@ -17,6 +17,10 @@ export const LEAGUE_SLUGS: Record<number, string> = {
   253: "mls",
   128: "liga-argentina",
   239: "liga-colombia",
+  71: "brasileirao",
+  13: "copa-libertadores",
+  11: "copa-sudamericana",
+  307: "saudi-pro-league",
 };
 /** Competition with statistics behind each football label of the portal. */
 export const REGION_LEAGUE: Partial<Record<FootballRegion, number>> = {
@@ -29,6 +33,10 @@ export const REGION_LEAGUE: Partial<Record<FootballRegion, number>> = {
   francia: 61,
   "estados-unidos": 253,
   argentina: 128,
+  brasil: 71,
+  "arabia-saudita": 307,
+  libertadores: 13,
+  sudamericana: 11,
 };
 export const leagueBySlug = (slug: string | undefined) =>
   ANALYTICS_LEAGUES.find((l) => LEAGUE_SLUGS[l.id] === slug);
@@ -43,7 +51,7 @@ const BASE = "https://deldeporte.com";
 const HUB = {
   title: "DelDeporte Analytics | Comparador y análisis de fútbol",
   description:
-    "Compara equipos, analiza rendimiento, goles, rachas y tendencias de diez competiciones de fútbol, con fecha de corte y fuente.",
+    "Compara equipos, analiza rendimiento, goles, rachas y tendencias de catorce competiciones de fútbol, con fecha de corte y fuente.",
   og: "DelDeporte Analytics",
   ogDescription: "Inteligencia avanzada detrás de cada jugada.",
   url: `${BASE}/analytics`,
@@ -59,6 +67,12 @@ export function analyticsHead(league?: number) {
       ? {
           title: tr("{0}: estadísticas, goles y rachas | DelDeporte Analytics", [found.name]),
           description: tr("Estadísticas de {0} por equipo en la temporada más reciente: puntos, goles, rachas y comparador con 17 mercados.", [found.name]),
+          url: `${BASE}/analytics/${LEAGUE_SLUGS[found.id]}`,
+        }
+      : FINISHED[found.id]
+      ? {
+          title: tr("{0}: estadísticas, goles y rachas | DelDeporte Analytics", [found.name]),
+          description: tr("Estadísticas de {0} por equipo: puntos, goles, rachas y enfrentamientos directos. Temporada {1} completa, hasta el {2}.", [found.name, FINISHED[found.id].season, cut]),
           url: `${BASE}/analytics/${LEAGUE_SLUGS[found.id]}`,
         }
       : isStale(found.id)

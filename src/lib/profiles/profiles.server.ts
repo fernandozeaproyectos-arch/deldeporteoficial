@@ -1,7 +1,7 @@
 import catalogJson from "./catalog.json";
 import { CLUBS, DUELS, fanName, rivalsOf, type ClubEntry, type Line } from "./clubs";
 import { plain, score } from "./search";
-import { PROVIDER_LEAGUES, ANALYTICS_LEAGUES, confirmedMatches, teamGames, type Match } from "@/lib/analytics/football";
+import { PROVIDER_LEAGUES, SHORT_CUPS, ANALYTICS_LEAGUES, confirmedMatches, teamGames, type Match } from "@/lib/analytics/football";
 import { archiveSnapshot, getFootballAnalytics } from "@/lib/analytics/football.server";
 import { currentSeason, upcomingMatches } from "@/lib/analytics/provider.server";
 import { plannedMatches } from "@/lib/analytics/planned.server";
@@ -28,13 +28,14 @@ export const ageOn = (born: string, now = Date.now()) => {
 };
 const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 
-/** A squad is only shown when nearly all of it could be identified. */
+/** Shown when most of it could be identified; averages need nearly all of it, or they would describe only the best-known players. */
 export function squadOf(slug: string) {
   const c = catalog.clubs[slug]!;
-  if (c.listed < 18 || c.roster.length / c.listed < 0.85) return null;
-  const players = c.roster.map((id) => catalog.players[id]!).filter(Boolean);
-  return ["GK", "DF", "MF", "FW"].every((l) => players.some((p) => p.line === l)) ? players : null;
+  if (c.listed < 18 || c.roster.length / c.listed < 0.6) return null;
+  return c.roster.map((id) => catalog.players[id]!).filter(Boolean);
 }
+export const missingPlayers = (slug: string) => { const c = catalog.clubs[slug]!; return c.listed - c.roster.length; };
+export const nearlyComplete = (slug: string) => { const c = catalog.clubs[slug]!; return c.roster.length / c.listed >= 0.85 && ["GK", "DF", "MF", "FW"].every((l) => c.roster.some((id) => catalog.players[id]?.line === l)); };
 export function squadFigures(players: Player[], now = Date.now()) {
   const ages = players.map((p) => ageOn(p.born, now));
   const nations = new Map<string, number>();
@@ -82,6 +83,8 @@ const idIn = (rows: Match[], name: string) => {
   return null;
 };
 
+/** Leagues whose clubs play the Champions League; elsewhere a shared name is another club. */
+const DOMESTIC_EUROPE = new Set([39, 61, 78, 135, 140]);
 /** The Champions League archive names one club differently. */
 const cupName = (c: ClubEntry) => (c.slug === "real-betis" ? "Real Betis" : c.name);
 
@@ -90,11 +93,11 @@ const seasonGames = (rows: Match[], id: number, now: number) => teamGames(confir
 /** Confirmed matches of the next days, and the ones still in the season calendar. */
 async function agenda(c: ClubEntry, now: number, thisSeason: Match[]) {
   const provider = PROVIDER_LEAGUES.has(c.league);
-  const next = (provider ? thisSeason.filter((r) => r.status_short === "NS") : [...(await upcomingMatches(c.league)), ...(await upcomingMatches(2))])
+  const next = (provider ? thisSeason.filter((r) => r.status_short === "NS") : (await Promise.all([...new Set([c.league, 2])].map(upcomingMatches))).flat())
     .filter((r) => Date.parse(r.kickoff_at) > now && Date.parse(r.kickoff_at) < now + 15 * DAY && (r.home_team_name === c.name || r.away_team_name === c.name))
     .sort((a, b) => Date.parse(a.kickoff_at) - Date.parse(b.kickoff_at)).slice(0, 5)
     .map((r) => ({ id: r.fixture_id, home: r.home_team_name, away: r.away_team_name, kickoff: r.kickoff_at, league: leagueOf(r.league_id).name }));
-  const planned = (await Promise.all((provider ? [] : [c.league, 2]).map(plannedMatches))).flat()
+  const planned = (await Promise.all((provider ? [] : [...new Set([c.league, 2])]).map(plannedMatches))).flat()
     .filter((m) => [m.home, m.away].some((n) => n === c.name || (m.league === 2 && n === cupName(c))))
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
   return { next, planned };
@@ -114,8 +117,9 @@ async function performance(c: ClubEntry, now: number) {
   const s = analysis.a?.summary;
   if (!s || s.sample < 5) return null;
   // The stored season of the provider leagues starts late: no table, totals or path are drawn from it.
+  // A cup with qualifying rounds, groups and knockouts has no single table either.
   let table = null;
-  if (!provider) {
+  if (!provider && !SHORT_CUPS.has(c.league)) {
     const all = standings(thisSeason), at = all.findIndex((r) => r.id === id), row = all[at]!;
     const last = rows.filter((r) => r.season === season - 1), before = idIn(last, c.name);
     const path = pointsPath(thisSeason, id), old = before === null ? [] : pointsPath(last, before);
@@ -133,7 +137,7 @@ async function performance(c: ClubEntry, now: number) {
       defenceRank: 1 + all.filter((r) => r.ga / r.played < row.ga / row.played).length,
     };
   }
-  const europe = c.league === 2 || provider ? null : (() => {
+  const europe = !DOMESTIC_EUROPE.has(c.league) ? null : (() => {
     const cl = archiveSnapshot(2).rows, latest = Math.max(...cl.map((r) => r.season ?? 0)), own = cl.filter((r) => r.season === latest), cid = idIn(own, cupName(c));
     if (latest !== season || cid === null) return null;
     const all = standings(own), at = all.findIndex((r) => r.id === cid);
@@ -152,7 +156,7 @@ async function performance(c: ClubEntry, now: number) {
     recent: { sample: s.sample, wins: s.wins, draws: s.draws, losses: s.losses, gf: s.gfAvg, ga: s.gaAvg, points: s.pointsAvg, cleanSheets: s.cleanSheets, unbeaten: s.unbeatenStreak, winning: s.winStreak, scoring: s.scoringStreak, games: s.games.slice(0, 5), last: seasonGames(thisSeason, id, now).slice(0, 5).map((g) => g.result) },
     power: power < 0 ? null : { rank: power + 1, of: analysis.power.length, ...analysis.power[power]! },
     title: analysis.outlook?.rows.find((r) => r.name === c.name)?.title ?? null,
-    from: analysis.coverage.first, last: analysis.coverage.last, source: analysis.source,
+    from: analysis.coverage.first, last: SHORT_CUPS.has(c.league) ? s.games[0]!.date : analysis.coverage.last, source: analysis.source,
   };
 }
 
@@ -179,7 +183,9 @@ const within = (padded: string, name: string) => padded.includes(` ${plain(name)
 function isAboutPlain(p: Player, padded: string, text: string) {
   if (p.name.includes(" ") && within(padded, p.name)) return true;
   const c = CLUBS.find((x) => x.slug === p.club)!, last = surname(p);
-  return last.length >= 5 && surnames.get(last) === 1 && within(padded, last) && names(c, text);
+  if (last.length < 5 || !within(padded, last) || !names(c, text)) return false;
+  // Two brothers can both have a page: the text must name the club of only one of them.
+  return surnames.get(last) === 1 || (surnames.get(last) === 2 && !byWord.get(last)!.some((x) => x !== p && names(CLUBS.find((k) => k.slug === x.club)!, text)));
 }
 const byWord = new Map<string, Player[]>();
 for (const p of bySlug.values()) { const w = surname(p); byWord.set(w, [...(byWord.get(w) ?? []), p]); }
@@ -256,7 +262,7 @@ async function buildClub(slug: string) {
     footballStories().then((all) => all.filter((s) => isClubStory(c, s) && !(slug === "real-madrid" && s.article_type === "video")).slice(0, 6).map(card)),
     videos((text, channel) => names(c, text) || plain(channel) === plain(c.name)),
   ]);
-  return { ...label(c), facts, retrieved: RETRIEVED, squad: squad?.map(brief) ?? null, figures: squad && squadFigures(squad), stats, stories, videos: clips, indexable: !!stats && !!squad };
+  return { ...label(c), facts, retrieved: RETRIEVED, squad: squad?.map(brief) ?? null, missing: squad && !nearlyComplete(slug) ? missingPlayers(slug) : 0, figures: squad && nearlyComplete(slug) ? squadFigures(squad) : null, stats, stories, videos: clips, indexable: !!stats && !!squad };
 }
 export type ClubProfile = NonNullable<Awaited<ReturnType<typeof buildClub>>>;
 
@@ -271,7 +277,7 @@ async function buildPlayer(slug: string) {
     videos((text) => isAbout(p, text) || (p.name.includes(" ") && surname(p).length >= 5 && surnames.get(surname(p)) === 1 && has(text, surname(p)))),
   ]);
   const squad = squadOf(p.club);
-  const figures = squad && squadFigures(squad);
+  const figures = squad && nearlyComplete(p.club) ? squadFigures(squad) : null;
   return {
     ...p, age: ageOn(p.born), clubInfo: label(c), retrieved: RETRIEVED, squadDate: catalog.clubs[p.club]!.squadDate,
     squadAge: figures?.age ?? null, others: [...count].filter(([x]) => x.line === p.line && x.club !== p.club && x.confirmed).sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name)).slice(0, 6).map(([x]) => named(x)), mates: (squad ?? []).filter((x) => x.line === p.line && x.slug !== p.slug).map(brief),
@@ -299,7 +305,8 @@ export const clubProfile = cached(buildClub);
 export const playerProfile = cached(buildPlayer);
 
 export function directory() {
-  return ANALYTICS_LEAGUES.flatMap((l) => {
+  // The Champions League only adds clubs whose own league is not covered: it comes after the leagues.
+  return [...ANALYTICS_LEAGUES].sort((a, b) => Number(a.id === 2) - Number(b.id === 2)).flatMap((l) => {
     const clubs = CLUBS.filter((c) => c.league === l.id);
     return clubs.length ? [{ league: { id: l.id, name: l.name, slug: LEAGUE_SLUGS[l.id]! }, clubs: clubs.map((c) => ({ slug: c.slug, name: c.name, city: catalog.clubs[c.slug]!.city, players: squadOf(c.slug)?.length ?? 0 })) }] : [];
   });
@@ -345,7 +352,8 @@ async function buildBoard() {
   // A different first duel each day in central Mexico.
   const first = duels.length ? Math.floor((now - 6 * 3_600_000) / DAY) % duels.length : 0;
   // A team that has not played for weeks is not "arriving" in any way.
-  const best = CLUBS.flatMap((c) => { const f = pulses.get(c.slug)?.form; return f && now - Date.parse(f.at) < 35 * DAY ? [{ slug: c.slug, name: c.name, fan: fanName(c.name), league: leagueOf(c.league).name, last: f.last, points: f.points5, diff: f.diff5 }] : []; })
+  // League form only: a cup is a handful of matches spread over months.
+  const best = CLUBS.filter((c) => c.league !== 2 && !SHORT_CUPS.has(c.league)).flatMap((c) => { const f = pulses.get(c.slug)?.form; return f && now - Date.parse(f.at) < 35 * DAY ? [{ slug: c.slug, name: c.name, fan: fanName(c.name), league: leagueOf(c.league).name, last: f.last, points: f.points5, diff: f.diff5 }] : []; })
     .sort((x, y) => y.points - x.points || y.diff - x.diff || x.fan.localeCompare(y.fan, "es")).slice(0, 6);
   return { groups, duels: [...duels.slice(first), ...duels.slice(0, first)], best };
 }

@@ -74,22 +74,22 @@ Cada bloque muestra la competición activa y permite cambiarla sin perder la pos
 
 `src/lib/analytics/power.ts` deriva Power, Ataque, Defensa y Momento del mismo modelo de goles de la temporada
 (`outlook-model.ts`). Usa todos los partidos confirmados de la competición, no los filtros de muestra ni condición, y no se
-publica hasta que el 75 % de los equipos tenga 5 partidos. `scripts/backtest-analytics-power.ts` lo valida sin datos futuros:
-2,565 partidos, Brier 0.588 frente a 0.635 de las frecuencias de la liga. El Momento no anticipa resultados (r = 0.02) y se
-presenta como descripción. Se descartó un índice de consistencia: no se mantiene entre partidos pares e impares (r = 0.04).
+publica hasta que el 75 % de los equipos tenga 5 partidos (50 % en Libertadores y Sudamericana, donde muchos clubes caen en las fases previas). `scripts/backtest-analytics-power.ts` lo valida sin datos futuros:
+3,558 partidos, Brier 0.587 frente a 0.635 de las frecuencias de la liga. El Momento no anticipa resultados (r = 0.035) y se
+presenta como descripción. Se descartó un índice de consistencia: no se mantiene entre partidos pares e impares (r = 0.06).
 Si cambian los archivos, repite el script y actualiza las cifras de `PowerRanking.tsx`.
 
 ## Páginas de partido (Match Center básico)
-- Dirección: `/analytics/partido/<local>-vs-<visitante>-<id>`. Solo cuenta el número final; la canónica la calcula el servidor. Se enlazan desde Calendario (partidos por jugar de las diez competiciones) y desde Radar.
+- Dirección: `/analytics/partido/<local>-vs-<visitante>-<id>`. Solo cuenta el número final; la canónica la calcula el servidor. Se enlazan desde Calendario (partidos por jugar de las competiciones con calendario) y desde Radar.
 - `src/lib/analytics/match.server.ts` lee **un** partido de `football_fixtures` (nunca llama a API-Sports) y solo dentro de la ventana pública de 45 días atrás y 15 adelante, para que nadie recorra el historial partido a partido.
 - Todo se calcula con partidos anteriores, también cuando el partido ya terminó. Los archivos abiertos no guardan la hora, así que se excluye el día completo del partido.
 - Con datos de API-Sports se mantiene el límite de cinco resultados visibles por club.
 - Las ligas europeas toman el calendario de API-Sports y el historial de los archivos abiertos. `clubIdentity` empareja los nombres; un club desconocido no se adivina: la página sale sin análisis y con `noindex`. **Al empezar cada temporada hay que revisar los ascensos** (`tests/analytics-match.test.ts`).
-- Se publica la estimación de local, empate y visitante (Brier 0.5884 frente a 0.6347 de la base, 2,565 partidos). **No** se publican probabilidades del modelo para goles ni marcador exacto: en la misma prueba no mejoraron de forma significativa a la frecuencia de la liga (más de 2.5: −0.0019 ± 0.0032; ambos anotan: −0.0012 ± 0.0027).
+- Se publica la estimación de local, empate y visitante (Brier 0.5874 frente a 0.6347 de la base, 3,558 partidos). **No** se publican probabilidades del modelo para goles ni marcador exacto: en la misma prueba no mejoraron de forma significativa a la frecuencia de la liga (más de 2.5: −0.0019 ± 0.0032; ambos anotan: −0.0012 ± 0.0027).
 - No hay marcador en vivo en esta página; remite a En Vivo.
 
 ## Enlaces desde el resto del portal
-- **Resultados:** los partidos finalizados de las diez competiciones enlazan a su página de análisis. Los marcadores de respaldo de ESPN no.
+- **Resultados:** los partidos finalizados de las competiciones con calendario enlazan a su página de análisis. Los marcadores de respaldo de ESPN no.
 - **Posiciones:** cada tabla con estadísticas enlaza a su Power Ranking.
 - **Noticias de fútbol:** `src/lib/analytics/news-link.ts` reconoce hasta dos clubes en el titular (o en el resumen) dentro de la competición de la etiqueta del portal. Sin club ni competición claros no hay enlace. Tampoco en fútbol femenino, juvenil o filial, porque las estadísticas serían de otro equipo, ni en notas de fallecimientos, delitos o enfermedad, ni en las recuperadas del archivo.
 - La lista de clubes es fija: hay que revisarla al empezar cada temporada. `tests/analytics-news-link.test.ts` falla si no coincide con los archivos.
@@ -98,3 +98,15 @@ Si cambian los archivos, repite el script y actualiza las cifras de `PowerRankin
 - **Comparador en vivo:** `LiveCompare` acompaña a cada marcador de En Vivo y Fútbol (`FootballFixtures compare`). El primer partido se abre solo; los demás, con un botón. El marcador sale del tablero y las cifras de `matchCompare`, calculadas con partidos anteriores: ni los goles ni el minuto las cambian. No llama a API-Sports.
 - **Finales de respaldo:** un final confirmado por ESPN muestra su marcador en la página del partido con la misma nota de fuente que el tablero.
 - **Adelanto del corresponsal en Fútbol:** la primera página de Fútbol y de cada etiqueta invita a la sección de El Kelbys. `teaserStyle` (`src/lib/bureau-teaser.ts`) alterna tarjeta lateral, cartel entre noticias y franja final; España siempre usa la franja.
+
+## Brasileirão, Libertadores, Sudamericana y Saudi Pro League
+- Archivos `71.json`, `13.json`, `11.json` y `307.json`: 1,834 marcadores de las temporadas 2025 y 2026 (Arabia, 2025/26 y 2026/27 hasta el 21 de diciembre). Fuentes: Wikipedia (CC BY-SA 4.0, con la revisión exacta de cada artículo en `blob`), OpenFootball (CC0) y Jingbifen (CC BY 4.0, solo contraste y descansos). Los cuatro archivos se distribuyen con CC BY-SA 4.0: ver `archives/LICENSE-WIKIPEDIA.md`.
+- Los totales de cada club coinciden con la tabla publicada. Libertadores y Sudamericana incluyen fases previas, grupos y eliminatorias, siempre con el marcador de los 90 minutos.
+- **Noveno campo de cada fila** (opcional): la fuente confirma el marcador, pero no el día. Un número es la jornada; `"2026-02/2026-05"` son los meses. La fecha de esa fila solo sirve para ordenar y **nunca se muestra** (`when()` en `format.ts`). Afecta a 7 partidos de Brasil, 93 de Arabia 2025/26 y 69 de Arabia 2026/27.
+- `FINISHED` en `football.ts` guarda el campeón de las temporadas terminadas: en lugar de probabilidades se muestra el campeón. Hay que quitar la línea al incorporar una temporada nueva y añadir la liga a `OUTLOOK_RULES`.
+- Las cuatro no están en `ALLOWED_LEAGUES`: no hay marcadores en vivo ni próximos partidos de ellas hasta que se autorice ampliar la sincronización.
+
+## Clubes y jugadores
+- `bun scripts/build-profiles.ts [carpeta de caché]` rehace `catalog.json` con Wikidata (CC0) y las plantillas de Wikipedia. Sin menores, sin fotos ni datos económicos.
+- Una plantilla se muestra desde el 60 % de jugadores identificados; por debajo del 85 % se avisa de cuántos faltan y no se calculan promedios.
+- Un apellido compartido por dos fichas solo se asocia a una noticia si el texto nombra al club de una sola de ellas.

@@ -1,3 +1,4 @@
+import { CALENDAR_YEAR } from "@/lib/analytics/football";
 import { countryName, tr } from "@/lib/i18n/core";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { TeamCrest } from "@/components/analytics/Club";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/clubes/$slug")({
     const path = "/clubes/" + d.slug;
     return profileHead({
       title: tr("{0}: plantilla, forma y próximos partidos | DelDeporte", [d.name]),
-      description: tr("{0}, {1}: {2}resultados recientes, rendimiento en casa y fuera, calendario y noticias.", [d.name, d.league.name, d.squad ? tr("plantilla de {0} jugadores, ", [d.squad.length]) : ""]),
+      description: tr("{0}, {1}: {2}resultados recientes, rendimiento en casa y fuera, calendario y noticias.", [d.name, d.league.name, d.squad && !d.missing ? tr("plantilla de {0} jugadores, ", [d.squad.length]) : ""]),
       path, indexable: d.indexable,
       graph: [
         { "@type": "SportsTeam", name: d.name, sport: "Fútbol", url: "https://deldeporte.com" + path, ...(d.facts.founded ? { foundingDate: String(d.facts.founded) } : {}), ...(d.facts.venue ? { location: { "@type": "Place", name: d.facts.venue } } : {}), ...(d.facts.coach ? { coach: { "@type": "Person", name: d.facts.coach } } : {}), memberOf: { "@type": "SportsOrganization", name: d.league.name } },
@@ -109,7 +110,7 @@ function Overview({ d }: { d: ClubProfile }) {
 
       {t && (
         <section className={panel} data-club-season>
-          <h2 className={heading}>{tr("Temporada {0}-{1} en {2}", [s.season, String(s.season + 1).slice(2), d.league.name])}</h2>
+          <h2 className={heading}>{CALENDAR_YEAR.has(d.league.id) ? tr("Temporada {0} en {1}", [s.season, d.league.name]) : tr("Temporada {0}-{1} en {2}", [s.season, String(s.season + 1).slice(2), d.league.name])}</h2>
           <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Figure value={`${t.position}.º`} label={tr("Posición calculada")} note={tr("de {0}, hasta el {1}", [t.teams, day(s.last)])} />
             <Figure value={t.points} label={tr("Puntos")} note={tr("en {0} partidos", [t.played])} />
@@ -117,7 +118,7 @@ function Overview({ d }: { d: ClubProfile }) {
             <Figure value={signed(t.gf - t.ga)} label={tr("Diferencia de goles")} note={tr("{0} a favor, {1} en contra", [t.gf, t.ga])} />
           </dl>
           <h3 className="mt-6 font-sans text-base font-extrabold">{tr("Puntos partido a partido")}</h3>
-          <PointsPath now={t.path} before={t.previous?.path ?? null} season={s.season} />
+          <PointsPath now={t.path} before={t.previous?.path ?? null} season={s.season} calendar={CALENDAR_YEAR.has(d.league.id)} />
           {t.previous && <p className="mt-1 text-xs text-analytics-muted">{tr("La línea discontinua es la temporada anterior en el mismo número de partidos.")}</p>}
           <h3 className="mt-6 font-sans text-base font-extrabold">{tr("En casa y fuera")}</h3>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -140,10 +141,12 @@ function Overview({ d }: { d: ClubProfile }) {
   );
 }
 function SquadTab({ d }: { d: ClubProfile }) {
-  const f = d.figures!;
+  const f = d.figures;
+  const list = <section className={panel} data-club-squad><h2 className={heading}>{tr("Plantilla")}</h2>{d.missing > 0 && <p className="mt-1 text-sm text-analytics-muted">{tr("Faltan {0} jugadores sin datos suficientes en las fuentes abiertas, por eso no calculamos promedios.", [d.missing])}</p>}<Squad players={d.squad!} /></section>;
+  if (!f) return list;
   return (
     <>
-      <section className={panel} data-club-squad><h2 className={heading}>{tr("Plantilla")}</h2><Squad players={d.squad!} /></section>
+      {list}
       <section className={panel} data-club-xray>
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className={heading}>{tr("Radiografía de la plantilla")}</h2><ShareButton card={() => squadCard(d)} text={tr("Así es la plantilla de {0}: {1} jugadores y {2} años de promedio.", [d.name, f.size, fmt(f.age)])} path={"/clubes/" + d.slug} /></div>
         <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
