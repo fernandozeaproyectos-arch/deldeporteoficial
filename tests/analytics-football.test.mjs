@@ -168,7 +168,7 @@ test("radar frequencies use only confirmed scores and half-time denominators", (
   assert.equal(data.radar.find(x=>x.id==="firstHalf").entries.length,0);
 });
 
-test("the isolated beta provides all fourteen licensed archives with matching coverage and no upcoming games", async () => {
+test("the isolated beta provides all licensed archives with matching coverage and no upcoming games", async () => {
   const { archiveSnapshot,getFootballAnalytics }=await import("../src/lib/analytics/football.server.ts");
   const { ARCHIVE_COVERAGE }=await import("../src/lib/analytics/archive-catalog.ts");
   let total=0;
@@ -197,7 +197,9 @@ test("the isolated beta provides all fourteen licensed archives with matching co
       total+=rows.length;
     }
   } finally {globalThis.fetch=oldFetch;}
-  assert.equal(total,5888);
+  // The weekly update adds matches; it must never lose any.
+  assert.ok(total>=5888);
+  assert.equal(total,Object.values(ARCHIVE_COVERAGE).reduce((n,x)=>n+x.matches,0));
 });
 
 test("page render accepts tracking parameters and preserves valid filters even when others are invalid", () => {
@@ -394,7 +396,8 @@ test("the South American and Saudi archives are complete and agree with the publ
   assert.equal(brazil[0].name, FINISHED[71].champion);
   assert.deepEqual(brazil.slice(-4).map((r) => r.name), ["Botafogo", "Internacional", "Remo", "Chapecoense"]);
   assert.equal(brazil.reduce((n, r) => n + r.gf, 0), 1011);
-  assert.deepEqual([3, 848].map((id) => [season(id, 2025).length, season(id, 2026).length]), [[184, 108], [151, 108]]);
+  assert.deepEqual([3, 848].map((id) => season(id, 2025).length), [184, 151]);
+  for (const id of [3, 848]) assert.ok(season(id, 2026).length >= 108);
   for (const id of [13, 11]) {
     const last = season(id, 2026).at(-1), winner = last.home_score > last.away_score ? last.home_team_name : last.away_team_name;
     assert.equal(winner, FINISHED[id].champion);

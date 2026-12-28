@@ -117,3 +117,21 @@ Si cambian los archivos, repite el script y actualiza las cifras de `PowerRankin
 - `bun scripts/build-profiles.ts [carpeta de caché]` rehace `catalog.json` con Wikidata (CC0) y las plantillas de Wikipedia. Sin menores, sin fotos ni datos económicos.
 - Una plantilla se muestra desde el 60 % de jugadores identificados; por debajo del 85 % se avisa de cuántos faltan y no se calculan promedios.
 - Un apellido compartido por dos fichas solo se asocia a una noticia si el texto nombra al club de una sola de ellas.
+
+## Actualización semanal de resultados
+
+Cubre Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Champions, Europa y Conference League. Sustituye a `update-analytics-archive.py`.
+
+1. `node scripts/update-analytics.mjs --report informe.md` revisa sin escribir nada.
+2. `node scripts/update-analytics.mjs --apply --report informe.md` escribe archivos, catálogo y próximos partidos.
+3. `npx -y bun@1 scripts/build-analytics-outlook.ts` recalcula las estimaciones.
+4. `npx tsc --noEmit`, `npx -y bun@1 test tests` y `npm run build`.
+
+Reglas:
+
+- Un resultado entra solo si Jingbifen (CC BY 4.0) y Wikipedia (CC BY-SA 4.0) dan el mismo marcador. Si falta en una o difieren, queda en espera.
+- Un resultado publicado nunca se reescribe. Si una fuente lo contradice, si una fuente deja de reconocer el 10% de lo publicado, si aparece un equipo o una sigla desconocida o cambia la licencia, esa competición (o todo el proceso) se detiene y el código de salida no es 0.
+- Los partidos con prórroga quedan fuera, como en el resto del archivo.
+- No publica nada: el cambio se revisa y se sube a `work` solo con autorización.
+
+Fuera de este proceso: Saudi Pro League (Wikipedia no fecha todos sus partidos), Brasileirão, Libertadores y Sudamericana (temporada 2026 terminada). Al empezar una temporada nueva hay que actualizar `SEASON` y `scripts/analytics-sources.json`.
