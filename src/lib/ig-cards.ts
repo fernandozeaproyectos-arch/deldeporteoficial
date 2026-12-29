@@ -355,8 +355,34 @@ ${txt(w / 2, h - 270, "@deldeporte.oficial", 30, "#ffffff", 'text-anchor="middle
 </svg>`;
 }
 
-export function cardSvg(p: CardPayload, format: "post" | "story", logo: string) {
-  if (p.kind === "duelo") return format === "post" ? duelPostSvg(p, logo) : duelStorySvg(p, logo);
+export const WIDE = { w: 1200, h: 675 } as const;
+/** Portada horizontal (16:9) para la nota de previa en la web. */
+export function duelWideSvg(d: DuelPayload, logo: string) {
+  const { w, h } = WIDE;
+  const head = `${d.league.name} · PREVIA EN DATOS`.toUpperCase();
+  // Fecha siempre explícita: la portada sigue en la nota después del día del partido.
+  const when = kickoffLabel(d.kickoff, 0);
+  const A = d.a.name.toUpperCase();
+  const B = d.b.name.toUpperCase();
+  return `${open(w, h)}${background(w, h, d.photo, logo, 40)}
+<rect x="64" y="${h - 330}" width="10" height="40" fill="${GOLD}"/>
+${txt(88, h - 300, head, fitSize(head, w - 160, 26), GOLD, 'letter-spacing="4"')}
+${crest(170, h - 190, 64, d.a)}${crest(w - 170, h - 190, 64, d.b)}
+${txt(w / 2, h - 165, "VS", 76, GOLD, 'text-anchor="middle"')}
+${txt(64, h - 80, A, fitSize(A, 470, 44), "#ffffff")}
+${txt(w - 64, h - 80, B, fitSize(B, 470, 44), "#ffffff", 'text-anchor="end"')}
+${when ? txt(w / 2, h - 36, when, fitSize(when, w - 128, 24), "#ffffff", 'text-anchor="middle" opacity="0.9"') : ""}
+</svg>`;
+}
+
+export function cardSvg(p: CardPayload, format: "post" | "story" | "wide", logo: string) {
+  if (p.kind === "duelo")
+    return format === "wide"
+      ? duelWideSvg(p, logo)
+      : format === "post"
+        ? duelPostSvg(p, logo)
+        : duelStorySvg(p, logo);
+  if (format === "wide") throw new Error("La portada horizontal solo existe para el Duelo");
   return format === "post" ? teamPostSvg(p, logo) : teamStorySvg(p, logo);
 }
 

@@ -11,7 +11,7 @@ import {
   saveIgCaption,
   setIgSkip,
 } from "@/lib/instagram.functions";
-import { previewAnalyticsCard, publishAnalyticsCardNow } from "@/lib/ig-cards.functions";
+import { previewAnalyticsCard, previewPrevias, publishAnalyticsCardNow } from "@/lib/ig-cards.functions";
 import { Instagram, RefreshCw, Send, EyeOff, Save, CheckCircle2, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/instagram")({
@@ -258,6 +258,7 @@ function AdminInstagram() {
       </div>
       <AutoSelection />
       <AnalyticsCards />
+      <PreviasPreview />
     </div>
   );
 }
@@ -402,6 +403,73 @@ function AnalyticsCards() {
             </>
           )}
         </div>
+      )}
+    </section>
+  );
+}
+
+function PreviasPreview() {
+  const previewFn = useServerFn(previewPrevias);
+  const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState<string | null>(null);
+  const { data, isFetching, refetch, error } = useQuery({
+    queryKey: ["previas-preview"],
+    queryFn: () => previewFn(),
+    enabled: open,
+  });
+  return (
+    <section className="rounded-lg border bg-background">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+        <div>
+          <h2 className="text-sm font-semibold">Previas automáticas en la web</h2>
+          <p className="text-xs text-muted-foreground">
+            Notas originales con datos de Analytics, de 36 a 12 h antes de los partidos importantes. Máximo 3 al día; si la revisión de calidad pone pegas, quedan en revisión.
+          </p>
+        </div>
+        <button
+          onClick={() => (open ? refetch() : setOpen(true))}
+          className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-semibold"
+        >
+          <RefreshCw className={"h-4 w-4 " + (isFetching ? "animate-spin" : "")} /> {open ? "Recalcular" : "Ver previas"}
+        </button>
+      </header>
+      {open && (
+        <ul className="divide-y text-sm">
+          {error && <li className="px-4 py-3 text-destructive">{(error as Error).message}</li>}
+          {isFetching && !data && <li className="px-4 py-3 text-muted-foreground">Calculando…</li>}
+          {data && data.decisions.length === 0 && (
+            <li className="px-4 py-3 text-muted-foreground">No hay partidos destacados entre 12 y 36 horas, en ligas activas.</li>
+          )}
+          {data?.decisions.map((d) => (
+            <li key={d.fixture} className="px-4 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <span className="font-medium">{d.title ?? d.fixture}</span>
+                <span className="shrink-0 rounded bg-secondary px-2 py-0.5 text-xs font-bold">{d.score} pts</span>
+              </div>
+              <div className="mt-1 text-xs">
+                {d.decision === "publicar" ? (
+                  <strong className="text-emerald-700">✅ Se escribe en el próximo turno{d.status === "review" ? " (quedará en revisión)" : ""}</strong>
+                ) : d.decision === "publicada" ? (
+                  <span className="text-muted-foreground">Ya escrita ({d.status})</span>
+                ) : (
+                  <span className="text-amber-700">⏸ {d.why}</span>
+                )}
+                {d.why && d.decision === "publicar" && <span className="text-muted-foreground"> · {d.why}</span>}
+                {d.html && (
+                  <button className="ml-2 underline" onClick={() => setShown(shown === d.fixture ? null : d.fixture)}>
+                    {shown === d.fixture ? "Ocultar texto" : "Ver texto"}
+                  </button>
+                )}
+              </div>
+              {shown === d.fixture && d.html && (
+                <div className="prose prose-sm mt-3 max-w-none rounded border p-3 dark:prose-invert">
+                  <p className="font-semibold">{d.excerpt}</p>
+                  <div dangerouslySetInnerHTML={{ __html: d.html }} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

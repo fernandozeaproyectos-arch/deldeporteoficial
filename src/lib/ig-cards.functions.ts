@@ -43,3 +43,12 @@ export const publishAnalyticsCardNow = createServerFn({ method: "POST" })
     if (!token) throw new Error("Falta el token de Instagram");
     return publishCard(token, plan.candidate);
   });
+
+/** Previas de partidos que se escribirían ahora (sin guardar nada). */
+export const previewPrevias = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAction(context, "instagram");
+    const { runPrevias } = await import("@/lib/previa.server");
+    return runPrevias({ dry: true });
+  });

@@ -21,8 +21,20 @@ async function analyticsCard(dry: boolean) {
   }
 }
 
+// Previas de partidos importantes (notas en la web, src/lib/previa.server.ts).
+async function previas(dry: boolean) {
+  try {
+    const { runPrevias } = await import("@/lib/previa.server");
+    const r = await runPrevias({ dry });
+    return r.decisions.map(({ html: _h, ...d }) => d);
+  } catch (e) {
+    return [{ error: (e as Error).message.slice(0, 200) }];
+  }
+}
+
 async function run(limit: number, dry: boolean) {
-  const card = await analyticsCard(dry);
+  const previa = await previas(dry);
+  const card = { ...(await analyticsCard(dry)), previa };
   if (card.published) return { ok: true, dry, card, decisions: [], posts: [] };
   const { runAutoInstagram } = await import("@/lib/ig-auto.server");
   const r = await runAutoInstagram({ limit, dry });

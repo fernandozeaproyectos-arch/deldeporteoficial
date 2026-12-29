@@ -40,6 +40,8 @@ export async function runAutoInstagram({ limit, dry }: { limit: number; dry: boo
     // Solo notas importadas: las propias y las de corresponsales salen a Instagram por
     // decisión editorial (casilla del editor o cola del panel), nunca solas.
     .eq("is_original", false)
+    // Las previas de Analytics ya salen en Instagram como pieza «Duelo».
+    .not("slug", "like", "previa-%")
     .eq("status", "published")
     .not("image_url", "is", null)
     .gte("published_at", since)

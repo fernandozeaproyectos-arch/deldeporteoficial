@@ -110,7 +110,7 @@ async function analysisFor(league: number, teamA?: number, teamB?: number) {
 }
 
 /** Foto de una noticia reciente cuyo titular nombra al equipo (o a los dos). */
-async function photoFor(names: string[]) {
+export async function photoFor(names: string[]) {
   const { data } = await db
     .from("articles")
     .select("title, image_url")
@@ -373,10 +373,12 @@ export async function planCard(now = Date.now(), force = false): Promise<CardPla
 
 const raster = (url: string, w: number, h: number) =>
   `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${w}&h=${h}&fit=cover&output=jpg&q=92`;
-export const cardImageUrl = (id: string, format: "post" | "story") =>
-  format === "post"
-    ? raster(`${ORIGIN}/api/public/ig-card/${id}.post.svg`, 1080, 1350)
-    : raster(`${ORIGIN}/api/public/ig-card/${id}.story.svg`, 1080, 1920);
+export const cardImageUrl = (id: string, format: "post" | "story" | "wide") =>
+  format === "wide"
+    ? raster(`${ORIGIN}/api/public/ig-card/${id}.wide.svg`, 1200, 675)
+    : format === "post"
+      ? raster(`${ORIGIN}/api/public/ig-card/${id}.post.svg`, 1080, 1350)
+      : raster(`${ORIGIN}/api/public/ig-card/${id}.story.svg`, 1080, 1920);
 
 /** Guarda la pieza y la publica (post + historia). */
 export async function publishCard(token: string, c: CardCandidate) {

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/api/public/ig-card/$id")({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const m = /^([0-9a-f-]{36})\.(post|story)\.svg$/i.exec(String(params.id));
+        const m = /^([0-9a-f-]{36})\.(post|story|wide)\.svg$/i.exec(String(params.id));
         if (!m) return new Response("no encontrada", { status: 404 });
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tabla sin tipos generados
         const { data } = await (supabaseAdmin as any)
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/public/ig-card/$id")({
           const payload = await embedImages(data.payload as CardPayload);
           const svg = cardSvg(
             payload,
-            m[2] as "post" | "story",
+            m[2] as "post" | "story" | "wide",
             `data:image/jpeg;base64,${ISOTIPO_JPEG_B64}`,
           );
           return new Response(svg, {
