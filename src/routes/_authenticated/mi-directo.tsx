@@ -74,9 +74,16 @@ function MiDirecto() {
       </main>
     );
 
-  const conn = data.connections.find((c: { bureau: string }) => c.bureau === bureau);
+  type Conn = { bureau: string; slot: number; label: string | null; username: string | null; checked_at: string | null };
+  const conns = (data.connections as Conn[]).filter((c) => c.bureau === bureau);
+  const conn = conns[0];
   const live = data.lives.find(
     (l: { bureau: string; ended_at: string | null }) => l.bureau === bureau && !l.ended_at,
+  );
+  const liveSlots = new Set(
+    (data.lives as { bureau: string; slot?: number; ended_at: string | null }[])
+      .filter((l) => l.bureau === bureau && !l.ended_at)
+      .map((l) => l.slot ?? 1),
   );
   const name = data.bureaus.find((b) => b.slug === bureau)?.name ?? "";
 
@@ -115,21 +122,24 @@ function MiDirecto() {
         <section className="space-y-3 rounded-xl border p-5">
           <h2 className="text-lg font-semibold">1. Conecta tu cuenta de Restream</h2>
           <p className="text-sm text-muted-foreground">
-            Solo se hace una vez. Antes, en restream.io, conecta tu canal de YouTube y tu TikTok en
-            “Channels”.
+            Antes, en restream.io, conecta tus redes en “Channels”. Puedes enlazar hasta{" "}
+            {data.maxSlots} cuentas de Restream (por ejemplo, una para YouTube + Instagram y otra
+            para TikTok).
           </p>
-          <button
-            disabled={busy}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:opacity-50"
-            onClick={() =>
+          <Accounts
+            conns={conns}
+            max={data.maxSlots}
+            busy={busy}
+            liveSlots={liveSlots}
+            onConnect={(slot) =>
               run(async () => {
-                const r = await connectFn({ data: { bureau } });
+                const r = await connectFn({ data: { bureau, slot } });
                 window.location.href = r.url;
               })
             }
-          >
-            <Link2 className="h-4 w-4" /> Conectar Restream
-          </button>
+            onDisconnect={() => {}}
+            onLabel={() => {}}
+          />
         </section>
       ) : (
         <>
@@ -144,7 +154,7 @@ function MiDirecto() {
                   <Radio className="h-5 w-5 animate-pulse" /> ESTÁS EN DIRECTO EN LA WEB
                 </div>
                 <p className="text-sm">
-                  “{live.title || "Directo"}” se ve ahora en deldeporte.com
+                  {liveSlots.size > 1 ? `${liveSlots.size} cuentas en directo. ` : ""}“{live.title || "Directo"}” se ve ahora en deldeporte.com
                   {live.youtube_url
                     ? " con el vídeo de YouTube"
                     : " (el vídeo aparecerá cuando YouTube publique la emisión)"}
@@ -182,7 +192,7 @@ function MiDirecto() {
                     cámara.
                   </li>
                   <li>
-                    Comprueba que YouTube y TikTok están activados y pulsa <strong>Go Live</strong>.
+                    Comprueba que tus redes están activadas y pulsa <strong>Go Live</strong>. Si usas varias cuentas, abre cada estudio desde su tarjeta de abajo.
                   </li>
                   <li>
                     En menos de un minuto aparece en deldeporte.com con la barra roja EN VIVO.
@@ -218,36 +228,136 @@ function MiDirecto() {
               </>
             )}
           </section>
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm">
-            <span>
-              Restream conectado{conn.username ? ` como ${conn.username}` : ""}
-              {name ? ` · perfil ${name}` : ""}.
-              {conn.checked_at
-                ? ` Última comprobación: ${new Date(conn.checked_at).toLocaleTimeString("es-ES")}.`
-                : ""}
-            </span>
-            <button
-              disabled={busy}
-              className="inline-flex items-center gap-1 text-muted-foreground underline disabled:opacity-50"
-              onClick={() =>
-                confirm("¿Desconectar Restream de este perfil?") &&
+          <section className="space-y-3 rounded-xl border p-4 text-sm">
+            <h2 className="font-semibold">
+              Cuentas de Restream{name ? ` · ${name}` : ""} ({conns.length}/{data.maxSlots})
+            </h2>
+            <Accounts
+              conns={conns}
+              max={data.maxSlots}
+              busy={busy}
+              liveSlots={liveSlots}
+              onConnect={(slot) =>
+                run(async () => {
+                  const r = await connectFn({ data: { bureau, slot } });
+                  window.location.href = r.url;
+                })
+              }
+              onDisconnect={(slot) =>
+                confirm(`¿Desconectar la cuenta ${slot} de Restream de este perfil?`) &&
                 run(
-                  () => actionFn({ data: { bureau, action: "disconnect" } }),
-                  "Restream desconectado",
+                  () => actionFn({ data: { bureau, slot, action: "disconnect" } }),
+                  "Cuenta de Restream desconectada",
                 )
               }
-            >
-              <Unplug className="h-4 w-4" /> Desconectar
-            </button>
+              onLabel={(slot, label) =>
+                run(
+                  () => actionFn({ data: { bureau, slot, action: "label", label } }),
+                  "Nombre guardado",
+                )
+              }
+            />
+            {conns.length > 1 && (
+              <p className="text-xs text-muted-foreground">
+                Para emitir con dos cuentas a la vez, abre cada estudio en un navegador distinto
+                (o en una ventana de incógnito): Restream solo deja una sesión iniciada por
+                navegador. Usar la cámara en dos estudios a la vez funciona mejor en un ordenador
+                que en el móvil.
+              </p>
+            )}
           </section>
         </>
       )}
       <p className="text-xs text-muted-foreground">
-        Plan gratis de Restream: emite a 2 plataformas a la vez (YouTube y TikTok) con la marca de
+        Plan gratis de Restream: cada cuenta emite a 2 plataformas a la vez, con la marca de
         Restream en el vídeo. Para emitir en TikTok, TikTok tiene que dar a tu cuenta su clave de
-        emisión.
+        emisión. En la web se ve el vídeo de YouTube; las demás redes salen como enlace.
       </p>
     </main>
+  );
+}
+
+function Accounts({
+  conns,
+  max,
+  busy,
+  liveSlots,
+  onConnect,
+  onDisconnect,
+  onLabel,
+}: {
+  conns: { slot: number; label: string | null; username: string | null; checked_at: string | null }[];
+  max: number;
+  busy: boolean;
+  liveSlots: Set<number>;
+  onConnect: (slot: number) => void;
+  onDisconnect: (slot: number) => void;
+  onLabel: (slot: number, label: string) => void;
+}) {
+  return (
+    <ul className="grid gap-2 sm:grid-cols-3">
+      {Array.from({ length: max }, (_, i) => i + 1).map((slot) => {
+        const c = conns.find((x) => x.slot === slot);
+        return (
+          <li
+            key={slot}
+            className={
+              "flex flex-col gap-2 rounded-lg border p-3 " +
+              (liveSlots.has(slot) ? "border-red-300 bg-red-50/60" : c ? "" : "border-dashed")
+            }
+          >
+            <div className="flex items-center justify-between gap-2">
+              <strong>{c?.label || `Cuenta ${slot}`}</strong>
+              {liveSlots.has(slot) && (
+                <span className="rounded bg-red-600 px-1.5 text-[10px] font-bold text-white">
+                  EN VIVO
+                </span>
+              )}
+            </div>
+            {c ? (
+              <>
+                <span className="text-xs text-muted-foreground">
+                  {c.username ? `Restream: ${c.username}` : "Conectada"}
+                  {c.checked_at
+                    ? ` · ${new Date(c.checked_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`
+                    : ""}
+                </span>
+                <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                  <a className="font-semibold text-red-600 underline" href={STUDIO} target="_blank" rel="noreferrer">
+                    Abrir estudio
+                  </a>
+                  <button
+                    disabled={busy}
+                    className="underline disabled:opacity-50"
+                    onClick={() => {
+                      const v = prompt("Nombre de esta cuenta (p. ej. «YouTube + Instagram» o «TikTok»)", c.label ?? "");
+                      if (v !== null) onLabel(slot, v.slice(0, 40));
+                    }}
+                  >
+                    Renombrar
+                  </button>
+                  <button
+                    disabled={busy}
+                    className="inline-flex items-center gap-1 text-muted-foreground underline disabled:opacity-50"
+                    onClick={() => onDisconnect(slot)}
+                  >
+                    <Unplug className="h-3 w-3" /> Desconectar
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button
+                disabled={busy}
+                className="mt-auto inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                onClick={() => onConnect(slot)}
+              >
+                <Link2 className="h-4 w-4" /> Conectar cuenta {slot}
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

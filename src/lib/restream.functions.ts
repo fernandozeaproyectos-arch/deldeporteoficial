@@ -8,6 +8,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { youtubeId } from "./restream";
 
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,79}$/);
+const slot = z.number().int().min(1).max(3);
 
 async function db() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -55,6 +56,7 @@ export const restreamPanel = createServerFn({ method: "POST" })
       },
       redirectUri: redirectUri(),
       scopes: r.RESTREAM_SCOPES,
+      maxSlots: r.MAX_SLOTS,
     };
   });
 
@@ -79,19 +81,26 @@ export const restreamSaveApp = createServerFn({ method: "POST" })
 
 export const restreamConnect = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((v: unknown) => z.object({ bureau: slug }).strict().parse(v))
+  .validator((v: unknown) =>
+    z.object({ bureau: slug, slot: slot.default(1) }).strict().parse(v),
+  )
   .handler(async ({ context, data }) => {
     const a = await access(context);
     allowed(a, data.bureau);
     const { startConnect } = await import("./restream.server");
-    return { url: await startConnect(data.bureau, context.userId!, redirectUri()) };
+    return { url: await startConnect(data.bureau, data.slot, context.userId!, redirectUri()) };
   });
 
 export const restreamAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((v: unknown) =>
     z
-      .object({ bureau: slug, action: z.enum(["check", "disconnect"]) })
+      .object({
+        bureau: slug,
+        action: z.enum(["check", "disconnect", "label"]),
+        slot: slot.default(1),
+        label: z.string().trim().max(40).optional(),
+      })
       .strict()
       .parse(v),
   )
@@ -100,7 +109,11 @@ export const restreamAction = createServerFn({ method: "POST" })
     allowed(a, data.bureau);
     const r = await import("./restream.server");
     if (data.action === "disconnect") {
-      await r.disconnect(data.bureau);
+      await r.disconnect(data.bureau, data.slot);
+      return { live: null };
+    }
+    if (data.action === "label") {
+      await r.setLabel(data.bureau, data.slot, data.label ?? "");
       return { live: null };
     }
     return { live: (await r.syncOne(data.bureau)) ?? null };

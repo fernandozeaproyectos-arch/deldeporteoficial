@@ -60,7 +60,7 @@ describe("Restream: seguridad", () => {
   });
 
   it("el estado del panel y la página pública nunca devuelven tokens", () => {
-    expect(server).toMatch(/select\("bureau,username,checked_at,updated_at"\)/);
+    expect(server).toMatch(/select\("bureau,slot,label,username,checked_at,updated_at"\)/);
     expect(fns).not.toMatch(/access_token|refresh_token/);
   });
 

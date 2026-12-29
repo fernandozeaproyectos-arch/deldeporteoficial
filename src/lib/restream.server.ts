@@ -9,7 +9,7 @@ const db = supabaseAdmin as any;
 const API = "https://api.restream.io";
 const KEYS = { id: "restream_client_id", secret: "restream_client_secret" } as const;
 export const RESTREAM_SCOPES = "profile.read stream.read chat.read";
-/** Como mucho una consulta a Restream por perfil cada 45 segundos. */
+/** Como mucho una consulta a Restream por cuenta cada 45 segundos. */
 const MIN_CHECK_MS = 45_000;
 
 export async function restreamApp() {
@@ -37,14 +37,17 @@ export async function saveRestreamApp(id?: string, secret?: string) {
   if (error) throw Error("No se pudieron guardar los datos de la app de Restream");
 }
 
+/** Cada corresponsal puede conectar hasta 3 cuentas de Restream (huecos 1, 2 y 3). */
+export const MAX_SLOTS = 3;
+
 function missing(e: { message?: string } | null) {
-  return /restream_|does not exist|schema cache/i.test(e?.message ?? "");
+  return /restream_|does not exist|schema cache|slot/i.test(e?.message ?? "");
 }
 function check(e: { message?: string } | null, what: string) {
   if (!e) return;
   if (missing(e))
     throw Error(
-      "Falta aplicar en Supabase la migración supabase/migrations/20261228000200_restream_live.sql",
+      "Falta aplicar en Supabase las migraciones de Restream (20261228000200_restream_live.sql y 20261229000200_restream_slots.sql)",
     );
   throw Error(what);
 }
@@ -95,7 +98,12 @@ export async function authorizeUrl(state: string, redirectUri: string) {
   return u.toString();
 }
 
-export async function startConnect(bureau: string, userId: string, redirectUri: string) {
+export async function startConnect(
+  bureau: string,
+  slot: number,
+  userId: string,
+  redirectUri: string,
+) {
   const state = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
@@ -105,7 +113,7 @@ export async function startConnect(bureau: string, userId: string, redirectUri: 
     .lt("created_at", new Date(Date.now() - 600_000).toISOString());
   const { error } = await db
     .from("restream_oauth_states")
-    .insert({ state, bureau, user_id: userId, redirect_uri: redirectUri });
+    .insert({ state, bureau, slot, user_id: userId, redirect_uri: redirectUri });
   check(error, "No se pudo iniciar la conexión con Restream");
   return authorizeUrl(state, redirectUri);
 }
@@ -129,7 +137,7 @@ export async function handleCallback(request: Request) {
     .from("restream_oauth_states")
     .delete()
     .eq("state", state)
-    .select("bureau,user_id,redirect_uri,created_at")
+    .select("bureau,slot,user_id,redirect_uri,created_at")
     .maybeSingle();
   if (!saved || Date.now() - Date.parse(saved.created_at) > 600_000)
     return back(request, false, "La conexión caducó. Vuelve a intentarlo.");
@@ -153,6 +161,7 @@ export async function handleCallback(request: Request) {
     const { error } = await db.from("restream_connections").upsert(
       {
         bureau: saved.bureau,
+        slot: saved.slot ?? 1,
         ...t,
         username: profile?.username ?? null,
         webchat_url: webchat,
@@ -160,7 +169,7 @@ export async function handleCallback(request: Request) {
         checked_at: null,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "bureau" },
+      { onConflict: "bureau,slot" },
     );
     if (error) throw Error("No se pudo guardar la conexión");
     return back(request, true);
@@ -171,6 +180,7 @@ export async function handleCallback(request: Request) {
 
 type Connection = {
   bureau: string;
+  slot: number;
   access_token: string;
   refresh_token: string;
   expires_at: string;
@@ -183,17 +193,19 @@ async function freshToken(c: Connection) {
   await db
     .from("restream_connections")
     .update({ ...t, updated_at: new Date().toISOString() })
-    .eq("bureau", c.bureau);
+    .eq("bureau", c.bureau)
+    .eq("slot", c.slot);
   return t.access_token;
 }
 
-/** Consulta Restream y guarda si el corresponsal está en directo. */
+/** Consulta una cuenta de Restream y guarda si está en directo. */
 export async function syncBureau(c: Connection, force = false) {
   if (!force && c.checked_at && Date.now() - Date.parse(c.checked_at) < MIN_CHECK_MS) return;
   await db
     .from("restream_connections")
     .update({ checked_at: new Date().toISOString() })
-    .eq("bureau", c.bureau);
+    .eq("bureau", c.bureau)
+    .eq("slot", c.slot);
   const token = await freshToken(c);
   const events = await api<RestreamEvent[]>("/v2/user/events/in-progress", token);
   const live = pickLive(Array.isArray(events) ? events : []);
@@ -202,6 +214,7 @@ export async function syncBureau(c: Connection, force = false) {
     await db.from("restream_lives").upsert(
       {
         bureau: c.bureau,
+        slot: c.slot,
         event_id: live.eventId,
         title: live.title,
         youtube_url: live.youtubeUrl,
@@ -210,13 +223,14 @@ export async function syncBureau(c: Connection, force = false) {
         ended_at: null,
         updated_at: now,
       },
-      { onConflict: "bureau" },
+      { onConflict: "bureau,slot" },
     );
   } else {
     await db
       .from("restream_lives")
       .update({ ended_at: now, updated_at: now })
       .eq("bureau", c.bureau)
+      .eq("slot", c.slot)
       .is("ended_at", null);
   }
   return live;
@@ -226,31 +240,52 @@ export async function syncBureau(c: Connection, force = false) {
 export async function syncAll() {
   const { data, error } = await db
     .from("restream_connections")
-    .select("bureau,access_token,refresh_token,expires_at,checked_at");
+    .select("bureau,slot,access_token,refresh_token,expires_at,checked_at");
   if (error) return;
   for (const c of (data ?? []) as Connection[])
     await syncBureau(c).catch(() => console.error("[restream] sync failed"));
 }
 
+/** Comprueba ya todas las cuentas del perfil; devuelve el primer directo encontrado. */
 export async function syncOne(bureau: string) {
   const { data, error } = await db
     .from("restream_connections")
-    .select("bureau,access_token,refresh_token,expires_at,checked_at")
+    .select("bureau,slot,access_token,refresh_token,expires_at,checked_at")
     .eq("bureau", bureau)
-    .maybeSingle();
+    .order("slot");
   check(error, "No se pudo leer la conexión con Restream");
-  if (!data) throw Error("Este perfil no tiene Restream conectado");
-  return syncBureau(data as Connection, true);
+  if (!data?.length) throw Error("Este perfil no tiene Restream conectado");
+  let found = null;
+  for (const c of data as Connection[]) {
+    const live = await syncBureau(c, true).catch(() => null);
+    found ??= live ?? null;
+  }
+  return found;
 }
 
-export async function disconnect(bureau: string) {
-  const { error } = await db.from("restream_connections").delete().eq("bureau", bureau);
+export async function disconnect(bureau: string, slot: number) {
+  const { error } = await db
+    .from("restream_connections")
+    .delete()
+    .eq("bureau", bureau)
+    .eq("slot", slot);
   check(error, "No se pudo desconectar Restream");
   await db
     .from("restream_lives")
     .update({ ended_at: new Date().toISOString() })
     .eq("bureau", bureau)
+    .eq("slot", slot)
     .is("ended_at", null);
+}
+
+/** Nombre de la cuenta en el panel («YouTube + Instagram», «TikTok»…). */
+export async function setLabel(bureau: string, slot: number, label: string) {
+  const { error } = await db
+    .from("restream_connections")
+    .update({ label: label || null, updated_at: new Date().toISOString() })
+    .eq("bureau", bureau)
+    .eq("slot", slot);
+  check(error, "No se pudo guardar el nombre");
 }
 
 /** Estado para el panel: nunca incluye tokens. */
@@ -258,15 +293,44 @@ export async function status(bureaus: string[]) {
   const [{ data: conns, error }, { data: lives }] = await Promise.all([
     db
       .from("restream_connections")
-      .select("bureau,username,checked_at,updated_at")
+      .select("bureau,slot,label,username,checked_at,updated_at")
+      .order("slot")
       .in("bureau", bureaus),
     db
       .from("restream_lives")
-      .select("bureau,title,youtube_url,tiktok_url,started_at,ended_at")
+      .select("bureau,slot,title,youtube_url,tiktok_url,started_at,ended_at")
       .in("bureau", bureaus),
   ]);
   check(error, "No se pudo leer el estado de Restream");
   return { connections: conns ?? [], lives: lives ?? [] };
+}
+
+type ActiveLive = {
+  bureau: string;
+  title: string;
+  youtube_url: string | null;
+  tiktok_url: string | null;
+  started_at: string;
+};
+
+/** Une los directos de las cuentas de un mismo perfil en uno solo (YouTube de una, TikTok de otra). */
+export function mergeLives(rows: ActiveLive[]) {
+  const by = new Map<string, ActiveLive>();
+  for (const l of [...rows].sort((a, b) => a.started_at.localeCompare(b.started_at))) {
+    const prev = by.get(l.bureau);
+    by.set(
+      l.bureau,
+      prev
+        ? {
+            ...prev,
+            title: prev.title || l.title,
+            youtube_url: prev.youtube_url ?? l.youtube_url,
+            tiktok_url: prev.tiktok_url ?? l.tiktok_url,
+          }
+        : { ...l },
+    );
+  }
+  return [...by.values()];
 }
 
 /** Directos de Restream activos (máximo 12 h, por si Restream no informa del final). */
@@ -278,13 +342,7 @@ export async function activeLives() {
     .is("ended_at", null)
     .gt("started_at", since);
   if (error) return [];
-  return (data ?? []) as {
-    bureau: string;
-    title: string;
-    youtube_url: string | null;
-    tiktok_url: string | null;
-    started_at: string;
-  }[];
+  return mergeLives((data ?? []) as ActiveLive[]);
 }
 
 export async function webchatUrl(bureau: string) {
@@ -292,6 +350,9 @@ export async function webchatUrl(bureau: string) {
     .from("restream_connections")
     .select("webchat_url")
     .eq("bureau", bureau)
+    .not("webchat_url", "is", null)
+    .order("slot")
+    .limit(1)
     .maybeSingle();
   return (data?.webchat_url as string | null) ?? null;
 }
