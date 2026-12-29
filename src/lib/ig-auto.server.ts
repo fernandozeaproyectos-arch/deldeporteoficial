@@ -156,7 +156,8 @@ export async function runAutoInstagram({ limit, dry }: { limit: number; dry: boo
       decisions.push({ ...base, decision: "publicar", caption });
       continue;
     }
-    const coverUrl = coverUrlForSlug(String(row.slug));
+    const { nextCoverVariant } = await import("@/lib/ig-variant.server");
+    const coverUrl = coverUrlForSlug(String(row.slug), undefined, await nextCoverVariant());
     const storyUrl = storyUrlForSlug(String(row.slug));
     try {
       const mediaId = await publishToInstagram(token!, coverUrl, caption, {

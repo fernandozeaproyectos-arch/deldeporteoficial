@@ -43,12 +43,14 @@ async function grab(url: string): Promise<{ ct: string; buf: ArrayBuffer } | nul
  * Normaliza la foto a JPEG con el proxy de imágenes y la incrusta como data URL.
  * `mode` = "contain" (foto completa, sin recorte ni zoom) o "blur" (fondo).
  */
-async function fetchAsDataUrl(url: string, mode: "contain" | "blur", w: number, h: number): Promise<string> {
+async function fetchAsDataUrl(url: string, mode: "contain" | "blur" | "cover", w: number, h: number): Promise<string> {
   const base = `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg&q=88`;
   const proxied =
     mode === "contain"
       ? `${base}&w=${w}&h=${h}&fit=inside&we`
-      : `${base}&w=${w}&h=${h}&fit=cover&a=attention&blur=45`;
+      : mode === "cover"
+        ? `${base}&w=${w}&h=${h}&fit=cover&a=attention`
+        : `${base}&w=${w}&h=${h}&fit=cover&a=attention&blur=45`;
   let got = await grab(proxied);
   if (!got || !/jpeg|jpg|png/i.test(got.ct)) {
     const direct = await grab(url);
@@ -216,7 +218,7 @@ export function fitTextInBox(
 
 function chip(x: number, y: number, label: string): string {
   const t = label.replace(/-/g, " ").toUpperCase();
-  const w = Math.max(120, t.length * 17 + 44);
+  const w = Math.max(120, Math.round(measure(t, 24) + t.length * 2 + 44));
   return `<rect x="${x}" y="${y}" width="${w}" height="48" rx="6" fill="${GOLD}"/>
   <text x="${x + 22}" y="${y + 34}" font-family="${FONT}" font-size="24" font-weight="bold" letter-spacing="2" fill="${INK}">${esc(t)}</text>`;
 }
@@ -254,6 +256,130 @@ export function coverSvg(photo: string, blur: string, title: string, category: s
   ${tspans(fit.lines, pad, fit.y, fit.lineHeight, fit.size, maxW)}
   ${logoTag(COVER_W - 96 - pad, COVER_H - 112, 96, 84)}
 </svg>`;
+}
+
+// ── Cuatro diseños de portada que se turnan para que el feed no sea monótono ──
+// Todos usan la identidad de la web: verde tinta, verde, oro y blanco.
+export const COVER_VARIANTS = ["clasica", "sangre", "luz", "diagonal"] as const;
+export type CoverVariant = (typeof COVER_VARIANTS)[number];
+
+export function isCoverVariant(v: unknown): v is CoverVariant {
+  return COVER_VARIANTS.includes(v as CoverVariant);
+}
+
+/** Foto que necesita cada diseño: completa con fondo desenfocado o recortada a sangre. */
+export const VARIANT_PHOTO: Record<CoverVariant, { mode: "contain" | "cover"; h: number }> = {
+  clasica: { mode: "contain", h: 800 },
+  sangre: { mode: "cover", h: COVER_H },
+  luz: { mode: "contain", h: 760 },
+  diagonal: { mode: "cover", h: 820 },
+};
+
+const PAD = 72;
+const svgOpen = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${COVER_W}" height="${COVER_H}" viewBox="0 0 ${COVER_W} ${COVER_H}">`;
+const img = (href: string, x: number, y: number, w: number, h: number, fit: string, extra = "") =>
+  `<image href="${href}" xlink:href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${fit}"${extra}/>`;
+const brand = (x: number, y: number, fill: string, anchor = "end") =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${FONT}" font-size="26" font-weight="bold" letter-spacing="4" fill="${fill}">DELDEPORTE.COM</text>`;
+const label = (category: string) => esc(category.replace(/-/g, " ").toUpperCase());
+
+/** Titular anclado abajo: la última línea queda en `bottom` y crece hacia arriba. */
+function fitBottom(title: string, maxW: number, top: number, bottom: number, maxSize: number) {
+  const f = fitTextInBox(polishHeadline(title, 170).toUpperCase(), maxW, 5, maxSize, 30, top, bottom);
+  return { ...f, y: bottom - (f.lines.length - 1) * f.lineHeight };
+}
+
+/** 2 · A sangre: la foto llena la portada y el titular va encima sobre un degradado. */
+function sangreSvg(photo: string, title: string, category: string): string {
+  const maxW = COVER_W - PAD * 2;
+  const fit = fitBottom(title, maxW, 760, COVER_H - 120, 58);
+  const catY = fit.y - fit.size - 34;
+  return `${svgOpen}
+  <defs>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.3" stop-color="${INK}" stop-opacity="0"/>
+      <stop offset="0.68" stop-color="${INK}" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="${INK}"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="${COVER_W}" height="${COVER_H}" fill="${INK}"/>
+  ${img(photo, 0, 0, COVER_W, COVER_H, "xMidYMid slice")}
+  <rect width="${COVER_W}" height="${COVER_H}" fill="url(#fade)"/>
+  <rect width="${COVER_W}" height="210" fill="url(#top)"/>
+  ${logoTag(PAD, 56, 84, 74).replace('preserveAspectRatio="xMaxYMax meet"', 'preserveAspectRatio="xMinYMin meet"')}
+  ${brand(COVER_W - PAD, 106, "#ffffff")}
+  <rect x="${PAD}" y="${catY - 38}" width="10" height="50" fill="${GOLD}"/>
+  <text x="${PAD + 28}" y="${catY}" font-family="${FONT}" font-size="28" font-weight="bold" letter-spacing="5" fill="${GOLD}">${label(category)}</text>
+  ${tspans(fit.lines, PAD, fit.y, fit.lineHeight, fit.size, maxW)}
+  <rect x="${PAD}" y="${COVER_H - 70}" width="150" height="6" fill="${GREEN}"/>
+</svg>`;
+}
+
+/** 3 · Luz: foto arriba y franja blanca con el titular en verde tinta. */
+function luzSvg(photo: string, blur: string, title: string, category: string): string {
+  const photoH = VARIANT_PHOTO.luz.h;
+  const maxW = COVER_W - PAD * 2;
+  const fit = fitTextInBox(polishHeadline(title, 170).toUpperCase(), maxW, 5, 54, 30, photoH + 110, COVER_H - 150);
+  const chipW = Math.max(170, label(category).length * 19 + 70);
+  return `${svgOpen}
+  <rect width="${COVER_W}" height="${COVER_H}" fill="#ffffff"/>
+  <svg x="0" y="0" width="${COVER_W}" height="${photoH}" viewBox="0 0 ${COVER_W} ${photoH}">
+    ${img(blur, 0, 0, COVER_W, photoH, "xMidYMid slice", ' opacity="0.8"')}
+    ${img(photo, 0, 0, COVER_W, photoH, "xMidYMid meet")}
+  </svg>
+  <rect x="0" y="${photoH}" width="${COVER_W}" height="10" fill="${INK_2}"/>
+  <rect x="${PAD}" y="${photoH - 36}" width="${chipW}" height="72" fill="${INK_2}"/>
+  <text x="${PAD + chipW / 2}" y="${photoH + 11}" text-anchor="middle" font-family="${FONT}" font-size="26" font-weight="bold" letter-spacing="5" fill="${GOLD}">${label(category)}</text>
+  ${brand(COVER_W - PAD, photoH + 80, INK_2)}
+  ${tspans(fit.lines, PAD, fit.y, fit.lineHeight, fit.size, maxW, INK)}
+  <line x1="${PAD}" y1="${COVER_H - 112}" x2="${COVER_W - PAD}" y2="${COVER_H - 112}" stroke="${INK_2}" stroke-opacity="0.25" stroke-width="2"/>
+  <text x="${PAD}" y="${COVER_H - 56}" font-family="${FONT}" font-size="24" fill="${INK_2}" letter-spacing="2">Lee la nota completa en el enlace del perfil</text>
+  ${logoTag(COVER_W - PAD - 80, COVER_H - 98, 80, 70)}
+</svg>`;
+}
+
+/** 4 · Diagonal: foto recortada arriba, corte en diagonal con franja dorada. */
+function diagonalSvg(photo: string, title: string, category: string): string {
+  const photoH = VARIANT_PHOTO.diagonal.h;
+  const maxW = COVER_W - PAD * 2;
+  const fit = fitTextInBox(polishHeadline(title, 170).toUpperCase(), maxW, 5, 56, 30, 800, COVER_H - 130);
+  const chipW = Math.max(170, label(category).length * 19 + 70);
+  return `${svgOpen}
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="${COVER_W}" height="${COVER_H}" fill="${INK}"/>
+  ${img(photo, 0, 0, COVER_W, photoH, "xMidYMid slice")}
+  <rect width="${COVER_W}" height="220" fill="url(#top)"/>
+  <polygon points="0,${photoH - 40} ${COVER_W},${photoH - 120} ${COVER_W},${COVER_H} 0,${COVER_H}" fill="${INK}"/>
+  <polygon points="0,${photoH - 60} ${COVER_W},${photoH - 140} ${COVER_W},${photoH - 108} 0,${photoH - 28}" fill="${GOLD}"/>
+  <rect x="${PAD}" y="${photoH - 250}" width="${chipW}" height="68" fill="${GREEN}"/>
+  <text x="${PAD + chipW / 2}" y="${photoH - 205}" text-anchor="middle" font-family="${FONT}" font-size="28" font-weight="bold" letter-spacing="4" fill="#ffffff">${label(category)}</text>
+  ${logoTag(PAD, 56, 84, 74).replace('preserveAspectRatio="xMaxYMax meet"', 'preserveAspectRatio="xMinYMin meet"')}
+  ${brand(COVER_W - PAD, 106, "#ffffff")}
+  ${tspans(fit.lines, PAD, fit.y, fit.lineHeight, fit.size, maxW)}
+  <text x="${PAD}" y="${COVER_H - 56}" font-family="${FONT}" font-size="24" font-weight="bold" letter-spacing="5" fill="${GOLD}">@DELDEPORTE.OFICIAL</text>
+</svg>`;
+}
+
+export function coverSvgVariant(
+  variant: CoverVariant,
+  photo: string,
+  blur: string,
+  title: string,
+  category: string,
+): string {
+  if (variant === "sangre") return sangreSvg(photo, title, category);
+  if (variant === "luz") return luzSvg(photo, blur, title, category);
+  if (variant === "diagonal") return diagonalSvg(photo, title, category);
+  return coverSvg(photo, blur, title, category);
 }
 
 /**
@@ -302,15 +428,19 @@ function storySvg(photo: string, blur: string, title: string, category: string):
 </svg>`;
 }
 
-export type CoverMeta = { title?: string; category?: string };
+export type CoverMeta = { title?: string; category?: string; variant?: CoverVariant };
 
 /** SVG de la portada 4:5 (1080x1350) con foto, categoría, titular y logo. */
 export async function buildCoverSvg(sourceUrl: string, meta: CoverMeta = {}): Promise<string> {
+  const variant = meta.variant ?? "clasica";
+  const need = VARIANT_PHOTO[variant];
   const [photo, blur] = await Promise.all([
-    fetchAsDataUrl(sourceUrl, "contain", COVER_W, 800),
-    fetchAsDataUrl(sourceUrl, "blur", COVER_W, 800).catch(() => ""),
+    fetchAsDataUrl(sourceUrl, need.mode, COVER_W, need.h),
+    need.mode === "contain"
+      ? fetchAsDataUrl(sourceUrl, "blur", COVER_W, need.h).catch(() => "")
+      : Promise.resolve(""),
   ]);
-  return coverSvg(photo, blur || photo, meta.title ?? "", meta.category ?? "deportes");
+  return coverSvgVariant(variant, photo, blur || photo, meta.title ?? "", meta.category ?? "deportes");
 }
 
 /** SVG de la historia 9:16 (1080x1920). */
@@ -340,8 +470,14 @@ export function storySvgUrlForSlug(slug: string, origin = PUBLIC_ORIGIN): string
 }
 
 /** URL de imagen 4:5 lista para Instagram. */
-export function coverUrlForSlug(slug: string, origin = PUBLIC_ORIGIN): string {
-  return raster(coverSvgUrlForSlug(slug, origin), COVER_W, COVER_H);
+export function coverUrlForSlug(slug: string, origin = PUBLIC_ORIGIN, variant?: CoverVariant): string {
+  const svg = coverSvgUrlForSlug(slug, origin);
+  return raster(variant ? svg.replace(/\.svg$/, `.${variant}.svg`) : svg, COVER_W, COVER_H);
+}
+
+/** Diseño que toca: se turnan en orden según cuántas portadas se han publicado. */
+export function variantForTurn(turn: number): CoverVariant {
+  return COVER_VARIANTS[((turn % COVER_VARIANTS.length) + COVER_VARIANTS.length) % COVER_VARIANTS.length]!;
 }
 
 /** URL de imagen 9:16 lista para Historias. */

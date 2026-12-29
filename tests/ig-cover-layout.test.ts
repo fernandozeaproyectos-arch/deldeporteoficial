@@ -29,3 +29,36 @@ describe("Portada de Instagram", () => {
     }
   });
 });
+
+describe("Cuatro diseños que se turnan", () => {
+  it("se alternan en orden sin repetir dos seguidos", async () => {
+    const { variantForTurn } = await import("../src/lib/ig-cover.server");
+    const seq = [0, 1, 2, 3, 4, 5].map(variantForTurn);
+    expect(seq).toEqual(["clasica", "sangre", "luz", "diagonal", "clasica", "sangre"]);
+    for (let i = 1; i < seq.length; i++) expect(seq[i]).not.toBe(seq[i - 1]);
+  });
+
+  it("cada diseño lleva DELDEPORTE.COM o la cuenta, el logo y el titular dentro del área", async () => {
+    const { coverSvgVariant, COVER_VARIANTS } = await import("../src/lib/ig-cover.server");
+    for (const v of COVER_VARIANTS) {
+      const svg = coverSvgVariant(v, "x", "x", long, "real-madrid");
+      expect(svg).toMatch(/DELDEPORTE\.COM/);
+      expect(svg).toContain("REAL MADRID");
+      const ys = [
+        ...svg.matchAll(
+          /<text x="\d+" y="(\d+)"[^>]*font-size="([3-5]\d)"[^>]*fill="#(?:ffffff|04140b)"/g,
+        ),
+      ].map((m) => Number(m[1]));
+      expect(ys.length).toBeGreaterThan(0);
+      expect(Math.max(...ys)).toBeLessThanOrEqual(1350 - 110);
+    }
+  });
+
+  it("la dirección del diseño va en el nombre del archivo y la ruta la entiende", async () => {
+    const { coverUrlForSlug } = await import("../src/lib/ig-cover.server");
+    expect(decodeURIComponent(coverUrlForSlug("nota", undefined, "luz"))).toContain(
+      "/ig-cover/nota.luz.svg",
+    );
+    expect(decodeURIComponent(coverUrlForSlug("nota"))).toContain("/ig-cover/nota.svg");
+  });
+});

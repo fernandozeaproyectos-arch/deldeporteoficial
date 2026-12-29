@@ -142,7 +142,8 @@ export const publishArticleToInstagram = createServerFn({ method: "POST" })
     const caption = check.clean;
 
     // Siempre se publica la portada 4:5 con el logo de DelDeporte.
-    const imageUrl = data.imageUrl ?? coverUrlForSlug(String(row.slug));
+    const { nextCoverVariant } = await import("@/lib/ig-variant.server");
+    const imageUrl = data.imageUrl ?? coverUrlForSlug(String(row.slug), undefined, await nextCoverVariant());
     const storyImageUrl = data.story !== false ? storyUrlForSlug(String(row.slug)) : undefined;
 
 
@@ -284,7 +285,8 @@ export const autoPublishArticleToInstagram = createServerFn({ method: "POST" })
     const token = await getIgAccessToken();
     if (!token) throw new Error("Falta el token de Instagram (IG_ACCESS_TOKEN).");
 
-    const imageUrl = coverUrlForSlug(String(row.slug));
+    const { nextCoverVariant } = await import("@/lib/ig-variant.server");
+    const imageUrl = coverUrlForSlug(String(row.slug), undefined, await nextCoverVariant());
     const storyImageUrl = storyUrlForSlug(String(row.slug));
 
     try {

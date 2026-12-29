@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { buildCoverSvg } from "@/lib/ig-cover.server";
+import { buildCoverSvg, isCoverVariant } from "@/lib/ig-cover.server";
 
 // Portada 4:5 (1080x1350) con foto, categoría, titular y logo de DelDeporte.
 // Se sirve como SVG; el CDN de imágenes lo convierte a JPEG para Instagram.
@@ -9,7 +9,11 @@ export const Route = createFileRoute("/api/public/ig-cover/$slug")({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const slug = String(params.slug).replace(/\.(svg|png|jpg)$/i, "");
+        // "{slug}.{diseño}.svg" elige uno de los cuatro diseños; sin él, el clásico.
+        let slug = String(params.slug).replace(/\.(svg|png|jpg)$/i, "");
+        const tail = slug.match(/\.([a-z]+)$/)?.[1];
+        const variant = isCoverVariant(tail) ? tail : undefined;
+        if (variant) slug = slug.slice(0, -(variant.length + 1));
         const { data } = await supabaseAdmin
           .from("articles")
           .select("image_url, title, category")
@@ -24,6 +28,7 @@ export const Route = createFileRoute("/api/public/ig-cover/$slug")({
           const svg = await buildCoverSvg(src, {
             title: String(data?.title ?? ""),
             category: String(data?.category ?? "deportes"),
+            variant,
           });
           return new Response(svg, {
             headers: {
