@@ -219,13 +219,27 @@ export function dedupeSentences(text: string, threshold = 0.75): string {
 }
 
 /** true si el texto repite frases (para el validador). */
+/**
+ * Dos frases dicen lo mismo si comparten casi todas sus palabras de contenido
+ * respecto a la MÁS larga. Medirlo sobre la más corta marcaba como repetida
+ * cualquier frase breve cuyos nombres (jugador, club, país) salían en otra.
+ */
+function nearSame(x: string, y: string): boolean {
+  const a = contentTokens(x);
+  const b = contentTokens(y);
+  if (Math.min(a.size, b.size) < 5) return false;
+  let hits = 0;
+  for (const t of a) if (b.has(t)) hits += 1;
+  return hits / Math.max(a.size, b.size) >= 0.85;
+}
+
 export function hasRepeatedSentences(text: string): boolean {
   const sentences = splitSentencesEs(text).filter((s) => norm(s).length >= 40);
   for (let i = 0; i < sentences.length; i += 1) {
     for (let j = i + 1; j < sentences.length; j += 1) {
       const a = norm(sentences[i]!);
       const b = norm(sentences[j]!);
-      if (a === b || a.includes(b) || b.includes(a) || similarity(sentences[i]!, sentences[j]!) >= 0.85) {
+      if (a === b || a.includes(b) || b.includes(a) || nearSame(sentences[i]!, sentences[j]!)) {
         return true;
       }
     }

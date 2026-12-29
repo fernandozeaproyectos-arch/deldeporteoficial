@@ -38,6 +38,31 @@ describe("frases repetidas", () => {
     expect(hasRepeatedSentences(repetido)).toBe(true);
   });
 
+  test("no marca frases distintas que repiten nombres", () => {
+    const nota =
+      "Yan Diomandé, atacante del Real Madrid, vivió un susto en Costa de Marfil durante un concierto en Abiyán. " +
+      "La policía de Costa de Marfil sacó a Yan Diomandé del estadio tras la avalancha en el concierto de Abiyán, sin que el atacante del Real Madrid sufriera lesiones. " +
+      "El Real Madrid espera a Yan Diomandé en Valdebebas.";
+    expect(hasRepeatedSentences(nota)).toBe(false);
+  });
+
+  test("no marca una frase corta cuyos datos amplía otra más larga", () => {
+    expect(
+      hasRepeatedSentences(
+        "Yan Diomandé, atacante del Real Madrid, vivió un susto enorme en Abiyán. " +
+          "La policía sacó del estadio de Abiyán a Yan Diomandé, atacante del Real Madrid, tras un susto enorme durante el concierto del rapero Himra ante sesenta mil personas.",
+      ),
+    ).toBe(false);
+  });
+
+  test("sigue detectando una frase reescrita casi igual", () => {
+    expect(
+      hasRepeatedSentences(
+        "El Real Madrid confirmó la lesión muscular de Mbappé tras el entrenamiento en Valdebebas. Tras el entrenamiento en Valdebebas, el Real Madrid confirmó la lesión muscular de Mbappé.",
+      ),
+    ).toBe(true);
+  });
+
   test("las elimina", () => {
     const limpio = dedupeSentences(repetido);
     expect(hasRepeatedSentences(limpio)).toBe(false);
@@ -67,7 +92,8 @@ describe("puerta de calidad", () => {
   test("bloquea una nota con HTML, repeticiones y otra noticia dentro", () => {
     const report = reviewArticleQuality({
       title: "CRACK de Francia que la rompió en el Mundial ficharía por Liverpool",
-      excerpt: "La llegada del franc&eacute;s a la Premier League ser&iacute;a un fichaje r&eacute;cord.",
+      excerpt:
+        "La llegada del franc&eacute;s a la Premier League ser&iacute;a un fichaje r&eacute;cord.",
       content:
         "Inicio » Fútbol Mundial » - Por: Mauro Marcalaya | Foto: Equipe de France\n\nFÚTBOL MUNDIAL Zion Suzuki, arquero japon&eacute;s de curioso origen, ficharía por GIGANTE de Europa.\n\nLiverpool prepara una oferta.",
     });
@@ -84,7 +110,8 @@ describe("puerta de calidad", () => {
     ].join("\n\n");
     const report = reviewArticleQuality({
       title: "Liverpool prepara una oferta de 115 millones por Bradley Barcola",
-      excerpt: "El conjunto de Anfield negocia con el Paris Saint-Germain por el extremo internacional francés.",
+      excerpt:
+        "El conjunto de Anfield negocia con el Paris Saint-Germain por el extremo internacional francés.",
       content,
     });
     expect(report.ok).toBe(true);
@@ -121,7 +148,7 @@ describe("residuos de scraping", () => {
 
   test("elimina la barra de metadata del medio de origen", () => {
     const t = sanitizeText(
-      "\"Si hubiese querido no se le escapa este fichaje\" 08 de agosto de 2026 08:00 CET 6 min lectura Sin comentarios Rodri Hernández está siendo el gran nombre del mercado.",
+      '"Si hubiese querido no se le escapa este fichaje" 08 de agosto de 2026 08:00 CET 6 min lectura Sin comentarios Rodri Hernández está siendo el gran nombre del mercado.',
     );
     expect(t).not.toMatch(/min lectura|Sin comentarios|CET/);
     expect(hasSourceMeta(t)).toBe(false);
@@ -178,7 +205,8 @@ describe("reviewPublication — puerta única de publicación", () => {
   });
 
   test("elimina automáticamente la introducción duplicada", () => {
-    const excerpt = "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.";
+    const excerpt =
+      "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC.";
     const r = reviewPublication({
       title: "Jalen Brunson aparecerá como invitado especial en Law & Order: SVU",
       excerpt,
@@ -235,8 +263,14 @@ describe("filtro editorial determinista", () => {
     "El base de los Knicks grabó un cameo para la próxima temporada de la serie de NBC y aparecerá en un episodio que se emitirá durante 2026.";
 
   test("bloquea complementos temporales incompletos", () => {
-    expect(hasIncompleteTemporalFragment("Mediante un comunicado oficial emitido el pasado, el club respondió.")).toBe(true);
-    expect(hasIncompleteTemporalFragment("La decisión fue anunciada este martes por el club.")).toBe(false);
+    expect(
+      hasIncompleteTemporalFragment(
+        "Mediante un comunicado oficial emitido el pasado, el club respondió.",
+      ),
+    ).toBe(true);
+    expect(
+      hasIncompleteTemporalFragment("La decisión fue anunciada este martes por el club."),
+    ).toBe(false);
     const r = reviewPublication({
       title: TITLE_OK,
       excerpt: EXCERPT_OK,
@@ -308,7 +342,11 @@ describe("filtro editorial determinista", () => {
 });
 
 // ── Clasificación por deporte, residuos de agencia y originalidad ────────────
-import { detectSportCategory, hasAgencyResidue, sourceCopyReasons } from "../src/lib/content-quality";
+import {
+  detectSportCategory,
+  hasAgencyResidue,
+  sourceCopyReasons,
+} from "../src/lib/content-quality";
 
 describe("clasificación por deporte", () => {
   test("una nota de MotoGP nunca se clasifica como Fórmula 1", () => {
