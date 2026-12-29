@@ -41,3 +41,5 @@ Opciones de servidor (requieren autorización de gasto):
   que una entrada WHIP admite reenvío RTMP antes de contratar.
 - **Servidor propio con MediaMTX** (código abierto): recibe WHIP y, al empezar la emisión, ejecuta ffmpeg para
   enviarla por RTMP a Restream. Necesita un servidor con HTTPS y mantenimiento.
+
+![Mi directo: pantalla 9:16 y chat](img/mi-directo-vista.png)
