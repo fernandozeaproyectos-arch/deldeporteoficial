@@ -116,6 +116,7 @@ import { Route as ApiPublicHooksSyncRadarRouteImport } from './routes/api/public
 import { Route as ApiPublicIgCardIdRouteImport } from './routes/api/public/ig-card/$id'
 import { Route as ApiPublicIgCoverSlugRouteImport } from './routes/api/public/ig-cover/$slug'
 import { Route as ApiPublicIgStorySlugRouteImport } from './routes/api/public/ig-story/$slug'
+import { Route as ApiPublicLiveCorrespondentsRouteImport } from './routes/api/public/live/correspondents'
 import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1'
 import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/live/football'
 import { Route as ApiPublicLiveFootballEventsRouteImport } from './routes/api/public/live/football-events'
@@ -688,6 +689,12 @@ const ApiPublicIgStorySlugRoute = ApiPublicIgStorySlugRouteImport.update({
   path: '/api/public/ig-story/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLiveCorrespondentsRoute =
+  ApiPublicLiveCorrespondentsRouteImport.update({
+    id: '/api/public/live/correspondents',
+    path: '/api/public/live/correspondents',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicLiveF1Route = ApiPublicLiveF1RouteImport.update({
   id: '/api/public/live/f1',
   path: '/api/public/live/f1',
@@ -833,6 +840,7 @@ export interface FileRoutesByFullPath {
   '/api/public/ig-card/$id': typeof ApiPublicIgCardIdRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
   '/api/public/ig-story/$slug': typeof ApiPublicIgStorySlugRoute
+  '/api/public/live/correspondents': typeof ApiPublicLiveCorrespondentsRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
@@ -946,6 +954,7 @@ export interface FileRoutesByTo {
   '/api/public/ig-card/$id': typeof ApiPublicIgCardIdRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
   '/api/public/ig-story/$slug': typeof ApiPublicIgStorySlugRoute
+  '/api/public/live/correspondents': typeof ApiPublicLiveCorrespondentsRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
@@ -1063,6 +1072,7 @@ export interface FileRoutesById {
   '/api/public/ig-card/$id': typeof ApiPublicIgCardIdRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
   '/api/public/ig-story/$slug': typeof ApiPublicIgStorySlugRoute
+  '/api/public/live/correspondents': typeof ApiPublicLiveCorrespondentsRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
@@ -1180,6 +1190,7 @@ export interface FileRouteTypes {
     | '/api/public/ig-card/$id'
     | '/api/public/ig-cover/$slug'
     | '/api/public/ig-story/$slug'
+    | '/api/public/live/correspondents'
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
@@ -1293,6 +1304,7 @@ export interface FileRouteTypes {
     | '/api/public/ig-card/$id'
     | '/api/public/ig-cover/$slug'
     | '/api/public/ig-story/$slug'
+    | '/api/public/live/correspondents'
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
@@ -1409,6 +1421,7 @@ export interface FileRouteTypes {
     | '/api/public/ig-card/$id'
     | '/api/public/ig-cover/$slug'
     | '/api/public/ig-story/$slug'
+    | '/api/public/live/correspondents'
     | '/api/public/live/f1'
     | '/api/public/live/football'
     | '/api/public/live/football-events'
@@ -1507,6 +1520,7 @@ export interface RootRouteChildren {
   ApiPublicIgCardIdRoute: typeof ApiPublicIgCardIdRoute
   ApiPublicIgCoverSlugRoute: typeof ApiPublicIgCoverSlugRoute
   ApiPublicIgStorySlugRoute: typeof ApiPublicIgStorySlugRoute
+  ApiPublicLiveCorrespondentsRoute: typeof ApiPublicLiveCorrespondentsRoute
   ApiPublicLiveF1Route: typeof ApiPublicLiveF1Route
   ApiPublicLiveFootballRoute: typeof ApiPublicLiveFootballRoute
   ApiPublicLiveFootballEventsRoute: typeof ApiPublicLiveFootballEventsRoute
@@ -2267,6 +2281,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIgStorySlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/live/correspondents': {
+      id: '/api/public/live/correspondents'
+      path: '/api/public/live/correspondents'
+      fullPath: '/api/public/live/correspondents'
+      preLoaderRoute: typeof ApiPublicLiveCorrespondentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/live/f1': {
       id: '/api/public/live/f1'
       path: '/api/public/live/f1'
@@ -2477,6 +2498,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicIgCardIdRoute: ApiPublicIgCardIdRoute,
   ApiPublicIgCoverSlugRoute: ApiPublicIgCoverSlugRoute,
   ApiPublicIgStorySlugRoute: ApiPublicIgStorySlugRoute,
+  ApiPublicLiveCorrespondentsRoute: ApiPublicLiveCorrespondentsRoute,
   ApiPublicLiveF1Route: ApiPublicLiveF1Route,
   ApiPublicLiveFootballRoute: ApiPublicLiveFootballRoute,
   ApiPublicLiveFootballEventsRoute: ApiPublicLiveFootballEventsRoute,

@@ -30,3 +30,11 @@ test("bandeja de chat: la página pública y el panel muestran los chats de toda
   expect(panel).toContain("<LiveChatTray");
   expect(srv).toMatch(/export async function webchats[\s\S]*chat\\.restream\\.io/);
 });
+
+test("app móvil: la API pública de directos no expone tokens ni claves", () => {
+  const route = readSrc("src/routes/api/public/live/correspondents.ts", "utf8");
+  const srv = readSrc("src/lib/restream.server.ts", "utf8");
+  const fn = srv.slice(srv.indexOf("export async function liveCorrespondents"));
+  expect(route).toContain("liveCorrespondents");
+  expect(fn).not.toMatch(/access_token|refresh_token|stream_?key/i);
+});

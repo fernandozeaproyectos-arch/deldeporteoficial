@@ -369,3 +369,43 @@ export async function webchatUrl(bureau: string) {
     .maybeSingle();
   return (data?.webchat_url as string | null) ?? null;
 }
+
+/** Directos en curso con los datos públicos que necesita la app móvil (sin tokens). */
+export async function liveCorrespondents() {
+  await syncAll().catch(() => null);
+  const lives = await activeLives();
+  if (!lives.length) return [];
+  const { data } = await db
+    .from("bureaus")
+    .select("slug,name,portrait,instagram,tiktok,youtube,visible")
+    .in(
+      "slug",
+      lives.map((l) => l.bureau),
+    );
+  const profiles = new Map(
+    ((data ?? []) as { slug: string; visible: boolean }[])
+      .filter((p) => p.visible)
+      .map((p) => [p.slug, p as Record<string, unknown>]),
+  );
+  const { youtubeId } = await import("./restream");
+  const out = [];
+  for (const l of lives) {
+    const p = profiles.get(l.bureau);
+    if (!p) continue;
+    out.push({
+      slug: l.bureau,
+      name: String(p.name ?? ""),
+      portrait: (p.portrait as string) || null,
+      title: l.title,
+      startedAt: l.started_at,
+      page: `https://deldeporte.com/directo/${l.bureau}`,
+      youtubeUrl: l.youtube_url,
+      youtubeId: youtubeId(l.youtube_url),
+      tiktokUrl: l.tiktok_url,
+      instagramProfile: (p.instagram as string) || null,
+      tiktokProfile: (p.tiktok as string) || null,
+      chats: await webchats(l.bureau),
+    });
+  }
+  return out;
+}
