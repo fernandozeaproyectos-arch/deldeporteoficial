@@ -34,7 +34,18 @@ test("bandeja de chat: la página pública y el panel muestran los chats de toda
 test("app móvil: la API pública de directos no expone tokens ni claves", () => {
   const route = readSrc("src/routes/api/public/live/correspondents.ts", "utf8");
   const srv = readSrc("src/lib/restream.server.ts", "utf8");
-  const fn = srv.slice(srv.indexOf("export async function liveCorrespondents"));
+  const from = srv.indexOf("export async function liveCorrespondents");
+  const fn = srv.slice(from, srv.indexOf("\nexport ", from + 10));
   expect(route).toContain("liveCorrespondents");
   expect(fn).not.toMatch(/access_token|refresh_token|stream_?key/i);
+});
+
+test("app móvil: la clave de emisión solo se entrega con sesión y sin caché", () => {
+  const route = readSrc("src/routes/api/app/directo.ts", "utf8");
+  const srv = readSrc("src/lib/restream.server.ts", "utf8");
+  expect(route).toContain("auth.getUser(token)");
+  expect(route).toContain('eq("account", userId)');
+  expect(route).toContain("no-store, private");
+  expect(route).not.toMatch(/console\.(log|info)/);
+  expect(srv).toContain('"/v2/user/streamKey"');
 });

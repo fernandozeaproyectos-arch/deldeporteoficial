@@ -409,3 +409,30 @@ export async function liveCorrespondents() {
   }
   return out;
 }
+
+/** Servidor de entrada de Restream que elige el más cercano automáticamente. */
+export const RESTREAM_RTMP = "rtmp://live.restream.io/live";
+
+/**
+ * Datos para que la app móvil emita directamente a la cuenta de Restream del corresponsal
+ * (permiso stream.read). Solo se entregan al propio corresponsal o a administración y
+ * nunca se guardan ni se registran.
+ */
+export async function ingestFor(bureau: string, slot = 1) {
+  const { data, error } = await db
+    .from("restream_connections")
+    .select("bureau,slot,access_token,refresh_token,expires_at,checked_at")
+    .eq("bureau", bureau)
+    .eq("slot", slot)
+    .maybeSingle();
+  check(error, "No se pudo leer la conexión con Restream");
+  if (!data) throw Error(`La cuenta ${slot} de Restream no está conectada en Mi directo`);
+  const token = await freshToken(data as Connection);
+  const key = await api<{ streamKey?: string; srtUrl?: string | null }>("/v2/user/streamKey", token);
+  if (!key.streamKey) throw Error("Restream no devolvió la clave de emisión");
+  return {
+    rtmpUrl: RESTREAM_RTMP,
+    streamKey: key.streamKey,
+    srtUrl: key.srtUrl ?? null,
+  };
+}
