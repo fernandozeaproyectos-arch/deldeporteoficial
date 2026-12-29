@@ -73,8 +73,27 @@ test("solo datos ciertos en la Ficha", () => {
   expect(labels).not.toContain("portería a cero");
 });
 
-test("hora en España y en CDMX", () => {
-  expect(kickoffLabel("2026-12-29T20:00:00Z", NOW)).toBe("HOY · 21:00 ESP · 14:00 CDMX");
+test("hora en España, L.A., CDMX, NY y Buenos Aires", () => {
+  expect(kickoffLabel("2026-12-29T20:00:00Z", NOW)).toBe(
+    "HOY · ESP 21:00 · L.A. 12:00 · CDMX 14:00 · NY 15:00 · BS AS 17:00",
+  );
+  // Partido de madrugada en España: en América cae el día anterior.
+  expect(kickoffLabel("2026-12-30T02:30:00Z", NOW)).toContain("L.A. 18:30 (-1)");
+});
+
+test("logotipos de clubes y competición en la pieza", () => {
+  const svg = cardSvg(
+    {
+      ...duel,
+      league: { ...duel.league, logo: "data:image/png;base64,LIGA" },
+      a: { ...duel.a, crest: "data:image/png;base64,RM" },
+    },
+    "post",
+    "x",
+  );
+  expect(svg).toContain("data:image/png;base64,LIGA");
+  expect(svg).toContain("data:image/png;base64,RM");
+  expect(svg).toContain("BS AS");
 });
 
 const duel: DuelPayload = {

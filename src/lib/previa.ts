@@ -4,7 +4,7 @@
 import type { MatchCenter } from "./analytics/match.server";
 import { matchSlug } from "./analytics/match-link";
 import { clubPath, fanName } from "./profiles/clubs";
-import { MIN_SAMPLE } from "./ig-cards";
+import { MIN_SAMPLE, kickoffTimes } from "./ig-cards";
 
 const ORIGIN = "https://deldeporte.com";
 const n1 = (n: number) => n.toFixed(1).replace(".", ",");
@@ -19,12 +19,23 @@ const variant = <T>(id: number, list: T[]) => list[id % list.length]!;
 
 function dayLabel(iso: string) {
   const d = new Date(iso);
-  const f = (tz: string, o: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("es-ES", { timeZone: tz, ...o }).format(d);
+  const day = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  })
+    .format(d)
+    .replace(",", "");
+  const k = kickoffTimes(iso, 0)!;
+  const list = k.times.map(
+    (t) =>
+      `${t.time.replace(" (-1)", " del día anterior").replace(" (+1)", " del día siguiente")} en ${t.city}`,
+  );
   return {
-    day: f("Europe/Madrid", { weekday: "long", day: "numeric", month: "long" }).replace(",", ""),
-    es: f("Europe/Madrid", { hour: "2-digit", minute: "2-digit", hour12: false }),
-    mx: f("America/Mexico_City", { hour: "2-digit", minute: "2-digit", hour12: false }),
+    day,
+    times: `${list.slice(0, -1).join(", ")} y ${list[list.length - 1]}`,
+    short: k.times.map((t) => `${t.label === "BS AS" ? "Bs As" : t.label} ${t.time}`).join(" · "),
   };
 }
 
@@ -105,7 +116,7 @@ export function buildPrevia(center: MatchCenter): Previa | null {
         `${home} recibe a ${away}: la previa en datos`,
       ]);
   const round = m.round ? ` (${m.round.replace(/^Regular Season - /i, "jornada ")})` : "";
-  const excerpt = `${home} y ${away} se miden el ${when.day} a las ${when.es} (hora de España) y ${when.mx} (Ciudad de México) en ${league}${round}. Repasamos cómo llegan con los datos de DelDeporte Analytics.`;
+  const excerpt = `${home} y ${away} se miden el ${when.day} en ${league}${round}. Repasamos cómo llegan con los datos de DelDeporte Analytics.`;
 
   const form = (
     name: string,
@@ -132,6 +143,7 @@ export function buildPrevia(center: MatchCenter): Previa | null {
       ]),
     ),
   );
+  blocks.push(p(`<strong>Horario:</strong> ${esc(when.short)}.`));
   blocks.push(`<h2>Así llegan</h2>`);
   blocks.push(p(esc(form(home, A, avg.a, "en casa"))));
   blocks.push(p(esc(form(away, B, avg.b, "fuera"))));
@@ -179,7 +191,7 @@ export function buildPrevia(center: MatchCenter): Previa | null {
   const matchUrl = `/analytics/partido/${matchSlug(m.home, m.away, m.id)}`;
   blocks.push(
     p(
-      `Hora del partido: ${esc(when.es)} en España y ${esc(when.mx)} en Ciudad de México. Consulta el ${link(matchUrl, "análisis completo del partido")} en DelDeporte Analytics${clubPath(m.home) || clubPath(m.away) ? `, y las fichas de ${[clubPath(m.home) && link(clubPath(m.home), home), clubPath(m.away) && link(clubPath(m.away), away)].filter(Boolean).join(" y ")}` : ""}.`,
+      `Hora del partido: ${esc(when.times)}. Consulta el ${link(matchUrl, "análisis completo del partido")} en DelDeporte Analytics${clubPath(m.home) || clubPath(m.away) ? `, y las fichas de ${[clubPath(m.home) && link(clubPath(m.home), home), clubPath(m.away) && link(clubPath(m.away), away)].filter(Boolean).join(" y ")}` : ""}.`,
     ),
   );
   blocks.push(

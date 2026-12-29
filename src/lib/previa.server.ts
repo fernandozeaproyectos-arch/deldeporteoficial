@@ -6,13 +6,20 @@ import { reviewPublication } from "@/lib/content-quality";
 import { buildPrevia } from "@/lib/previa";
 import {
   LEAGUE_WEIGHT,
+  leagueLogoUrl,
   MIN_SAMPLE,
   popularity,
   shortName,
   type CardSide,
   type DuelPayload,
 } from "@/lib/ig-cards";
-import { DUEL_MIN_SCORE, cardImageUrl, leagueStatus, photoFor } from "@/lib/ig-cards.server";
+import {
+  DUEL_MIN_SCORE,
+  cardImageUrl,
+  leagueStatus,
+  photoFor,
+  teamLogo,
+} from "@/lib/ig-cards.server";
 import type { MatchCenter } from "@/lib/analytics/match.server";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tablas sin tipos generados
@@ -173,14 +180,24 @@ export async function runPrevias({ dry, now = Date.now() }: { dry: boolean; now?
       continue;
     }
     // Portada: la misma pieza del Duelo en formato horizontal.
-    const a = side(center, "a", center.match.home, f.home_team_logo);
-    const b = side(center, "b", center.match.away, f.away_team_logo);
+    const a = side(
+      center,
+      "a",
+      center.match.home,
+      await teamLogo(f.league_id, center.match.home, f.home_team_logo),
+    );
+    const b = side(
+      center,
+      "b",
+      center.match.away,
+      await teamLogo(f.league_id, center.match.away, f.away_team_logo),
+    );
     let image: string | null = null;
     if (a && b) {
       const h = center.analysis!.h2hRecord;
       const payload: DuelPayload = {
         kind: "duelo",
-        league: center.match.league,
+        league: { ...center.match.league, logo: leagueLogoUrl(f.league_id) },
         kickoff: center.match.kickoff,
         a,
         b,

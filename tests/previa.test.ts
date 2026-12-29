@@ -34,7 +34,10 @@ describe("previas con datos de Analytics", () => {
   test("se escribe con datos reales y pasa la revisión de calidad", () => {
     expect(p).not.toBeNull();
     expect(p.slug).toStartWith("previa-");
-    expect(p.excerpt).toContain("21:00 (hora de España) y 14:00 (Ciudad de México)");
+    expect(p.content).toContain("ESP 21:00 · L.A. 12:00 · CDMX 14:00 · NY 15:00 · Bs As 17:00");
+    expect(p.content).toContain(
+      "21:00 en España, 12:00 en Los Ángeles, 14:00 en Ciudad de México, 15:00 en Nueva York y 17:00 en Buenos Aires",
+    );
     const review = reviewPublication({
       title: p.title,
       excerpt: p.excerpt,
@@ -93,7 +96,8 @@ test("portada horizontal 16:9 para la nota", () => {
     "data:image/jpeg;base64,AA",
   );
   expect(svg).toContain('viewBox="0 0 1200 675"');
-  expect(svg).toMatch(/0?3\/0?1 · 21:00 ESP · 14:00 CDMX/);
+  expect(svg).toContain("03/01");
+  expect(svg).toContain(">BS AS<");
 });
 
 test("las previas no se mandan solas a Instagram como noticia (ya salen como Duelo)", () => {

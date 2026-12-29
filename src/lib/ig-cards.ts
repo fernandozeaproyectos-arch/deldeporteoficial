@@ -27,7 +27,7 @@ export type CardSide = {
 };
 export type DuelPayload = {
   kind: "duelo";
-  league: { id: number; name: string };
+  league: { id: number; name: string; logo?: string | null };
   kickoff: string | null;
   a: CardSide;
   b: CardSide;
@@ -37,7 +37,7 @@ export type DuelPayload = {
 };
 export type TeamPayload = {
   kind: "ficha";
-  league: { id: number; name: string };
+  league: { id: number; name: string; logo?: string | null };
   team: CardSide;
   big: string;
   bigLabel: string;
@@ -132,16 +132,55 @@ export function matchTeam<T extends { name: string }>(name: string, teams: T[]):
   return best;
 }
 
-/** Hora del partido en España y en Ciudad de México. */
-export function kickoffLabel(iso: string | null, now = Date.now()) {
-  if (!iso) return "";
+/** Logotipo de la competición (mismo CDN que el calendario de la web; ids de API-Sports). */
+export const leagueLogoUrl = (id: number) =>
+  `https://media.api-sports.io/football/leagues/${id}.png`;
+
+/** Husos que se muestran siempre: España, Los Ángeles, Ciudad de México, Nueva York y Buenos Aires. */
+export const ZONES = [
+  { label: "ESP", city: "España", tz: "Europe/Madrid" },
+  { label: "L.A.", city: "Los Ángeles", tz: "America/Los_Angeles" },
+  { label: "CDMX", city: "Ciudad de México", tz: "America/Mexico_City" },
+  { label: "NY", city: "Nueva York", tz: "America/New_York" },
+  { label: "BS AS", city: "Buenos Aires", tz: "America/Argentina/Buenos_Aires" },
+] as const;
+
+/** Día (según España) y hora en cada huso; marca (+1)/(-1) si allí cae otro día. */
+export function kickoffTimes(iso: string | null, now = Date.now()) {
+  if (!iso) return null;
   const d = new Date(iso);
-  const fmt = (tz: string, o: Intl.DateTimeFormatOptions, at: Date = d) =>
-    new Intl.DateTimeFormat("es-ES", { timeZone: tz, ...o }).format(at);
-  const dm = { day: "2-digit", month: "2-digit" } as const;
-  const hm = { hour: "2-digit", minute: "2-digit", hour12: false } as const;
-  const today = fmt("Europe/Madrid", dm) === fmt("Europe/Madrid", dm, new Date(now));
-  return `${today ? "HOY" : fmt("Europe/Madrid", dm)} · ${fmt("Europe/Madrid", hm)} ESP · ${fmt("America/Mexico_City", hm)} CDMX`;
+  const ymd = (tz: string, at: Date) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(at);
+  const hm = (tz: string) => {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(d);
+    const get = (t: string) => parts.find((x) => x.type === t)?.value ?? "00";
+    return `${get("hour")}:${get("minute")}`;
+  };
+  const base = ymd("Europe/Madrid", d);
+  const [, mm, dd] = base.split("-");
+  const day = base === ymd("Europe/Madrid", new Date(now)) ? "HOY" : `${dd}/${mm}`;
+  const times = ZONES.map((z) => {
+    const other = ymd(z.tz, d);
+    const shift = other === base ? "" : other < base ? " (-1)" : " (+1)";
+    return { ...z, time: hm(z.tz) + shift };
+  });
+  return { day, times };
+}
+
+/** «HOY · ESP 21:00 · L.A. 12:00 · CDMX 14:00 · NY 15:00 · BS AS 17:00» */
+export function kickoffLabel(iso: string | null, now = Date.now()) {
+  const k = kickoffTimes(iso, now);
+  return k ? [k.day, ...k.times.map((t) => `${t.label} ${t.time}`)].join(" · ") : "";
 }
 
 // ── Plantillas ───────────────────────────────────────────────────────────────
@@ -174,6 +213,26 @@ function crest(cx: number, cy: number, r: number, s: CardSide) {
   if (s.crest)
     return `${disc}<image href="${s.crest}" xlink:href="${s.crest}" x="${cx - r * 0.7}" y="${cy - r * 0.7}" width="${r * 1.4}" height="${r * 1.4}" preserveAspectRatio="xMidYMid meet"/>`;
   return `${disc}${txt(cx, cy + r * 0.22, s.short, Math.round(r * (s.short.length > 3 ? 0.5 : 0.6)), INK2, 'text-anchor="middle"')}`;
+}
+
+/** Logotipo de la competición sobre placa blanca (se lee sobre cualquier foto). */
+function leagueBadge(x: number, y: number, size: number, logo?: string | null) {
+  if (!logo) return `<rect x="${x}" y="${y}" width="10" height="${size}" fill="${GOLD}"/>`;
+  const pad = size * 0.14;
+  return `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size * 0.2}" fill="#ffffff"/><image href="${logo}" xlink:href="${logo}" x="${x + pad}" y="${y + pad}" width="${size - 2 * pad}" height="${size - 2 * pad}" preserveAspectRatio="xMidYMid meet"/>`;
+}
+
+/** Fila con la hora en los cinco husos. */
+function timeRow(x: number, y: number, width: number, iso: string | null, big = 30) {
+  const k = kickoffTimes(iso);
+  if (!k) return "";
+  const col = width / k.times.length;
+  return k.times
+    .map((t, i) => {
+      const cx = x + col * i + col / 2;
+      return `<rect x="${x + col * i + 4}" y="${y - big - 26}" width="${col - 8}" height="${big + 46}" rx="10" fill="#ffffff" fill-opacity="0.08"/>${txt(cx, y - big + 2, t.label, Math.round(big * 0.62), GOLD, 'text-anchor="middle" letter-spacing="2"')}${txt(cx, y + 10, t.time, fitSize(t.time, col - 20, big), "#ffffff", 'text-anchor="middle"')}`;
+    })
+    .join("");
 }
 
 const DOT: Record<string, string> = { G: GREEN, E: GOLD, P: "#7b8a82" };
@@ -220,21 +279,15 @@ function duelBody(w: number, top: number, d: DuelPayload, gap: number) {
   const B = d.b.name.toUpperCase();
   const parts: string[] = [];
   let y = top;
-  parts.push(`<rect x="64" y="${y - 34}" width="10" height="46" fill="${GOLD}"/>`);
+  const k = kickoffTimes(d.kickoff);
+  const head = `${d.league.name} · CARA A CARA${k ? ` · ${k.day}` : ""}`.toUpperCase();
+  parts.push(leagueBadge(64, y - 44, 60, d.league.logo));
   parts.push(
-    txt(
-      90,
-      y,
-      `${d.league.name} · CARA A CARA`.toUpperCase(),
-      fitSize(`${d.league.name} · CARA A CARA`.toUpperCase(), 520, 28),
-      GOLD,
-      'letter-spacing="4"',
-    ),
+    txt(d.league.logo ? 140 : 90, y, head, fitSize(head, w - 220, 28), GOLD, 'letter-spacing="3"'),
   );
-  const when = kickoffLabel(d.kickoff);
-  if (when) {
-    y += 48;
-    parts.push(txt(90, y, when, fitSize(when, w - 160, 26), "#ffffff", 'letter-spacing="1"'));
+  if (k) {
+    y += 100;
+    parts.push(timeRow(64, y, w - 128, d.kickoff, 30));
   }
   y += 120;
   parts.push(
@@ -269,7 +322,7 @@ const open = (w: number, h: number) =>
 
 export function duelPostSvg(d: DuelPayload, logo: string) {
   const { w, h } = POST;
-  const body = duelBody(w, 380, d, 0);
+  const body = duelBody(w, 350, d, 0);
   return `${open(w, h)}${background(w, h, d.photo, logo, 56)}
 ${body.svg}
 ${d.h2h ? txt(w / 2, h - 92, d.h2h, fitSize(d.h2h, w - 128, 26), "#ffffff", 'text-anchor="middle"') : ""}
@@ -280,7 +333,7 @@ ${txt(w / 2, h - 50, `Últimos ${d.sample} partidos en esta competición · deld
 /** Historia: deja libres arriba (~250 px) y abajo (~250 px) para la interfaz de Instagram. */
 export function duelStorySvg(d: DuelPayload, logo: string) {
   const { w, h } = STORY;
-  const body = duelBody(w, 600, d, 8);
+  const body = duelBody(w, 540, d, 8);
   return `${open(w, h)}${background(w, h, d.photo, logo, 250)}
 ${body.svg}
 ${d.h2h ? txt(w / 2, body.y + 16, d.h2h, fitSize(d.h2h, w - 128, 30), "#ffffff", 'text-anchor="middle"') : ""}
@@ -295,8 +348,8 @@ function teamBody(w: number, top: number, t: TeamPayload, gap: number) {
   let y = top;
   const head = `${t.league.name} · DATO DEL DÍA`.toUpperCase();
   parts.push(
-    `<rect x="64" y="${y - 34}" width="10" height="46" fill="${GOLD}"/>`,
-    txt(90, y, head, fitSize(head, w - 160, 28), GOLD, 'letter-spacing="4"'),
+    leagueBadge(64, y - 44, 60, t.league.logo),
+    txt(t.league.logo ? 140 : 90, y, head, fitSize(head, w - 220, 28), GOLD, 'letter-spacing="3"'),
   );
   y += 110;
   const N = t.team.name.toUpperCase();
@@ -359,19 +412,18 @@ export const WIDE = { w: 1200, h: 675 } as const;
 /** Portada horizontal (16:9) para la nota de previa en la web. */
 export function duelWideSvg(d: DuelPayload, logo: string) {
   const { w, h } = WIDE;
-  const head = `${d.league.name} · PREVIA EN DATOS`.toUpperCase();
-  // Fecha siempre explícita: la portada sigue en la nota después del día del partido.
-  const when = kickoffLabel(d.kickoff, 0);
+  const k = kickoffTimes(d.kickoff, 0);
+  const head = `${d.league.name} · PREVIA EN DATOS${k ? ` · ${k.day}` : ""}`.toUpperCase();
   const A = d.a.name.toUpperCase();
   const B = d.b.name.toUpperCase();
   return `${open(w, h)}${background(w, h, d.photo, logo, 40)}
-<rect x="64" y="${h - 330}" width="10" height="40" fill="${GOLD}"/>
-${txt(88, h - 300, head, fitSize(head, w - 160, 26), GOLD, 'letter-spacing="4"')}
-${crest(170, h - 190, 64, d.a)}${crest(w - 170, h - 190, 64, d.b)}
-${txt(w / 2, h - 165, "VS", 76, GOLD, 'text-anchor="middle"')}
-${txt(64, h - 80, A, fitSize(A, 470, 44), "#ffffff")}
-${txt(w - 64, h - 80, B, fitSize(B, 470, 44), "#ffffff", 'text-anchor="end"')}
-${when ? txt(w / 2, h - 36, when, fitSize(when, w - 128, 24), "#ffffff", 'text-anchor="middle" opacity="0.9"') : ""}
+${leagueBadge(64, h - 405, 54, d.league.logo)}
+${txt(d.league.logo ? 134 : 88, h - 368, head, fitSize(head, w - 200, 26), GOLD, 'letter-spacing="3"')}
+${crest(170, h - 262, 60, d.a)}${crest(w - 170, h - 262, 60, d.b)}
+${txt(w / 2, h - 240, "VS", 72, GOLD, 'text-anchor="middle"')}
+${txt(64, h - 160, A, fitSize(A, 470, 42), "#ffffff")}
+${txt(w - 64, h - 160, B, fitSize(B, 470, 42), "#ffffff", 'text-anchor="end"')}
+${timeRow(64, h - 50, w - 128, d.kickoff, 24)}
 </svg>`;
 }
 
@@ -477,9 +529,12 @@ export function pickByDay<T>(list: T[], seed: string, top = 3): T | null {
 const tag = (s: string) => "#" + plain(s).replace(/[^a-z0-9]/g, "");
 export function cardCaption(p: CardPayload) {
   if (p.kind === "duelo") {
-    const w = kickoffLabel(p.kickoff);
+    const k = kickoffTimes(p.kickoff);
+    const w = k
+      ? `${k.day === "HOY" ? "Hoy" : k.day} | ${k.times.map((t) => `${t.label === "BS AS" ? "Bs As" : t.label} ${t.time}`).join(" · ")}`
+      : "";
     return [
-      `⚔️ ${p.a.name} vs ${p.b.name} | ${p.league.name}${w ? `\n🕒 ${w.replace("HOY · ", "Hoy · ")}` : ""}`,
+      `⚔️ ${p.a.name} vs ${p.b.name} | ${p.league.name}${w ? `\n🕒 ${w}` : ""}`,
       ``,
       `📊 Así llegan (últimos ${p.sample} partidos):`,
       `⚽ Goles a favor: ${n1(p.a.gf)} vs ${n1(p.b.gf)}`,

@@ -12,6 +12,7 @@ import {
   LEAGUE_WEIGHT,
   MIN_SAMPLE,
   cardCaption,
+  leagueLogoUrl,
   leagueActive,
   matchTeam,
   pickByDay,
@@ -49,6 +50,38 @@ type Fixture = {
   home_team_logo: string | null;
   away_team_logo: string | null;
 };
+
+/** Escudo de un equipo: el del calendario de la web o, si falta, el del directorio de clubes. */
+const logoCache = new Map<number, Promise<{ name: string; logo: string }[]>>();
+export async function teamLogo(
+  league: number,
+  name: string,
+  given?: string | null,
+): Promise<string | null> {
+  if (given) return given;
+  const own = crestUrl(name);
+  if (own) return own;
+  if (!logoCache.has(league))
+    logoCache.set(
+      league,
+      (async () => {
+        const { data } = await db
+          .from("football_fixtures")
+          .select("home_team_name, home_team_logo, away_team_name, away_team_logo")
+          .eq("league_id", league)
+          .gte("kickoff_at", new Date(Date.now() - 180 * DAY).toISOString())
+          .limit(800);
+        const seen = new Map<string, string>();
+        for (const r of (data ?? []) as Record<string, string | null>[]) {
+          if (r.home_team_name && r.home_team_logo) seen.set(r.home_team_name, r.home_team_logo);
+          if (r.away_team_name && r.away_team_logo) seen.set(r.away_team_name, r.away_team_logo);
+        }
+        return [...seen].map(([n, logo]) => ({ name: n, logo }));
+      })(),
+    );
+  const list = await logoCache.get(league)!;
+  return matchTeam(name, list)?.logo ?? null;
+}
 
 const leagueName = (id: number) => ANALYTICS_LEAGUES.find((l) => l.id === id)?.name ?? "Fútbol";
 
@@ -164,8 +197,18 @@ export async function duelCandidate(
     const tb = matchTeam(f.away_team_name, teams);
     if (!ta || !tb) continue;
     const an = await analysisFor(f.league_id, ta.id, tb.id);
-    const a = side(f.home_team_name, an, "a", f.home_team_logo);
-    const b = side(f.away_team_name, an, "b", f.away_team_logo);
+    const a = side(
+      f.home_team_name,
+      an,
+      "a",
+      await teamLogo(f.league_id, ta.name, f.home_team_logo),
+    );
+    const b = side(
+      f.away_team_name,
+      an,
+      "b",
+      await teamLogo(f.league_id, tb.name, f.away_team_logo),
+    );
     if (!a || !b) continue;
     const h = an.h2hRecord as
       | { sample: number; wins: number; draws: number; losses: number }
@@ -176,7 +219,7 @@ export async function duelCandidate(
         : null;
     const payload: DuelPayload = {
       kind: "duelo",
-      league: { id: f.league_id, name: leagueName(f.league_id) },
+      league: { id: f.league_id, name: leagueName(f.league_id), logo: leagueLogoUrl(f.league_id) },
       kickoff: f.kickoff_at,
       a,
       b,
@@ -219,7 +262,7 @@ export async function teamCandidate(
   for (const t of order.slice(0, 6)) {
     const base = cache.get(t.league);
     const an = await analysisFor(t.league, t.id);
-    const me = side(t.name, an, "a", crestUrl(t.name));
+    const me = side(t.name, an, "a", await teamLogo(t.league, t.name));
     if (!me) continue;
     const s = an.a.summary;
     const table = (
@@ -272,7 +315,7 @@ export async function teamCandidate(
     const n1 = (n: number) => n.toFixed(1).replace(".", ",");
     const payload: TeamPayload = {
       kind: "ficha",
-      league: { id: t.league, name: lname },
+      league: { id: t.league, name: lname, logo: leagueLogoUrl(t.league) },
       team: me,
       big: best.big,
       bigLabel: best.label,
@@ -428,12 +471,15 @@ export async function embedImages(p: CardPayload): Promise<CardPayload> {
   const photo = p.photo
     ? await fetchAsDataUrl(p.photo, "cover", 1080, 1920).catch(() => null)
     : null;
-  const crest = async (u?: string | null) => {
+  const png = async (u?: string | null) => {
     if (!u) return null;
+    if (u.startsWith("data:")) return u;
     try {
       const res = await fetch(
         `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=200&h=200&fit=contain&output=png`,
-        { signal: AbortSignal.timeout(15_000) },
+        {
+          signal: AbortSignal.timeout(15_000),
+        },
       );
       if (!res.ok) return null;
       return `data:image/png;base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
@@ -441,12 +487,14 @@ export async function embedImages(p: CardPayload): Promise<CardPayload> {
       return null;
     }
   };
+  const league = { ...p.league, logo: await png(p.league.logo ?? leagueLogoUrl(p.league.id)) };
   if (p.kind === "duelo")
     return {
       ...p,
       photo,
-      a: { ...p.a, crest: await crest(p.a.crest) },
-      b: { ...p.b, crest: await crest(p.b.crest) },
+      league,
+      a: { ...p.a, crest: await png(p.a.crest) },
+      b: { ...p.b, crest: await png(p.b.crest) },
     };
-  return { ...p, photo, team: { ...p.team, crest: await crest(p.team.crest) } };
+  return { ...p, photo, league, team: { ...p.team, crest: await png(p.team.crest) } };
 }
