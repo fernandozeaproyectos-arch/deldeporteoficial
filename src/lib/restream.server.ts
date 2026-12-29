@@ -345,6 +345,19 @@ export async function activeLives() {
   return mergeLives((data ?? []) as ActiveLive[]);
 }
 
+/** Chats de Restream de todas las cuentas del perfil (cada cuenta une los de sus redes). */
+export async function webchats(bureau: string) {
+  const { data } = await db
+    .from("restream_connections")
+    .select("slot,label,webchat_url")
+    .eq("bureau", bureau)
+    .not("webchat_url", "is", null)
+    .order("slot");
+  return ((data ?? []) as { slot: number; label: string | null; webchat_url: string }[])
+    .filter((c) => /^https:\/\/chat\.restream\.io\//.test(c.webchat_url))
+    .map((c) => ({ label: c.label || `Cuenta ${c.slot}`, url: c.webchat_url }));
+}
+
 export async function webchatUrl(bureau: string) {
   const { data } = await db
     .from("restream_connections")

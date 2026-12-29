@@ -5,6 +5,7 @@ import { MessageCircle, Radio, ArrowUpRight } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { publicDirecto } from "@/lib/restream.functions";
+import { LiveChatTray } from "@/components/LiveChatTray";
 import { openChat } from "@/lib/site-chrome";
 import { lp } from "@/lib/i18n/paths";
 
@@ -109,6 +110,16 @@ function DirectoPage() {
                     Ver y comentar en TikTok <ArrowUpRight className="h-4 w-4" />
                   </a>
                 )}
+                {data.instagramProfile && (
+                  <a
+                    className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-fuchsia-600 to-orange-500 px-4 py-2.5 font-bold text-white"
+                    href={data.instagramProfile}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Ver y comentar en Instagram <ArrowUpRight className="h-4 w-4" />
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={openChat}
@@ -119,22 +130,10 @@ function DirectoPage() {
               </div>
             </div>
             <aside className="space-y-3">
-              {/* Comentarios de YouTube y TikTok juntos (Restream); se leen, se escribe en cada red. */}
-              {live.webchat ? (
-                <iframe
-                  className="h-[520px] w-full rounded-xl border bg-white"
-                  title="Comentarios en directo"
-                  src={live.webchat}
-                />
-              ) : live.youtubeId && host ? (
-                <iframe
-                  className="h-[520px] w-full rounded-xl border bg-white"
-                  title="Chat de YouTube"
-                  src={`https://www.youtube.com/live_chat?v=${live.youtubeId}&embed_domain=${host}`}
-                />
-              ) : null}
+              {/* Comentarios de las redes juntos (Restream); se leen aquí y se escribe en cada red. */}
+              <LiveChatTray chats={live.webchats ?? []} youtubeId={live.youtubeId} host={host} />
               <p className="text-xs text-muted-foreground">
-                Los comentarios en YouTube y TikTok le llegan a {data.name} mientras emite.
+                Los comentarios de YouTube, Instagram y TikTok le llegan a {data.name} mientras emite.
               </p>
             </aside>
           </div>

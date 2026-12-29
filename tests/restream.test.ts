@@ -21,3 +21,12 @@ test("hasta 3 cuentas por perfil, con migración reversible", () => {
   expect(sql).toContain("primary key (bureau, slot)");
   expect(sql).toContain("-- Reversión");
 });
+
+test("bandeja de chat: la página pública y el panel muestran los chats de todas las cuentas", () => {
+  const page = readSrc("src/routes/directo.$slug.tsx", "utf8");
+  const panel = readSrc("src/routes/_authenticated/mi-directo.tsx", "utf8");
+  const srv = readSrc("src/lib/restream.server.ts", "utf8");
+  expect(page).toContain("<LiveChatTray");
+  expect(panel).toContain("<LiveChatTray");
+  expect(srv).toMatch(/export async function webchats[\s\S]*chat\\.restream\\.io/);
+});

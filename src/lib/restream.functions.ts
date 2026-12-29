@@ -45,10 +45,14 @@ export const restreamPanel = createServerFn({ method: "POST" })
     const r = await import("./restream.server");
     const app = await r.restreamApp();
     const st = await r.status(a.bureaus.map((b) => b.slug));
+    const chats = Object.fromEntries(
+      await Promise.all(a.bureaus.map(async (b) => [b.slug, await r.webchats(b.slug)] as const)),
+    );
     return {
       admin: a.admin,
       bureaus: a.bureaus,
       ...st,
+      chats,
       app: {
         configured: !!app.id && !!app.secret,
         id: a.admin && app.id ? app.id.slice(0, 4) + "••••" : "",
@@ -126,7 +130,7 @@ export const publicDirecto = createServerFn({ method: "GET" })
     const d = await db();
     const { data: p } = await d
       .from("bureaus")
-      .select("slug,name,portrait,tiktok,youtube,visible")
+      .select("slug,name,portrait,tiktok,youtube,instagram,visible")
       .eq("slug", data.slug)
       .maybeSingle();
     if (!p?.visible) return null;
@@ -139,6 +143,7 @@ export const publicDirecto = createServerFn({ method: "GET" })
       portrait: (p.portrait as string) || "",
       tiktokProfile: (p.tiktok as string) || "",
       youtubeProfile: (p.youtube as string) || "",
+      instagramProfile: (p.instagram as string) || "",
       live: live
         ? {
             title: live.title,
@@ -147,6 +152,7 @@ export const publicDirecto = createServerFn({ method: "GET" })
             youtubeId: youtubeId(live.youtube_url),
             tiktokUrl: live.tiktok_url,
             webchat: await r.webchatUrl(p.slug),
+            webchats: await r.webchats(p.slug),
           }
         : null,
     };

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Radio, Link2, RefreshCw, Unplug, Video, Copy } from "lucide-react";
+import { LiveChatTray } from "@/components/LiveChatTray";
 import {
   restreamAction,
   restreamConnect,
@@ -228,6 +229,16 @@ function MiDirecto() {
               </>
             )}
           </section>
+          {live && (
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold">Comentarios en vivo de tus redes</h2>
+              <LiveChatTray
+                chats={(data.chats as Record<string, { label: string; url: string }[]>)[bureau] ?? []}
+                youtubeId={null}
+                height={480}
+              />
+            </section>
+          )}
           <section className="space-y-3 rounded-xl border p-4 text-sm">
             <h2 className="font-semibold">
               Cuentas de Restream{name ? ` · ${name}` : ""} ({conns.length}/{data.maxSlots})
