@@ -28,3 +28,11 @@ test("al restablecerse la fuente, un encuentro vuelve al tablero real", () => {
   expect(boardState(restored, now)).toBe("live");
   expect(pendingBoardFixtures([restored], now)).toEqual([]);
 });
+
+import { readFileSync as readScoreBar } from "node:fs";
+test("barra de marcadores: cada partido lleva a su análisis y la barra vacía a la página de partidos", () => {
+  const src = readScoreBar("src/components/ScoreBar.tsx", "utf8");
+  expect(src).toContain('to="/analytics/partido/$slug"');
+  expect(src).toContain("matchSlug(f.home_team_name, f.away_team_name, f.fixture_id)");
+  expect(src.match(/to="\/en-vivo"/g)?.length).toBeGreaterThanOrEqual(3);
+});

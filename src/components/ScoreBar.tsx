@@ -1,6 +1,7 @@
 import { tr } from "@/lib/i18n/core";
 import { Link } from "@tanstack/react-router";
 import { useBoard } from "./FootballFixtures";
+import { MATCH_LEAGUES, matchSlug } from "@/lib/analytics/match-link";
 import {
   HEADER_LABEL,
   type BoardState,
@@ -19,9 +20,15 @@ export function ScoreBar() {
   if (!isLoading && shown.length === 0) {
     return (
       <div className={`${!isError && pending.length === 0 ? "hidden md:block " : ""}border-y border-border bg-card`}>
-        <div className="mx-auto max-w-[1400px] px-4 py-2.5 text-xs text-muted-foreground">
-          {isError ? tr("No pudimos actualizar los marcadores") : pending.length > 0 ? tr("Marcadores pendientes de actualización") : tr("No hay eventos en vivo en este momento")}
-        </div>
+        <Link
+          to="/en-vivo"
+          className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-4 py-2.5 text-xs text-muted-foreground hover:text-primary"
+        >
+          <span>
+            {isError ? tr("No pudimos actualizar los marcadores") : pending.length > 0 ? tr("Marcadores pendientes de actualización") : tr("No hay eventos en vivo en este momento")}
+          </span>
+          <span className="shrink-0 font-semibold uppercase tracking-widest">{tr("Ver todos →")}</span>
+        </Link>
       </div>
     );
   }
@@ -77,8 +84,9 @@ function ScoreCell({
   stale: boolean;
 }) {
   const showScore = state !== "prox";
-  return (
-    <div className="shrink-0 px-3 py-1.5 min-w-[180px]">
+  const cls = "block shrink-0 px-3 py-1.5 min-w-[180px] hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-primary";
+  const body = (
+    <>
       <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
         <span className="truncate">{f.league_name}</span>
         <span className={state === "live" && !stale ? "font-bold text-red-600" : "font-bold"}>
@@ -91,7 +99,23 @@ function ScoreCell({
       {stale && (
         <div className="text-[10px] text-muted-foreground">{tr("Actualización demorada")}</div>
       )}
-    </div>
+    </>
+  );
+  const label = tr("Análisis de {0} vs. {1}", [f.home_team_name, f.away_team_name]);
+  // Ligas con análisis: detalle y análisis del partido. El resto: la página de partidos.
+  return MATCH_LEAGUES.has(f.league_id) ? (
+    <Link
+      to="/analytics/partido/$slug"
+      params={{ slug: matchSlug(f.home_team_name, f.away_team_name, f.fixture_id) }}
+      aria-label={label}
+      className={cls}
+    >
+      {body}
+    </Link>
+  ) : (
+    <Link to="/en-vivo" aria-label={tr("Ver todos los partidos")} className={cls}>
+      {body}
+    </Link>
   );
 }
 
