@@ -5,11 +5,14 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Radio, Link2, RefreshCw, Unplug, Video, Copy } from "lucide-react";
 import { LiveChatTray } from "@/components/LiveChatTray";
+import { WebStudio } from "@/components/WebStudio";
 import {
   restreamAction,
   restreamConnect,
   restreamPanel,
   restreamSaveApp,
+  saveWebStudio,
+  webStudioUrl,
 } from "@/lib/restream.functions";
 
 // Directos con Restream: Kelbys conecta su cuenta una vez y, en cada directo, pulsa
@@ -28,6 +31,8 @@ function MiDirecto() {
   const connectFn = useServerFn(restreamConnect);
   const actionFn = useServerFn(restreamAction);
   const saveFn = useServerFn(restreamSaveApp);
+  const studioFn = useServerFn(webStudioUrl);
+  const saveStudioFn = useServerFn(saveWebStudio);
   const { data, error, refetch, isLoading } = useQuery({
     queryKey: ["restream-panel"],
     queryFn: () => panelFn(),
@@ -108,6 +113,15 @@ function MiDirecto() {
       </header>
 
       {data.admin && (
+        <StudioSettings
+          name={data.bureaus.find((b) => b.slug === bureau)?.name ?? ""}
+          configured={!!(data.studio as Record<string, boolean>)[bureau]}
+          save={(url) =>
+            run(() => saveStudioFn({ data: { bureau, url } }), url ? "Servidor de emisión guardado" : "Servidor de emisión quitado")
+          }
+        />
+      )}
+      {data.admin && (
         <AppSettings
           data={data}
           save={(v) => run(() => saveFn({ data: v }), "Datos de Restream guardados")}
@@ -187,6 +201,19 @@ function MiDirecto() {
             ) : (
               <>
                 <h2 className="text-lg font-semibold">Empezar directo</h2>
+                {(data.studio as Record<string, boolean>)[bureau] && (
+                  <WebStudio
+                    getUrl={async () => (await studioFn({ data: { bureau } })).url}
+                    onLive={() =>
+                      actionFn({ data: { bureau, action: "check" } })
+                        .then(() => refetch())
+                        .catch(() => null)
+                    }
+                  />
+                )}
+                {(data.studio as Record<string, boolean>)[bureau] && (
+                  <p className="pt-2 text-sm font-semibold">Otra forma: con el estudio de Restream</p>
+                )}
                 <ol className="list-decimal space-y-1 pl-5 text-sm">
                   <li>
                     Pulsa <strong>Empezar directo</strong>: se abre tu estudio de Restream con tu
@@ -369,6 +396,59 @@ function Accounts({
         );
       })}
     </ul>
+  );
+}
+
+function StudioSettings({
+  name,
+  configured,
+  save,
+}: {
+  name: string;
+  configured: boolean;
+  save: (url: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState("");
+  return (
+    <section className="space-y-2 rounded-xl border bg-secondary/30 p-4 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <strong>Emitir desde la web{name ? ` · ${name}` : ""} (solo administración)</strong>
+        <button className="underline" onClick={() => setOpen(!open)}>
+          {open ? "Cerrar" : configured ? "Configurado · Cambiar" : "Configurar"}
+        </button>
+      </div>
+      {open && (
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(url.trim());
+            setUrl("");
+          }}
+        >
+          <p>
+            Dirección <strong>WHIP</strong> del servidor que recibe la cámara del navegador y la
+            reenvía a la cuenta 1 de Restream (Cloudflare Stream o un servidor propio). Déjala vacía
+            y guarda para quitarla.
+          </p>
+          <input
+            className="w-full rounded-md border bg-background px-3 py-2"
+            placeholder="https://…/whip"
+            type="password"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            autoComplete="off"
+          />
+          <button className="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground">
+            Guardar
+          </button>
+          <p className="text-xs text-muted-foreground">
+            Es secreta como una clave de emisión: se guarda solo en el servidor.
+          </p>
+        </form>
+      )}
+    </section>
   );
 }
 

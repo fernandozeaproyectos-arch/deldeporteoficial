@@ -49,3 +49,15 @@ test("app móvil: la clave de emisión solo se entrega con sesión y sin caché"
   expect(route).not.toMatch(/console\.(log|info)/);
   expect(srv).toContain('"/v2/user/streamKey"');
 });
+
+test("estudio web: emite por WHIP y la dirección solo la ve su perfil o administración", () => {
+  const whip = readSrc("src/lib/whip.ts", "utf8");
+  const fns = readSrc("src/lib/restream.functions.ts", "utf8");
+  const panel = readSrc("src/routes/_authenticated/mi-directo.tsx", "utf8");
+  expect(whip).toContain('"Content-Type": "application/sdp"');
+  expect(whip).toContain('direction: "sendonly"');
+  expect(fns).toMatch(/export const webStudioUrl[\s\S]*allowed\(a, data\.bureau\)/);
+  expect(fns).toMatch(/export const saveWebStudio[\s\S]*if \(!a\.admin\) throw/);
+  expect(fns).toMatch(/studio = Object\.fromEntries[\s\S]*!!\(await r\.whipUrl/);
+  expect(panel).toContain("<WebStudio");
+});

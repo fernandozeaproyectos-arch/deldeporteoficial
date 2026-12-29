@@ -66,7 +66,7 @@ describe("Restream: seguridad", () => {
 
   it("cada corresponsal solo gestiona su propio perfil", () => {
     expect(fns).toContain('q.eq("account", ctx.userId)');
-    expect(fns.match(/allowed\(a, data\.bureau\)/g)?.length).toBe(2);
+    expect(fns.match(/allowed\(a, data\.bureau\)/g)?.length).toBe(3);
   });
 
   it("el estado de OAuth es de un solo uso y caduca", () => {

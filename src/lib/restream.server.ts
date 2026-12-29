@@ -436,3 +436,28 @@ export async function ingestFor(bureau: string, slot = 1) {
     srtUrl: key.srtUrl ?? null,
   };
 }
+
+/**
+ * Emisión desde el navegador: dirección WHIP del servidor intermedio (Cloudflare Stream o un
+ * servidor propio) que recibe la cámara y la reenvía por RTMP a la cuenta 1 de Restream.
+ * Es secreta como una clave de emisión: se guarda en app_secrets y solo la ve su perfil.
+ */
+const whipKey = (bureau: string) => `live_whip:${bureau}`;
+
+export async function whipUrl(bureau: string) {
+  const { data } = await db.from("app_secrets").select("value").eq("key", whipKey(bureau)).maybeSingle();
+  const v = (data?.value as string | undefined) ?? "";
+  return /^https:\/\//.test(v) ? v : null;
+}
+
+export async function saveWhipUrl(bureau: string, url: string) {
+  if (!url) {
+    await db.from("app_secrets").delete().eq("key", whipKey(bureau));
+    return;
+  }
+  if (!/^https:\/\/[^\s]+$/.test(url)) throw Error("La dirección WHIP debe empezar por https://");
+  const { error } = await db
+    .from("app_secrets")
+    .upsert({ key: whipKey(bureau), value: url, updated_at: new Date().toISOString() }, { onConflict: "key" });
+  if (error) throw Error("No se pudo guardar la dirección de emisión");
+}

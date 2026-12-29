@@ -28,3 +28,16 @@ mensaje explica qué falta).
   y HaishinKit (iOS). Verificar su licencia y su compatibilidad con la versión de Expo antes de elegir.
 - Al pulsar **Terminar**, cortar la emisión; Restream cierra el directo y la web lo retira en menos de un minuto.
 - Permisos de cámara y micrófono con textos en español (`NSCameraUsageDescription`, `NSMicrophoneUsageDescription`).
+
+# Emitir desde la web (deldeporte.com/mi-directo)
+
+El navegador no puede enviar RTMP y Restream no recibe WebRTC, así que hace falta un servidor
+intermedio con entrada **WHIP** que reenvíe por RTMP a `rtmp://live.restream.io/live` + la clave de la
+cuenta 1. Administración pega su dirección WHIP en «Emitir desde la web» (se guarda en `app_secrets`
+como `live_whip:<perfil>`). Sin esa dirección, el panel sigue ofreciendo el estudio de Restream.
+
+Opciones de servidor (requieren autorización de gasto):
+- **Cloudflare Stream**: entrada WHIP y reenvío a otras plataformas (*live outputs*). Confirmar en una prueba
+  que una entrada WHIP admite reenvío RTMP antes de contratar.
+- **Servidor propio con MediaMTX** (código abierto): recibe WHIP y, al empezar la emisión, ejecuta ffmpeg para
+  enviarla por RTMP a Restream. Necesita un servidor con HTTPS y mantenimiento.

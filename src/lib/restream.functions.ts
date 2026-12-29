@@ -45,6 +45,9 @@ export const restreamPanel = createServerFn({ method: "POST" })
     const r = await import("./restream.server");
     const app = await r.restreamApp();
     const st = await r.status(a.bureaus.map((b) => b.slug));
+    const studio = Object.fromEntries(
+      await Promise.all(a.bureaus.map(async (b) => [b.slug, !!(await r.whipUrl(b.slug))] as const)),
+    );
     const chats = Object.fromEntries(
       await Promise.all(a.bureaus.map(async (b) => [b.slug, await r.webchats(b.slug)] as const)),
     );
@@ -53,6 +56,7 @@ export const restreamPanel = createServerFn({ method: "POST" })
       bureaus: a.bureaus,
       ...st,
       chats,
+      studio,
       app: {
         configured: !!app.id && !!app.secret,
         id: a.admin && app.id ? app.id.slice(0, 4) + "••••" : "",
@@ -62,6 +66,31 @@ export const restreamPanel = createServerFn({ method: "POST" })
       scopes: r.RESTREAM_SCOPES,
       maxSlots: r.MAX_SLOTS,
     };
+  });
+
+/** Dirección WHIP para emitir desde la web: solo el propio perfil o administración. */
+export const webStudioUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) => z.object({ bureau: slug }).strict().parse(v))
+  .handler(async ({ context, data }) => {
+    const a = await access(context);
+    allowed(a, data.bureau);
+    const { whipUrl } = await import("./restream.server");
+    return { url: await whipUrl(data.bureau) };
+  });
+
+/** Administración configura el servidor de emisión desde la web de cada perfil. */
+export const saveWebStudio = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) =>
+    z.object({ bureau: slug, url: z.string().trim().max(1000) }).strict().parse(v),
+  )
+  .handler(async ({ context, data }) => {
+    const a = await access(context);
+    if (!a.admin) throw Error("Forbidden");
+    const { saveWhipUrl } = await import("./restream.server");
+    await saveWhipUrl(data.bureau, data.url);
+    return { ok: true };
   });
 
 export const restreamSaveApp = createServerFn({ method: "POST" })
