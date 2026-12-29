@@ -43,7 +43,7 @@ export async function uploadArticleImage(file: File): Promise<string> {
     .from("article-images")
     .upload(path, file, { contentType, cacheControl: "31536000", upsert: false });
   if (error) throw Error(error.message);
-  return `https://www.deldeporte.com/api/public/article-image?path=${encodeURIComponent(path)}`;
+  return `https://deldeporte.com/api/public/article-image?path=${encodeURIComponent(path)}`;
 }
 
 type Grant = (data: {

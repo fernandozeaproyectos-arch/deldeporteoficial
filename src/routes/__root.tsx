@@ -93,12 +93,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     gscToken: process.env.GOOGLE_SITE_VERIFICATION ?? "",
     bingToken: process.env.BING_SITE_VERIFICATION ?? "",
     gaId: process.env.GA_MEASUREMENT_ID ?? "",
+    // Identificador público de la app de Meta: quita el aviso «fb:app_id» del depurador de Facebook.
+    fbAppId: (process.env.FB_APP_ID ?? "").replace(/\D/g, ""),
+    // Verificación del dominio en el Business Manager de Meta (opcional).
+    fbVerification: (process.env.FACEBOOK_DOMAIN_VERIFICATION ?? "").replace(/[^a-z0-9]/gi, ""),
     };
   },
   head: ({ loaderData,matches }) => {
     const gscToken = loaderData?.gscToken || undefined;
     const bingToken = loaderData?.bingToken || undefined;
     const gaId = loaderData?.gaId || undefined;
+    const fbAppId = loaderData?.fbAppId || undefined;
+    const fbVerification = loaderData?.fbVerification || undefined;
     return {
     meta: [
       { charSet: "utf-8" },
@@ -123,6 +129,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:description", content: HOME_SOCIAL_DESCRIPTION },
       ...(gscToken ? [{ name: "google-site-verification", content: gscToken }] : []),
       ...(bingToken ? [{ name: "msvalidate.01", content: bingToken }] : []),
+      ...(fbAppId ? [{ property: "fb:app_id", content: fbAppId }] : []),
+      ...(fbVerification ? [{ name: "facebook-domain-verification", content: fbVerification }] : []),
     ],
     links: [
       { rel: "stylesheet", href: appCss },

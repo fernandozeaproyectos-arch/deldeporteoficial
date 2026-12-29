@@ -4,6 +4,8 @@ export function publicImage(path?: string | null) {
   if (!path) return;
   try {
     const url = new URL(path, domain);
+    // Un solo dominio en Open Graph, JSON-LD y sitemaps: www redirige y los rastreadores lo marcan.
+    if (url.hostname === "www.deldeporte.com") url.hostname = "deldeporte.com";
     if (
       url.protocol === "https:" &&
       !url.username &&

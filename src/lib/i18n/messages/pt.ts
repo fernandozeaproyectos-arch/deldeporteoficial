@@ -1729,4 +1729,9 @@ export default {
   "Mostramos los partidos de los próximos días y los de las últimas semanas de nuestras dieciséis competiciones.": "Mostramos os jogos dos próximos dias e das últimas semanas das nossas dezesseis competições.",
   "Compara equipos, analiza rendimiento, goles, rachas y tendencias de dieciséis competiciones de fútbol, con fecha de corte y fuente.": "Compare equipes e analise desempenho, gols, sequências e tendências de dezesseis competições de futebol, com data de corte e fonte.",
   "Además, al probarlo con partidos pasados de esta competición apenas mejoró a las frecuencias medias: tómalo solo como orientación.": "Além disso, ao testá-lo com jogos passados desta competição, ele quase não superou as frequências médias: use apenas como orientação.",
+  "Chat en directo": "Chat ao vivo",
+  "Comentar en el directo": "Comentar na transmissão",
+  "Chat de DelDeporte": "Chat da DelDeporte",
+  "Los comentarios en YouTube le llegan a {0} en directo.": "Os comentários no YouTube chegam a {0} ao vivo.",
+  "Ver ahora": "Assistir agora",
 } satisfies Messages;

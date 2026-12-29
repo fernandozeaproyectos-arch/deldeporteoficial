@@ -121,7 +121,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         .upload(path, file, { contentType, cacheControl: "31536000", upsert: false });
       if (error) throw new Error(error.message);
 
-      const url = `https://www.deldeporte.com/api/public/article-image?path=${encodeURIComponent(path)}`;
+      const url = `https://deldeporte.com/api/public/article-image?path=${encodeURIComponent(path)}`;
       set(field, url);
       toast.success("Imagen subida");
     } catch (err: any) {

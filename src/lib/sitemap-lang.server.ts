@@ -4,13 +4,19 @@ import { analyticsEntries } from "./sitemap-pages";
 
 const STATIC = ["/en-vivo", "/resultados", "/calendario", "/posiciones", "/quienes-somos", "/contacto", "/mediakit", "/estandares-editoriales", "/politica-editorial", "/politica-de-verificacion", "/politica-de-correcciones", "/politica-ia", "/politica-de-privacidad", "/terminos-de-servicio"];
 
+/** Enlaces hreflang de una página traducida (los mismos en los tres mapas, para que sean recíprocos). */
+export function alternateLinks(path: string) {
+  return [...LANG_CODES.map((l) => [LANGS[l].tag, pageUrl("https://deldeporte.com" + path, l)]), ["x-default", "https://deldeporte.com" + path]]
+    .map(([tag, href]) => `    <xhtml:link rel="alternate" hreflang="${tag}" href="${href}"/>`)
+    .join("\n");
+}
+
 /** Mapa de un idioma: sólo páginas traducidas, cada una con sus equivalentes. */
 export async function languageSitemap(code: Exclude<Lang, "es">) {
   const { profileEntries } = await import("./profiles/profiles.server");
   const profiles = await profileEntries().catch(() => []);
   const entries: { path: string; lastmod?: string }[] = [...analyticsEntries(), ...profiles, ...STATIC.map((path) => ({ path }))];
-  const alternates = (path: string) => [...LANG_CODES.map((l) => [LANGS[l].tag, pageUrl("https://deldeporte.com" + path, l)]), ["x-default", "https://deldeporte.com" + path]]
-    .map(([tag, href]) => `    <xhtml:link rel="alternate" hreflang="${tag}" href="${href}"/>`).join("\n");
+  const alternates = alternateLinks;
   const urls = entries.filter((e) => isTranslated(e.path)).map((e) =>
     `  <url>\n    <loc>${pageUrl("https://deldeporte.com" + e.path, code)}</loc>\n${e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>\n` : ""}${alternates(e.path)}\n  </url>`);
   const { translatedEntries } = await import("./translations.server");

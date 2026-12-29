@@ -2,7 +2,7 @@
 // trofeos ni texto). Se usan cuando no hay una fotografía válida del medio.
 import { CATEGORY_MAP } from "@/lib/categories";
 
-export const SITE_ORIGIN = "https://www.deldeporte.com";
+export const SITE_ORIGIN = "https://deldeporte.com";
 
 const PATHS: Record<string, string> = {
   futbol: "/respaldo/futbol-neutral.jpg",

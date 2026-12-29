@@ -43,11 +43,18 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
         }
 
         const urls: string[] = [];
+        const { isTranslated } = await import("@/lib/i18n/seo");
+        const { alternateLinks } = await import("@/lib/sitemap-lang.server");
         const push = (loc: string, lastmod?: string, changefreq = "daily", priority = "0.6") => {
+          // Las páginas traducidas declaran sus versiones en inglés y portugués, igual que los
+          // mapas de esos idiomas: Google exige que hreflang sea recíproco.
+          const alternates = isTranslated(loc) ? `${alternateLinks(loc)}\n` : "";
           urls.push(
             `  <url>\n    <loc>${BASE_URL}${loc}</loc>\n` +
               (lastmod ? `    <lastmod>${lastmod}</lastmod>\n` : "") +
-              `    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
+              `    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n` +
+              alternates +
+              `  </url>`,
           );
         };
 
@@ -94,7 +101,7 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
 
         const xml =
           `<?xml version="1.0" encoding="UTF-8"?>\n` +
-          `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+          `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n` +
           urls.join("\n") +
           `\n</urlset>`;
 
