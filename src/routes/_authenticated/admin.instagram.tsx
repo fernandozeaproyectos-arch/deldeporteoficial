@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   listInstagramQueue,
+  previewAutoInstagram,
   publishArticleToInstagram,
   regenerateIgCaption,
   saveIgCaption,
@@ -254,7 +255,64 @@ function AdminInstagram() {
           )}
         </aside>
       </div>
+      <AutoSelection />
     </div>
+  );
+}
+
+/** Qué publicaría ahora el proceso automático y por qué descarta cada nota. */
+function AutoSelection() {
+  const previewFn = useServerFn(previewAutoInstagram);
+  const [open, setOpen] = useState(false);
+  const { data, isFetching, refetch, error } = useQuery({
+    queryKey: ["ig-auto-preview"],
+    queryFn: () => previewFn(),
+    enabled: open,
+  });
+  return (
+    <section className="rounded-lg border bg-background">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+        <div>
+          <h2 className="text-sm font-semibold">Publicación automática: qué saldría ahora</h2>
+          <p className="text-xs text-muted-foreground">
+            Últimas 12 h. Primero Real Madrid, Barcelona, Chivas y América; después el top 20 del Balón de Oro, figuras, México y los grandes de Europa.
+          </p>
+        </div>
+        <button
+          onClick={() => (open ? refetch() : setOpen(true))}
+          className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-semibold"
+        >
+          <RefreshCw className={"h-4 w-4 " + (isFetching ? "animate-spin" : "")} /> {open ? "Recalcular" : "Ver selección"}
+        </button>
+      </header>
+      {open && (
+        <ul className="divide-y text-sm">
+          {error && <li className="px-4 py-3 text-destructive">{(error as Error).message}</li>}
+          {isFetching && !data && <li className="px-4 py-3 text-muted-foreground">Calculando…</li>}
+          {data && data.decisions.length === 0 && (
+            <li className="px-4 py-3 text-muted-foreground">No hay noticias con imagen en las últimas 12 horas.</li>
+          )}
+          {data?.decisions.map((d) => (
+            <li key={d.slug} className={"px-4 py-3 " + (d.decision === "publicar" ? "bg-emerald-50 dark:bg-emerald-950/30" : "")}>
+              <div className="flex items-start justify-between gap-3">
+                <span className="font-medium">{d.title}</span>
+                <span className="shrink-0 rounded bg-secondary px-2 py-0.5 text-xs font-bold">{d.score} pts</span>
+              </div>
+              <div className="mt-1 text-xs">
+                {d.decision === "publicar" ? (
+                  <strong className="text-emerald-700">✅ Es la siguiente en salir</strong>
+                ) : d.decision === "publicada" ? (
+                  <span className="text-muted-foreground">Ya publicada en Instagram</span>
+                ) : (
+                  <span className="text-amber-700">⏸ {d.why}</span>
+                )}
+                {d.reasons.length > 0 && <span className="text-muted-foreground"> · {d.reasons.join(" · ")}</span>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

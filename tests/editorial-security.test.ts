@@ -35,7 +35,7 @@ test("integration wiring: MCP, Instagram and automation", () => {
   const read=(name:string)=>readFileSync("src/"+name+".ts","utf8");
   for(const name of ["publish-article","update-article","list-recent-articles","publish-to-instagram"])
     expect(read("lib/mcp/tools/"+name)).toContain("await requireAction(");
-  expect(read("lib/instagram.functions").match(/await requireAction\(context, "instagram"\)/g)?.length).toBe(6);
+  expect(read("lib/instagram.functions").match(/await requireAction\(context, "instagram"\)/g)?.length).toBe(7);
   for(const name of ["generate-news","publish-instagram","refresh-images","reprocess-ig-covers","reprocess-articles","sync-instagram","refresh-ig-token"]) {
     const src=read("routes/api/public/hooks/"+name);
     expect(src).toContain("await authorizedRssRequest(request)");

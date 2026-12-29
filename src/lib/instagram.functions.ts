@@ -311,3 +311,12 @@ export const autoPublishArticleToInstagram = createServerFn({ method: "POST" })
       throw new Error(message);
     }
   });
+
+/** Vista previa de la selección automática: qué saldría ahora y por qué se descarta cada nota. */
+export const previewAutoInstagram = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAction(context, "instagram");
+    const { runAutoInstagram } = await import("@/lib/ig-auto.server");
+    return runAutoInstagram({ limit: 1, dry: true });
+  });
