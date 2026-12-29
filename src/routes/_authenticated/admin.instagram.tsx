@@ -11,6 +11,7 @@ import {
   saveIgCaption,
   setIgSkip,
 } from "@/lib/instagram.functions";
+import { previewAnalyticsCard, publishAnalyticsCardNow } from "@/lib/ig-cards.functions";
 import { Instagram, RefreshCw, Send, EyeOff, Save, CheckCircle2, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/instagram")({
@@ -256,6 +257,7 @@ function AdminInstagram() {
         </aside>
       </div>
       <AutoSelection />
+      <AnalyticsCards />
     </div>
   );
 }
@@ -311,6 +313,95 @@ function AutoSelection() {
             </li>
           ))}
         </ul>
+      )}
+    </section>
+  );
+}
+
+function AnalyticsCards() {
+  const previewFn = useServerFn(previewAnalyticsCard);
+  const publishFn = useServerFn(publishAnalyticsCardNow);
+  const [open, setOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const { data, isFetching, refetch, error } = useQuery({
+    queryKey: ["ig-card-preview"],
+    queryFn: () => previewFn(),
+    enabled: open,
+  });
+  const publish = async () => {
+    if (!confirm("¿Publicar ya esta pieza en Instagram (post + historia)?")) return;
+    setSending(true);
+    try {
+      await publishFn();
+      toast.success("Pieza publicada en Instagram");
+      refetch();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <section className="rounded-lg border bg-background">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+        <div>
+          <h2 className="text-sm font-semibold">Piezas de Analytics: Duelo y Ficha del equipo</h2>
+          <p className="text-xs text-muted-foreground">
+            Duelo de 6 a 1 h antes de un partido destacado (Champions primero); Ficha del equipo a las 17:00 UTC los días sin Duelo. Máximo 2 al día y solo ligas activas.
+          </p>
+        </div>
+        <button
+          onClick={() => (open ? refetch() : setOpen(true))}
+          className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-semibold"
+        >
+          <RefreshCw className={"h-4 w-4 " + (isFetching ? "animate-spin" : "")} /> {open ? "Recalcular" : "Ver pieza"}
+        </button>
+      </header>
+      {open && (
+        <div className="space-y-3 p-4 text-sm">
+          {error && <p className="text-destructive">{(error as Error).message}</p>}
+          {isFetching && !data && <p className="text-muted-foreground">Calculando…</p>}
+          {data && (
+            <>
+              <p>
+                <strong>{data.dueNow ? "✅ Toca ahora: " : "⏸ Ahora no toca: "}</strong>
+                {data.why}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {data.leagues.map((l) => (
+                  <span
+                    key={l.id}
+                    className={"rounded px-2 py-0.5 text-xs " + (l.active ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground line-through")}
+                    title={l.active ? "Liga activa" : "De vacaciones: no se publican piezas"}
+                  >
+                    {l.name}
+                  </span>
+                ))}
+              </div>
+              {data.card ? (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    {data.dueNow ? "Pieza que sale en el próximo turno" : "Ejemplo de la pieza que saldría"}: {data.card.reason}
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="overflow-hidden rounded border [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: data.card.post }} />
+                    <div className="overflow-hidden rounded border [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: data.card.story }} />
+                  </div>
+                  <pre className="whitespace-pre-wrap rounded bg-muted p-3 text-xs">{data.card.caption}</pre>
+                  <button
+                    onClick={publish}
+                    disabled={sending}
+                    className="flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                  >
+                    <Send className="h-4 w-4" /> {sending ? "Publicando…" : "Publicar ya (post + historia)"}
+                  </button>
+                </>
+              ) : (
+                <p className="text-muted-foreground">No hay ninguna pieza posible con datos reales ahora mismo.</p>
+              )}
+            </>
+          )}
+        </div>
       )}
     </section>
   );

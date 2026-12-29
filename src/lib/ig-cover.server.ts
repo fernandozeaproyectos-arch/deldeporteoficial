@@ -43,7 +43,7 @@ async function grab(url: string): Promise<{ ct: string; buf: ArrayBuffer } | nul
  * Normaliza la foto a JPEG con el proxy de imágenes y la incrusta como data URL.
  * `mode` = "contain" (foto completa, sin recorte ni zoom) o "blur" (fondo).
  */
-async function fetchAsDataUrl(url: string, mode: "contain" | "blur" | "cover", w: number, h: number): Promise<string> {
+export async function fetchAsDataUrl(url: string, mode: "contain" | "blur" | "cover", w: number, h: number): Promise<string> {
   const base = `https://wsrv.nl/?url=${encodeURIComponent(url)}&output=jpg&q=88`;
   const proxied =
     mode === "contain"

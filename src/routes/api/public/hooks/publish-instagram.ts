@@ -4,10 +4,29 @@ import { createFileRoute } from "@tanstack/react-router";
 // DelDeporte → Instagram (post + historia), sin IA externa. La selección (más
 // popular primero, últimas 12 h, sin duplicados) está en src/lib/ig-selection.ts.
 // ?dry=1 devuelve qué se publicaría y por qué se descarta cada nota.
+// Las piezas de Analytics (Duelo / Ficha del equipo, src/lib/ig-cards.server.ts)
+// ocupan el turno de una noticia cuando toca una; si fallan, sale la noticia.
+async function analyticsCard(dry: boolean) {
+  try {
+    const { planCard, publishCard } = await import("@/lib/ig-cards.server");
+    const plan = await planCard();
+    if (!plan.candidate || dry) return { plan: { due: plan.due, why: plan.why }, published: null };
+    const { getIgAccessToken } = await import("@/lib/ig-token.server");
+    const token = await getIgAccessToken();
+    if (!token) return { plan: { due: plan.due, why: plan.why }, published: null };
+    const published = await publishCard(token, plan.candidate);
+    return { plan: { due: plan.due, why: plan.why }, published };
+  } catch (e) {
+    return { plan: null, published: null, error: (e as Error).message.slice(0, 200) };
+  }
+}
+
 async function run(limit: number, dry: boolean) {
+  const card = await analyticsCard(dry);
+  if (card.published) return { ok: true, dry, card, decisions: [], posts: [] };
   const { runAutoInstagram } = await import("@/lib/ig-auto.server");
   const r = await runAutoInstagram({ limit, dry });
-  return { ...r, posts: r.decisions.filter((d) => d.decision === "publicar") };
+  return { ...r, card, posts: r.decisions.filter((d) => d.decision === "publicar") };
 }
 
 export const Route = createFileRoute("/api/public/hooks/publish-instagram")({
