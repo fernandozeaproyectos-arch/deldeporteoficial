@@ -90,3 +90,15 @@ describe("Imágenes y vídeos en el cuerpo de la noticia", () => {
     expect(review.reasons.join(" ")).not.toContain("repetidos");
   });
 });
+
+describe("Historias tras corregir una nota", () => {
+  const save = readFileSync("src/lib/admin.functions.ts", "utf8");
+  it("al guardar una nota que ya pasa la revisión se borran los avisos antiguos", () => {
+    expect(save).toContain("if (isEditor && !blocked) {");
+    expect(save).toContain("payload.review_reason = null;");
+    expect(save).toContain("payload.needs_source_review = false;");
+  });
+  it("si la nota sigue con avisos, Historias continúa bloqueada", () => {
+    expect(save).toContain("if (storyNeedsCleanReview && blocked) {");
+  });
+});

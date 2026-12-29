@@ -137,6 +137,7 @@ export const saveArticle = createServerFn({ method: "POST" })
       }
     }
 
+    let storyNeedsCleanReview = false;
     // Historias: sólo admin/editor marcan o desmarcan; la base lo vuelve a comprobar.
     if (data.story_theme !== undefined) {
       const { data: current } = data.id && data.story_theme
@@ -148,7 +149,10 @@ export const saveArticle = createServerFn({ method: "POST" })
         isOriginal: Boolean(current?.is_original),
         flagged: Boolean(current?.needs_source_review || String(current?.review_reason ?? "").trim()),
       });
-      if (problem) throw new Error(problem);
+      // Avisos antiguos: si quien publica la vuelve a guardar y ahora pasa la revisión,
+      // se limpian en este mismo guardado (más abajo), así que no bloquean Historias.
+      if (problem && !(isEditor && problem.includes("avisos de calidad"))) throw new Error(problem);
+      if (problem) storyNeedsCleanReview = true;
     }
 
     // Ensure a profile row exists (articles.author_id -> profiles.id)
@@ -196,6 +200,9 @@ export const saveArticle = createServerFn({ method: "POST" })
     if (blocked && (status === "published" || status === "scheduled")) {
       status = "review";
     }
+    if (storyNeedsCleanReview && blocked) {
+      throw new Error("Esta nota tiene avisos de calidad pendientes y no puede entrar en Historias.");
+    }
 
     const payload: any = {
       ...data,
@@ -233,6 +240,11 @@ export const saveArticle = createServerFn({ method: "POST" })
       payload.content_modified_at = now;
     }
     if (isEditor) payload.editor_id = context.userId;
+    // Quien publica la ha revisado y pasa los filtros: se borran los avisos antiguos.
+    if (isEditor && !blocked) {
+      payload.review_reason = null;
+      payload.needs_source_review = false;
+    }
     const writer = context.supabase;
 
     await assertLease();
