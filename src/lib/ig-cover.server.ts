@@ -183,6 +183,37 @@ function tspans(
 }
 
 
+/**
+ * Ajuste dentro de una caja: además del ancho, la última línea del titular no
+ * puede bajar de `bottom` (ahí van la marca y el logo). Devuelve también la
+ * línea base de la primera línea.
+ */
+export function fitTextInBox(
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+  maxSize: number,
+  minSize: number,
+  top: number,
+  bottom: number,
+): FittedText & { y: number } {
+  const clean = text.replace(/\s+/g, " ").trim();
+  for (let size = maxSize; size >= minSize; size -= 2) {
+    const lineHeight = Math.round(size * 1.24);
+    const lines = wrapMeasured(clean, size, maxWidth);
+    const y = top + size;
+    if (lines.length <= maxLines && y + (lines.length - 1) * lineHeight <= bottom) return { lines, size, lineHeight, y };
+  }
+  const size = minSize;
+  const lineHeight = Math.round(size * 1.24);
+  const y = top + size;
+  const room = Math.max(1, Math.min(maxLines, Math.floor((bottom - y) / lineHeight) + 1));
+  const lines = wrapMeasured(clean, size, maxWidth);
+  const kept = lines.slice(0, room);
+  if (lines.length > room) kept[room - 1] = truncateLine(kept[room - 1]!, size, maxWidth);
+  return { lines: kept, size, lineHeight, y };
+}
+
 function chip(x: number, y: number, label: string): string {
   const t = label.replace(/-/g, " ").toUpperCase();
   const w = Math.max(120, t.length * 17 + 44);
@@ -197,11 +228,14 @@ const logoTag = (x: number, y: number, w: number, h: number) =>
  * Feed 4:5: foto completa arriba (sin recorte, con fondo desenfocado),
  * bloque editorial abajo con categoría, TITULAR y logo.
  */
-function coverSvg(photo: string, blur: string, title: string, category: string): string {
+export function coverSvg(photo: string, blur: string, title: string, category: string): string {
   const photoH = 800;
   const pad = 88; // ~8% de margen seguro a cada lado
   const maxW = COVER_W - pad * 2;
-  const fit = fitText(polishHeadline(title, 170).toUpperCase(), maxW, 5, 56, 30);
+  // Categoría a la izquierda y DELDEPORTE.COM arriba a la derecha, en la misma fila;
+  // el titular va debajo y nunca baja hasta el logo de la esquina inferior.
+  const chipY = photoH + 46;
+  const fit = fitTextInBox(polishHeadline(title, 170).toUpperCase(), maxW, 5, 56, 30, chipY + 84, COVER_H - 140);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${COVER_W}" height="${COVER_H}" viewBox="0 0 ${COVER_W} ${COVER_H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
@@ -215,9 +249,9 @@ function coverSvg(photo: string, blur: string, title: string, category: string):
     <image href="${photo}" xlink:href="${photo}" x="0" y="0" width="${COVER_W}" height="${photoH}" preserveAspectRatio="xMidYMid meet"/>
   </svg>
   <rect x="0" y="${photoH}" width="${COVER_W}" height="8" fill="${GREEN}"/>
-  ${chip(pad, photoH + 50, category)}
-  ${tspans(fit.lines, pad, photoH + 190, fit.lineHeight, fit.size, maxW)}
-  <text x="${pad}" y="${COVER_H - 66}" font-family="${FONT}" font-size="28" font-weight="bold" letter-spacing="4" fill="${GOLD}">DELDEPORTE.COM</text>
+  ${chip(pad, chipY, category)}
+  <text x="${COVER_W - pad}" y="${chipY + 34}" text-anchor="end" font-family="${FONT}" font-size="26" font-weight="bold" letter-spacing="3" fill="${GOLD}">DELDEPORTE.COM</text>
+  ${tspans(fit.lines, pad, fit.y, fit.lineHeight, fit.size, maxW)}
   ${logoTag(COVER_W - 96 - pad, COVER_H - 112, 96, 84)}
 </svg>`;
 }
