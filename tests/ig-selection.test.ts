@@ -50,19 +50,6 @@ describe("Selección para Instagram", () => {
     ).not.toContain("competición");
   });
 
-  it("incluye las notas de la redacción y de corresponsales sin marca de verificado", () => {
-    const s = scoreForInstagram(
-      row("Kelbys graba la llegada del Real Madrid a Valdebebas", {
-        source: null,
-        is_original: true,
-        content_origin: "correspondent",
-      }),
-      now,
-    );
-    expect(s.blocked).toBeNull();
-    expect(s.reasons.join()).toContain("corresponsal");
-  });
-
   it("descarta lo importado sin verificar, la opinión y lo de más de 12 horas", () => {
     expect(
       scoreForInstagram(row("El Real Madrid gana", { source: "Marca" }), now).blocked,
@@ -103,5 +90,12 @@ describe("Selección para Instagram", () => {
       ),
     ).toBe(true);
     expect(sameStory("Chivas vence al América", "El Barça ficha a un central")).toBe(false);
+  });
+
+  it("el automático solo toma notas importadas", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/lib/ig-auto.server.ts", "utf8")).toContain(
+      '.eq("is_original", false)',
+    );
   });
 });

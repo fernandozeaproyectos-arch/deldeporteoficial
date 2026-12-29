@@ -37,6 +37,9 @@ export async function runAutoInstagram({ limit, dry }: { limit: number; dry: boo
     .select(
       "id, slug, title, excerpt, content, category, image_url, source, article_type, is_original, content_origin, published_at",
     )
+    // Solo notas importadas: las propias y las de corresponsales salen a Instagram por
+    // decisión editorial (casilla del editor o cola del panel), nunca solas.
+    .eq("is_original", false)
     .eq("status", "published")
     .not("image_url", "is", null)
     .gte("published_at", since)
@@ -159,35 +162,31 @@ export async function runAutoInstagram({ limit, dry }: { limit: number; dry: boo
       const mediaId = await publishToInstagram(token!, coverUrl, caption, {
         storyImageUrl: storyUrl,
       });
-      await db
-        .from("ig_posts")
-        .upsert(
-          {
-            article_id: row.id,
-            ig_media_id: mediaId,
-            caption,
-            image_url: coverUrl,
-            status: "published",
-            error: null,
-            posted_at: new Date().toISOString(),
-          },
-          { onConflict: "article_id" },
-        );
+      await db.from("ig_posts").upsert(
+        {
+          article_id: row.id,
+          ig_media_id: mediaId,
+          caption,
+          image_url: coverUrl,
+          status: "published",
+          error: null,
+          posted_at: new Date().toISOString(),
+        },
+        { onConflict: "article_id" },
+      );
       decisions.push({ ...base, decision: "publicar", caption, ig_media_id: mediaId });
     } catch (e) {
       const message = (e as Error).message;
-      await db
-        .from("ig_posts")
-        .upsert(
-          {
-            article_id: row.id,
-            caption,
-            image_url: coverUrl,
-            status: "error",
-            error: message.slice(0, 500),
-          },
-          { onConflict: "article_id" },
-        );
+      await db.from("ig_posts").upsert(
+        {
+          article_id: row.id,
+          caption,
+          image_url: coverUrl,
+          status: "error",
+          error: message.slice(0, 500),
+        },
+        { onConflict: "article_id" },
+      );
       decisions.push({
         ...base,
         decision: "descartada",

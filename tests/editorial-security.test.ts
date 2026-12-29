@@ -44,6 +44,6 @@ test("integration wiring: MCP, Instagram and automation", () => {
       expect(src).toContain("processed: 0");
       expect(src).not.toMatch(/supabaseAdmin|\.from\(|fetch\(/);
     } else if(!["refresh-ig-token","sync-instagram"].includes(name))
-      expect(name==="reprocess-articles"?read("lib/reprocess-articles.server"):src).toContain('.eq("is_original", false)');
+      expect(name==="reprocess-articles"?read("lib/reprocess-articles.server"):name==="publish-instagram"?read("lib/ig-auto.server"):src).toContain('.eq("is_original", false)');
   }
 });
