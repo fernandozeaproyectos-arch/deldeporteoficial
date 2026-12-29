@@ -6,6 +6,7 @@ import {
   hasHtmlArtifacts,
   dedupeSentences,
   hasRepeatedSentences,
+  findRepeatedSentence,
   detectTopicDrift,
   reviewArticleQuality,
   reviewCaptionQuality,
@@ -61,6 +62,10 @@ describe("frases repetidas", () => {
         "El Real Madrid confirmó la lesión muscular de Mbappé tras el entrenamiento en Valdebebas. Tras el entrenamiento en Valdebebas, el Real Madrid confirmó la lesión muscular de Mbappé.",
       ),
     ).toBe(true);
+  });
+
+  test("dice qué frase está repetida", () => {
+    expect(findRepeatedSentence(repetido)?.[1]).toContain("Bradley Barcola");
   });
 
   test("las elimina", () => {

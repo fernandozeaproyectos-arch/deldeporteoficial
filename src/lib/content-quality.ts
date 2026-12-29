@@ -233,18 +233,23 @@ function nearSame(x: string, y: string): boolean {
   return hits / Math.max(a.size, b.size) >= 0.85;
 }
 
-export function hasRepeatedSentences(text: string): boolean {
+/** Primera pareja de frases que dicen lo mismo, para señalarla a quien escribe. */
+export function findRepeatedSentence(text: string): [string, string] | null {
   const sentences = splitSentencesEs(text).filter((s) => norm(s).length >= 40);
   for (let i = 0; i < sentences.length; i += 1) {
     for (let j = i + 1; j < sentences.length; j += 1) {
       const a = norm(sentences[i]!);
       const b = norm(sentences[j]!);
       if (a === b || a.includes(b) || b.includes(a) || nearSame(sentences[i]!, sentences[j]!)) {
-        return true;
+        return [sentences[i]!, sentences[j]!];
       }
     }
   }
-  return false;
+  return null;
+}
+
+export function hasRepeatedSentences(text: string): boolean {
+  return findRepeatedSentence(text) !== null;
 }
 
 // ── 4. Residuos de scraping: embeds, créditos de foto y metadata de la fuente ─
@@ -1071,7 +1076,16 @@ export function reviewPublication(input: {
   const content = paragraphs.join("\n\n");
 
   const reasons: string[] = [...headline.reasons];
-  if ((input.editorialMode === "rss" ? hasExactRepeatedSentences(content) : hasRepeatedSentences(content))) reasons.push("Introducción duplicada o párrafos repetidos dentro del contenido.");
+  // En las notas escritas a mano en el panel no se bloquea: quien escribe decide.
+  if (!input.newsroom && (input.editorialMode === "rss" ? hasExactRepeatedSentences(content) : hasRepeatedSentences(content))) {
+    const pair = input.editorialMode === "rss" ? null : findRepeatedSentence(content);
+    const cut = (t: string) => (t.length > 90 ? t.slice(0, 90).trimEnd() + "…" : t);
+    reasons.push(
+      pair
+        ? `Introducción duplicada o párrafos repetidos dentro del contenido: «${cut(pair[1])}» repite «${cut(pair[0])}».`
+        : "Introducción duplicada o párrafos repetidos dentro del contenido.",
+    );
+  }
   if (hasPhotoCredit(content)) reasons.push("Crédito fotográfico dentro del texto.");
   if (hasForbiddenPublicationText(content) || hasSocialEmbed(content) || hasSourceMeta(content)) {
     reasons.push("Texto residual de redes sociales, fechas o botones dentro del contenido.");
