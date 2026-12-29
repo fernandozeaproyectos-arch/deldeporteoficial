@@ -33,7 +33,12 @@ export function WebStudio({
   async function openCamera(mode = facing) {
     stream?.getTracks().forEach((t) => t.stop());
     const s = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: mode, width: { ideal: 1080 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } },
+      video: {
+        facingMode: mode,
+        width: { ideal: 1080 },
+        height: { ideal: 1920 },
+        frameRate: { ideal: 30 },
+      },
       audio: { echoCancellation: true, noiseSuppression: true },
     });
     setStream(s);
@@ -45,7 +50,8 @@ export function WebStudio({
     setBusy(true);
     try {
       const url = await getUrl();
-      if (!url) throw Error("Administración todavía no ha configurado el servidor de emisión desde la web");
+      if (!url)
+        throw Error("Administración todavía no ha configurado el servidor de emisión desde la web");
       const s = stream ?? (await openCamera());
       setSession(await whipPublish(url, s));
       setSince(Date.now());
@@ -85,7 +91,9 @@ export function WebStudio({
         {!stream && (
           <button
             type="button"
-            onClick={() => openCamera().catch(() => toast.error("Permite el acceso a la cámara y al micrófono"))}
+            onClick={() =>
+              openCamera().catch(() => toast.error("Permite el acceso a la cámara y al micrófono"))
+            }
             className="absolute inset-0 grid place-items-center text-white"
           >
             <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 font-semibold">

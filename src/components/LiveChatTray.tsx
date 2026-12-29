@@ -31,8 +31,16 @@ export function LiveChatTray({
   const [tab, setTab] = useState<number | "all">(list.length > 1 ? "all" : 0);
   if (!list.length)
     return (
-      <div className="grid place-items-center rounded-xl border p-6 text-center text-sm text-muted-foreground">
-        El chat aparecerá aquí cuando empiece el directo.
+      <div
+        className="flex flex-col overflow-hidden rounded-xl border bg-white"
+        style={{ height: Math.min(height, 640) }}
+      >
+        <div className="flex items-center gap-1 border-b bg-slate-950 px-2 py-1.5 text-xs font-bold text-white">
+          <span className="h-2 w-2 rounded-full bg-slate-500" /> Chat en vivo
+        </div>
+        <div className="grid flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
+          Los comentarios de YouTube, Instagram y TikTok aparecerán aquí cuando empiece el directo.
+        </div>
       </div>
     );
   const shown = tab === "all" ? list : [list[tab] ?? list[0]];
@@ -57,7 +65,9 @@ export function LiveChatTray({
               key={c.url}
               type="button"
               onClick={() => setTab(i)}
-              className={"truncate rounded px-2 py-0.5 " + (tab === i ? "bg-white text-slate-950" : "")}
+              className={
+                "truncate rounded px-2 py-0.5 " + (tab === i ? "bg-white text-slate-950" : "")
+              }
             >
               {c.label}
             </button>

@@ -80,7 +80,13 @@ function MiDirecto() {
       </main>
     );
 
-  type Conn = { bureau: string; slot: number; label: string | null; username: string | null; checked_at: string | null };
+  type Conn = {
+    bureau: string;
+    slot: number;
+    label: string | null;
+    username: string | null;
+    checked_at: string | null;
+  };
   const conns = (data.connections as Conn[]).filter((c) => c.bureau === bureau);
   const conn = conns[0];
   const live = data.lives.find(
@@ -93,8 +99,16 @@ function MiDirecto() {
   );
   const name = data.bureaus.find((b) => b.slug === bureau)?.name ?? "";
 
+  const studioReady = !!(data.studio as Record<string, boolean>)[bureau];
+  const chats = (data.chats as Record<string, { label: string; url: string }[]>)[bureau] ?? [];
+  const connect = (slot: number) =>
+    run(async () => {
+      const r = await connectFn({ data: { bureau, slot } });
+      window.location.href = r.url;
+    });
+
   return (
-    <main className="mx-auto max-w-3xl space-y-5 p-4 md:p-6">
+    <main className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl">Mi directo</h1>
         {data.admin && data.bureaus.length > 1 && (
@@ -112,205 +126,122 @@ function MiDirecto() {
         )}
       </header>
 
-      {data.admin && (
-        <StudioSettings
-          name={data.bureaus.find((b) => b.slug === bureau)?.name ?? ""}
-          configured={!!(data.studio as Record<string, boolean>)[bureau]}
-          save={(url) =>
-            run(() => saveStudioFn({ data: { bureau, url } }), url ? "Servidor de emisión guardado" : "Servidor de emisión quitado")
+      {/* Lo único que necesita el corresponsal: pantalla 9:16 con su botón y el chat al lado. */}
+      <section className="grid items-start gap-4 md:grid-cols-[360px_minmax(0,1fr)]">
+        <WebStudio
+          key={bureau}
+          getUrl={async () => (await studioFn({ data: { bureau } })).url}
+          onLive={() =>
+            actionFn({ data: { bureau, action: "check" } })
+              .then(() => refetch())
+              .catch(() => null)
           }
         />
-      )}
-      {data.admin && (
-        <AppSettings
-          data={data}
-          save={(v) => run(() => saveFn({ data: v }), "Datos de Restream guardados")}
-        />
+        <div className="space-y-2">
+          <LiveChatTray chats={chats} youtubeId={null} height={640} />
+          {live && (
+            <a
+              className="inline-flex items-center gap-2 text-sm font-semibold text-red-600 underline"
+              href={`/directo/${bureau}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Radio className="h-4 w-4 animate-pulse" /> Ya sales en deldeporte.com · ver
+            </a>
+          )}
+        </div>
+      </section>
+
+      {!studioReady && (
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          {data.admin
+            ? "Falta configurar el servidor de emisión desde la web (en Configuración, abajo). Hasta entonces, el botón no puede emitir."
+            : "El directo desde la web se está activando. Si el botón te da un aviso, escribe a administración."}
+        </p>
       )}
 
-      {!data.app.configured ? (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          Administración todavía no ha guardado los datos de la app de Restream. Cuando lo haga,
-          podrás conectar tu cuenta aquí.
-        </p>
-      ) : !conn ? (
-        <section className="space-y-3 rounded-xl border p-5">
-          <h2 className="text-lg font-semibold">1. Conecta tu cuenta de Restream</h2>
-          <p className="text-sm text-muted-foreground">
-            Antes, en restream.io, conecta tus redes en “Channels”. Puedes enlazar hasta{" "}
-            {data.maxSlots} cuentas de Restream (por ejemplo, una para YouTube + Instagram y otra
-            para TikTok).
-          </p>
-          <Accounts
-            conns={conns}
-            max={data.maxSlots}
-            busy={busy}
-            liveSlots={liveSlots}
-            onConnect={(slot) =>
-              run(async () => {
-                const r = await connectFn({ data: { bureau, slot } });
-                window.location.href = r.url;
-              })
-            }
-            onDisconnect={() => {}}
-            onLabel={() => {}}
-          />
-        </section>
-      ) : (
-        <>
-          <section
-            className={
-              "space-y-4 rounded-xl border p-5 " + (live ? "border-red-300 bg-red-50/60" : "")
-            }
-          >
-            {live ? (
-              <>
-                <div className="flex items-center gap-2 font-bold text-red-700">
-                  <Radio className="h-5 w-5 animate-pulse" /> ESTÁS EN DIRECTO EN LA WEB
-                </div>
-                <p className="text-sm">
-                  {liveSlots.size > 1 ? `${liveSlots.size} cuentas en directo. ` : ""}“{live.title || "Directo"}” se ve ahora en deldeporte.com
-                  {live.youtube_url
-                    ? " con el vídeo de YouTube"
-                    : " (el vídeo aparecerá cuando YouTube publique la emisión)"}
-                  {live.tiktok_url ? " y el enlace a TikTok." : "."}
-                </p>
-                <div className="flex flex-wrap gap-2 text-sm">
-                  <a
-                    className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white"
-                    href={`/directo/${bureau}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Ver mi directo en la web
-                  </a>
-                  <a
-                    className="rounded-lg border px-4 py-2 font-semibold"
-                    href={STUDIO}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Volver al estudio
-                  </a>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Para terminar, pulsa “End stream” en Restream. La web lo quita sola en menos de un
-                  minuto.
-                </p>
-              </>
-            ) : (
-              <>
-                <h2 className="text-lg font-semibold">Empezar directo</h2>
-                {(data.studio as Record<string, boolean>)[bureau] && (
-                  <WebStudio
-                    getUrl={async () => (await studioFn({ data: { bureau } })).url}
-                    onLive={() =>
-                      actionFn({ data: { bureau, action: "check" } })
-                        .then(() => refetch())
-                        .catch(() => null)
-                    }
-                  />
-                )}
-                {(data.studio as Record<string, boolean>)[bureau] && (
-                  <p className="pt-2 text-sm font-semibold">Otra forma: con el estudio de Restream</p>
-                )}
-                <ol className="list-decimal space-y-1 pl-5 text-sm">
-                  <li>
-                    Pulsa <strong>Empezar directo</strong>: se abre tu estudio de Restream con tu
-                    cámara.
-                  </li>
-                  <li>
-                    Comprueba que tus redes están activadas y pulsa <strong>Go Live</strong>. Si usas varias cuentas, abre cada estudio desde su tarjeta de abajo.
-                  </li>
-                  <li>
-                    En menos de un minuto aparece en deldeporte.com con la barra roja EN VIVO.
-                    Puedes pulsar “Comprobar ahora” para que salga al instante.
-                  </li>
-                </ol>
+      <details className="rounded-xl border p-4 text-sm">
+        <summary className="cursor-pointer font-semibold">Configuración</summary>
+        <div className="mt-4 space-y-4">
+          {data.admin && (
+            <StudioSettings
+              name={name}
+              configured={studioReady}
+              save={(url) =>
+                run(
+                  () => saveStudioFn({ data: { bureau, url } }),
+                  url ? "Servidor de emisión guardado" : "Servidor de emisión quitado",
+                )
+              }
+            />
+          )}
+          {data.admin && (
+            <AppSettings
+              data={data}
+              save={(v) => run(() => saveFn({ data: v }), "Datos de Restream guardados")}
+            />
+          )}
+          {data.app.configured ? (
+            <section className="space-y-3">
+              <h2 className="font-semibold">
+                Cuentas de Restream{name ? ` · ${name}` : ""} ({conns.length}/{data.maxSlots})
+              </h2>
+              <Accounts
+                conns={conns}
+                max={data.maxSlots}
+                busy={busy}
+                liveSlots={liveSlots}
+                onConnect={connect}
+                onDisconnect={(slot) =>
+                  confirm(`¿Desconectar la cuenta ${slot} de Restream de este perfil?`) &&
+                  run(
+                    () => actionFn({ data: { bureau, slot, action: "disconnect" } }),
+                    "Cuenta de Restream desconectada",
+                  )
+                }
+                onLabel={(slot, label) =>
+                  run(
+                    () => actionFn({ data: { bureau, slot, action: "label", label } }),
+                    "Nombre guardado",
+                  )
+                }
+              />
+              {conn && (
                 <div className="flex flex-wrap gap-2">
-                  <a
-                    className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-3 text-lg font-bold text-white"
-                    href={STUDIO}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Video className="h-5 w-5" /> Empezar directo
-                  </a>
                   <button
                     disabled={busy}
-                    className="inline-flex items-center gap-2 rounded-lg border px-4 py-3 font-semibold disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold disabled:opacity-50"
                     onClick={() =>
                       run(async () => {
                         const r = await actionFn({ data: { bureau, action: "check" } });
                         toast[r.live ? "success" : "info"](
                           r.live
                             ? "Directo detectado: ya está en la web"
-                            : "Restream todavía no tiene un directo en curso",
+                            : "No hay un directo en curso",
                         );
                       })
                     }
                   >
-                    <RefreshCw className="h-4 w-4" /> Comprobar ahora
+                    <RefreshCw className="h-4 w-4" /> Comprobar directo
                   </button>
+                  <a
+                    className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-semibold"
+                    href={STUDIO}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Video className="h-4 w-4" /> Estudio de Restream (alternativa)
+                  </a>
                 </div>
-              </>
-            )}
-          </section>
-          {live && (
-            <section className="space-y-2">
-              <h2 className="text-sm font-semibold">Comentarios en vivo de tus redes</h2>
-              <LiveChatTray
-                chats={(data.chats as Record<string, { label: string; url: string }[]>)[bureau] ?? []}
-                youtubeId={null}
-                height={480}
-              />
+              )}
             </section>
+          ) : (
+            <p className="text-muted-foreground">
+              Administración todavía no ha guardado los datos de la app de Restream.
+            </p>
           )}
-          <section className="space-y-3 rounded-xl border p-4 text-sm">
-            <h2 className="font-semibold">
-              Cuentas de Restream{name ? ` · ${name}` : ""} ({conns.length}/{data.maxSlots})
-            </h2>
-            <Accounts
-              conns={conns}
-              max={data.maxSlots}
-              busy={busy}
-              liveSlots={liveSlots}
-              onConnect={(slot) =>
-                run(async () => {
-                  const r = await connectFn({ data: { bureau, slot } });
-                  window.location.href = r.url;
-                })
-              }
-              onDisconnect={(slot) =>
-                confirm(`¿Desconectar la cuenta ${slot} de Restream de este perfil?`) &&
-                run(
-                  () => actionFn({ data: { bureau, slot, action: "disconnect" } }),
-                  "Cuenta de Restream desconectada",
-                )
-              }
-              onLabel={(slot, label) =>
-                run(
-                  () => actionFn({ data: { bureau, slot, action: "label", label } }),
-                  "Nombre guardado",
-                )
-              }
-            />
-            {conns.length > 1 && (
-              <p className="text-xs text-muted-foreground">
-                Para emitir con dos cuentas a la vez, abre cada estudio en un navegador distinto
-                (o en una ventana de incógnito): Restream solo deja una sesión iniciada por
-                navegador. Usar la cámara en dos estudios a la vez funciona mejor en un ordenador
-                que en el móvil.
-              </p>
-            )}
-          </section>
-        </>
-      )}
-      <p className="text-xs text-muted-foreground">
-        Plan gratis de Restream: cada cuenta emite a 2 plataformas a la vez, con la marca de
-        Restream en el vídeo. Para emitir en TikTok, TikTok tiene que dar a tu cuenta su clave de
-        emisión. En la web se ve el vídeo de YouTube; las demás redes salen como enlace.
-      </p>
+        </div>
+      </details>
     </main>
   );
 }
@@ -324,7 +255,12 @@ function Accounts({
   onDisconnect,
   onLabel,
 }: {
-  conns: { slot: number; label: string | null; username: string | null; checked_at: string | null }[];
+  conns: {
+    slot: number;
+    label: string | null;
+    username: string | null;
+    checked_at: string | null;
+  }[];
   max: number;
   busy: boolean;
   liveSlots: Set<number>;
@@ -361,14 +297,22 @@ function Accounts({
                     : ""}
                 </span>
                 <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                  <a className="font-semibold text-red-600 underline" href={STUDIO} target="_blank" rel="noreferrer">
+                  <a
+                    className="font-semibold text-red-600 underline"
+                    href={STUDIO}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     Abrir estudio
                   </a>
                   <button
                     disabled={busy}
                     className="underline disabled:opacity-50"
                     onClick={() => {
-                      const v = prompt("Nombre de esta cuenta (p. ej. «YouTube + Instagram» o «TikTok»)", c.label ?? "");
+                      const v = prompt(
+                        "Nombre de esta cuenta (p. ej. «YouTube + Instagram» o «TikTok»)",
+                        c.label ?? "",
+                      );
                       if (v !== null) onLabel(slot, v.slice(0, 40));
                     }}
                   >
