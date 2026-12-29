@@ -99,3 +99,30 @@ describe("Selección para Instagram", () => {
     );
   });
 });
+
+import { isWomenFootball, rankEditorialTopic } from "../src/lib/editorial-policy";
+import { editorialScore } from "../src/lib/news-priority";
+
+describe("fútbol femenil como complemento", () => {
+  const brugts =
+    "Oficial: Esmee Brugts renueva hasta 2030 Cerradas las renovaciones de Patri y Brugts, el Barça espera oficializar también las de Ewa Pajor";
+  test("se detecta aunque la nota no diga «femenil»", () => {
+    expect(isWomenFootball(brugts)).toBe(true);
+    expect(isWomenFootball("Alexia Putellas renueva con el Barça")).toBe(true);
+    expect(isWomenFootball("La jugadora del América fue convocada")).toBe(true);
+  });
+  test("no confunde notas del fútbol varonil", () => {
+    expect(isWomenFootball("Las Chivas presentan a su nuevo técnico")).toBe(false);
+    expect(isWomenFootball("La delantera del Barça brilla ante el Betis")).toBe(false);
+    expect(isWomenFootball("Las Águilas del América golean")).toBe(false);
+  });
+  test("en portada queda por debajo del Real Madrid y del Barça varonil", () => {
+    expect(rankEditorialTopic(brugts).rank).toBe(24);
+    const women = editorialScore({ title: brugts, ageHours: 1 }).score;
+    const men = editorialScore({
+      title: "El Barça gana al Betis con doblete de Lewandowski",
+      ageHours: 10,
+    }).score;
+    expect(women).toBeLessThan(men);
+  });
+});

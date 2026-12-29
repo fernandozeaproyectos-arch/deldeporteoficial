@@ -1,3 +1,4 @@
+import { isWomenFootball } from "./editorial-policy";
 // Selección automática para Instagram: qué noticias salen primero y por qué.
 // Puro (sin red): se usa en el proceso programado y en la vista previa del panel.
 
@@ -206,6 +207,8 @@ export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
       reasons.push(`${g.label} +${g.points}`);
     }
   }
+  // El femenil es complemento, no prioridad: no compite con los temas principales.
+  if (isWomenFootball(text)) ((score -= 12), reasons.push("Fútbol femenil −12"));
   if (/\b\d{1,2}\s*[-–]\s*\d{1,2}\b/.test(p)) ((score += 4), reasons.push("Marcador +4"));
   if (/(gano|vencio|derroto|campeon|clasifico|record|goleada|remontada)/.test(p))
     ((score += 3), reasons.push("Victoria o título +3"));

@@ -7,6 +7,23 @@ export interface EditorialPriority {
   subject: string;
   pattern: RegExp;
 }
+/**
+ * Fútbol femenil: por la palabra, por la competición, por expresiones en femenino
+ * («la jugadora», «las culés») o por el nombre de las jugadoras más mediáticas,
+ * porque muchas notas («Oficial: Esmee Brugts renueva hasta 2030») no lo dicen.
+ */
+export const WOMEN_FOOTBALL_RX = new RegExp(
+  "\\b(" +
+    [
+      "femenil|femenino|femenina|femeni|femenines|women|womens|liga f|primera iberdrola|nwsl|wsl|uwcl|super league femenina",
+      "jugadora|jugadoras|futbolistas? (?:espanola|mexicana|neerlandesa|inglesa|brasilena|francesa|alemana|polaca|suiza|noruega|sueca|estadounidense|colombiana|argentina|japonesa)",
+      "la portera|las porteras|la capitana|las azulgranas|las cules|las blancas|las merengues|las rojiblancas|las tigresas|las rayadas|las leonas|las gunners|las lionesses",
+      "aitana bonmati|aitana|alexia putellas|alexia|salma paralluelo|paralluelo|patri guijarro|esmee brugts|brugts|ewa pajor|pajor|schertenleib|graham hansen|mapi leon|irene paredes|rolfo|kika nazareth|claudia pina|vicky lopez|linda caicedo|olga carmona|athenea del castillo|misa rodriguez|alba redondo|jenni hermoso|mariona caldentey|keira walsh|lucy bronze|alessia russo|lauren james|leah williamson|beth mead|chloe kelly|mary earps|sam kerr|khadija shaw|bunny shaw|ada hegerberg|wendie renard|lena oberdorf|alexandra popp|giulia gwinn|pernille harder|barbra banda|kundananji|tabitha chawinga|melchie dumornay|sophia smith|trinity rodman|alex morgan|megan rapinoe|charlyn corral|lizbeth ovalle|jacqueline ovalle|kiana palacios|licha cervantes|alison gonzalez|scarlett camberos|katty martinez|mia fishel",
+    ].join("|") +
+    ")\\b",
+);
+export const isWomenFootball = (text: string) => WOMEN_FOOTBALL_RX.test(editorialText(text));
+
 export const EDITORIAL_PRIORITIES: EditorialPriority[] = [
   {
     rank: 1,
@@ -92,7 +109,7 @@ export const EDITORIAL_PRIORITIES: EditorialPriority[] = [
   {
     rank: 24,
     subject: "Fútbol femenil",
-    pattern: /\b(femenil|femenino|femenina|women|womens|liga f|nwsl|wsl|uwcl)\b/,
+    pattern: WOMEN_FOOTBALL_RX,
   },
   {
     rank: 25,
