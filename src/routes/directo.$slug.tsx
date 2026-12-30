@@ -74,7 +74,7 @@ function DirectoPage() {
             <div className="space-y-3">
               {live.youtubeEmbed ? (
                 <iframe
-                  className="aspect-video w-full rounded-xl border-0 bg-black"
+                  className="mx-auto block aspect-[9/16] max-h-[80vh] w-full max-w-[min(100%,calc(80vh*9/16))] rounded-xl border-0 bg-black"
                   title={live.title || data.name}
                   src={live.youtubeEmbed}
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
