@@ -24,3 +24,14 @@ test("etiquetas de Meta opcionales desde los secrets", () => {
   expect(root).toContain('property: "fb:app_id"');
   expect(root).toContain("process.env.FB_APP_ID");
 });
+
+test("sitemaps de artículos: solo notas de calidad, también en el recuento del índice", () => {
+  const lib = readFileSync("src/lib/sitemap-articles.server.ts", "utf8");
+  const index = readFileSync("src/routes/sitemap[.]xml.ts", "utf8");
+  expect(lib).toContain(".or(QUALITY_ARTICLE_FILTER)");
+  expect(index).toContain(".or(QUALITY_ARTICLE_FILTER)");
+  for (const rule of ["is_original.eq.true", "content_origin.in.(newsroom,correspondent)", "slug.like.previa-*"])
+    expect(lib).toContain(rule);
+  // Google News sigue recibiendo las noticias recientes.
+  expect(readFileSync("src/routes/news-sitemap[.]xml.ts", "utf8")).not.toContain("QUALITY_ARTICLE_FILTER");
+});

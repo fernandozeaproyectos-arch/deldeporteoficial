@@ -3,6 +3,7 @@ import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { archivePath } from "@/lib/editorial-seo";
 import { publicSetLastmod } from "@/lib/sitemap-lastmod.server";
+import { QUALITY_ARTICLE_FILTER } from "@/lib/sitemap-articles.server";
 
 const BASE_URL = "https://deldeporte.com";
 const PAGE_SIZE = 1000;
@@ -16,7 +17,8 @@ export const Route = createFileRoute("/sitemap.xml")({
           .from("articles")
           .select("id", { count: "exact", head: true })
           .eq("status", "published")
-          .lte("published_at", new Date().toISOString());
+          .lte("published_at", new Date().toISOString())
+          .or(QUALITY_ARTICLE_FILTER);
         if (error || count == null) return new Response(null, { status: 503 });
 
         // lastmod = última modificación real del conjunto público
