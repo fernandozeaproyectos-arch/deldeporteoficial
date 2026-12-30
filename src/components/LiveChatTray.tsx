@@ -45,7 +45,7 @@ export function LiveChatTray({
     );
   const shown = tab === "all" ? list : [list[tab] ?? list[0]];
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border bg-white" style={{ height }}>
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border bg-white" style={{ height: `min(${height}px, 75dvh)` }}>
       <div className="flex items-center gap-1 border-b bg-slate-950 px-2 py-1.5 text-xs text-white">
         <span className="mr-1 inline-flex items-center gap-1 font-bold">
           <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" /> Chat en vivo
@@ -75,12 +75,15 @@ export function LiveChatTray({
       </div>
       <div className="flex min-h-0 flex-1 flex-col divide-y">
         {shown.map((c) => (
-          <iframe
-            key={c.url}
-            className="min-h-0 w-full flex-1 border-0"
-            title={`Chat en vivo · ${c.label}`}
-            src={c.url}
-          />
+          // Contenedor con el iframe en posición absoluta: así llena la bandeja también
+          // en iPhone/Safari, donde un iframe dentro de flex se queda pequeño.
+          <div key={c.url} className="relative min-h-0 w-full flex-1">
+            <iframe
+              className="absolute inset-0 block h-full w-full border-0"
+              title={`Chat en vivo · ${c.label}`}
+              src={c.url}
+            />
+          </div>
         ))}
       </div>
     </div>
