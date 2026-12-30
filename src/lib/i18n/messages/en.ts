@@ -16,6 +16,8 @@ export default {
   "Corresponsal desde": "Correspondent in",
   "Directo": "Live",
   "{0} · {1} Madrid": "{0} · {1} Madrid",
+  "{name}, corresponsal de DelDeporte en {city}.": "{name}, DelDeporte correspondent in {city}.",
+  "Directos de {name}, corresponsal de DelDeporte: míralo en vivo y comenta en el chat.": "{name}'s live streams, DelDeporte correspondent: watch live and comment in the chat.",
   "Crónicas, vídeos y coberturas de la red de corresponsales de DelDeporte.": "Reports, videos and coverage from DelDeporte's network of correspondents.",
   "Santiago Bernabéu y el corresponsal EL KELBYS. Estadio: Zoser, CC BY 4.0; montaje DelDeporte.": "Santiago Bernabéu and correspondent EL KELBYS. Stadium: Zoser, CC BY 4.0; composite by DelDeporte.",
   "Corresponsal": "Correspondent",

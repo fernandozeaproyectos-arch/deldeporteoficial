@@ -8,17 +8,23 @@ import { publicDirecto } from "@/lib/restream.functions";
 import { LiveChatTray } from "@/components/LiveChatTray";
 import { openChat } from "@/lib/site-chrome";
 import { lp } from "@/lib/i18n/paths";
+import { pageLinks } from "@/lib/i18n/seo";
+import { tr } from "@/lib/i18n/core";
 
 export const Route = createFileRoute("/directo/$slug")({
   loader: ({ params }) => publicDirecto({ data: { slug: params.slug } }),
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
     meta: [
       {
         title: loaderData?.live
           ? `🔴 EN VIVO: ${loaderData.name} · DelDeporte`
           : `${loaderData?.name ?? "Directo"} · DelDeporte`,
       },
+      ...(loaderData?.name
+        ? [{ name: "description", content: tr("Directos de {name}, corresponsal de DelDeporte: míralo en vivo y comenta en el chat.").replace("{name}", loaderData.name) }]
+        : []),
     ],
+    links: pageLinks("https://deldeporte.com/directo/" + params.slug),
   }),
   component: DirectoPage,
 });

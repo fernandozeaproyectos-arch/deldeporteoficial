@@ -268,11 +268,14 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
   const title =
     (s?.name || (p ? p.name + " · Corresponsal desde " + p.city : tr("Corresponsales"))) +
     " | DelDeporte";
-  const description = (
+  // Google needs the profile to say, in its own snippet, who this person is to DelDeporte.
+  const clip = (t: string) => (t.length <= 160 ? t : t.slice(0, 157).replace(/\s+\S*$/, "") + "…");
+  const description = clip(
     s?.description ||
-    (p?.bio && profileText(p.bio)) ||
-    tr("Crónicas, vídeos y coberturas de la red de corresponsales de DelDeporte.")
-  ).slice(0, 160);
+      (p
+        ? tr("{name}, corresponsal de DelDeporte en {city}.").replace("{name}", p.name).replace("{city}", p.city) + (p.bio ? " " + profileText(p.bio) : "")
+        : tr("Crónicas, vídeos y coberturas de la red de corresponsales de DelDeporte.")),
+  );
   const url = "https://deldeporte.com" + (s ? project(s) : p ? profile(p) : "/corresponsales");
   // Approved share-only artwork: use it only with the exact public source photos.
   // A new portrait or project cover falls back to the current editorial image.
@@ -315,7 +318,7 @@ export function bureauHead(page?: Awaited<ReturnType<typeof loadPage>>) {
     scripts:[{type:"application/ld+json",children:JSON.stringify({
       "@context":"https://schema.org","@type":s?"CollectionPage":p?"ProfilePage":"CollectionPage",url,name:title,description,
       publisher:{"@id":"https://deldeporte.com/#editor"},
-      ...(p?{[s?"author":"mainEntity"]:{"@type":"Person","@id":"https://deldeporte.com"+profile(p)+"#persona",url:"https://deldeporte.com"+profile(p),name:p.name,description:p.bio?profileText(p.bio):undefined,image:publicImage(p.portrait),jobTitle:tr("Corresponsal"),sameAs:[p.youtube,p.instagram,p.tiktok].filter(Boolean)}}:{})
+      ...(p?{[s?"author":"mainEntity"]:{"@type":"Person","@id":"https://deldeporte.com"+profile(p)+"#persona",url:"https://deldeporte.com"+profile(p),name:p.name,description:p.bio?profileText(p.bio):undefined,image:publicImage(p.portrait),jobTitle:tr("Corresponsal"),worksFor:{"@id":"https://deldeporte.com/#editor"},sameAs:[p.youtube,p.instagram,p.tiktok].filter(Boolean)}}:{})
     }).replace(/</g,"\\u003c")}],
     links: pageLinks(url),
   };
