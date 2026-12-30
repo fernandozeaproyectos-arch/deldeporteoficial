@@ -72,21 +72,51 @@ function DirectoPage() {
         {live ? (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div className="space-y-3">
-              {live.youtubeId ? (
+              {live.youtubeEmbed ? (
                 <iframe
                   className="aspect-video w-full rounded-xl border-0 bg-black"
                   title={live.title || data.name}
-                  src={`https://www.youtube-nocookie.com/embed/${live.youtubeId}?autoplay=1&mute=1&playsinline=1`}
+                  src={live.youtubeEmbed}
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                   allowFullScreen
                   referrerPolicy="strict-origin-when-cross-origin"
                 />
               ) : (
-                <div className="grid aspect-video place-items-center rounded-xl bg-slate-950 p-6 text-center text-white">
-                  <p>
-                    El vídeo aparecerá aquí en cuanto YouTube publique la emisión.
-                    {live.tiktokUrl ? " Mientras tanto puedes verlo en TikTok." : ""}
-                  </p>
+                <div className="relative grid aspect-video place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-slate-950 via-red-950 to-slate-950 p-6 text-center text-white">
+                  {data.portrait && (
+                    <img src={data.portrait} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25 blur-sm" />
+                  )}
+                  <div className="relative flex flex-col items-center gap-4">
+                    {data.portrait && (
+                      <img src={data.portrait} alt="" className="h-24 w-24 rounded-full border-4 border-red-600 object-cover md:h-28 md:w-28" />
+                    )}
+                    <span className="inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-1.5 text-sm font-black tracking-widest">
+                      <Radio className="h-4 w-4 animate-pulse" /> EN VIVO AHORA
+                    </span>
+                    <p className="max-w-md text-lg font-bold md:text-xl">{data.name} está emitiendo. Míralo y coméntale en directo:</p>
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                      {(live.tiktokUrl || data.tiktokProfile) && (
+                        <a
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-base font-black text-slate-950 hover:bg-slate-100"
+                          href={live.tiktokUrl ?? `${data.tiktokProfile.replace(/\/$/, "")}/live`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Ver en TikTok <ArrowUpRight className="h-5 w-5" />
+                        </a>
+                      )}
+                      {data.instagramProfile && (
+                        <a
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-orange-500 px-6 py-3.5 text-base font-black text-white"
+                          href={data.instagramProfile}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Ver en Instagram <ArrowUpRight className="h-5 w-5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
               <div className="flex flex-wrap gap-2 text-sm">

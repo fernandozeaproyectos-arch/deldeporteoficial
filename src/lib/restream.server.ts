@@ -8,7 +8,7 @@ import { pickLive, type RestreamEvent } from "./restream";
 const db = supabaseAdmin as any;
 const API = "https://api.restream.io";
 const KEYS = { id: "restream_client_id", secret: "restream_client_secret" } as const;
-export const RESTREAM_SCOPES = "profile.read stream.read chat.read";
+export const RESTREAM_SCOPES = "profile.read stream.read chat.read channels.read";
 /** Como mucho una consulta a Restream por cuenta cada 45 segundos. */
 const MIN_CHECK_MS = 45_000;
 
@@ -198,6 +198,43 @@ async function freshToken(c: Connection) {
   return t.access_token;
 }
 
+/** Canal de YouTube (enlace /channel/UC…) de una dirección de canal, @usuario o /c/. */
+export async function resolveYoutubeChannel(url: string | null | undefined) {
+  if (!url) return null;
+  const { youtubeChannelId, safePlatformUrl } = await import("./restream");
+  const direct = youtubeChannelId(url);
+  if (direct) return `https://www.youtube.com/channel/${direct}`;
+  const safe = safePlatformUrl(/^https?:/.test(url) ? url : `https://www.youtube.com/${url.replace(/^\/+/, "")}`, "youtube");
+  if (!safe) return null;
+  try {
+    const res = await fetch(safe, {
+      headers: { "Accept-Language": "es", Cookie: "CONSENT=YES+1", "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(8_000),
+    });
+    const html = await res.text();
+    const id =
+      html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/)?.[1] ??
+      html.match(/"externalId":"(UC[\w-]{22})"/)?.[1];
+    return id ? `https://www.youtube.com/channel/${id}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * En los directos por RTMP Restream no siempre da el enlace del vídeo de YouTube. Entonces
+ * se usa el canal de destino (permiso channels.read) o el YouTube del perfil.
+ */
+async function youtubeFallback(c: Connection, token: string, channelId: number | undefined) {
+  if (channelId) {
+    const ch = await api<{ channelUrl?: string }>(`/v2/user/channels/${channelId}`, token).catch(() => null);
+    const url = await resolveYoutubeChannel(ch?.channelUrl);
+    if (url) return url;
+  }
+  const { data } = await db.from("bureaus").select("youtube").eq("slug", c.bureau).maybeSingle();
+  return resolveYoutubeChannel((data as { youtube?: string } | null)?.youtube);
+}
+
 /** Consulta una cuenta de Restream y guarda si está en directo. */
 export async function syncBureau(c: Connection, force = false) {
   if (!force && c.checked_at && Date.now() - Date.parse(c.checked_at) < MIN_CHECK_MS) return;
@@ -208,8 +245,15 @@ export async function syncBureau(c: Connection, force = false) {
     .eq("slot", c.slot);
   const token = await freshToken(c);
   const events = await api<RestreamEvent[]>("/v2/user/events/in-progress", token);
-  const live = pickLive(Array.isArray(events) ? events : []);
+  const list = Array.isArray(events) ? events : [];
+  const live = pickLive(list);
   const now = new Date().toISOString();
+  if (live && !live.youtubeUrl) {
+    const { RESTREAM_PLATFORM } = await import("./restream");
+    const ev = list.find((e) => String(e.id) === live.eventId);
+    const yt = ev?.destinations?.find((d) => d.streamingPlatformId === RESTREAM_PLATFORM.youtube);
+    if (yt) live.youtubeUrl = await youtubeFallback(c, token, yt.channelId);
+  }
   if (live) {
     await db.from("restream_lives").upsert(
       {
@@ -387,7 +431,7 @@ export async function liveCorrespondents() {
       .filter((p) => p.visible)
       .map((p) => [p.slug, p as Record<string, unknown>]),
   );
-  const { youtubeId } = await import("./restream");
+  const { youtubeId, youtubeEmbed } = await import("./restream");
   const out = [];
   for (const l of lives) {
     const p = profiles.get(l.bureau);
@@ -401,6 +445,7 @@ export async function liveCorrespondents() {
       page: `https://deldeporte.com/directo/${l.bureau}`,
       youtubeUrl: l.youtube_url,
       youtubeId: youtubeId(l.youtube_url),
+      youtubeEmbed: youtubeEmbed(l.youtube_url),
       tiktokUrl: l.tiktok_url,
       instagramProfile: (p.instagram as string) || null,
       tiktokProfile: (p.tiktok as string) || null,

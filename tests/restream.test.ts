@@ -71,3 +71,16 @@ test("Mi directo: estudio integrado y cámara permitida solo en esa página", ()
   expect(server).toContain('camera=(self "https://studio.restream.io")');
   expect(server).toContain('"geolocation=(), microphone=(), camera=(), payment=()"');
 });
+
+test("directo por RTMP sin enlace de vídeo: se muestra el directo del canal de YouTube", async () => {
+  const { youtubeEmbed, youtubeChannelId } = await import("../src/lib/restream");
+  const ch = "https://www.youtube.com/channel/UC1234567890abcdefghijkl";
+  expect(youtubeChannelId(ch)).toBe("UC1234567890abcdefghijkl");
+  expect(youtubeEmbed(ch)).toBe(
+    "https://www.youtube.com/embed/live_stream?channel=UC1234567890abcdefghijkl&autoplay=1&mute=1&playsinline=1",
+  );
+  expect(youtubeEmbed("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toContain("/embed/dQw4w9WgXcQ?");
+  expect(youtubeEmbed(null)).toBeNull();
+  expect(youtubeEmbed("https://evil-youtube.com/channel/UC1234567890abcdefghijkl")).toBeNull();
+  expect(youtubeEmbed("https://evil.com/channel/UC1234567890abcdefghijkl")).toBeNull();
+});

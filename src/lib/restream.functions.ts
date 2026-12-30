@@ -5,7 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { youtubeId } from "./restream";
+import { youtubeEmbed, youtubeId } from "./restream";
 
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{1,79}$/);
 const slot = z.number().int().min(1).max(3);
@@ -179,6 +179,7 @@ export const publicDirecto = createServerFn({ method: "GET" })
             startedAt: live.started_at,
             youtubeUrl: live.youtube_url,
             youtubeId: youtubeId(live.youtube_url),
+            youtubeEmbed: youtubeEmbed(live.youtube_url),
             tiktokUrl: live.tiktok_url,
             webchat: await r.webchatUrl(p.slug),
             webchats: await r.webchats(p.slug),

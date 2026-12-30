@@ -3,6 +3,7 @@ export const RESTREAM_PLATFORM = { youtube: 5, tiktok: 67 } as const;
 
 export type RestreamDestination = {
   streamingPlatformId?: number;
+  channelId?: number;
   externalUrl?: string | null;
 };
 export type RestreamEvent = {
@@ -57,4 +58,23 @@ export function youtubeId(url: string | null | undefined) {
   } catch {
     return null;
   }
+}
+
+/** Id de canal de YouTube (UC…) de un enlace /channel/UC…. */
+export function youtubeChannelId(url: string | null | undefined) {
+  if (!url) return null;
+  if (!safePlatformUrl(url, "youtube")) return null;
+  const m = new URL(url).pathname.match(/^\/channel\/(UC[\w-]{22})(?:\/|$)/);
+  return m ? m[1] : null;
+}
+
+/**
+ * Dirección del reproductor: el vídeo si se conoce o, si no, el directo en curso del
+ * canal (YouTube muestra solo la emisión activa del canal).
+ */
+export function youtubeEmbed(url: string | null | undefined) {
+  const id = youtubeId(url);
+  if (id) return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1`;
+  const ch = youtubeChannelId(url);
+  return ch ? `https://www.youtube.com/embed/live_stream?channel=${ch}&autoplay=1&mute=1&playsinline=1` : null;
 }
