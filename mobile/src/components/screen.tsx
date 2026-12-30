@@ -19,9 +19,9 @@ export function TabHeader({ title, right }: { title?: string; right?: ReactNode 
       ) : (
         <Image
           source={
-            t.scheme === 'dark' ? require('@/assets/images/logo-white.png') : require('@/assets/images/logo.webp')
+            t.scheme === 'dark' ? require('@/assets/images/logo-white.png') : require('@/assets/images/logo.png')
           }
-          style={{ width: 152, height: 38 }}
+          style={{ width: 152, height: 44 }}
           contentFit="contain"
           accessibilityLabel="DelDeporte"
         />
