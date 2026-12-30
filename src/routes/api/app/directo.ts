@@ -46,12 +46,14 @@ export const Route = createFileRoute("/api/app/directo")({
         if (!w) return json({ error: "Inicia sesión en la app" }, 401);
         if (w === "sin-perfil") return json({ error: "Tu usuario no tiene perfil de corresponsal" }, 403);
         try {
-          const { ingestFor } = await import("@/lib/restream.server");
+          const { ingestFor, webchats } = await import("@/lib/restream.server");
+          const chats = await webchats(w.bureau.slug).catch(() => []);
           return json({
             perfil: w.bureau.slug,
             nombre: w.bureau.name,
             cuenta: w.slot,
             ...(await ingestFor(w.bureau.slug, w.slot)),
+            chats,
             pagina: `https://deldeporte.com/directo/${w.bureau.slug}`,
           });
         } catch (e) {
