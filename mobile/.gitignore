@@ -45,3 +45,9 @@ example
 .env
 /ios
 /android
+
+# Proyectos nativos generados (expo prebuild) y paquetes compilados
+/android
+/ios
+*.apk
+*.aab
