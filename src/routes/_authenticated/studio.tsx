@@ -11,6 +11,7 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  CalendarClock,
   CalendarDays,
   CheckCircle2,
   Clock,
@@ -27,7 +28,7 @@ import {
   Zap,
 } from "lucide-react";
 import { fingerprint, transfer } from "@/lib/resumable";
-import { slots, titleFromFile, withHashtags, zonedToUtc } from "@/lib/social/studio";
+import { localDay, localTime, slots, titleFromFile, withHashtags, zonedToUtc } from "@/lib/social/studio";
 import {
   studioAction,
   studioBatches,
@@ -817,6 +818,7 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [bulkTags, setBulkTags] = useState("");
   const [view, setView] = useState<"list" | "month">("list");
+  const [editing, setEditing] = useState<{ id: string; day: string; time: string } | null>(null);
 
   async function act(data: NonNullable<Parameters<typeof actionFn>[0]>["data"], ok: string) {
     try {
@@ -949,6 +951,20 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
               <ol className="divide-y">
                 {groups.map((g, i) => {
                   const isPending = g.posts.some((p) => p.status === "scheduled");
+                  const canMove = g.posts.some((p) => p.status === "scheduled" || p.status === "failed");
+                  const isEditing = editing?.id === g.id;
+                  const saveDate = () => {
+                    if (!editing) return;
+                    const at = zonedToUtc(editing.day, editing.time, b.time_zone);
+                    if (!Number.isFinite(at) || at < Date.now() - 60_000) {
+                      toast.error("Elige una fecha y hora futuras");
+                      return;
+                    }
+                    act(
+                      { action: "reschedule", groupId: g.id, scheduledAt: new Date(at).toISOString() },
+                      "Reprogramado para " + fmt(at, b.time_zone),
+                    ).then(() => setEditing(null));
+                  };
                   const idxPending = pending.findIndex((x) => x.id === g.id);
                   const swap = (d: -1 | 1) => {
                     const order = pending.map((x) => x.id);
@@ -979,10 +995,37 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
                         <p className="truncate text-sm font-semibold">
                           {g.title || g.caption.slice(0, 80) || "Sin título"}
                         </p>
-                        <p className="text-xs text-muted-foreground">
-                          <Clock className="mr-1 inline h-3 w-3" />
-                          {fmt(g.at, b.time_zone)}
-                        </p>
+                        {isEditing ? (
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                            <input
+                              type="date"
+                              value={editing.day}
+                              onChange={(e) => setEditing({ ...editing, day: e.target.value })}
+                              className="rounded border bg-background px-2 py-1"
+                            />
+                            <input
+                              type="time"
+                              value={editing.time}
+                              onChange={(e) => setEditing({ ...editing, time: e.target.value })}
+                              className="rounded border bg-background px-2 py-1"
+                            />
+                            <span className="text-muted-foreground">{b.time_zone}</span>
+                            <button
+                              onClick={saveDate}
+                              className="rounded bg-primary px-2 py-1 font-semibold text-primary-foreground"
+                            >
+                              Guardar
+                            </button>
+                            <button onClick={() => setEditing(null)} className="rounded border px-2 py-1">
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            <Clock className="mr-1 inline h-3 w-3" />
+                            {fmt(g.at, b.time_zone)}
+                          </p>
+                        )}
                         <div className="mt-1 flex flex-wrap gap-1">
                           {g.posts.map((p) => {
                             const [l, cls] = STATUS[p.status] ?? [p.status, ""];
@@ -1016,6 +1059,18 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
                             </p>
                           ))}
                       </div>
+                      {canMove && !isEditing && (
+                        <button
+                          title={isPending ? "Reprogramar" : "Reprogramar y reintentar"}
+                          onClick={() => {
+                            const at = Math.max(Date.parse(g.at), Date.now() + 10 * 60_000);
+                            setEditing({ id: g.id, day: localDay(at, b.time_zone), time: localTime(at, b.time_zone) });
+                          }}
+                          className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-semibold hover:bg-secondary"
+                        >
+                          <CalendarClock className="h-4 w-4" /> {isPending ? "Reprogramar" : "Reintentar"}
+                        </button>
+                      )}
                       {isPending && (
                         <div className="flex items-center gap-1">
                           <button

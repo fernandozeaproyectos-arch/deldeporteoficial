@@ -321,6 +321,30 @@ export async function bulkEdit(input: {
   return n;
 }
 
+/**
+ * Reprograma un vídeo a mano. Vale para los pendientes y para los fallidos, que
+ * vuelven a la cola con los intentos a cero. Lo publicado o en proceso no se toca.
+ */
+export async function rescheduleGroup(groupId: string, at: number) {
+  if (!Number.isFinite(at) || at < Date.now() - 60_000) throw Error("Elige una fecha y hora futuras");
+  const r = await db
+    .from("social_posts")
+    .update({
+      scheduled_at: new Date(at).toISOString(),
+      status: "scheduled",
+      error: null,
+      attempts: 0,
+      locked_until: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("group_id", groupId)
+    .in("status", ["scheduled", "failed"])
+    .select("id");
+  check(r.error, "No se pudo reprogramar");
+  if (!r.data?.length) throw Error("Este vídeo ya no está pendiente");
+  return r.data.length;
+}
+
 /** Cancela vídeos pendientes de un lote (no toca lo ya publicado). */
 export async function cancelGroups(groupIds: string[]) {
   const r = await db

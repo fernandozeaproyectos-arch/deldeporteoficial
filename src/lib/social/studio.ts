@@ -49,6 +49,11 @@ export function localDay(at: number, timeZone: string) {
   }).format(new Date(at));
 }
 
+/** Hora local (HH:MM, 24 h) de un instante en una zona. */
+export function localTime(at: number, timeZone: string) {
+  return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(at));
+}
+
 export function addDays(day: string, n: number) {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d) + n * DAY).toISOString().slice(0, 10);

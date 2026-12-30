@@ -212,3 +212,20 @@ describe("Analytics: cálculos sin inventar datos", () => {
     expect(toCsv([{ a: "x;y", b: 1.5 }])).toBe('\ufeffa;b\n"x;y";1,5');
   });
 });
+
+it("reprogramar a mano: hora local de la zona y vuelta a UTC", async () => {
+  const { localDay, localTime, zonedToUtc } = await import("../src/lib/social/studio");
+  const at = Date.UTC(2027, 0, 5, 17, 30); // 18:30 en Madrid (invierno)
+  expect(localDay(at, "Europe/Madrid")).toBe("2027-01-05");
+  expect(localTime(at, "Europe/Madrid")).toBe("18:30");
+  expect(zonedToUtc(localDay(at, "Europe/Madrid"), localTime(at, "Europe/Madrid"), "Europe/Madrid")).toBe(at);
+});
+
+it("reprogramar: solo pendientes o fallidos, con fecha futura y permiso del corresponsal", async () => {
+  const { readFileSync } = await import("node:fs");
+  const srv = readFileSync("src/lib/social/studio.server.ts", "utf8");
+  const fn = readFileSync("src/lib/social-studio.functions.ts", "utf8");
+  expect(srv).toMatch(/export async function rescheduleGroup[\s\S]*\.in\("status", \["scheduled", "failed"\]\)/);
+  expect(srv).toContain("Elige una fecha y hora futuras");
+  expect(fn).toContain('data.action === "reschedule" && !(await s.groupsBelong([data.groupId], a.bureau))');
+});

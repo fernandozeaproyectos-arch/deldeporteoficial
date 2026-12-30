@@ -323,6 +323,9 @@ export const studioAction = createServerFn({ method: "POST" })
           .object({ action: z.literal("reorder"), batchId: uuid, order: z.array(uuid).max(2000) })
           .strict(),
         z.object({ action: z.literal("now"), groupId: uuid }).strict(),
+        z
+          .object({ action: z.literal("reschedule"), groupId: uuid, scheduledAt: z.string().datetime() })
+          .strict(),
         z.object({ action: z.literal("cancel"), groupIds: z.array(uuid).min(1).max(500) }).strict(),
         z
           .object({
@@ -347,12 +350,16 @@ export const studioAction = createServerFn({ method: "POST" })
         throw Error("Forbidden");
       if ("groupIds" in data && !(await s.groupsBelong(data.groupIds, a.bureau)))
         throw Error("Forbidden");
+      if (data.action === "reschedule" && !(await s.groupsBelong([data.groupId], a.bureau)))
+        throw Error("Forbidden");
     }
     if (data.action === "pause") await s.setPaused(data.batchId, data.paused);
     if (data.action === "reorder")
       return { changed: await s.reorderBatch(data.batchId, data.order) };
     if (data.action === "cancel") await s.cancelGroups(data.groupIds);
     if (data.action === "edit") return { changed: await s.bulkEdit(data) };
+    if (data.action === "reschedule")
+      return { changed: await s.rescheduleGroup(data.groupId, Date.parse(data.scheduledAt)) };
     if (data.action === "now") {
       const ids = await s.publishNow(data.groupId);
       const { processQueue } = await import("./social/publisher.server");
