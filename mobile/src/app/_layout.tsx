@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { OfflineBanner } from '@/components/ui';
+import { AuthProvider } from '@/lib/auth';
 import { FavoritesProvider } from '@/lib/favorites';
 import { persister, queryClient } from '@/lib/query';
 import { font, useTheme } from '@/lib/theme';
@@ -38,36 +39,40 @@ export default function RootLayout() {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: 24 * 3600_000 }}>
-      <FavoritesProvider>
-        <ThemeProvider
-          value={{
-            ...base,
-            colors: {
-              ...base.colors,
-              primary: t.primary,
-              background: t.bg,
-              card: t.bg,
-              text: t.text,
-              border: t.border,
-            },
-          }}
-        >
-          <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-          <OfflineBanner />
-          <Stack
-            screenOptions={{
-              headerTintColor: t.primary,
-              headerTitleStyle: { fontFamily: font.semibold, color: t.text },
-              headerBackButtonDisplayMode: 'minimal',
-              contentStyle: { backgroundColor: t.bg },
+      <AuthProvider>
+        <FavoritesProvider>
+          <ThemeProvider
+            value={{
+              ...base,
+              colors: {
+                ...base.colors,
+                primary: t.primary,
+                background: t.bg,
+                card: t.bg,
+                text: t.text,
+                border: t.border,
+              },
             }}
           >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="noticia/[slug]" options={{ title: 'Noticia' }} />
-            <Stack.Screen name="partido/[id]" options={{ title: 'Partido' }} />
-          </Stack>
-        </ThemeProvider>
-      </FavoritesProvider>
+            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+            <OfflineBanner />
+            <Stack
+              screenOptions={{
+                headerTintColor: t.primary,
+                headerTitleStyle: { fontFamily: font.semibold, color: t.text },
+                headerBackButtonDisplayMode: 'minimal',
+                contentStyle: { backgroundColor: t.bg },
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="noticia/[slug]" options={{ title: 'Noticia' }} />
+              <Stack.Screen name="partido/[id]" options={{ title: 'Partido' }} />
+              <Stack.Screen name="entrar" options={{ title: 'Entrar' }} />
+              <Stack.Screen name="directo" options={{ headerShown: false }} />
+            </Stack>
+          </ThemeProvider>
+        </FavoritesProvider>
+      </AuthProvider>
     </PersistQueryClientProvider>
   );
 }

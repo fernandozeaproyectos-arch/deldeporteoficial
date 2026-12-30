@@ -12,7 +12,9 @@
       "supportsTablet": false,
       "icon": "./assets/images/icon.png",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "DelDeporte usa la cámara para emitir tus directos como corresponsal.",
+        "NSMicrophoneUsageDescription": "DelDeporte usa el micrófono para emitir tus directos como corresponsal."
       }
     },
     "android": {
@@ -24,10 +26,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.deldeporte.app",
-      "permissions": [],
-      "blockedPermissions": [
+      "permissions": [
+        "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
-        "android.permission.CAMERA"
+        "android.permission.INTERNET"
       ]
     },
     "web": {

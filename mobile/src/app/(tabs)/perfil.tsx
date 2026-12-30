@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
@@ -9,6 +10,7 @@ import { ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { TabHeader } from '@/components/screen';
 import { Card, Crest, SectionTitle, T, Tap } from '@/components/ui';
 import { api, SITE } from '@/lib/api';
+import { signOut, useAuth } from '@/lib/auth';
 import { normalizeTeam, useFavorites } from '@/lib/favorites';
 import { FLAGS } from '@/lib/flags';
 import { font, HIT, radius, space, useTheme } from '@/lib/theme';
@@ -24,6 +26,7 @@ const PREFS = [
 export default function Perfil() {
   const t = useTheme();
   const { teams, toggle, isFavorite } = useFavorites();
+  const { session } = useAuth();
   const [search, setSearch] = useState('');
   const standings = useQuery({ queryKey: ['standings'], queryFn: () => api.standings(), staleTime: 10 * 60_000 });
   const catalog = useMemo(() => {
@@ -130,6 +133,33 @@ export default function Perfil() {
               Guardamos tus preferencias. Los avisos se activarán cuando DelDeporte habilite las notificaciones; no te
               pediremos permiso hasta entonces.
             </T>
+          )}
+        </Card>
+
+        <SectionTitle title="Corresponsales" />
+        <Card style={{ marginHorizontal: space.lg }}>
+          <Tap
+            onPress={() => router.push(session ? '/directo' : '/entrar')}
+            accessibilityRole="button"
+            style={[s.row, { borderColor: t.border, paddingHorizontal: space.md }]}
+          >
+            <T color={t.live} style={{ fontFamily: font.bold }}>
+              ●
+            </T>
+            <T style={{ flex: 1, fontFamily: font.semibold }}>
+              {session ? 'Mi directo' : 'Entrar para emitir en directo'}
+            </T>
+            <T color={t.muted}>›</T>
+          </Tap>
+          {session && (
+            <Tap onPress={() => signOut()} style={[s.row, { borderColor: t.border, paddingHorizontal: space.md }]}>
+              <T variant="small" style={{ flex: 1 }}>
+                {session.user.email}
+              </T>
+              <T color={t.muted} variant="small">
+                Cerrar sesión
+              </T>
+            </Tap>
           )}
         </Card>
 
