@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AreaChart,Area,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis } from "recharts";
 import { Activity,BarChart3,RefreshCw,Download,Settings,ExternalLink,ShieldCheck } from "lucide-react";
 import { getPortalAnalytics,portalAnalyticsConfig,savePortalAnalyticsConfig,disconnectPortalAnalytics } from "@/lib/portal-analytics.functions";
+import { GA_REPORTS,gaReportUrl } from "@/lib/ga-links";
 import { PERIODS,SEARCH_PROPERTIES,change,type Period,type MetricRow,type DateRange } from "@/lib/portal-analytics";
 
 const panel="min-w-0 rounded-xl border bg-background p-4 sm:p-5";
@@ -62,6 +63,16 @@ export function PortalAnalytics({userId}:{userId?:string}){
         <button type="button" className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={(!ga&&!gsc)||pdfBusy} onClick={pdf}><Download size={16}/> Informe PDF</button>
       </div>
       {pdfError&&<p role="alert" className="w-full text-sm text-red-700">No se pudo generar el informe PDF.</p>}
+    </section>
+    <section className={panel}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className={title+" flex items-center gap-2"}><BarChart3 size={20} className="text-primary"/> Google Analytics</h2>
+        <a href={gaReportUrl(config.data?.gaProperty,"reports/intelligenthome")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline">Abrir Google Analytics <ExternalLink size={14}/></a>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {GA_REPORTS.map(r=><a key={r.key} href={gaReportUrl(config.data?.gaProperty,r.path)} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center justify-between gap-2 rounded-lg border p-3 text-sm font-semibold transition-colors hover:border-primary hover:bg-primary/5"><span>{r.label}</span><ExternalLink size={14} className="shrink-0 text-primary"/></a>)}
+      </div>
+      {!config.data?.gaProperty&&<p className="mt-2 text-xs text-muted-foreground">Guarda el ID numérico de la propiedad en «Conexiones» para que cada botón abra directamente su informe.</p>}
     </section>
     {config.isPending&&<p role="status" className={panel}>Consultando configuración…</p>}
     {config.isError&&<p role="alert" className={panel}>No se pudo consultar la configuración. <button onClick={()=>void config.refetch()} className="font-bold text-primary underline">Reintentar</button></p>}

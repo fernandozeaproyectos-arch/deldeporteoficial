@@ -1,4 +1,5 @@
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
+import { openCookieSettings } from "@/lib/consent";
 import { locale, tr } from "@/lib/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -75,9 +76,22 @@ function PoliticaDePrivacidad() {
             </ul>
           </section>
 
-          <section>
+          <section id="cookies">
             <h2 className="font-display text-2xl mb-3">{tr("5. Cookies y tecnologías similares")}</h2>
             <p className="leading-relaxed">{tr("Utilizamos cookies y tecnologías similares para recordar tus preferencias, analizar el tráfico y personalizar el contenido. Puedes configurar tu navegador para rechazar cookies, aunque esto puede afectar la funcionalidad del sitio.")}</p>
+            <h3 className="mt-5 mb-2 text-lg font-semibold">{tr("Google Analytics y Google Signals")}</h3>
+            <p className="leading-relaxed mb-3">{tr("Medimos la audiencia con Google Analytics 4, un servicio de Google Ireland Ltd. y Google LLC. Nos permite conocer, de forma agregada, cuántas personas visitan DelDeporte, qué páginas leen, desde qué país, región y ciudad aproximados, con qué dispositivo y por qué canal llegan.")}</p>
+            <p className="leading-relaxed mb-3">{tr("Tenemos activado Google Signals: si has iniciado sesión en tu cuenta de Google y has permitido la personalización de anuncios, Google puede asociar tu visita a esa cuenta y ofrecernos datos agregados de edad y género. Nunca recibimos datos que te identifiquen personalmente y no usamos esta información para publicidad.")}</p>
+            <ul className="list-disc pl-6 space-y-2 leading-relaxed mb-3">
+              <li>{tr("Conservamos estos datos durante un máximo de 14 meses.")}</li>
+              <li>{tr("En el Espacio Económico Europeo, el Reino Unido y Suiza no medimos tu visita hasta que aceptes en el aviso de cookies. En el resto de países puedes rechazarla en cualquier momento.")}</li>
+              <li>{tr("Puedes cambiar tu decisión cuando quieras desde «Preferencias de cookies», en el pie de página.")}</li>
+              <li>
+                {tr("También puedes instalar el complemento de inhabilitación de Google Analytics o revisar y borrar los datos asociados a tu cuenta en Mi actividad de Google:")}{" "}
+                <a className="underline" href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">tools.google.com/dlpage/gaoptout</a> · <a className="underline" href="https://myactivity.google.com/" target="_blank" rel="noopener noreferrer">myactivity.google.com</a>
+              </li>
+            </ul>
+            <button type="button" onClick={openCookieSettings} className="rounded-lg border px-4 py-2 font-semibold hover:bg-secondary">{tr("Preferencias de cookies")}</button>
           </section>
 
           <section>

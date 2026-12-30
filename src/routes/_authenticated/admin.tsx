@@ -52,6 +52,7 @@ function AdminLayout() {
     <NavGroup label="Centro de control">
       <Link to="/admin" search={{}} activeOptions={{ exact:true }} activeProps={{className: activeModule ? "" : "active"}} className="flex items-center gap-2 rounded-md px-3 py-2 text-[13px] font-semibold text-foreground/80 hover:bg-secondary [&.active]:bg-primary [&.active]:text-primary-foreground"><LayoutDashboard className="h-4 w-4 shrink-0"/>Resumen</Link>
       <AnchorItem href="/admin#agenda" icon={<CalendarClock className="h-4 w-4" />}>Agenda editorial</AnchorItem>
+      {isAdmin && <BusinessItem modulo="portal" icon={<Activity className="h-4 w-4" />}>Google Analytics</BusinessItem>}
     </NavGroup>
     <NavGroup label="Redacción">
       <NavItem to="/admin/articulos" icon={<FileText className="h-4 w-4" />}>Artículos</NavItem>

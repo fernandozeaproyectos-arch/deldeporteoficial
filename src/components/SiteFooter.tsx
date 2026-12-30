@@ -1,4 +1,5 @@
 import { tr } from "@/lib/i18n/core";
+import { openCookieSettings } from "@/lib/consent";
 import { ThemeOptions } from "./ThemeSwitcher";
 import { LanguageOptions } from "./LanguageSwitcher";
 import { TalentLink } from "./TalentBanner";
@@ -73,6 +74,8 @@ export function SiteFooter() {
             <Link to="/politica-de-privacidad" className="py-1 transition-colors hover:text-foreground">{tr("Política de Privacidad")}</Link>
             <span className="text-border" aria-hidden="true">|</span>
             <Link to="/terminos-de-servicio" className="py-1 transition-colors hover:text-foreground">{tr("Términos de Servicio")}</Link>
+            <span className="text-border" aria-hidden="true">|</span>
+            <button type="button" onClick={openCookieSettings} className="py-1 transition-colors hover:text-foreground">{tr("Preferencias de cookies")}</button>
           </div>
         </div>
       </div>

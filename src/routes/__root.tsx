@@ -19,6 +19,8 @@ import { isTranslated } from "@/lib/i18n/seo";
 import { LanguageOffer } from "@/components/LanguageSwitcher";
 import { THEME_SCRIPT, watchTheme } from "@/lib/theme";
 import { GlobalLiveChat } from "@/components/GlobalLiveChat";
+import { CookieNotice } from "@/components/CookieNotice";
+import { consentBootstrap } from "@/lib/consent";
 import { Toaster } from "@/components/ui/sonner";
 import logoHorizontal from "@/assets/deldeporte-logo-horizontal.png.asset.json";
 
@@ -202,7 +204,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         ? [
             { src: `https://www.googletagmanager.com/gtag/js?id=${gaId}`, async: true } as any,
             {
-              children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true,content_language:'${LANGS[lang()].tag}'});`,
+              children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}${consentBootstrap()}gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true,content_language:'${LANGS[lang()].tag}'});`,
             } as any,
           ]
         : []),
@@ -234,6 +236,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   useEffect(watchTheme, []);
   const { queryClient } = Route.useRouteContext();
+  const gaEnabled = !!Route.useLoaderData()?.gaId;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -241,6 +244,7 @@ function RootComponent() {
       <LiveNowBanner />
       <Outlet />
       <GlobalLiveChat />
+      {gaEnabled && <CookieNotice />}
       <LanguageOffer />
       <Toaster position="top-center" richColors closeButton />
     </QueryClientProvider>
