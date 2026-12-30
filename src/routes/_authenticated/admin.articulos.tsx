@@ -5,9 +5,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { STATE_LABELS } from "@/lib/admin-control";
-import { listAdminArticles, deleteArticle } from "@/lib/admin.functions";
+import { listAdminArticles, deleteArticle, retireAndRedirect, listArticleRedirects, saveArticleRedirect } from "@/lib/admin.functions";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { Trash2, CornerUpRight } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/articulos")({
   component: AdminArticles,
@@ -31,6 +31,7 @@ function AdminArticles() {
   const { roles, user, isEditor } = useCurrentUser();
   const fetchArticles = useServerFn(listAdminArticles);
   const delFn = useServerFn(deleteArticle);
+  const retireFn = useServerFn(retireAndRedirect);
   const qc = useQueryClient();
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -39,8 +40,23 @@ function AdminArticles() {
   });
   const articles = data?.articles ?? [];
 
+  async function handleRetire(id: string, title: string) {
+    const to = prompt(
+      `Retirar «${title.slice(0, 80)}» y redirigir su dirección a… (pega la dirección de otra nota o sección de deldeporte.com)`,
+    );
+    if (!to?.trim()) return;
+    try {
+      const r = await retireFn({ data: { id, to } });
+      toast.success(`Retirada. /noticia/${r.from} ahora lleva a ${r.to}`);
+      qc.invalidateQueries({ queryKey: ["admin-articles"] });
+      qc.invalidateQueries({ queryKey: ["article-redirects"] });
+    } catch (e: any) {
+      toast.error(e.message ?? "No se pudo retirar");
+    }
+  }
+
   async function handleDelete(id: string) {
-    if (!confirm("¿Borrar este artículo? Esta acción no se puede deshacer.")) return;
+    if (!confirm("¿Borrar este artículo? Esta acción no se puede deshacer.\n\nSi estaba publicado, su dirección dará error 404. Para no perderla en Google, usa mejor «Retirar y redirigir».")) return;
     try {
       await delFn({ data: { id } });
       toast.success("Artículo borrado");
@@ -113,6 +129,9 @@ function AdminArticles() {
                 <td className="px-3 py-2"><span className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${statusColor(a.status)}`}>{STATE_LABELS[a.status] ?? a.status}</span></td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">{new Date(a.updated_at).toLocaleString()}</td>
                 <td className="px-3 py-2 text-right">
+                  {isEditor && a.status === "published" && <button onClick={() => handleRetire(a.id, a.title)} className="rounded p-1.5 text-amber-700 hover:bg-amber-50" aria-label="Retirar y redirigir" title="Retirar y redirigir">
+                    <CornerUpRight className="h-4 w-4" />
+                  </button>}
                   {isEditor && <button onClick={() => handleDelete(a.id)} className="rounded p-1.5 text-red-600 hover:bg-red-50" aria-label="Borrar">
                     <Trash2 className="h-4 w-4" />
                   </button>}
@@ -122,7 +141,52 @@ function AdminArticles() {
           </tbody>
         </table>
       </div>
+      {isEditor && <Redirects />}
     </div>
+  );
+}
+
+function Redirects() {
+  const listFn = useServerFn(listArticleRedirects);
+  const saveFn = useServerFn(saveArticleRedirect);
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const { data, error } = useQuery({ queryKey: ["article-redirects"], queryFn: () => listFn(), enabled: open });
+  async function save(remove?: string) {
+    try {
+      await saveFn({ data: remove ? { from: remove, to: "", remove: true } : { from, to } });
+      toast.success(remove ? "Redirección quitada" : "Redirección guardada");
+      if (!remove) { setFrom(""); setTo(""); }
+      qc.invalidateQueries({ queryKey: ["article-redirects"] });
+    } catch (e: any) {
+      toast.error(e.message ?? "No se pudo guardar");
+    }
+  }
+  return (
+    <details className="rounded-lg border bg-card p-4 text-sm" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer font-semibold">Redirecciones de notas retiradas</summary>
+      <p className="mt-2 text-muted-foreground">
+        Una nota retirada lleva a otra página con una redirección permanente (301), en lugar de dar error 404. También sirve para notas antiguas que Search Console marca como «Not found (404)».
+      </p>
+      <form className="mt-3 grid gap-2 md:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <input className="rounded-md border bg-background px-3 py-2" placeholder="Dirección antigua (https://deldeporte.com/noticia/…)" value={from} onChange={(e) => setFrom(e.target.value)} />
+        <input className="rounded-md border bg-background px-3 py-2" placeholder="Llevar a (otra nota o sección)" value={to} onChange={(e) => setTo(e.target.value)} />
+        <button className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground">Guardar</button>
+      </form>
+      {error && <p className="mt-2 text-destructive">{(error as Error).message}</p>}
+      {!!data?.length && (
+        <ul className="mt-3 divide-y">
+          {data.map((r) => (
+            <li key={r.from_slug} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="min-w-0 break-all"><code>/noticia/{r.from_slug}</code> → <a className="text-primary underline" href={r.to_path} target="_blank" rel="noreferrer">{r.to_path}</a></span>
+              <button type="button" className="text-xs text-muted-foreground underline" onClick={() => confirm("¿Quitar esta redirección? La dirección volverá a dar 404.") && save(r.from_slug)}>Quitar</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   );
 }
 

@@ -14,7 +14,7 @@ import { stevenByline } from "@/lib/editorial-access";
 import { sanitizeArticleHtml } from "@/lib/article-html";
 import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { getArticleBySlug, listArticles } from "@/lib/articles.functions";
+import { articleRedirect, getArticleBySlug, listArticles } from "@/lib/articles.functions";
 import { trackView } from "@/lib/stats.functions";
 import { useEffect } from "react";
 import { CATEGORY_MAP, type CategorySlug } from "@/lib/categories";
@@ -143,6 +143,9 @@ export const Route = createFileRoute("/noticia/$slug")({
     if (own && own !== params.slug) throw redirect({ to: "/noticia/$slug", params: { slug: own }, statusCode: 301 });
     if (res.article) return res;
     if (hasRecoveredExcerpt) return { article: null };
+    // Nota retirada con destino: 301 en lugar de 404.
+    const to = await articleRedirect({ data: { slug: params.slug } }).catch(() => null);
+    if (to) throw redirect({ href: to, statusCode: 301 });
     throw notFound();
   },
   head: ({ loaderData, params }) => {

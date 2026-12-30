@@ -625,3 +625,102 @@ export const listMySubmissions = createServerFn({ method: "POST" })
     if (error) throw new Error("No se pudieron consultar tus contenidos");
     return data ?? [];
   });
+
+// ── Retirar y redirigir ─────────────────────────────────────────────────────────────
+// Una nota retirada pasa a «archived» y su dirección redirige (301) a otra página de la
+// web, para no dejar un 404 ni perder lo que valía en Google.
+async function redirectsDb() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tabla sin tipos generados
+  return supabaseAdmin as any;
+}
+function redirectsError(e: { message?: string } | null) {
+  if (!e) return;
+  if (/article_redirects|does not exist|schema cache/i.test(e.message ?? ""))
+    throw new Error("Falta aplicar en Supabase la migración 20261230000100_article_redirects.sql");
+  throw new Error("No se pudo guardar la redirección");
+}
+async function checkTarget(db: any, from: string, to: string) {
+  if (to === `/noticia/${from}`) throw new Error("La nota no puede redirigir a sí misma");
+  const m = /^\/noticia\/([a-z0-9-]+)$/.exec(to);
+  if (m) {
+    const { data } = await db.from("articles").select("status").eq("slug", m[1]).maybeSingle();
+    if (data?.status !== "published") throw new Error("La nota de destino no está publicada");
+    const { data: chain } = await db.from("article_redirects").select("to_path").eq("from_slug", m[1]).maybeSingle();
+    if (chain) throw new Error("La nota de destino también está redirigida: elige la nota final");
+  }
+}
+
+export const retireAndRedirect = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; to: string }) =>
+    z.object({ id: z.string().uuid(), to: z.string().max(500) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAction(context, "publish");
+    const { redirectTarget } = await import("./article-redirects");
+    const to = redirectTarget(data.to);
+    if (!to) throw new Error("Destino no válido: pega una dirección de deldeporte.com o el slug de otra nota");
+    const db = await redirectsDb();
+    const { data: a } = await db.from("articles").select("slug").eq("id", data.id).maybeSingle();
+    if (!a?.slug) throw new Error("Nota no encontrada");
+    await checkTarget(db, a.slug, to);
+    const { error } = await db.from("article_redirects").upsert(
+      { from_slug: a.slug, to_path: to, reason: "retirada", created_by: context.userId },
+      { onConflict: "from_slug" },
+    );
+    redirectsError(error);
+    const { error: e2 } = await context.supabase
+      .from("articles")
+      .update({ status: "archived" })
+      .eq("id", data.id)
+      .select("id")
+      .single();
+    if (e2) throw new Error(e2.message);
+    return { from: a.slug, to };
+  });
+
+export const listArticleRedirects = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAction(context, "publish");
+    const db = await redirectsDb();
+    const { data, error } = await db
+      .from("article_redirects")
+      .select("from_slug,to_path,reason,created_at")
+      .order("created_at", { ascending: false })
+      .limit(300);
+    if (error) redirectsError(error);
+    return (data ?? []) as { from_slug: string; to_path: string; reason: string | null; created_at: string }[];
+  });
+
+/** Redirección manual (por ejemplo, para una nota antigua que ya da 404). */
+export const saveArticleRedirect = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { from: string; to: string; remove?: boolean }) =>
+    z.object({ from: z.string().max(500), to: z.string().max(500), remove: z.boolean().optional() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await requireAction(context, "publish");
+    const { cleanSlug, redirectTarget } = await import("./article-redirects");
+    const from = cleanSlug(data.from);
+    if (!from) throw new Error("Dirección de origen no válida");
+    const db = await redirectsDb();
+    if (data.remove) {
+      const { error } = await db.from("article_redirects").delete().eq("from_slug", from);
+      redirectsError(error);
+      return { ok: true };
+    }
+    const to = redirectTarget(data.to);
+    if (!to) throw new Error("Destino no válido");
+    const { data: live } = await db.from("articles").select("status").eq("slug", from).maybeSingle();
+    if (live?.status === "published")
+      throw new Error("Esa nota sigue publicada: usa «Retirar y redirigir» en la lista");
+    await checkTarget(db, from, to);
+    const { error } = await db.from("article_redirects").upsert(
+      { from_slug: from, to_path: to, reason: "manual", created_by: context.userId },
+      { onConflict: "from_slug" },
+    );
+    redirectsError(error);
+    return { ok: true };
+  });

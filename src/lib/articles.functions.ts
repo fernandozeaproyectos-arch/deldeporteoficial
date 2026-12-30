@@ -340,3 +340,19 @@ export const listLive = createServerFn({ method: "GET" }).handler(async () => {
   }
   return { articles: (rows ?? []).map(sanitizeRow) };
 });
+
+/** Redirección de una nota retirada (pública: solo devuelve una ruta interna). */
+export const articleRedirect = createServerFn({ method: "GET" })
+  .inputValidator((d: { slug: string }) => d)
+  .handler(async ({ data }) => {
+    if (!/^[a-z0-9][a-z0-9-]{0,200}$/.test(data?.slug ?? "")) return null;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tabla sin tipos generados
+    const { data: row, error } = await (supabaseAdmin as any)
+      .from("article_redirects")
+      .select("to_path")
+      .eq("from_slug", data.slug)
+      .maybeSingle();
+    if (error || !row?.to_path || !/^\/[^/]|^\/$/.test(row.to_path)) return null;
+    return row.to_path as string;
+  });
