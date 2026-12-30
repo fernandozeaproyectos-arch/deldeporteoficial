@@ -15,6 +15,8 @@ export type AudienceReport = {
   daily:DailyAudience[]|null; countries:MetricRow[]|null; cities:MetricRow[]|null;
   devices:MetricRow[]|null; channels:MetricRow[]|null; returning:MetricRow[]|null;
   articles:MetricRow[]|null; sections:MetricRow[]|null; partial:boolean;
+  /** Estado o región, y datos demográficos (solo con Google Signals activado y suficientes usuarios). */
+  regions?:MetricRow[]|null; ages?:MetricRow[]|null; genders?:MetricRow[]|null;
 };
 export type SearchReport = {
   range:DateRange; previousRange:DateRange; current:SearchTotals; previous:SearchTotals|null;

@@ -91,7 +91,10 @@ export function PortalAnalytics({userId}:{userId?:string}){
         <Trend label="Evolución diaria de audiencia" data={ga.daily} series={[{key:"users",name:"Usuarios",color:"#147b57"},{key:"views",name:"Vistas",color:"#2563eb"}]}/>
       </section>
       <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-        <Rank label="Países · usuarios" rows={ga.countries}/><Rank label="Ciudades · usuarios" rows={ga.cities}/>
+        <Rank label="Países · usuarios" rows={ga.countries}/><Rank label="Estados o regiones · usuarios" rows={ga.regions??null}/>
+        <Rank label="Ciudades · usuarios" rows={ga.cities}/>
+        <Rank label="Edad · usuarios" rows={ga.ages??null} empty="Sin datos de edad: activa Google Signals en Analytics y espera a tener más visitas."/>
+        <Rank label="Género · usuarios" rows={ga.genders??null} empty="Sin datos de género: activa Google Signals en Analytics y espera a tener más visitas."/>
         <Rank label="Dispositivos · sesiones" rows={ga.devices}/><Rank label="Canales de tráfico · sesiones" rows={ga.channels}/>
         <Rank label="Nuevos y recurrentes · sesiones" rows={ga.returning}/><Rank label="Secciones del portal · vistas de sus páginas" rows={ga.sections}/>
         <Rank label="Noticias más vistas · páginas de noticias" rows={ga.articles} wide/>
@@ -128,11 +131,11 @@ function Trend({label,data,series}:{label:string;data:object[]|null;series:{key:
     </>}
   </div>;
 }
-function Rank({label,rows,wide}:{label:string;rows:MetricRow[]|null;wide?:boolean}){
+function Rank({label,rows,wide,empty}:{label:string;rows:MetricRow[]|null;wide?:boolean;empty?:string}){
   const max=Math.max(1,...(rows??[]).map(r=>r.value));
-  const names:Record<string,string>={mobile:"Celular",desktop:"Computadora",tablet:"Tableta",new:"Nuevas",returning:"Recurrentes",Direct:"Directo","Organic Search":"Búsqueda orgánica","Organic Social":"Redes orgánicas","Referral":"Referencias","Paid Search":"Búsqueda pagada","Paid Social":"Redes pagadas"};
+  const names:Record<string,string>={mobile:"Celular",desktop:"Computadora",tablet:"Tableta",new:"Nuevas",returning:"Recurrentes",Direct:"Directo","Organic Search":"Búsqueda orgánica","Organic Social":"Redes orgánicas","Referral":"Referencias","Paid Search":"Búsqueda pagada","Paid Social":"Redes pagadas",male:"Hombres",female:"Mujeres","65+":"65 o más"};
   return <section className={panel+(wide?" xl:col-span-2":"")}><h3 className={title}>{label}</h3>
-    {!rows?<p className="mt-3 text-sm text-muted-foreground">Informe no disponible.</p>:!rows.length?<p className="mt-3 text-sm text-muted-foreground">Sin registros en este periodo.</p>:<ol className="mt-4 space-y-3">{rows.map((r,i)=><li key={i} className="min-w-0"><div className="flex items-start justify-between gap-3 text-sm"><span className="min-w-0 break-all">{names[r.label]??r.label}</span><strong className="shrink-0 tabular-nums">{fmt(r.value)}</strong></div><div className="mt-1 h-1.5 rounded-full bg-secondary" aria-hidden="true"><div className="h-full rounded-full bg-primary" style={{width:100*r.value/max+"%"}}/></div></li>)}</ol>}
+    {!rows?<p className="mt-3 text-sm text-muted-foreground">{empty??"Informe no disponible."}</p>:!rows.length?<p className="mt-3 text-sm text-muted-foreground">{empty??"Sin registros en este periodo."}</p>:<ol className="mt-4 space-y-3">{rows.map((r,i)=><li key={i} className="min-w-0"><div className="flex items-start justify-between gap-3 text-sm"><span className="min-w-0 break-all">{names[r.label]??r.label}</span><strong className="shrink-0 tabular-nums">{fmt(r.value)}</strong></div><div className="mt-1 h-1.5 rounded-full bg-secondary" aria-hidden="true"><div className="h-full rounded-full bg-primary" style={{width:100*r.value/max+"%"}}/></div></li>)}</ol>}
   </section>;
 }
 function ConnectionForm({config,onChange}:{config:Config;onChange:()=>Promise<void>}){

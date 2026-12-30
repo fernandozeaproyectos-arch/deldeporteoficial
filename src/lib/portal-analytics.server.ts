@@ -107,6 +107,7 @@ async function audience(config:Config,token:string,days:Period,now:Date):Promise
     batch([gaRequest(range,["totalUsers"],"country"),gaRequest(range,["totalUsers"],"city"),gaRequest(range,["sessions"],"deviceCategory"),gaRequest(range,["sessions"],"sessionDefaultChannelGroup"),gaRequest(range,["sessions"],"newVsReturning")]),
     batch([gaRequest(range,["screenPageViews"],"pagePath",15,pathFilter("BEGINS_WITH","/noticia/")),
       gaRequest(range,["screenPageViews"],"pagePath",50,{filter:{fieldName:"pagePath",inListFilter:{values:sectionPaths,caseSensitive:true}}})]),
+    batch([gaRequest(range,["totalUsers"],"region"),gaRequest(range,["totalUsers"],"userAgeBracket"),gaRequest(range,["totalUsers"],"userGender")]),
   ]);
   if(settled[0].status==="rejected") throw settled[0].reason;
   const reports=settled.flatMap(r=>r.status==="fulfilled"?r.value:[]);
@@ -114,7 +115,10 @@ async function audience(config:Config,token:string,days:Period,now:Date):Promise
     daily:reportPart(settled,0,2,gaDaily),countries:reportPart(settled,1,0,gaRows),cities:reportPart(settled,1,1,gaRows),
     devices:reportPart(settled,1,2,gaRows),channels:reportPart(settled,1,3,gaRows),returning:reportPart(settled,1,4,gaRows),
     articles:reportPart(settled,2,0,gaRows),sections:reportPart(settled,2,1,gaRows),
-    partial:settled.some(s=>s.status==="rejected")||reports.some(r=>r.metadata?.subjectToThresholding||r.metadata?.dataLossFromOtherRow||r.metadata?.samplingMetadatas?.length),
+    regions:reportPart(settled,3,0,gaRows),
+    ages:reportPart(settled,3,1,r=>gaRows(r).filter(x=>x.label!=="unknown")),
+    genders:reportPart(settled,3,2,r=>gaRows(r).filter(x=>x.label!=="unknown")),
+    partial:settled.slice(0,3).some(s=>s.status==="rejected")||reports.some(r=>r.metadata?.subjectToThresholding||r.metadata?.dataLossFromOtherRow||r.metadata?.samplingMetadatas?.length),
   };
 }
 async function search(config:Config,token:string,days:Period,now:Date):Promise<SearchReport> {
