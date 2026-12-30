@@ -110,6 +110,97 @@ export type Database = {
           },
         ]
       }
+      article_redirects: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          from_slug: string
+          reason: string | null
+          to_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          from_slug: string
+          reason?: string | null
+          to_path: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          from_slug?: string
+          reason?: string | null
+          to_path?: string
+        }
+        Relationships: []
+      }
+      article_translations: {
+        Row: {
+          article_id: string
+          content: string
+          created_at: string
+          editor_id: string | null
+          excerpt: string
+          image_caption: string | null
+          lang: string
+          method: string
+          published_at: string | null
+          seo_description: string | null
+          seo_title: string | null
+          slug: string
+          source_hash: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          article_id: string
+          content: string
+          created_at?: string
+          editor_id?: string | null
+          excerpt?: string
+          image_caption?: string | null
+          lang: string
+          method: string
+          published_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug: string
+          source_hash: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          article_id?: string
+          content?: string
+          created_at?: string
+          editor_id?: string | null
+          excerpt?: string
+          image_caption?: string | null
+          lang?: string
+          method?: string
+          published_at?: string | null
+          seo_description?: string | null
+          seo_title?: string | null
+          slug?: string
+          source_hash?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "article_translations_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       article_views: {
         Row: {
           article: string
@@ -973,6 +1064,52 @@ export type Database = {
         }
         Relationships: []
       }
+      ig_card_posts: {
+        Row: {
+          caption: string
+          card_key: string
+          created_at: string
+          error: string | null
+          id: string
+          ig_media_id: string | null
+          kind: string
+          league_id: number
+          payload: NonNullable<Json>
+          published_at: string | null
+          status: string
+          teams: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          card_key: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          ig_media_id?: string | null
+          kind: string
+          league_id: number
+          payload: NonNullable<Json>
+          published_at?: string | null
+          status?: string
+          teams?: string[]
+        }
+        Update: {
+          caption?: string
+          card_key?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          ig_media_id?: string | null
+          kind?: string
+          league_id?: number
+          payload?: NonNullable<Json>
+          published_at?: string | null
+          status?: string
+          teams?: string[]
+        }
+        Relationships: []
+      }
       ig_posts: {
         Row: {
           article_id: string
@@ -1253,6 +1390,405 @@ export type Database = {
         }
         Relationships: []
       }
+      radar_channels: {
+        Row: {
+          auto_publish: boolean
+          channel_id: string
+          created_at: string
+          created_by: string | null
+          daily_limit: number
+          exclude: string[]
+          fetched_at: string
+          handle: string | null
+          id: string
+          identity_note: string | null
+          kind: string
+          lang: string
+          last_checked_at: string | null
+          last_error: string | null
+          last_video_at: string | null
+          next_check_at: string
+          priority: number
+          shorts: boolean
+          sport: string
+          status: string
+          thumb: string | null
+          title: string
+          uploads: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auto_publish?: boolean
+          channel_id: string
+          created_at?: string
+          created_by?: string | null
+          daily_limit?: number
+          exclude?: string[]
+          fetched_at?: string
+          handle?: string | null
+          id?: string
+          identity_note?: string | null
+          kind?: string
+          lang?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_video_at?: string | null
+          next_check_at?: string
+          priority?: number
+          shorts?: boolean
+          sport?: string
+          status?: string
+          thumb?: string | null
+          title: string
+          uploads: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          auto_publish?: boolean
+          channel_id?: string
+          created_at?: string
+          created_by?: string | null
+          daily_limit?: number
+          exclude?: string[]
+          fetched_at?: string
+          handle?: string | null
+          id?: string
+          identity_note?: string | null
+          kind?: string
+          lang?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_video_at?: string | null
+          next_check_at?: string
+          priority?: number
+          shorts?: boolean
+          sport?: string
+          status?: string
+          thumb?: string | null
+          title?: string
+          uploads?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: []
+      }
+      radar_quota: {
+        Row: {
+          day: string
+          runs: number
+          units: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          runs?: number
+          units?: number
+        }
+        Update: {
+          day?: string
+          runs?: number
+          units?: number
+        }
+        Relationships: []
+      }
+      radar_settings: {
+        Row: {
+          enabled: boolean
+          exclude: string[]
+          id: boolean
+          last_error: string | null
+          last_result: string | null
+          last_run_at: string | null
+          lease_until: string | null
+          unit_cap: number
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          exclude?: string[]
+          id?: boolean
+          last_error?: string | null
+          last_result?: string | null
+          last_run_at?: string | null
+          lease_until?: string | null
+          unit_cap?: number
+        }
+        Update: {
+          enabled?: boolean
+          exclude?: string[]
+          id?: boolean
+          last_error?: string | null
+          last_result?: string | null
+          last_run_at?: string | null
+          lease_until?: string | null
+          unit_cap?: number
+        }
+        Relationships: []
+      }
+      radar_stats: {
+        Row: {
+          channel: string | null
+          clicks: number
+          country: string
+          day: string
+          device: string
+          impressions: number
+          item: string
+          line: string
+          sport: string
+          surface: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel?: string | null
+          clicks?: number
+          country?: string
+          day: string
+          device: string
+          impressions?: number
+          item: string
+          line: string
+          sport: string
+          surface: string
+        }
+        Update: {
+          channel?: string | null
+          clicks?: number
+          country?: string
+          day?: string
+          device?: string
+          impressions?: number
+          item?: string
+          line?: string
+          sport?: string
+          surface?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radar_stats_channel_fkey"
+            columns: ["channel"]
+            isOneToOne: false
+            referencedRelation: "radar_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      radar_videos: {
+        Row: {
+          available: boolean
+          channel: string
+          competition: string | null
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          duration_s: number | null
+          featured_until: string | null
+          fetched_at: string
+          kind: string
+          lang: string | null
+          locked: boolean
+          published_at: string
+          restricted: boolean
+          sport: string
+          starts_at: string | null
+          status: string
+          thumb: string | null
+          title: string | null
+          topic: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          available?: boolean
+          channel: string
+          competition?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          duration_s?: number | null
+          featured_until?: string | null
+          fetched_at?: string
+          kind?: string
+          lang?: string | null
+          locked?: boolean
+          published_at: string
+          restricted?: boolean
+          sport: string
+          starts_at?: string | null
+          status?: string
+          thumb?: string | null
+          title?: string | null
+          topic?: string
+          video_id: string
+        }
+        Update: {
+          available?: boolean
+          channel?: string
+          competition?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          duration_s?: number | null
+          featured_until?: string | null
+          fetched_at?: string
+          kind?: string
+          lang?: string | null
+          locked?: boolean
+          published_at?: string
+          restricted?: boolean
+          sport?: string
+          starts_at?: string | null
+          status?: string
+          thumb?: string | null
+          title?: string | null
+          topic?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radar_videos_channel_fkey"
+            columns: ["channel"]
+            isOneToOne: false
+            referencedRelation: "radar_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restream_connections: {
+        Row: {
+          access_token: string
+          bureau: string
+          checked_at: string | null
+          connected_by: string | null
+          expires_at: string
+          label: string | null
+          refresh_token: string
+          slot: number
+          updated_at: string
+          username: string | null
+          webchat_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          access_token: string
+          bureau: string
+          checked_at?: string | null
+          connected_by?: string | null
+          expires_at: string
+          label?: string | null
+          refresh_token: string
+          slot?: number
+          updated_at?: string
+          username?: string | null
+          webchat_url?: string | null
+        }
+        Update: {
+          access_token?: string
+          bureau?: string
+          checked_at?: string | null
+          connected_by?: string | null
+          expires_at?: string
+          label?: string | null
+          refresh_token?: string
+          slot?: number
+          updated_at?: string
+          username?: string | null
+          webchat_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restream_connections_bureau_fkey"
+            columns: ["bureau"]
+            isOneToOne: false
+            referencedRelation: "bureaus"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      restream_lives: {
+        Row: {
+          bureau: string
+          ended_at: string | null
+          event_id: string
+          slot: number
+          started_at: string
+          tiktok_url: string | null
+          title: string
+          updated_at: string
+          youtube_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bureau: string
+          ended_at?: string | null
+          event_id: string
+          slot?: number
+          started_at: string
+          tiktok_url?: string | null
+          title?: string
+          updated_at?: string
+          youtube_url?: string | null
+        }
+        Update: {
+          bureau?: string
+          ended_at?: string | null
+          event_id?: string
+          slot?: number
+          started_at?: string
+          tiktok_url?: string | null
+          title?: string
+          updated_at?: string
+          youtube_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restream_lives_bureau_fkey"
+            columns: ["bureau"]
+            isOneToOne: false
+            referencedRelation: "bureaus"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      restream_oauth_states: {
+        Row: {
+          bureau: string
+          created_at: string
+          redirect_uri: string
+          slot: number
+          state: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bureau: string
+          created_at?: string
+          redirect_uri: string
+          slot?: number
+          state: string
+          user_id: string
+        }
+        Update: {
+          bureau?: string
+          created_at?: string
+          redirect_uri?: string
+          slot?: number
+          state?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restream_oauth_states_bureau_fkey"
+            columns: ["bureau"]
+            isOneToOne: false
+            referencedRelation: "bureaus"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       rss_editorial_slots: {
         Row: {
           claimed_at: string
@@ -1266,6 +1802,37 @@ export type Database = {
         Update: {
           claimed_at?: string
           slot_at?: string
+        }
+        Relationships: []
+      }
+      social_account_snapshots: {
+        Row: {
+          at: string
+          extra: NonNullable<Json>
+          followers: number | null
+          following: number | null
+          likes_total: number | null
+          media_count: number | null
+          platform: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          extra?: NonNullable<Json>
+          followers?: number | null
+          following?: number | null
+          likes_total?: number | null
+          media_count?: number | null
+          platform: string
+        }
+        Update: {
+          at?: string
+          extra?: NonNullable<Json>
+          followers?: number | null
+          following?: number | null
+          likes_total?: number | null
+          media_count?: number | null
+          platform?: string
         }
         Relationships: []
       }
@@ -1318,6 +1885,96 @@ export type Database = {
         }
         Relationships: []
       }
+      social_baselines: {
+        Row: {
+          bureau: string
+          followers: NonNullable<Json>
+          note: string | null
+          starts_on: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bureau: string
+          followers?: NonNullable<Json>
+          note?: string | null
+          starts_on: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          bureau?: string
+          followers?: NonNullable<Json>
+          note?: string | null
+          starts_on?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_baselines_bureau_fkey"
+            columns: ["bureau"]
+            isOneToOne: true
+            referencedRelation: "bureaus"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      social_batches: {
+        Row: {
+          bureau: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          paused: boolean
+          per_day: number
+          start_date: string
+          targets: NonNullable<Json>
+          time_zone: string
+          times: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bureau?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          paused?: boolean
+          per_day?: number
+          start_date: string
+          targets?: NonNullable<Json>
+          time_zone?: string
+          times?: string[]
+          updated_at?: string
+        }
+        Update: {
+          bureau?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          paused?: boolean
+          per_day?: number
+          start_date?: string
+          targets?: NonNullable<Json>
+          time_zone?: string
+          times?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_batches_bureau_fkey"
+            columns: ["bureau"]
+            isOneToOne: false
+            referencedRelation: "bureaus"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       social_media_stats: {
         Row: {
           fetched_at: string
@@ -1337,6 +1994,52 @@ export type Database = {
           media_id?: string
           metrics?: NonNullable<Json>
           platform?: string
+        }
+        Relationships: []
+      }
+      social_metric_snapshots: {
+        Row: {
+          at: string
+          avg_watch_ms: number | null
+          comments: number | null
+          interactions: number | null
+          likes: number | null
+          media_id: string
+          platform: string
+          reach: number | null
+          saves: number | null
+          shares: number | null
+          total_watch_ms: number | null
+          views: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          avg_watch_ms?: number | null
+          comments?: number | null
+          interactions?: number | null
+          likes?: number | null
+          media_id: string
+          platform: string
+          reach?: number | null
+          saves?: number | null
+          shares?: number | null
+          total_watch_ms?: number | null
+          views?: number | null
+        }
+        Update: {
+          at?: string
+          avg_watch_ms?: number | null
+          comments?: number | null
+          interactions?: number | null
+          likes?: number | null
+          media_id?: string
+          platform?: string
+          reach?: number | null
+          saves?: number | null
+          shares?: number | null
+          total_watch_ms?: number | null
+          views?: number | null
         }
         Relationships: []
       }
@@ -1369,68 +2072,95 @@ export type Database = {
         Row: {
           article_id: string | null
           attempts: number
+          batch_id: string | null
+          bureau: string | null
           caption: string
           created_at: string
           created_by: string | null
+          duration_s: number | null
           error: string | null
           external_id: string | null
+          file_hash: string | null
+          group_id: string | null
           id: string
           kind: string
           locked_until: string | null
           media: NonNullable<Json>
           media_id: string | null
           options: NonNullable<Json>
+          origin: string
           permalink: string | null
           platform: string
+          priority: boolean
           progress: NonNullable<Json>
           published_at: string | null
           scheduled_at: string
           status: string
+          thumb: string | null
+          title: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           article_id?: string | null
           attempts?: number
+          batch_id?: string | null
+          bureau?: string | null
           caption?: string
           created_at?: string
           created_by?: string | null
+          duration_s?: number | null
           error?: string | null
           external_id?: string | null
+          file_hash?: string | null
+          group_id?: string | null
           id?: string
           kind: string
           locked_until?: string | null
           media?: NonNullable<Json>
           media_id?: string | null
           options?: NonNullable<Json>
+          origin?: string
           permalink?: string | null
           platform: string
+          priority?: boolean
           progress?: NonNullable<Json>
           published_at?: string | null
           scheduled_at?: string
           status?: string
+          thumb?: string | null
+          title?: string | null
           updated_at?: string
         }
         Update: {
           article_id?: string | null
           attempts?: number
+          batch_id?: string | null
+          bureau?: string | null
           caption?: string
           created_at?: string
           created_by?: string | null
+          duration_s?: number | null
           error?: string | null
           external_id?: string | null
+          file_hash?: string | null
+          group_id?: string | null
           id?: string
           kind?: string
           locked_until?: string | null
           media?: NonNullable<Json>
           media_id?: string | null
           options?: NonNullable<Json>
+          origin?: string
           permalink?: string | null
           platform?: string
+          priority?: boolean
           progress?: NonNullable<Json>
           published_at?: string | null
           scheduled_at?: string
           status?: string
+          thumb?: string | null
+          title?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1440,6 +2170,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "articles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "social_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_posts_bureau_fkey"
+            columns: ["bureau"]
+            isOneToOne: false
+            referencedRelation: "bureaus"
+            referencedColumns: ["slug"]
           },
         ]
       }
@@ -1740,6 +2484,18 @@ export type Database = {
         Returns: undefined
       }
       quick_dispatch: { Args: { payload: Json }; Returns: string }
+      radar_count: {
+        Args: {
+          _country: string
+          _device: string
+          _events: Json
+          _surface: string
+        }
+        Returns: undefined
+      }
+      radar_lease: { Args: { _force?: boolean }; Returns: boolean }
+      radar_purge: { Args: Record<PropertyKey, never>; Returns: number }
+      radar_reserve: { Args: { _units: number }; Returns: boolean }
       reassign_article: {
         Args: { p_author: string; p_id: string; p_reason: string }
         Returns: undefined
@@ -1769,6 +2525,10 @@ export type Database = {
           p_submit: boolean
           p_title: string
         }
+        Returns: string
+      }
+      set_article_author: {
+        Args: { p_author: string; p_id: string }
         Returns: string
       }
       set_dispatch_stream: {
