@@ -62,7 +62,14 @@ function withSecurityHeaders(response: Response,path:string): Response {
   if (!headers.has("X-Content-Type-Options")) headers.set("X-Content-Type-Options", "nosniff");
   if (!headers.has("Referrer-Policy")) headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   if (!headers.has("Permissions-Policy")) {
-    headers.set("Permissions-Policy", "geolocation=(), microphone=(), camera=(), payment=()");
+    // Solo «Mi directo» usa cámara y micrófono: la propia web y el estudio de Restream integrado.
+    const studio = /^\/(?:(?:en|pt)\/)?mi-directo\/?$/.test(path);
+    headers.set(
+      "Permissions-Policy",
+      studio
+        ? 'geolocation=(), microphone=(self "https://studio.restream.io"), camera=(self "https://studio.restream.io"), display-capture=(self "https://studio.restream.io"), payment=()'
+        : "geolocation=(), microphone=(), camera=(), payment=()",
+    );
   }
   if (!headers.has("Content-Security-Policy")) {
     headers.set("Content-Security-Policy", "frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev; base-uri 'self'; object-src 'none'");

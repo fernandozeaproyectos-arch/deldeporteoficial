@@ -107,8 +107,19 @@ function MiDirecto() {
       window.location.href = r.url;
     });
 
+  const liveLink = live ? (
+    <a
+      className="inline-flex items-center gap-2 text-sm font-semibold text-red-600 underline"
+      href={`/directo/${bureau}`}
+      target="_blank"
+      rel="noreferrer"
+    >
+      <Radio className="h-4 w-4 animate-pulse" /> Ya sales en deldeporte.com · ver
+    </a>
+  ) : null;
+
   return (
-    <main className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
+    <main className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl">Mi directo</h1>
         {data.admin && data.bureaus.length > 1 && (
@@ -126,38 +137,39 @@ function MiDirecto() {
         )}
       </header>
 
-      {/* Lo único que necesita el corresponsal: pantalla 9:16 con su botón y el chat al lado. */}
-      <section className="grid items-start gap-4 md:grid-cols-[360px_minmax(0,1fr)]">
-        <WebStudio
+      {/* Lo único que necesita el corresponsal: su botón, la pantalla y el chat al lado. */}
+      {studioReady ? (
+        <section className="grid items-start gap-4 md:grid-cols-[360px_minmax(0,1fr)]">
+          <WebStudio
+            key={bureau}
+            getUrl={async () => (await studioFn({ data: { bureau } })).url}
+            onLive={() =>
+              actionFn({ data: { bureau, action: "check" } })
+                .then(() => refetch())
+                .catch(() => null)
+            }
+          />
+          <div className="space-y-2">
+            <LiveChatTray chats={chats} youtubeId={null} height={640} />
+            {liveLink}
+          </div>
+        </section>
+      ) : (
+        <EmbeddedStudio
           key={bureau}
-          getUrl={async () => (await studioFn({ data: { bureau } })).url}
-          onLive={() =>
+          live={!!live}
+          check={() =>
             actionFn({ data: { bureau, action: "check" } })
               .then(() => refetch())
               .catch(() => null)
           }
+          chat={
+            <div className="space-y-2">
+              <LiveChatTray chats={chats} youtubeId={null} height={720} />
+              {liveLink}
+            </div>
+          }
         />
-        <div className="space-y-2">
-          <LiveChatTray chats={chats} youtubeId={null} height={640} />
-          {live && (
-            <a
-              className="inline-flex items-center gap-2 text-sm font-semibold text-red-600 underline"
-              href={`/directo/${bureau}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Radio className="h-4 w-4 animate-pulse" /> Ya sales en deldeporte.com · ver
-            </a>
-          )}
-        </div>
-      </section>
-
-      {!studioReady && (
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          {data.admin
-            ? "Falta configurar el servidor de emisión desde la web (en Configuración, abajo). Hasta entonces, el botón no puede emitir."
-            : "El directo desde la web se está activando. Si el botón te da un aviso, escribe a administración."}
-        </p>
       )}
 
       <details className="rounded-xl border p-4 text-sm">
@@ -474,6 +486,68 @@ function AppSettings({
           </p>
         </form>
       )}
+    </section>
+  );
+}
+
+/**
+ * Emitir desde la web con el estudio de Restream dentro de la página (sin servidor propio):
+ * un botón, el estudio aquí mismo y el chat al lado. La página detecta sola el directo.
+ */
+function EmbeddedStudio({ live, check, chat }: { live: boolean; check: () => Promise<unknown>; chat: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const t = setInterval(() => void check(), live ? 60000 : 15000);
+    return () => clearInterval(t);
+  }, [open, live]);
+  if (!open)
+    return (
+      <section className="grid items-start gap-4 md:grid-cols-[360px_minmax(0,1fr)]">
+        <div className="mx-auto flex aspect-[9/16] w-full max-w-[360px] flex-col items-center justify-center gap-5 rounded-2xl bg-neutral-950 p-6 text-center text-white">
+          {live && (
+            <span className="inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-1.5 text-sm font-bold">
+              <Radio className="h-4 w-4 animate-pulse" /> EN VIVO
+            </span>
+          )}
+          <Video className="h-12 w-12 text-white/70" />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="w-full rounded-full bg-red-600 px-6 py-4 text-lg font-extrabold uppercase tracking-wide hover:bg-red-700"
+          >
+            {live ? "Volver al estudio" : "Iniciar directo"}
+          </button>
+          <p className="text-xs leading-relaxed text-white/70">Se abre tu estudio aquí mismo. Activa la cámara y pulsa «Go Live».</p>
+        </div>
+        {chat}
+      </section>
+    );
+  return (
+    <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="inline-flex items-center gap-2 font-semibold">
+            {live ? (
+              <>
+                <Radio className="h-4 w-4 animate-pulse text-red-600" /> EN VIVO
+              </>
+            ) : (
+              "Activa la cámara y pulsa «Go Live» en el estudio"
+            )}
+          </span>
+          <a href={STUDIO} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground underline">
+            ¿No carga? Ábrelo aparte
+          </a>
+        </div>
+        <iframe
+          title="Estudio de directo"
+          src={STUDIO}
+          allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write"
+          className="h-[720px] w-full rounded-xl border bg-neutral-950"
+        />
+      </div>
+      {chat}
     </section>
   );
 }
