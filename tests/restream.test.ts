@@ -62,11 +62,12 @@ test("estudio web: emite por WHIP y la dirección solo la ve su perfil o adminis
   expect(panel).toContain("<WebStudio");
 });
 
-test("Mi directo: estudio integrado y cámara permitida solo en esa página", () => {
+test("Mi directo: se emite desde la app (QR y descarga) con el chat al lado", () => {
   const panel = readSrc("src/routes/_authenticated/mi-directo.tsx", "utf8");
   const server = readSrc("src/server.ts", "utf8");
-  expect(panel).toContain('allow="camera; microphone; display-capture');
-  expect(panel).toContain("function EmbeddedStudio");
+  expect(panel).toContain("function AppCard");
+  expect(panel).toContain("raw/apk/DelDeporte.apk");
+  expect(panel).not.toContain("function EmbeddedStudio");
   expect(panel).not.toContain("Falta configurar el servidor de emisión");
   expect(server).toContain('camera=(self "https://studio.restream.io")');
   expect(server).toContain('"geolocation=(), microphone=(), camera=(), payment=()"');
