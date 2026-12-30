@@ -186,3 +186,9 @@ export const publicDirecto = createServerFn({ method: "GET" })
         : null,
     };
   });
+
+/** Página pública «Directos»: quién está en vivo y la página de directo de cada corresponsal. */
+export const publicDirectos = createServerFn({ method: "GET" }).handler(async () => {
+  const { liveDirectory } = await import("./restream.server");
+  return liveDirectory().catch(() => []);
+});

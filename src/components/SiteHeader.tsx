@@ -2,7 +2,8 @@ import { useLocalStories } from "@/hooks/useLocalStories";
 import { tr } from "@/lib/i18n/core";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, ChevronRight, MessageCircle, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast } from "lucide-react";
+import { ChevronDown, ChevronRight, MessageCircle, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast, Video } from "lucide-react";
+import { liveNow } from "@/lib/live-now.functions";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { PUBLIC_NAV_CATEGORIES } from "@/lib/public-sections";
@@ -374,6 +375,9 @@ function UtilityNav({ availability }: { availability?: { galeria: boolean; video
   const live = !isError && fixtures.some((f) => boardState(f, now) === "live" && !isStale(f, now));
   const upcoming = !isError && fixtures.some((f) => boardState(f, now) === "prox");
   const final = !isError && fixtures.some((f) => boardState(f, now) === "fin");
+  // Misma consulta que la franja «EN VIVO» (se comparte la caché, sin peticiones extra).
+  const { data: liveList } = useQuery({ queryKey: ["live-now"], queryFn: () => liveNow(), refetchInterval: 60_000, staleTime: 30_000 });
+  const liveCorrespondent = !!liveList?.length;
   const coverage = !bureauError && !!bureau && !bureau.demo && bureau.stories.some((story) => {
     const source = social(story.video_url || "");
     return activeLive(story, now) && bureau.people.some((p) => p.slug === story.bureau)
@@ -388,6 +392,7 @@ function UtilityNav({ availability }: { availability?: { galeria: boolean; video
     { to: "/calendario", label: tr("CALENDARIO"), Icon: CalendarDays, signal: upcoming ? tr("Partidos próximos a comenzar") : "" },
     { to: "/posiciones", label: tr("POSICIONES"), Icon: Trophy },
     { to: "/corresponsales", label: tr("CORRESPONSALES"), Icon: Mic, featured: true, signal: coverage ? tr("Cobertura en directo") : "", pulse: coverage },
+    { to: "/directos", label: tr("DIRECTOS"), Icon: Video, signal: liveCorrespondent ? tr("Corresponsal en directo") : "", pulse: liveCorrespondent },
     { to: "/galerias", label: tr("GALERÍAS"), Icon: Images, hidden: !availability?.galeria },
     { to: "/videos", label: tr("VIDEOS"), Icon: CirclePlay, hidden: !availability?.video, signal: newVideo ? tr("Video publicado en las últimas 24 horas") : "" },
     { to: "/podcasts", label: "PODCASTS", Icon: Podcast, hidden: !availability?.podcast },

@@ -410,6 +410,34 @@ export async function liveCorrespondents() {
   return out;
 }
 
+/**
+ * Página pública «Directos»: corresponsales visibles que emiten con Restream (al menos
+ * una cuenta conectada), con los que están en vivo primero. Solo datos públicos.
+ */
+export async function liveDirectory() {
+  const [{ data: conns }, lives] = await Promise.all([
+    db.from("restream_connections").select("bureau"),
+    activeLives(),
+  ]);
+  const slugs = [...new Set([...(conns ?? []).map((c: { bureau: string }) => c.bureau), ...lives.map((l) => l.bureau)])];
+  if (!slugs.length) return [];
+  const { data } = await db.from("bureaus").select("slug,name,portrait").in("slug", slugs).eq("visible", true);
+  const live = new Map(lives.map((l) => [l.bureau, l]));
+  return ((data ?? []) as { slug: string; name: string; portrait: string | null }[])
+    .map((p) => {
+      const l = live.get(p.slug);
+      return {
+        slug: p.slug,
+        name: p.name,
+        portrait: p.portrait || null,
+        live: !!l,
+        title: l?.title || null,
+        startedAt: l?.started_at || null,
+      };
+    })
+    .sort((a, b) => Number(b.live) - Number(a.live) || a.name.localeCompare(b.name, "es"));
+}
+
 /** Servidor de entrada de Restream que elige el más cercano automáticamente. */
 export const RESTREAM_RTMP = "rtmp://live.restream.io/live";
 

@@ -18,6 +18,7 @@ import { Route as CalendarioRouteImport } from './routes/calendario'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as ContactoRouteImport } from './routes/contacto'
 import { Route as CorresponsalesRouteImport } from './routes/corresponsales'
+import { Route as DirectosRouteImport } from './routes/directos'
 import { Route as EnVivoRouteImport } from './routes/en-vivo'
 import { Route as EstandaresEditorialesRouteImport } from './routes/estandares-editoriales'
 import { Route as GaleriasRouteImport } from './routes/galerias'
@@ -168,6 +169,11 @@ const ContactoRoute = ContactoRouteImport.update({
 const CorresponsalesRoute = CorresponsalesRouteImport.update({
   id: '/corresponsales',
   path: '/corresponsales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DirectosRoute = DirectosRouteImport.update({
+  id: '/directos',
+  path: '/directos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EnVivoRoute = EnVivoRouteImport.update({
@@ -749,6 +755,7 @@ export interface FileRoutesByFullPath {
   '/chat': typeof ChatRoute
   '/contacto': typeof ContactoRoute
   '/corresponsales': typeof CorresponsalesRoute
+  '/directos': typeof DirectosRoute
   '/en-vivo': typeof EnVivoRoute
   '/estandares-editoriales': typeof EstandaresEditorialesRoute
   '/galerias': typeof GaleriasRoute
@@ -865,6 +872,7 @@ export interface FileRoutesByTo {
   '/chat': typeof ChatRoute
   '/contacto': typeof ContactoRoute
   '/corresponsales': typeof CorresponsalesRoute
+  '/directos': typeof DirectosRoute
   '/en-vivo': typeof EnVivoRoute
   '/estandares-editoriales': typeof EstandaresEditorialesRoute
   '/galerias': typeof GaleriasRoute
@@ -983,6 +991,7 @@ export interface FileRoutesById {
   '/chat': typeof ChatRoute
   '/contacto': typeof ContactoRoute
   '/corresponsales': typeof CorresponsalesRoute
+  '/directos': typeof DirectosRoute
   '/en-vivo': typeof EnVivoRoute
   '/estandares-editoriales': typeof EstandaresEditorialesRoute
   '/galerias': typeof GaleriasRoute
@@ -1102,6 +1111,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/contacto'
     | '/corresponsales'
+    | '/directos'
     | '/en-vivo'
     | '/estandares-editoriales'
     | '/galerias'
@@ -1218,6 +1228,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/contacto'
     | '/corresponsales'
+    | '/directos'
     | '/en-vivo'
     | '/estandares-editoriales'
     | '/galerias'
@@ -1335,6 +1346,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/contacto'
     | '/corresponsales'
+    | '/directos'
     | '/en-vivo'
     | '/estandares-editoriales'
     | '/galerias'
@@ -1454,6 +1466,7 @@ export interface RootRouteChildren {
   ChatRoute: typeof ChatRoute
   ContactoRoute: typeof ContactoRoute
   CorresponsalesRoute: typeof CorresponsalesRoute
+  DirectosRoute: typeof DirectosRoute
   EnVivoRoute: typeof EnVivoRoute
   EstandaresEditorialesRoute: typeof EstandaresEditorialesRoute
   GaleriasRoute: typeof GaleriasRoute
@@ -1606,6 +1619,13 @@ declare module '@tanstack/react-router' {
       path: '/corresponsales'
       fullPath: '/corresponsales'
       preLoaderRoute: typeof CorresponsalesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/directos': {
+      id: '/directos'
+      path: '/directos'
+      fullPath: '/directos'
+      preLoaderRoute: typeof DirectosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/en-vivo': {
@@ -2439,6 +2459,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChatRoute: ChatRoute,
   ContactoRoute: ContactoRoute,
   CorresponsalesRoute: CorresponsalesRoute,
+  DirectosRoute: DirectosRoute,
   EnVivoRoute: EnVivoRoute,
   EstandaresEditorialesRoute: EstandaresEditorialesRoute,
   GaleriasRoute: GaleriasRoute,
