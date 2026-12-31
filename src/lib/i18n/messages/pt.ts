@@ -1770,4 +1770,8 @@ export default {
   "goles": "gols",
   "para que Kelbys se corte el pelo": "para Kelbys cortar o cabelo",
   "Ver la promesa": "Ver a promessa",
+  "goles de {0}": "gols de {0}",
+  "faltan para el corte": "para o corte",
+  "falta para el corte": "para o corte",
+  "rumbo a los {0} goles": "rumo aos {0} gols",
 } satisfies Messages;

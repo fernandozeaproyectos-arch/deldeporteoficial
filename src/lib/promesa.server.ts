@@ -277,7 +277,7 @@ async function faces(photos: { taken_on: string; image_url: string }[]) {
     kelbys: latest || kelbysPortrait.url,
     // El retrato usa el mismo encuadre vertical que su ficha; las fotos de pelo, el centro.
     kelbysPos: latest ? "50% 30%" : `50% ${kelbysPortrait.y ?? 30}%`,
-    cr7: cr7 ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${cr7}/250px-${cr7.split("/").pop()}` : DEFAULT_HERO.url,
+    cr7: cr7 ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${cr7}/500px-${cr7.split("/").pop()}` : DEFAULT_HERO.url,
     cr7Link: cr7 ? `https://commons.wikimedia.org/wiki/File:${cr7.split("/").pop()}` : DEFAULT_HERO.link,
   };
 }

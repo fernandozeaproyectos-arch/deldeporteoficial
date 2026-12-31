@@ -8,11 +8,11 @@ import { tr } from "@/lib/i18n/core";
 
 const num = (v: number) => v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
-function Face({ src, name, ring, pos, children }: { src: string | null; name: string; ring: string; pos?: string; children?: React.ReactNode }) {
+function Face({ src, name, ring, pos, small, children }: { src: string | null; name: string; ring: string; pos?: string; small?: boolean; children?: React.ReactNode }) {
   return (
     <div className="relative flex shrink-0 flex-col items-center">
       <div className="relative">
-      <div className={`relative size-14 overflow-hidden rounded-full border-[3px] ${ring} bg-[#01142f] shadow-lg transition-transform duration-300 group-hover:scale-105 sm:size-20 lg:size-24`}>
+      <div className={`relative size-14 overflow-hidden rounded-full border-[3px] ${ring} bg-[#01142f] shadow-lg transition-transform duration-300 group-hover:scale-105 ${small ? "sm:size-16" : "sm:size-20 lg:size-24"}`}>
         {src ? (
           <img src={src} alt={name} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="size-full object-cover" style={{ objectPosition: pos ?? "50% 20%" }} />
         ) : (
@@ -41,16 +41,26 @@ export function PromesaBadge({ className = "" }: { className?: string }) {
   return (
     <a
       href={PROMESA_PATH}
-      className={`group relative block overflow-hidden rounded-2xl bg-gradient-to-r from-[#011a3d] via-[#022B63] to-[#011a3d] p-3 text-white shadow-lg ring-1 ring-[#E0A526]/30 transition hover:ring-[#E0A526] sm:p-4 ${className}`}
+      className={`group relative block overflow-hidden rounded-2xl bg-gradient-to-r from-[#011a3d] to-[#022B63] p-3 text-white shadow-lg ring-1 ring-[#E0A526]/30 transition hover:ring-[#E0A526] sm:p-4 ${className}`}
     >
-      <style>{`@keyframes pb-shine{from{transform:translateX(-100%)}to{transform:translateX(300%)}}@keyframes pb-snip{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
-        .pb-shine{animation:pb-shine 2.8s ease-in-out infinite}.pb-snip{animation:pb-snip 1.6s ease-in-out infinite}
-        @media (prefers-reduced-motion:reduce){.pb-shine,.pb-snip{animation:none}}`}</style>
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_left,rgba(224,165,38,.22),transparent_55%),radial-gradient(ellipse_at_right,rgba(22,179,74,.22),transparent_55%)]" />
+      <style>{`@keyframes pb-shine{from{transform:translateX(-100%)}to{transform:translateX(300%)}}@keyframes pb-zoom{from{transform:scale(1)}to{transform:scale(1.08)}}@keyframes pb-snip{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
+        .pb-shine{animation:pb-shine 2.8s ease-in-out infinite}.pb-snip{animation:pb-snip 1.6s ease-in-out infinite}.pb-zoom{animation:pb-zoom 14s ease-in-out infinite alternate;transform-origin:50% 20%}
+        @media (prefers-reduced-motion:reduce){.pb-shine,.pb-snip,.pb-zoom{animation:none}}`}</style>
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_left,rgba(224,165,38,.22),transparent_55%)]" />
+      {faces?.cr7 && (
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-[42%] sm:w-[38%]" style={{ maskImage: "linear-gradient(to right, transparent, #000 45%)", WebkitMaskImage: "linear-gradient(to right, transparent, #000 45%)" }}>
+          <img src={faces.cr7} alt="" loading="lazy" decoding="async" className="pb-zoom size-full object-cover" style={{ objectPosition: "50% 18%" }} />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#011a3d]/80 via-transparent to-transparent" />
+          <span className="absolute bottom-2 right-3 max-w-[80%] text-right font-display text-[10px] uppercase leading-tight tracking-wider text-white/90 drop-shadow sm:text-lg lg:text-xl">
+            Cristiano Ronaldo
+            <span className="block text-[#E0A526]">{tr("rumbo a los {0} goles").replace("{0}", num(data.goal))}</span>
+          </span>
+        </div>
+      )}
       <div className="relative flex items-center gap-3 sm:gap-5">
-        <Face src={faces?.kelbys ?? null} name="Kelbys" ring="border-[#E0A526]" pos={faces?.kelbysPos}>
-          <span className="pb-snip absolute -bottom-1 -right-1 flex size-6 items-center justify-center rounded-full bg-[#E0A526] text-[#022B63] shadow sm:size-7">
-            <Scissors className="size-3.5 sm:size-4" />
+        <Face small src={faces?.kelbys ?? null} name="Kelbys" ring="border-[#E0A526]" pos={faces?.kelbysPos}>
+          <span className="pb-snip absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full bg-[#E0A526] text-[#022B63] shadow sm:size-6">
+            <Scissors className="size-3 sm:size-3.5" />
           </span>
         </Face>
 
@@ -67,29 +77,30 @@ export function PromesaBadge({ className = "" }: { className?: string }) {
           {data.done ? (
             <p className="mt-1 font-display text-2xl leading-none sm:text-4xl">{tr("¡Cristiano llegó a {0} goles! Kelbys se corta el pelo").replace("{0}", num(data.goal))}</p>
           ) : (
-            <>
-              <p className="mt-0.5 font-display leading-none">
-                <span className="text-sm text-white/80 sm:text-lg">{tr("Faltan")} </span>
-                <span className="bg-gradient-to-b from-[#ffe08a] to-[#E0A526] bg-clip-text text-4xl text-transparent drop-shadow sm:text-6xl">{data.left}</span>
-                <span className="text-sm text-white/80 sm:text-lg"> {data.left === 1 ? tr("gol") : tr("goles")}</span>
-              </p>
-              <p className="hidden text-xs text-white/75 sm:block">{tr("para que Kelbys se corte el pelo")}</p>
-            </>
+            <div className="mt-1 flex items-stretch justify-center gap-3 sm:gap-8">
+              <div className="flex flex-col items-center">
+                <span className="font-display text-4xl leading-[0.85] tabular-nums text-white drop-shadow-[0_2px_12px_rgba(22,179,74,.55)] sm:text-7xl lg:text-8xl">{num(data.count)}</span>
+                <span className="mt-1 text-[9px] font-bold uppercase tracking-wider text-white/70 sm:text-xs sm:tracking-widest">{tr("goles de {0}").replace("{0}", num(data.goal))}</span>
+              </div>
+              <span aria-hidden className="w-px bg-gradient-to-b from-transparent via-white/30 to-transparent" />
+              <div className="flex flex-col items-center">
+                <span className="bg-gradient-to-b from-[#fff1b8] via-[#ffd35a] to-[#E0A526] bg-clip-text font-display text-4xl leading-[0.85] tabular-nums text-transparent drop-shadow-[0_2px_12px_rgba(224,165,38,.6)] sm:text-7xl lg:text-8xl">{data.left}</span>
+                <span className="mt-1 text-[9px] font-bold uppercase tracking-wider text-[#E0A526] sm:text-xs sm:tracking-widest">{data.left === 1 ? tr("falta para el corte") : tr("faltan para el corte")}</span>
+              </div>
+            </div>
           )}
-          <div className="relative mx-auto mt-2 h-2.5 max-w-xl overflow-hidden rounded-full bg-white/15">
+          <div className="relative mx-auto mt-3 h-2.5 max-w-xl overflow-hidden rounded-full bg-white/15">
             <div className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-[#16b34a] to-[#4ade80]" style={{ width: pct + "%" }}>
               <span className="pb-shine absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent" />
             </div>
           </div>
-          <p className="mt-1 flex items-center justify-center gap-1 text-[11px] text-white/70 sm:text-xs">
-            <b className="font-display text-base tabular-nums text-white sm:text-lg">{num(data.count)}</b> / {num(data.goal)}
-            <span className="ml-2 hidden items-center font-bold sm:inline-flex text-[#E0A526] group-hover:underline">
-              {tr("Ver la promesa")} <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-            </span>
+          <p className="mt-1.5 hidden items-center justify-center text-xs font-bold text-[#E0A526] group-hover:underline sm:flex">
+            {tr("Ver la promesa")} <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
           </p>
         </div>
 
-        <Face src={faces?.cr7 ?? null} name="Cristiano" ring="border-[#16b34a]" pos="50% 15%" />
+        {/* Hueco para la foto de Cristiano, que ocupa el lado derecho */}
+        <div aria-hidden className="w-[26%] shrink-0 sm:w-[30%]" />
       </div>
     </a>
   );
