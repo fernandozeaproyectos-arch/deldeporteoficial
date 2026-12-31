@@ -73,6 +73,7 @@ import { Route as JugadoresIndexRouteImport } from './routes/jugadores.index'
 import { Route as JugadoresSlugRouteImport } from './routes/jugadores.$slug'
 import { Route as NoticiaSlugRouteImport } from './routes/noticia.$slug'
 import { Route as ProyectosSlugRouteImport } from './routes/proyectos.$slug'
+import { Route as ProyectosLaPromesaDeKelbysRouteImport } from './routes/proyectos.la-promesa-de-kelbys'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[.mcp]/invoke-tool/$tool'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
@@ -80,6 +81,7 @@ import { Route as AuthenticatedAdminArticulosRouteImport } from './routes/_authe
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
 import { Route as AuthenticatedAdminCorresponsalesRouteImport } from './routes/_authenticated/admin.corresponsales'
 import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authenticated/admin.instagram'
+import { Route as AuthenticatedAdminPromesaRouteImport } from './routes/_authenticated/admin.promesa'
 import { Route as AuthenticatedAdminRadarRouteImport } from './routes/_authenticated/admin.radar'
 import { Route as AuthenticatedAdminRedesRouteImport } from './routes/_authenticated/admin.redes'
 import { Route as AuthenticatedAdminTalentoRouteImport } from './routes/_authenticated/admin.talento'
@@ -124,6 +126,7 @@ import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/l
 import { Route as ApiPublicLiveFootballEventsRouteImport } from './routes/api/public/live/football-events'
 import { Route as ApiPublicMediaFileRouteImport } from './routes/api/public/media/$file'
 import { Route as ApiPublicOgSlugRouteImport } from './routes/api/public/og/$slug'
+import { Route as ApiPublicPromesaCardIdRouteImport } from './routes/api/public/promesa-card/$id'
 import { Route as ApiPublicSocialFileTokenRouteImport } from './routes/api/public/social-file/$token'
 import { Route as AuthenticatedAdminArticulosIdEditarRouteImport } from './routes/_authenticated/admin.articulos_.$id.editar'
 
@@ -451,6 +454,12 @@ const ProyectosSlugRoute = ProyectosSlugRouteImport.update({
   path: '/proyectos/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProyectosLaPromesaDeKelbysRoute =
+  ProyectosLaPromesaDeKelbysRouteImport.update({
+    id: '/proyectos/la-promesa-de-kelbys',
+    path: '/proyectos/la-promesa-de-kelbys',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   id: '/.lovable/oauth/consent',
   path: '/.lovable/oauth/consent',
@@ -488,6 +497,12 @@ const AuthenticatedAdminInstagramRoute =
   AuthenticatedAdminInstagramRouteImport.update({
     id: '/instagram',
     path: '/instagram',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPromesaRoute =
+  AuthenticatedAdminPromesaRouteImport.update({
+    id: '/promesa',
+    path: '/promesa',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
 const AuthenticatedAdminRadarRoute = AuthenticatedAdminRadarRouteImport.update({
@@ -733,6 +748,11 @@ const ApiPublicOgSlugRoute = ApiPublicOgSlugRouteImport.update({
   path: '/api/public/og/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPromesaCardIdRoute = ApiPublicPromesaCardIdRouteImport.update({
+  id: '/api/public/promesa-card/$id',
+  path: '/api/public/promesa-card/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSocialFileTokenRoute =
   ApiPublicSocialFileTokenRouteImport.update({
     id: '/api/public/social-file/$token',
@@ -807,6 +827,7 @@ export interface FileRoutesByFullPath {
   '/jugadores/$slug': typeof JugadoresSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
+  '/proyectos/la-promesa-de-kelbys': typeof ProyectosLaPromesaDeKelbysRoute
   '/analytics/': typeof AnalyticsIndexRoute
   '/clubes/': typeof ClubesIndexRoute
   '/jugadores/': typeof JugadoresIndexRoute
@@ -816,6 +837,7 @@ export interface FileRoutesByFullPath {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/admin/promesa': typeof AuthenticatedAdminPromesaRoute
   '/admin/radar': typeof AuthenticatedAdminRadarRoute
   '/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/admin/talento': typeof AuthenticatedAdminTalentoRoute
@@ -860,6 +882,7 @@ export interface FileRoutesByFullPath {
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
   '/api/public/media/$file': typeof ApiPublicMediaFileRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
+  '/api/public/promesa-card/$id': typeof ApiPublicPromesaCardIdRoute
   '/api/public/social-file/$token': typeof ApiPublicSocialFileTokenRoute
   '/api/public/articles/': typeof ApiPublicArticlesIndexRoute
   '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
@@ -923,6 +946,7 @@ export interface FileRoutesByTo {
   '/jugadores/$slug': typeof JugadoresSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
+  '/proyectos/la-promesa-de-kelbys': typeof ProyectosLaPromesaDeKelbysRoute
   '/analytics': typeof AnalyticsIndexRoute
   '/clubes': typeof ClubesIndexRoute
   '/jugadores': typeof JugadoresIndexRoute
@@ -932,6 +956,7 @@ export interface FileRoutesByTo {
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/admin/promesa': typeof AuthenticatedAdminPromesaRoute
   '/admin/radar': typeof AuthenticatedAdminRadarRoute
   '/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/admin/talento': typeof AuthenticatedAdminTalentoRoute
@@ -976,6 +1001,7 @@ export interface FileRoutesByTo {
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
   '/api/public/media/$file': typeof ApiPublicMediaFileRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
+  '/api/public/promesa-card/$id': typeof ApiPublicPromesaCardIdRoute
   '/api/public/social-file/$token': typeof ApiPublicSocialFileTokenRoute
   '/api/public/articles': typeof ApiPublicArticlesIndexRoute
   '/admin/articulos/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
@@ -1043,6 +1069,7 @@ export interface FileRoutesById {
   '/jugadores/$slug': typeof JugadoresSlugRoute
   '/noticia/$slug': typeof NoticiaSlugRoute
   '/proyectos/$slug': typeof ProyectosSlugRoute
+  '/proyectos/la-promesa-de-kelbys': typeof ProyectosLaPromesaDeKelbysRoute
   '/analytics/': typeof AnalyticsIndexRoute
   '/clubes/': typeof ClubesIndexRoute
   '/jugadores/': typeof JugadoresIndexRoute
@@ -1052,6 +1079,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
   '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRoute
+  '/_authenticated/admin/promesa': typeof AuthenticatedAdminPromesaRoute
   '/_authenticated/admin/radar': typeof AuthenticatedAdminRadarRoute
   '/_authenticated/admin/redes': typeof AuthenticatedAdminRedesRoute
   '/_authenticated/admin/talento': typeof AuthenticatedAdminTalentoRoute
@@ -1096,6 +1124,7 @@ export interface FileRoutesById {
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
   '/api/public/media/$file': typeof ApiPublicMediaFileRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
+  '/api/public/promesa-card/$id': typeof ApiPublicPromesaCardIdRoute
   '/api/public/social-file/$token': typeof ApiPublicSocialFileTokenRoute
   '/api/public/articles/': typeof ApiPublicArticlesIndexRoute
   '/_authenticated/admin/articulos_/$id/editar': typeof AuthenticatedAdminArticulosIdEditarRoute
@@ -1163,6 +1192,7 @@ export interface FileRouteTypes {
     | '/jugadores/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
+    | '/proyectos/la-promesa-de-kelbys'
     | '/analytics/'
     | '/clubes/'
     | '/jugadores/'
@@ -1172,6 +1202,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/corresponsales'
     | '/admin/instagram'
+    | '/admin/promesa'
     | '/admin/radar'
     | '/admin/redes'
     | '/admin/talento'
@@ -1216,6 +1247,7 @@ export interface FileRouteTypes {
     | '/api/public/live/football-events'
     | '/api/public/media/$file'
     | '/api/public/og/$slug'
+    | '/api/public/promesa-card/$id'
     | '/api/public/social-file/$token'
     | '/api/public/articles/'
     | '/admin/articulos/$id/editar'
@@ -1279,6 +1311,7 @@ export interface FileRouteTypes {
     | '/jugadores/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
+    | '/proyectos/la-promesa-de-kelbys'
     | '/analytics'
     | '/clubes'
     | '/jugadores'
@@ -1288,6 +1321,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/corresponsales'
     | '/admin/instagram'
+    | '/admin/promesa'
     | '/admin/radar'
     | '/admin/redes'
     | '/admin/talento'
@@ -1332,6 +1366,7 @@ export interface FileRouteTypes {
     | '/api/public/live/football-events'
     | '/api/public/media/$file'
     | '/api/public/og/$slug'
+    | '/api/public/promesa-card/$id'
     | '/api/public/social-file/$token'
     | '/api/public/articles'
     | '/admin/articulos/$id/editar'
@@ -1398,6 +1433,7 @@ export interface FileRouteTypes {
     | '/jugadores/$slug'
     | '/noticia/$slug'
     | '/proyectos/$slug'
+    | '/proyectos/la-promesa-de-kelbys'
     | '/analytics/'
     | '/clubes/'
     | '/jugadores/'
@@ -1407,6 +1443,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/corresponsales'
     | '/_authenticated/admin/instagram'
+    | '/_authenticated/admin/promesa'
     | '/_authenticated/admin/radar'
     | '/_authenticated/admin/redes'
     | '/_authenticated/admin/talento'
@@ -1451,6 +1488,7 @@ export interface FileRouteTypes {
     | '/api/public/live/football-events'
     | '/api/public/media/$file'
     | '/api/public/og/$slug'
+    | '/api/public/promesa-card/$id'
     | '/api/public/social-file/$token'
     | '/api/public/articles/'
     | '/_authenticated/admin/articulos_/$id/editar'
@@ -1511,6 +1549,7 @@ export interface RootRouteChildren {
   JugadoresSlugRoute: typeof JugadoresSlugRoute
   NoticiaSlugRoute: typeof NoticiaSlugRoute
   ProyectosSlugRoute: typeof ProyectosSlugRoute
+  ProyectosLaPromesaDeKelbysRoute: typeof ProyectosLaPromesaDeKelbysRoute
   ClubesIndexRoute: typeof ClubesIndexRoute
   JugadoresIndexRoute: typeof JugadoresIndexRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
@@ -1552,6 +1591,7 @@ export interface RootRouteChildren {
   ApiPublicLiveFootballEventsRoute: typeof ApiPublicLiveFootballEventsRoute
   ApiPublicMediaFileRoute: typeof ApiPublicMediaFileRoute
   ApiPublicOgSlugRoute: typeof ApiPublicOgSlugRoute
+  ApiPublicPromesaCardIdRoute: typeof ApiPublicPromesaCardIdRoute
   ApiPublicSocialFileTokenRoute: typeof ApiPublicSocialFileTokenRoute
   ApiPublicArticlesIndexRoute: typeof ApiPublicArticlesIndexRoute
 }
@@ -2006,6 +2046,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProyectosSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/proyectos/la-promesa-de-kelbys': {
+      id: '/proyectos/la-promesa-de-kelbys'
+      path: '/proyectos/la-promesa-de-kelbys'
+      fullPath: '/proyectos/la-promesa-de-kelbys'
+      preLoaderRoute: typeof ProyectosLaPromesaDeKelbysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.lovable/oauth/consent': {
       id: '/.lovable/oauth/consent'
       path: '/.lovable/oauth/consent'
@@ -2053,6 +2100,13 @@ declare module '@tanstack/react-router' {
       path: '/instagram'
       fullPath: '/admin/instagram'
       preLoaderRoute: typeof AuthenticatedAdminInstagramRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/promesa': {
+      id: '/_authenticated/admin/promesa'
+      path: '/promesa'
+      fullPath: '/admin/promesa'
+      preLoaderRoute: typeof AuthenticatedAdminPromesaRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
     '/_authenticated/admin/radar': {
@@ -2363,6 +2417,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOgSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/promesa-card/$id': {
+      id: '/api/public/promesa-card/$id'
+      path: '/api/public/promesa-card/$id'
+      fullPath: '/api/public/promesa-card/$id'
+      preLoaderRoute: typeof ApiPublicPromesaCardIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/social-file/$token': {
       id: '/api/public/social-file/$token'
       path: '/api/public/social-file/$token'
@@ -2385,6 +2446,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminCorresponsalesRoute: typeof AuthenticatedAdminCorresponsalesRoute
   AuthenticatedAdminInstagramRoute: typeof AuthenticatedAdminInstagramRoute
+  AuthenticatedAdminPromesaRoute: typeof AuthenticatedAdminPromesaRoute
   AuthenticatedAdminRadarRoute: typeof AuthenticatedAdminRadarRoute
   AuthenticatedAdminRedesRoute: typeof AuthenticatedAdminRedesRoute
   AuthenticatedAdminTalentoRoute: typeof AuthenticatedAdminTalentoRoute
@@ -2400,6 +2462,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminCorresponsalesRoute: AuthenticatedAdminCorresponsalesRoute,
   AuthenticatedAdminInstagramRoute: AuthenticatedAdminInstagramRoute,
+  AuthenticatedAdminPromesaRoute: AuthenticatedAdminPromesaRoute,
   AuthenticatedAdminRadarRoute: AuthenticatedAdminRadarRoute,
   AuthenticatedAdminRedesRoute: AuthenticatedAdminRedesRoute,
   AuthenticatedAdminTalentoRoute: AuthenticatedAdminTalentoRoute,
@@ -2505,6 +2568,7 @@ const rootRouteChildren: RootRouteChildren = {
   JugadoresSlugRoute: JugadoresSlugRoute,
   NoticiaSlugRoute: NoticiaSlugRoute,
   ProyectosSlugRoute: ProyectosSlugRoute,
+  ProyectosLaPromesaDeKelbysRoute: ProyectosLaPromesaDeKelbysRoute,
   ClubesIndexRoute: ClubesIndexRoute,
   JugadoresIndexRoute: JugadoresIndexRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
@@ -2546,6 +2610,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLiveFootballEventsRoute: ApiPublicLiveFootballEventsRoute,
   ApiPublicMediaFileRoute: ApiPublicMediaFileRoute,
   ApiPublicOgSlugRoute: ApiPublicOgSlugRoute,
+  ApiPublicPromesaCardIdRoute: ApiPublicPromesaCardIdRoute,
   ApiPublicSocialFileTokenRoute: ApiPublicSocialFileTokenRoute,
   ApiPublicArticlesIndexRoute: ApiPublicArticlesIndexRoute,
 }

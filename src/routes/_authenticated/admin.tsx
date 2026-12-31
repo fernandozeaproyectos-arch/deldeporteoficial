@@ -4,7 +4,7 @@ import type { BusinessModule } from "@/lib/admin-navigation";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { supabase } from "@/integrations/supabase/client";
-import { Languages, LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2, Eye, CalendarClock, BarChart3, BriefcaseBusiness, Activity, Search, Menu, Globe, ShieldCheck, Radar, Radio } from "lucide-react";
+import { Languages, LayoutDashboard, FileText, Users, LogOut, Newspaper, ExternalLink, Instagram, MessageSquare, Share2, Eye, CalendarClock, BarChart3, BriefcaseBusiness, Activity, Search, Menu, Globe, ShieldCheck, Radar, Radio, Scissors } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ location }) => {
@@ -60,6 +60,7 @@ function AdminLayout() {
       {allowed(roles, "translations") && <NavItem to="/admin/traducciones" icon={<Languages className="h-4 w-4" />}>Traducciones</NavItem>}
       {allowed(roles, "radar") && <NavItem to="/admin/radar" icon={<Radar className="h-4 w-4" />}>Radar Deportivo</NavItem>}
       {allowed(roles, "publish") && <NavItem to="/admin/chat" icon={<MessageSquare className="h-4 w-4" />}>Chat y moderación</NavItem>}
+      <NavItem to="/admin/promesa" icon={<Scissors className="h-4 w-4" />}>La promesa de Kelbys</NavItem>
     </NavGroup>
     {allowed(roles, "publish") && <NavGroup label="Equipo">
       <NavItem to="/admin/corresponsales" icon={<Users className="h-4 w-4" />}>{isAdmin ? "Colaboradores" : "Corresponsales"}</NavItem>

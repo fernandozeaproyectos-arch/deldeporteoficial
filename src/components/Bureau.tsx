@@ -1,3 +1,4 @@
+import { PromesaBadge } from "@/components/PromesaBadge";
 import { profileText } from "@/lib/correspondent-texts";
 import { useLocalStories } from "@/hooks/useLocalStories";
 import { lp } from "@/lib/i18n/paths";
@@ -329,6 +330,9 @@ export function BureauPage({ data, p, s }: { data: Directory; p?: Person; s?: Se
   return (
     <>
       <SiteHeader />
+      {(p?.slug === "el-kelbys" || s?.bureau === "el-kelbys") && (
+        <div className="mx-auto max-w-[1400px] px-4 pt-4"><PromesaBadge /></div>
+      )}
       <Editorial
         data={data}
         p={p}

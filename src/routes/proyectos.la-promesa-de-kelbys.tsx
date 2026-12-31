@@ -1,0 +1,412 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Scissors, Share2, Download, Radio, CalendarDays, Trophy } from "lucide-react";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { getPromesa, votePromesa } from "@/lib/promesa.functions";
+import { MILESTONES, PROMESA_PATH, type PromesaGoal } from "@/lib/promesa";
+import type { PromesaState } from "@/lib/promesa.server";
+
+const URL_ = "https://deldeporte.com" + PROMESA_PATH;
+const PORTRAIT =
+  "https://deldeporte.com/api/public/bureau-photo/portrait-a6f6474a-3a89-4f3b-86ec-df8e18514060.jpg";
+const card = (f: "post" | "story") =>
+  `https://wsrv.nl/?url=${encodeURIComponent(`https://deldeporte.com/api/public/promesa-card/actual.${f}.svg`)}&w=1080&h=${f === "post" ? 1350 : 1920}&fit=cover&output=jpg&q=92`;
+const n = (v: number) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] + " " + ym.slice(0, 4);
+const dateLong = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
+const kickoff = (iso: string) =>
+  new Date(iso).toLocaleString("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+
+export const Route = createFileRoute("/proyectos/la-promesa-de-kelbys")({
+  loader: () => getPromesa(),
+  head: ({ loaderData }) => {
+    const left = loaderData?.left ?? 0;
+    const title = loaderData?.done
+      ? "¡Cristiano llegó a 1.000 goles! Kelbys se corta el pelo | DelDeporte"
+      : `La promesa de Kelbys: faltan ${n(left)} goles de Cristiano | DelDeporte`;
+    const description =
+      "EL KELBYS, corresponsal de DelDeporte en Madrid, no se corta el pelo hasta que Cristiano Ronaldo llegue a los 1.000 goles. Contador en vivo, cada gol y su pelo semana a semana.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: URL_ },
+        { property: "og:image", content: card("post") },
+        { name: "twitter:title", content: title },
+        { name: "twitter:image", content: card("post") },
+      ],
+      links: [{ rel: "canonical", href: URL_ }],
+    };
+  },
+  component: PromesaPage,
+});
+
+function PromesaPage() {
+  const initial = Route.useLoaderData();
+  const { data } = useQuery({
+    queryKey: ["promesa"],
+    queryFn: () => getPromesa(),
+    initialData: initial,
+    refetchInterval: (q) => ((q.state.data as PromesaState | undefined)?.match.state === "live" ? 30_000 : 120_000),
+  });
+  const s = data as PromesaState;
+  return (
+    <>
+      <SiteHeader />
+      <main className="bg-[#f4f7f5] pb-16">
+        <Hero s={s} />
+        <div className="mx-auto grid max-w-6xl gap-10 px-4">
+          <MatchBanner s={s} />
+          {s.done && <Final s={s} />}
+          <Hair s={s} />
+          <Strip s={s} />
+          <Forecast s={s} />
+          <ShareBox />
+          <p className="text-center text-sm text-neutral-600">
+            Una historia de{" "}
+            <Link to="/corresponsales/$slug" params={{ slug: "el-kelbys" }} className="font-bold text-[#098926] underline">
+              EL KELBYS
+            </Link>
+            , corresponsal de DelDeporte en Madrid. Goles oficiales de Cristiano con clubes y selección; se actualiza
+            solo durante sus partidos.
+          </p>
+        </div>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
+
+/** Número que sube animado hasta el valor real al entrar en pantalla. */
+function useCountUp(target: number, from: number) {
+  const [v, setV] = useState(target);
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return setV(target);
+    done.current = true;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setV(target);
+    const start = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - start) / 1800);
+      setV(Math.round(from + (target - from) * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, from]);
+  return v;
+}
+
+function Hero({ s }: { s: PromesaState }) {
+  const shown = useCountUp(s.count, Math.max(0, s.count - 120));
+  const r = 132, c = 2 * Math.PI * r;
+  const pct = Math.min(1, shown / s.goal);
+  const photo = s.photos.at(-1)?.image_url ?? PORTRAIT;
+  return (
+    <section className="relative overflow-hidden bg-[#022B63] text-white">
+      <img src={photo} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-20" />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 md:grid-cols-2 md:py-16">
+        <div>
+          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-[#E0A526]">
+            <Scissors className="h-4 w-4" /> Desde Madrid con EL KELBYS
+          </p>
+          <h1 className="font-display text-5xl leading-none md:text-7xl">La promesa de Kelbys</h1>
+          <p className="mt-4 max-w-md text-lg text-white/85">
+            Desde el {dateLong(s.promiseDate + "T12:00:00Z")}, Kelbys no se corta el pelo hasta que{" "}
+            <b>Cristiano Ronaldo llegue a los {n(s.goal)} goles</b>.
+          </p>
+          <p className="mt-6 text-2xl font-black md:text-3xl">
+            {s.done ? (
+              <span className="text-[#E0A526]">¡Promesa cumplida! ✂️</span>
+            ) : (
+              <>
+                Faltan <span className="text-[#E0A526]">{n(s.left)}</span> goles para que Kelbys pase por la
+                peluquería.
+              </>
+            )}
+          </p>
+        </div>
+        <div className="relative mx-auto aspect-square w-full max-w-[340px]">
+          <svg viewBox="0 0 300 300" className="h-full w-full -rotate-90" role="img" aria-label={`${s.count} de ${s.goal} goles`}>
+            <circle cx="150" cy="150" r={r} fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="18" />
+            <circle
+              cx="150" cy="150" r={r} fill="none" stroke={s.done ? "#E0A526" : "#16b34a"} strokeWidth="18" strokeLinecap="round"
+              strokeDasharray={`${c * pct} ${c}`}
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-xs font-black uppercase tracking-[0.25em] text-white/70">Goles de CR7</span>
+            <span className="font-display text-7xl tabular-nums md:text-8xl">{n(shown)}</span>
+            <span className="text-lg font-bold text-[#E0A526]">de {n(s.goal)}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function MatchBanner({ s }: { s: PromesaState }) {
+  const m = s.match;
+  if (!m.fixture || s.done) return null;
+  const f = m.fixture;
+  const live = m.state === "live";
+  return (
+    <section
+      className={`-mt-6 flex flex-wrap items-center gap-4 rounded-2xl p-4 shadow-lg ${live ? "bg-red-600 text-white" : "bg-white"}`}
+      aria-live="polite"
+    >
+      {live ? <Radio className="h-6 w-6 animate-pulse" /> : <CalendarDays className="h-6 w-6 text-[#098926]" />}
+      <div className="flex-1">
+        <p className="text-xs font-black uppercase tracking-widest opacity-80">
+          {live ? "Cristiano juega ahora" : m.state === "today" ? "Cristiano juega hoy" : "Próximo partido de Cristiano"}
+        </p>
+        <p className="text-lg font-black">
+          {f.team} vs {f.opponent} <span className="font-normal opacity-80">· {f.competition}</span>
+        </p>
+        {!live && <p className="text-sm opacity-80">{kickoff(f.kickoff)} (tu hora)</p>}
+        {live && <p className="text-sm">El contador sube solo con cada gol: deja esta página abierta.</p>}
+      </div>
+      {f.opponent_logo && <img src={f.opponent_logo} alt={f.opponent} className="h-12 w-12 object-contain" />}
+    </section>
+  );
+}
+
+function Final({ s }: { s: PromesaState }) {
+  const yt = s.finalVideo?.match(/(?:youtu\.be\/|v=|shorts\/|live\/)([\w-]{11})/)?.[1];
+  return (
+    <section className="rounded-3xl bg-[#E0A526] p-6 text-[#022B63] md:p-10">
+      <Trophy className="mb-3 h-10 w-10" />
+      <h2 className="font-display text-4xl md:text-5xl">Gol {n(s.goal)}. Promesa cumplida.</h2>
+      <p className="mt-2 text-lg">
+        Cristiano llegó a los {n(s.goal)} goles y Kelbys pasa por la peluquería. Así terminó la historia.
+      </p>
+      {yt ? (
+        <iframe
+          className="mt-6 aspect-video w-full rounded-2xl"
+          src={`https://www.youtube.com/embed/${yt}`}
+          title="Kelbys se corta el pelo"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+        />
+      ) : (
+        <Link to="/directo/$slug" params={{ slug: "el-kelbys" }} className="mt-6 inline-block rounded-full bg-[#022B63] px-6 py-3 font-black text-white">
+          Ver el corte de pelo en directo
+        </Link>
+      )}
+    </section>
+  );
+}
+
+function Hair({ s }: { s: PromesaState }) {
+  const photos = s.photos;
+  const [split, setSplit] = useState(50);
+  const goalsAt = (day: string) => {
+    const end = Date.parse(day + "T23:59:59Z");
+    return s.goals.filter((g) => Date.parse(g.scored_at) <= end).at(-1)?.n ?? s.base;
+  };
+  const week = (day: string) =>
+    Math.floor((Date.parse(day) - Date.parse(s.promiseDate)) / (7 * 86_400_000)) + 1;
+  return (
+    <section>
+      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">El pelo crece con los goles</h2>
+      <p className="mb-5 text-neutral-600">Una foto cada semana, siempre con el mismo encuadre y sin retoques.</p>
+      {photos.length === 0 ? (
+        <div className="rounded-2xl border-2 border-dashed border-neutral-300 bg-white p-10 text-center text-neutral-500">
+          Muy pronto, la primera foto semanal de Kelbys.
+        </div>
+      ) : (
+        <>
+          {photos.length > 1 && (
+            <div className="relative mx-auto mb-6 aspect-[4/5] w-full max-w-md overflow-hidden rounded-2xl bg-black shadow-xl">
+              <img src={photos.at(-1)!.image_url} alt={`Kelbys el ${dateLong(photos.at(-1)!.taken_on)}`} className="absolute inset-0 h-full w-full object-cover" />
+              <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}>
+                <img src={photos[0]!.image_url} alt={`Kelbys el ${dateLong(photos[0]!.taken_on)}`} className="absolute inset-0 h-full w-full object-cover" />
+              </div>
+              <div className="pointer-events-none absolute inset-y-0 w-1 bg-white shadow" style={{ left: `${split}%` }} />
+              <span className="absolute left-3 top-3 rounded bg-black/60 px-2 py-1 text-xs font-bold text-white">
+                Antes · {n(goalsAt(photos[0]!.taken_on))} goles
+              </span>
+              <span className="absolute right-3 top-3 rounded bg-[#098926] px-2 py-1 text-xs font-bold text-white">
+                Ahora · {n(goalsAt(photos.at(-1)!.taken_on))} goles
+              </span>
+              <input
+                type="range" min={0} max={100} value={split} onChange={(e) => setSplit(Number(e.target.value))}
+                aria-label="Comparar antes y después"
+                className="absolute inset-x-4 bottom-4 accent-[#098926]"
+              />
+            </div>
+          )}
+          <ol className="flex snap-x gap-3 overflow-x-auto pb-3">
+            {photos.map((p) => (
+              <li key={p.id} className="w-40 shrink-0 snap-start overflow-hidden rounded-xl bg-white shadow">
+                <img src={p.image_url} alt={`Kelbys, semana ${week(p.taken_on)}`} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                <div className="p-2 text-xs">
+                  <b className="block text-[#022B63]">Semana {week(p.taken_on)}</b>
+                  {dateLong(p.taken_on + "T12:00:00Z")} · {n(goalsAt(p.taken_on))} goles
+                  {p.caption && <span className="mt-1 block text-neutral-500">{p.caption}</span>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Strip({ s }: { s: PromesaState }) {
+  const from = Math.max(1, Math.min(Math.floor((s.base + 1) / 50) * 50, s.goal - 99));
+  const byN = useMemo(() => new Map(s.goals.map((g) => [g.n, g])), [s.goals]);
+  const [pick, setPick] = useState<PromesaGoal | null>(s.goals.at(-1) ?? null);
+  const slots = Array.from({ length: s.goal - from + 1 }, (_, i) => from + i);
+  return (
+    <section>
+      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">Cada gol, uno a uno</h2>
+      <p className="mb-5 text-neutral-600">
+        Del {n(from)} al {n(s.goal)}. Toca un gol para ver rival, fecha y competición.
+      </p>
+      <div className="grid grid-cols-10 gap-1.5 sm:gap-2 md:grid-cols-[repeat(20,minmax(0,1fr))]">
+        {slots.map((k) => {
+          const g = byN.get(k);
+          const reached = k <= s.count;
+          const mile = MILESTONES.includes(k);
+          const last = k === s.goal;
+          return (
+            <button
+              key={k}
+              type="button"
+              disabled={!g}
+              onClick={() => g && setPick(g)}
+              title={g ? `Gol ${k}: vs ${g.opponent ?? ""}` : `Gol ${k}`}
+              className={[
+                "relative flex aspect-square items-center justify-center rounded-full text-[9px] font-black transition",
+                reached ? (mile ? "bg-[#E0A526] text-[#022B63]" : "bg-[#098926] text-white") : "bg-neutral-200 text-neutral-400",
+                g ? "hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#022B63]" : "",
+                pick?.n === k ? "ring-2 ring-[#022B63] ring-offset-1" : "",
+                mile && !reached ? "border-2 border-[#E0A526]" : "",
+              ].join(" ")}
+            >
+              {last ? <Scissors className="h-3 w-3" /> : mile || k % 10 === 0 ? k : ""}
+            </button>
+          );
+        })}
+      </div>
+      {pick && (
+        <div className="mt-5 flex items-center gap-4 rounded-2xl bg-white p-4 shadow">
+          <span className="font-display text-5xl text-[#098926]">{pick.n}</span>
+          <div className="flex-1">
+            <p className="font-black text-[#022B63]">
+              {pick.team} vs {pick.opponent ?? "rival por confirmar"}
+              {pick.minute != null && <span className="font-normal"> · minuto {pick.minute}</span>}
+              {pick.penalty && <span className="font-normal"> (penalti)</span>}
+            </p>
+            <p className="text-sm text-neutral-600">
+              {dateLong(pick.scored_at)}
+              {pick.competition && ` · ${pick.competition}`}
+            </p>
+          </div>
+          {pick.opponent_logo && <img src={pick.opponent_logo} alt="" className="h-10 w-10 object-contain" />}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function voterId() {
+  let id = localStorage.getItem("dd-promesa-voter");
+  if (!id) {
+    id = "v-" + crypto.randomUUID();
+    localStorage.setItem("dd-promesa-voter", id);
+  }
+  return id;
+}
+
+function Forecast({ s }: { s: PromesaState }) {
+  const [votes, setVotes] = useState({ votes: s.votes, totalVotes: s.totalVotes });
+  const [mine, setMine] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setMine(localStorage.getItem("dd-promesa-vote")), []);
+  useEffect(() => setVotes({ votes: s.votes, totalVotes: s.totalVotes }), [s.votes, s.totalVotes]);
+  if (s.done) return null;
+  const max = Math.max(1, ...votes.votes.map((v) => v.count));
+  const vote = async (month: string) => {
+    setBusy(true);
+    try {
+      const r = await votePromesa({ data: { voter: voterId(), month } });
+      setVotes(r);
+      setMine(month);
+      localStorage.setItem("dd-promesa-vote", month);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="grid gap-6 md:grid-cols-2">
+      <div className="rounded-2xl bg-[#022B63] p-6 text-white">
+        <h2 className="font-display text-3xl">¿Cuándo llegará?</h2>
+        {s.estimate ? (
+          <>
+            <p className="mt-3 text-white/80">Al ritmo de este año ({s.estimate.perWeek} goles por semana), el gol {n(s.goal)} llegaría hacia el</p>
+            <p className="mt-2 text-4xl font-black text-[#E0A526]">{dateLong(s.estimate.date + "T12:00:00Z")}</p>
+            <p className="mt-3 text-xs text-white/60">Estimación con los goles marcados desde la promesa; cambia con cada partido.</p>
+          </>
+        ) : (
+          <p className="mt-3 text-white/80">Hacen falta al menos tres goles desde la promesa para calcular su ritmo.</p>
+        )}
+      </div>
+      <div className="rounded-2xl bg-white p-6 shadow">
+        <h2 className="font-display text-3xl text-[#022B63]">Haz tu apuesta</h2>
+        <p className="mb-4 text-sm text-neutral-600">
+          ¿En qué mes marca Cristiano el gol {n(s.goal)}? {n(votes.totalVotes)} apuestas.
+        </p>
+        <ul className="grid gap-1.5">
+          {votes.votes.map((v) => (
+            <li key={v.month}>
+              <button
+                type="button" disabled={busy} onClick={() => vote(v.month)}
+                className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm font-bold capitalize ${mine === v.month ? "border-[#098926]" : "border-neutral-200"}`}
+              >
+                <span className="absolute inset-y-0 left-0 bg-[#098926]/15" style={{ width: `${(v.count / max) * 100}%` }} />
+                <span className="relative flex justify-between">
+                  <span>{monthName(v.month)} {mine === v.month && "· tu apuesta"}</span>
+                  <span className="tabular-nums text-neutral-500">{v.count}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function ShareBox() {
+  const share = async () => {
+    const data = { title: "La promesa de Kelbys", text: "Kelbys no se corta el pelo hasta el gol 1.000 de Cristiano", url: URL_ };
+    if (navigator.share) await navigator.share(data).catch(() => {});
+    else await navigator.clipboard.writeText(URL_);
+  };
+  return (
+    <section className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center shadow md:flex-row md:justify-between md:text-left">
+      <div>
+        <h2 className="font-display text-2xl text-[#022B63]">Compártelo</h2>
+        <p className="text-sm text-neutral-600">La tarjeta para historias se actualiza con el contador de hoy.</p>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full bg-[#098926] px-5 py-2.5 font-bold text-white">
+          <Share2 className="h-4 w-4" /> Compartir
+        </button>
+        <a href={card("story")} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full border border-[#022B63] px-5 py-2.5 font-bold text-[#022B63]">
+          <Download className="h-4 w-4" /> Tarjeta para historias
+        </a>
+      </div>
+    </section>
+  );
+}

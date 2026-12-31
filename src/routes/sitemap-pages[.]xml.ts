@@ -63,6 +63,7 @@ export const Route = createFileRoute("/sitemap-pages.xml")({
           push("/corresponsales");
           for (const p of directory.people) push("/corresponsales/" + encodeURIComponent(p.slug));
           for (const p of directory.projects) push("/proyectos/" + encodeURIComponent(p.slug));
+          push("/proyectos/la-promesa-de-kelbys");
         }
         if (config.enabled) push("/talento");
         if(latest?.some(row=>row.article_type==="video"))push("/videos");

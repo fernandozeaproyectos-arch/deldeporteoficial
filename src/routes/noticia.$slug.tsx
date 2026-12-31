@@ -1,3 +1,4 @@
+import { PromesaBadge } from "@/components/PromesaBadge";
 import { lp } from "@/lib/i18n/paths";
 import { pageUrl, storyIndexable, storyLinks, storyUrl } from "@/lib/i18n/seo";
 import { LANGS, lang, locale, tr } from "@/lib/i18n/core";
@@ -481,6 +482,7 @@ function ArticlePage() {
           <ShareButton {...share} className="ml-auto normal-case tracking-normal" />
         </div>
 
+        {article.byline?.slug==="el-kelbys" && <PromesaBadge className="my-4" />}
         {article.category==="futbol" && !article.byline && /\bReal Madrid\b/i.test(article.title+" "+article.excerpt) && <a className="my-3 block font-semibold text-primary underline" href={lp("/corresponsales")}>{tr("Más coberturas de fútbol de nuestros corresponsales")}</a>}
         {original && <p data-story-translated className="my-3 text-sm text-muted-foreground">{tr("Traducido del español con ayuda de IA. ")}<a className="font-semibold underline underline-offset-2" href={original} lang="es" hrefLang="es">{tr("Leer el original")}</a></p>}
         {article.automated && <p className="my-3 text-sm text-muted-foreground">{tr("Resumen automatizado de información de terceros · ")}<a className="underline" href={lp("/politica-ia")}>{tr("Cómo se prepara")}</a> · <a className="underline" href={lp("/politica-de-correcciones")}>{tr("Solicitar corrección")}</a></p>}

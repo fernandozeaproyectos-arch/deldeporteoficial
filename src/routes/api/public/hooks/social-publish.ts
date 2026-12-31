@@ -17,6 +17,9 @@ async function run() {
     // Directos con Restream: detecta si un corresponsal ha empezado o terminado.
     const { syncAll } = await import("@/lib/restream.server");
     await syncAll().catch(() => console.error("[social-publish] restream sync failed"));
+    // La promesa de Kelbys: agenda y goles de Cristiano (con sus propios intervalos).
+    const { syncPromesa } = await import("@/lib/promesa.server");
+    await syncPromesa().catch(() => console.error("[social-publish] promesa sync failed"));
     return Response.json(queue, {
       headers: { "Cache-Control": "no-store" },
     });

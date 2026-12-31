@@ -10,6 +10,7 @@ import { RecentPublishedNews } from "@/components/RecentPublishedNews";
 import { hasReadyCover } from "@/lib/cover-delivery";
 import { CoverBoundary } from "@/components/CoverBoundary";
 import { useEffect, useState } from "react";
+import { PromesaBadge } from "@/components/PromesaBadge";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getHomeFeed, type ArticleRow } from "@/lib/articles.functions";
@@ -219,6 +220,7 @@ function Home() {
           </section>
         ) : (
           <>
+            <section className="mx-auto max-w-[1400px] px-4 pt-6"><PromesaBadge /></section>
             {/* HERO: slider (left) + related news (right) — equal height */}
             {sliderArticles.length > 0 && <section className="mx-auto max-w-[1400px] px-4 pt-6">
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
