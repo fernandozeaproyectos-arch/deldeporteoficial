@@ -130,8 +130,8 @@ function Studio() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {w.full
-              ? "Sube decenas de vídeos y el sistema los programa solo en Instagram y TikTok."
-              : "Sube tus vídeos: quedan programados en las redes de DelDeporte y asignados a tu perfil."}
+              ? "Publica al momento o sube decenas de vídeos y el sistema los programa solo en Instagram y TikTok."
+              : "Sube tus vídeos y publícalos al momento o prográmalos en las redes de DelDeporte. Quedan asignados a tu perfil."}
           </p>
         </div>
         <div className="flex gap-2">
@@ -536,10 +536,16 @@ function Uploader({
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span>{mb(it.size)}</span>
                     {it.duration != null && <span>· {it.duration} s</span>}
-                    {preview.dates[i] && (
-                      <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 font-semibold text-foreground">
-                        <Clock className="h-3 w-3" /> {fmt(preview.dates[i], timeZone)}
+                    {now ? (
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+                        <Zap className="h-3 w-3" /> Sale al momento
                       </span>
+                    ) : (
+                      preview.dates[i] && (
+                        <span className="inline-flex items-center gap-1 rounded bg-secondary px-1.5 py-0.5 font-semibold text-foreground">
+                          <Clock className="h-3 w-3" /> {fmt(preview.dates[i], timeZone)}
+                        </span>
+                      )
                     )}
                     {it.duration != null && it.duration > 900 && (
                       <span className="text-red-700">Instagram admite reels de hasta 15 min</span>
