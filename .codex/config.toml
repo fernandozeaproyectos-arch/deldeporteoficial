@@ -1,0 +1,3 @@
+# OAuth uses the DelDeporte editorial user's regular authentication. Never commit tokens.
+[mcp_servers.deldeporte]
+url = "https://deldeporte.com/mcp"

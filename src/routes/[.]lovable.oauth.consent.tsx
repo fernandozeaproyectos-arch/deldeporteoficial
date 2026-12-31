@@ -1,9 +1,11 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { requireAction } from "@/lib/editorial-access";
 
 export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
+  head: () => ({ meta: [{ name: "robots", content: "noindex,nofollow" }, { name: "referrer", content: "no-referrer" }] }),
   validateSearch: (s: Record<string, unknown>) => ({
     authorization_id: typeof s.authorization_id === "string" ? s.authorization_id : "",
   }),
@@ -14,7 +16,11 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
     if (!data.session) throw redirect({ to: "/auth", search: { redirect: next } });
   },
   loader: async ({ location }) => {
-    const authorizationId = new URLSearchParams(location.search).get("authorization_id")!;
+    // Verify the actual user and editorial role before showing or returning consent.
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) throw new Error("La sesión editorial no es válida.");
+    await requireAction({ supabase, userId: userData.user.id }, "writeMcp");
+    const authorizationId = new URLSearchParams(location.searchStr).get("authorization_id")!;
     const { data, error } = await (supabase.auth as any).oauth.getAuthorizationDetails(authorizationId);
     if (error) throw error;
     const immediate = data?.redirect_url ?? data?.redirect_to;
@@ -39,6 +45,17 @@ function Consent() {
 
   async function decide(approve: boolean) {
     setBusy(true);
+    if (approve) {
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (error || !data.user) throw new Error("La sesión editorial no es válida.");
+        await requireAction({ supabase, userId: data.user.id }, "writeMcp");
+      } catch {
+        setBusy(false);
+        setError("Tu cuenta no tiene permisos editoriales vigentes.");
+        return;
+      }
+    }
     const api = (supabase.auth as any).oauth;
     const { data, error } = approve
       ? await api.approveAuthorization(authorization_id)
