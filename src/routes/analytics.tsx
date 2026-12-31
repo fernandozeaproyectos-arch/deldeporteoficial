@@ -274,7 +274,6 @@ function AnalyticsPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-extrabold tracking-tight">{tr("DelDeporte Analytics")}</p>
-                      <span className="rounded-full border border-analytics-gold/60 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-analytics-gold">{tr("Beta")}</span>
                     </div>
                     <p className="mt-0.5 text-xs text-analytics-muted">{tr("Fútbol · inteligencia de datos")}</p>
                   </div>
@@ -286,9 +285,6 @@ function AnalyticsPage() {
                     <>{tr("Inteligencia avanzada ")}<span className="text-analytics-gold">{tr("detrás de cada jugada.")}</span></>
                   )}
                 </h1>
-                <p className="mt-2 max-w-2xl text-xs leading-relaxed text-analytics-muted sm:text-sm">
-                  <strong className="text-analytics-ink">{tr("Resultados confirmados, no información en vivo.")}</strong> <span className="max-[359px]:hidden">{PROVIDER_LEAGUES.has(league.id) ? tr("Temporada más reciente disponible.") : tr("Marcadores de fuentes abiertas.")}</span>
-                </p>
               </div>
               <div className="hidden flex-wrap items-center gap-2 md:flex md:justify-end">
                 <span className="rounded-full border border-analytics-line bg-analytics-panel/70 px-3 py-2 text-xs font-semibold text-analytics-muted">{tr("{0} competiciones", [ANALYTICS_LEAGUES.length])}</span>
