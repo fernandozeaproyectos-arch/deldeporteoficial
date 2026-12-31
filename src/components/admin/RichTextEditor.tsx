@@ -246,6 +246,9 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
         >
           <Film className="h-4 w-4" />
         </button>
+        {!videoSelected && /<video\b/.test(value ?? "") && (
+          <span className="ml-1 text-[11px] text-muted-foreground">Clic en un vídeo para cambiar su miniatura</span>
+        )}
         {videoSelected && (
           <button
             type="button"
@@ -327,7 +330,7 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
       </div>
       <div
         className={
-          "relative [&_video]:my-4 [&_video]:w-full [&_video]:rounded [&_img]:rounded " +
+          "relative [&_video]:my-4 [&_video]:w-full [&_video]:rounded [&_video]:pointer-events-none [&_video]:cursor-pointer [&_.ProseMirror-selectednode]:outline [&_.ProseMirror-selectednode]:outline-4 [&_.ProseMirror-selectednode]:outline-primary [&_img]:rounded " +
           (dragging ? "ring-2 ring-primary ring-inset" : "")
         }
         onDragEnter={(e) => {
