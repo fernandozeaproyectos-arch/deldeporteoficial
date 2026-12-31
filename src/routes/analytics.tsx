@@ -260,7 +260,8 @@ function AnalyticsPage() {
     <LeagueContext.Provider value={{ league: filters.league, change: changeLeague }}>
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="min-w-0 bg-analytics-bg text-analytics-ink">
+      {/* Analytics se lee siempre como consola oscura, en modo claro y oscuro: cabecera y pie siguen el modo elegido. */}
+      <main className="dark min-w-0 bg-analytics-bg text-analytics-ink">
         <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-7">
           <SportTabs current="futbol" />
           <section className="analytics-console analytics-rise relative overflow-hidden rounded-b-2xl rounded-tr-none border border-analytics-line px-4 py-4 sm:px-7 sm:py-5">
@@ -311,10 +312,10 @@ function AnalyticsPage() {
                     replace
                     resetScroll={false}
                     aria-current={active ? "page" : undefined}
-                    className={`group flex w-28 shrink-0 flex-col items-center justify-start rounded-xl border px-2 py-2.5 text-center xl:w-auto motion-safe:transition-all motion-safe:hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal ${active ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel hover:border-analytics-signal/60 hover:bg-analytics-panel-strong"}`}
+                    className={`group flex w-[5.5rem] shrink-0 flex-col items-center justify-start rounded-xl border px-1.5 py-2 text-center sm:w-28 sm:px-2 sm:py-2.5 xl:w-auto motion-safe:transition-all motion-safe:hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-analytics-signal ${active ? "border-analytics-signal bg-analytics-signal/10" : "border-analytics-line bg-analytics-panel hover:border-analytics-signal/60 hover:bg-analytics-panel-strong"}`}
                   >
                     <span className="flex flex-col items-center gap-1.5">
-                      <span className={`flex size-12 shrink-0 items-center justify-center rounded-lg border bg-white p-1.5 motion-safe:transition-transform motion-safe:group-hover:scale-110 ${active ? "border-analytics-signal" : "border-analytics-line"}`}>
+                      <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg border bg-white p-1.5 sm:size-12 motion-safe:transition-transform motion-safe:group-hover:scale-110 ${active ? "border-analytics-signal" : "border-analytics-line"}`}>
                         <LeagueLogo league={l.id} className="size-full" />
                       </span>
                       <span className="min-w-0">

@@ -332,12 +332,12 @@ function RadarSection({ data, onTeam }: { data: UsAnalytics; onTeam: (abbr: stri
         </label>
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col justify-center rounded-xl border border-analytics-line border-l-4 border-l-analytics-signal bg-analytics-panel p-4">
-          <p className="mb-2 text-xs font-bold">{SPORT_INFO[data.sport].name} · {tr(metric.label)}</p>
+        <div className="analytics-console relative flex min-w-0 flex-col justify-center self-center overflow-hidden rounded-xl border border-analytics-line border-l-8 p-5" style={{ borderLeftColor: leader.color }}>
+          <p className="mb-2 flex items-center gap-2 text-xs font-bold text-analytics-signal"><Trophy className="size-4" aria-hidden="true" />{SPORT_INFO[data.sport].name} · {tr(metric.label)}</p>
           <p className="text-xs text-analytics-muted">{tr("Primer equipo del ranking")}{metric.lower ? ` · ${tr("menos es mejor")}` : ""}</p>
           <div className="mt-3 flex items-center gap-3">
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm"><Crest team={leader} className="size-full" /></span>
-            <p className="min-w-0 font-display text-2xl leading-tight">{leader.name}</p>
+            <span className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-white p-2 shadow"><Crest team={leader} className="size-full" /></span>
+            <p className="min-w-0 font-display text-3xl leading-none">{leader.name}</p>
           </div>
           <p key={metric.id} className="analytics-pop mt-2 font-display text-6xl leading-none text-analytics-signal tabular-nums">{stat(leader.stats[metric.id], metric.digits, metric.unit)}</p>
           <p className="mt-2 text-xs text-analytics-muted">{leader.record} · {tr(leader.group)}</p>
@@ -841,7 +841,8 @@ export function UsSportPage({ sport }: { sport: UsSport }) {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="min-w-0 bg-analytics-bg text-analytics-ink">
+      {/* Analytics se lee siempre como consola oscura, en modo claro y oscuro: cabecera y pie siguen el modo elegido. */}
+      <main className="dark min-w-0 bg-analytics-bg text-analytics-ink">
         <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-7">
           <SportTabs current={sport} />
           <section className="analytics-console analytics-rise relative overflow-hidden rounded-b-2xl rounded-tr-none border border-analytics-line px-4 py-4 sm:px-7 sm:py-5">
@@ -855,7 +856,6 @@ export function UsSportPage({ sport }: { sport: UsSport }) {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-extrabold tracking-tight">{tr("DelDeporte Analytics")}</p>
-                      <span className="rounded-full border border-analytics-gold/60 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-analytics-gold">{tr("Nuevo")}</span>
                     </div>
                     <p className="mt-0.5 text-xs text-analytics-muted">{tr("{0} · inteligencia de datos", [info.name])}</p>
                   </div>

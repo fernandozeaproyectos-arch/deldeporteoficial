@@ -172,6 +172,13 @@
     --ring: #4CCB6A;
     --analytics-signal-text: #4CCB6A;
     --analytics-gold-text: #DE9300;
+    /* Re-derived here so a dark island (Analytics in light mode) gets dark panels, not the root's light ones. */
+    --analytics-bg: var(--background);
+    --analytics-panel: var(--background);
+    --analytics-panel-strong: var(--secondary);
+    --analytics-ink: var(--foreground);
+    --analytics-muted: var(--muted-foreground);
+    --analytics-line: var(--border);
     --shadow-elegant: 0 18px 50px -22px rgb(0 0 0 / 0.8);
     --tone-red: #FF9E95;
     --tone-red-soft: #3A1A1B;
@@ -187,7 +194,8 @@
     --tone-orange-soft: #38230F;
   }
   /* Official logo and crests keep their colours, so they sit on white as in the shared pictures. */
-  .dark img[alt^="DelDeporte"]:not(.theme-light *) { width: auto; border-radius: 0.5rem; background: #FFFFFF; }
+  /* Logo en modo oscuro: escala de grises en dos tonos (blanco y gris), sin recuadro blanco. */
+  .dark img[alt^="DelDeporte"]:not(.theme-light *) { width: auto; filter: grayscale(1) invert(1) brightness(1.15) contrast(1.1); }
   .dark img:is([src*="/teamlogos/"], [src*="/leaguelogos/"], [src*="api-sports.io"]):not(.theme-light *) { border-radius: 0.25rem; background: #FFFFFF; }
   .dark .analytics-console { box-shadow: inset 0 0 0 1px var(--analytics-line); }
 }

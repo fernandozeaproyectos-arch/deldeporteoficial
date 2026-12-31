@@ -130,6 +130,22 @@ function TeaserCover({ story: a, wide }: { story: Story; wide: boolean }) {
   );
 }
 
+/** Our own uploads (/api/public/media/… or a video file), not a TikTok/YouTube/Instagram link. */
+const isOwnVideo = (url: string) => url.startsWith("/api/public/media/") || /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url);
+
+/** A video file shown as a picture (its first frame) with a play button: the note opens on click, no black player. */
+function VideoThumb({ url, href, title }: { url: string; href: string; title: string }) {
+  return (
+    <a href={href} aria-label={title} className="group/thumb relative block aspect-video overflow-hidden rounded-md bg-gradient-to-br from-[#112b42] to-[#176335]">
+      <video src={url.includes("#") ? url : url + "#t=0.5"} muted playsInline preload="metadata" tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full object-cover" />
+      <span className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" aria-hidden="true" />
+      <span className="absolute left-1/2 top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 ring-2 ring-white/80 backdrop-blur-sm transition-transform group-hover/thumb:scale-110 motion-reduce:transition-none" aria-hidden="true">
+        <Play className="ml-1 size-6 fill-white text-white" />
+      </span>
+    </a>
+  );
+}
+
 /** ElKelbys at a glance for other sections: profile and three latest pieces, without live polling. */
 export function BureauPreview({ enabled }: { enabled: boolean }) {
   const found = useCorrespondent(enabled);
@@ -227,7 +243,7 @@ function Cards({
               article={{ ...a, article_type: a.video_url ? "video" : "noticia" } as any}
               coverFallback={a.video_url ? (
                 <>
-                  <VideoEmbed url={a.video_url} dispatch title={a.title} />
+                  {isOwnVideo(a.video_url) ? <VideoThumb url={a.video_url} href={lp("/noticia/" + a.slug)} title={a.title} /> : <VideoEmbed url={a.video_url} dispatch title={a.title} />}
                   <h3 className="mt-3 font-sans font-bold leading-snug tracking-tight text-[17px] break-words">
                     <a className="hover:text-primary" href={lp("/noticia/" + a.slug)}>{a.title}</a>
                   </h3>
