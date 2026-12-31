@@ -1,4 +1,5 @@
 import { tr } from "@/lib/i18n/core";
+import { PlayerPhoto } from "./PlayerPhoto";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ export function ProfileResults({ text, onPick, className = "" }: { text: string;
   return (
     <div data-profile-results className={className}>
       {data.players.length > 0 && <><p className={title}>{tr("Futbolistas")}</p>{data.players.map((p) => (
-        <Link key={p.slug} to="/jugadores/$slug" params={{ slug: p.slug }} onClick={onPick} className={row}><TeamCrest name={p.club} className="size-8" /><span className="min-w-0"><strong className="block break-words">{p.name}</strong><span className="block text-xs text-muted-foreground">{tr(LINE_NAME[p.line])} · {p.club}</span></span></Link>))}</>}
+        <Link key={p.slug} to="/jugadores/$slug" params={{ slug: p.slug }} onClick={onPick} className={row}><PlayerPhoto photo={p.photo} name={p.name} className="size-9" /><span className="min-w-0"><strong className="block break-words">{p.name}</strong><span className="block text-xs text-muted-foreground">{tr(LINE_NAME[p.line])} · {p.club}</span></span></Link>))}</>}
       {data.clubs.length > 0 && <><p className={title}>{tr("Clubes")}</p>{data.clubs.map((c) => (
         <Link key={c.slug} to="/clubes/$slug" params={{ slug: c.slug }} onClick={onPick} className={row}><TeamCrest name={c.name} className="size-8" /><span className="min-w-0"><strong className="block break-words">{c.name}</strong><span className="block text-xs text-muted-foreground">{c.league}</span></span></Link>))}</>}
       {data.leagues.length > 0 && <><p className={title}>{tr("Competiciones")}</p>{data.leagues.map((l) => (

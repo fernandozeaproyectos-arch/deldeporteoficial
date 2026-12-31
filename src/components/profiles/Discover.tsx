@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Search } from "lucide-react";
 import { TeamCrest } from "@/components/analytics/Club";
 import { CLUBS, LINE_NAME, fanName } from "@/lib/profiles/clubs";
+import { PlayerPhoto } from "./PlayerPhoto";
 import { newsPlayers } from "@/lib/profiles/profiles.functions";
 import type { PlayerCard } from "@/lib/profiles/profiles.server";
 
@@ -29,7 +30,7 @@ export function ClubStrip({ league, dark = false }: { league?: number; dark?: bo
 export function PlayerTile({ p, dark = false }: { p: PlayerCard; dark?: boolean }) {
   return (
     <Link to="/jugadores/$slug" params={{ slug: p.slug }} data-player-tile className={`group flex h-full min-w-0 items-center gap-3 rounded-xl border p-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-primary ${dark ? "border-analytics-line bg-analytics-panel-strong text-analytics-ink hover:border-analytics-gold" : "border-border bg-card text-foreground hover:border-primary"}`}>
-      <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-[#098926] font-display text-3xl leading-none text-white tabular-nums" aria-hidden="true">{p.no ?? "–"}</span>
+      <PlayerPhoto photo={p.photo} name={p.name} no={p.no} className="size-14" />
       <span className="min-w-0">
         <strong className="block break-words text-sm leading-tight">{p.name}</strong>
         <span className={`mt-0.5 flex items-center gap-1.5 text-xs ${dark ? "text-analytics-muted" : "text-muted-foreground"}`}><TeamCrest name={p.club} className="size-5" />{tr(LINE_NAME[p.line])}</span>

@@ -1764,4 +1764,5 @@ export default {
   "Chat de DelDeporte": "Chat da DelDeporte",
   "Los comentarios en YouTube le llegan a {0} en directo.": "Os comentários no YouTube chegam a {0} ao vivo.",
   "Ver ahora": "Assistir agora",
+  "Foto": "Foto",
 } satisfies Messages;

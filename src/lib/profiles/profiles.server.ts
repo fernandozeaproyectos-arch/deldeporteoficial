@@ -1,4 +1,7 @@
 import catalogJson from "./catalog.json";
+import photosJson from "./photos.json";
+const PHOTOS = (photosJson as { photos: Record<string, string> }).photos;
+const photoOf = (slug: string) => PHOTOS[slug] ?? null;
 import { CLUBS, DUELS, fanName, rivalsOf, type ClubEntry, type Line } from "./clubs";
 import { plain, score } from "./search";
 import { LEAGUE_PHASE, PROVIDER_LEAGUES, SHORT_CUPS, ANALYTICS_LEAGUES, confirmedMatches, teamGames, type Match } from "@/lib/analytics/football";
@@ -224,7 +227,7 @@ async function videos(about: (text: string, channel: string) => boolean): Promis
   return (found?.items ?? []).filter((v) => about(v.title, v.channel)).slice(0, 4);
 }
 
-const named = (p: Player) => ({ slug: p.slug, name: p.name, no: p.no, line: p.line, club: CLUBS.find((c) => c.slug === p.club)!.name });
+const named = (p: Player) => ({ slug: p.slug, name: p.name, no: p.no, photo: photoOf(p.slug), line: p.line, club: CLUBS.find((c) => c.slug === p.club)!.name });
 export type PlayerCard = ReturnType<typeof named>;
 export const storyPlayersOf = (text: string) => playersIn(text).slice(0, 4).map(named);
 let mentions: { rows: unknown; count: Map<Player, number> } | null = null;
@@ -250,7 +253,7 @@ export async function playersInNews() {
   return list;
 }
 
-const brief = (p: Player) => ({ slug: p.slug, name: p.name, age: ageOn(p.born), countries: p.countries, height: p.height, line: p.line, no: p.no });
+const brief = (p: Player) => ({ slug: p.slug, name: p.name, photo: photoOf(p.slug), age: ageOn(p.born), countries: p.countries, height: p.height, line: p.line, no: p.no });
 export type SquadRow = ReturnType<typeof brief>;
 const label = (c: ClubEntry) => ({ slug: c.slug, name: c.name, league: { id: c.league, name: leagueOf(c.league).name, slug: LEAGUE_SLUGS[c.league]! } });
 const MIN_STORIES = 3;
@@ -269,6 +272,22 @@ async function buildClub(slug: string) {
 }
 export type ClubProfile = NonNullable<Awaited<ReturnType<typeof buildClub>>>;
 
+const credits = new Map<string, { author: string; license: string } | null>();
+/** Autor y licencia de la foto en Wikimedia Commons, para el crédito en la ficha. */
+async function photoCredit(path: string) {
+  if (credits.has(path)) return credits.get(path)!;
+  const strip = (h?: string) => (h ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  try {
+    const r = await fetch("https://commons.wikimedia.org/w/api.php?" + new URLSearchParams({ action: "query", format: "json", formatversion: "2", prop: "imageinfo", iiprop: "extmetadata", titles: "File:" + path.split("/").pop()!.replace(/_/g, " ") }), { headers: { "user-agent": "DelDeporte/1.0 (https://deldeporte.com)" }, signal: AbortSignal.timeout(4000) });
+    const m = r.ok ? ((await r.json()) as { query?: { pages?: { imageinfo?: { extmetadata?: Record<string, { value?: string }> }[] }[] } }).query?.pages?.[0]?.imageinfo?.[0]?.extmetadata : null;
+    const v = m ? { author: strip(m.Artist?.value).slice(0, 80) || "Wikimedia Commons", license: strip(m.LicenseShortName?.value) } : null;
+    if (v) credits.set(path, v);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
 async function buildPlayer(slug: string) {
   const p = bySlug.get(slug);
   if (!p) return null;
@@ -281,8 +300,9 @@ async function buildPlayer(slug: string) {
   ]);
   const squad = squadOf(p.club);
   const figures = squad && nearlyComplete(p.club) ? squadFigures(squad) : null;
+  const photo = photoOf(p.slug);
   return {
-    ...p, age: ageOn(p.born), clubInfo: label(c), retrieved: RETRIEVED, squadDate: catalog.clubs[p.club]!.squadDate,
+    ...p, photo, photoCredit: photo ? await photoCredit(photo) : null, age: ageOn(p.born), clubInfo: label(c), retrieved: RETRIEVED, squadDate: catalog.clubs[p.club]!.squadDate,
     squadAge: figures?.age ?? null, others: [...count].filter(([x]) => x.line === p.line && x.club !== p.club && x.confirmed).sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name)).slice(0, 6).map(([x]) => named(x)), mates: (squad ?? []).filter((x) => x.line === p.line && x.slug !== p.slug).map(brief),
     clubStats: club?.stats ? { recent: club.stats.recent, next: club.stats.next, planned: club.stats.planned, power: club.stats.power, table: club.stats.table && { position: club.stats.table.position, teams: club.stats.table.teams, points: club.stats.table.points, played: club.stats.table.played }, last: club.stats.last } : null,
     stories: stories.slice(0, 6), storyCount: stories.length, videos: clips,
@@ -369,7 +389,7 @@ export function searchProfiles(query: string) {
   const top = <T>(list: T[], names: (x: T) => string[], n: number) => list.map((x) => ({ x, s: score(query, names(x)) })).filter((r) => r.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((r) => r.x);
   return {
     clubs: top(CLUBS, (c) => [c.name, c.slug.replace(/-/g, " "), ...c.alias], 4).map((c) => ({ slug: c.slug, name: c.name, league: leagueOf(c.league).name })),
-    players: top([...bySlug.values()], (p) => [p.name, ...(p.full ? [p.full] : [])], 5).map((p) => ({ slug: p.slug, name: p.name, line: p.line, club: CLUBS.find((c) => c.slug === p.club)!.name })),
+    players: top([...bySlug.values()], (p) => [p.name, ...(p.full ? [p.full] : [])], 5).map((p) => ({ slug: p.slug, name: p.name, photo: photoOf(p.slug), line: p.line, club: CLUBS.find((c) => c.slug === p.club)!.name })),
     leagues: top([...ANALYTICS_LEAGUES], (l) => [l.name, l.region], 2).map((l) => ({ slug: LEAGUE_SLUGS[l.id]!, name: l.name })),
   };
 }

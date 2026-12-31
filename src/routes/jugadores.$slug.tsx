@@ -1,6 +1,7 @@
 import { countryName, locale, tr } from "@/lib/i18n/core";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { TeamCrest } from "@/components/analytics/Club";
+import { photoPage, photoSrc } from "@/components/profiles/PlayerPhoto";
 import { PlannedMatches } from "@/components/analytics/PlannedMatches";
 import { Career } from "@/components/profiles/Career";
 import { Crumbs, Figure, Frame, NextMatches, Notice, Sources, Stories, Videos, crumbGraph, heading, link, panel, plural, profileHead } from "@/components/profiles/Parts";
@@ -48,7 +49,18 @@ function PlayerPage() {
     <Frame>
       <Crumbs items={[{ name: tr("Clubes"), to: "/clubes" }, { name: club.name, to: "/clubes/" + club.slug }, { name: d.name }]} />
       <section data-player-hero className="analytics-console relative mt-3 min-w-0 overflow-hidden rounded-2xl border border-analytics-line p-4 sm:p-7">
-        {d.no && <span aria-hidden="true" className="pointer-events-none !absolute -right-1 -top-4 font-display text-[9rem] leading-none text-white/10 sm:right-6 sm:text-[17rem]">{d.no}</span>}
+        {d.no && !d.photo && <span aria-hidden="true" className="pointer-events-none !absolute -right-1 -top-4 font-display text-[9rem] leading-none text-white/10 sm:right-6 sm:text-[17rem]">{d.no}</span>}
+        {d.photo && (
+          <figure className="relative float-right mb-3 ml-4 w-28 sm:w-56">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-xl border-2 border-analytics-gold bg-[#0E1217] shadow-2xl">
+              <img src={photoSrc(d.photo, 500)} alt={d.name} className="size-full object-cover object-[50%_15%]" />
+              {d.no && <span className="absolute bottom-0 right-0 rounded-tl-lg bg-[#098926] px-2 font-display text-2xl leading-tight text-white tabular-nums sm:text-4xl" aria-hidden="true">{d.no}</span>}
+            </div>
+            <figcaption className="mt-1 text-[10px] leading-tight text-analytics-muted">
+              {tr("Foto")}: <a href={photoPage(d.photo)} target="_blank" rel="noopener noreferrer" className="underline">{d.photoCredit ? `${d.photoCredit.author}${d.photoCredit.license ? ", " + d.photoCredit.license : ""}` : "Wikimedia Commons"}</a>
+            </figcaption>
+          </figure>
+        )}
         <Link to="/clubes/$slug" params={{ slug: club.slug }} className="inline-flex items-center gap-2 text-sm font-bold text-analytics-gold underline underline-offset-2"><TeamCrest name={club.name} className="size-9" />{club.name}</Link>
         <h1 className="mt-3 max-w-[85%] break-words font-display text-5xl font-normal leading-[0.95] tracking-wide sm:text-8xl">{d.name}</h1>
         <p className="mt-2 text-sm font-semibold sm:text-base">{[tr(LINE_NAME[d.line]), d.no && tr("Dorsal {0}", [d.no]), tr("{0} años", [d.age])].filter(Boolean).join(" · ")}</p>

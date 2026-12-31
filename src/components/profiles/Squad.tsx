@@ -1,4 +1,5 @@
 import { countryName, tr } from "@/lib/i18n/core";
+import { PlayerPhoto } from "./PlayerPhoto";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { LINES, type Line } from "@/lib/profiles/clubs";
@@ -43,7 +44,7 @@ export function Squad({ players }: { players: SquadRow[] }) {
 export function PlayerRow({ p }: { p: SquadRow }) {
   return (
     <Link to="/jugadores/$slug" params={{ slug: p.slug }} data-player className="group flex min-h-16 min-w-0 items-center gap-3 rounded-xl border border-analytics-line bg-analytics-panel-strong p-2.5 transition-colors hover:border-analytics-signal focus-visible:outline-2 focus-visible:outline-analytics-signal">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#0E1217] font-display text-2xl leading-none text-white tabular-nums" aria-label={p.no ? tr("Dorsal {0}", [p.no]) : undefined}>{p.no ?? "–"}</span>
+      <PlayerPhoto photo={p.photo} name={p.name} no={p.no} className="size-12" tone="dark" />
       <span className="min-w-0">
         <strong className="block break-words text-[15px] leading-tight group-hover:text-analytics-signal">{p.name}</strong>
         <span className="block text-xs text-analytics-muted">{[countryName(p.countries[0]), tr("{0} años", [p.age]), p.height && `${(p.height / 100).toFixed(2)} m`].filter(Boolean).join(" · ")}</span>
