@@ -5,6 +5,9 @@ on:
     paths:
       - 'src/lib/mcp/**'
       - 'src/routes/noticia.$slug.tsx'
+      - 'src/routes/auth.tsx'
+      - 'src/routes/*oauth.consent.tsx'
+      - 'src/lib/editorial-auth-return.ts'
       - 'tests/**'
       - 'package.json'
       - 'bun.lock'
@@ -31,7 +34,7 @@ jobs:
       - name: Instalar dependencias fijadas
         run: bun install --frozen-lockfile
       - name: Pruebas de reglas editoriales
-        run: node --test tests/codex-editorial-draft.test.mjs
+        run: node --experimental-strip-types --test tests/codex-editorial-draft.test.mjs tests/editorial-auth-return.test.mjs
       - name: Pruebas de integracion y permisos
         run: bun test tests/editorial-integration.test.ts
       - name: Compilar portal completo sin desplegar

@@ -4,7 +4,7 @@ El servicio MCP editorial está disponible en `https://deldeporte.com/mcp`. Usa 
 
 ## Activar la conexión
 
-Con el proyecto abierto y de confianza, abre Codex, comprueba `codex mcp list` y ejecuta `codex mcp login deldeporte`. Si tu instalación no carga la configuración del proyecto, usa `codex mcp add deldeporte --url https://deldeporte.com/mcp` y luego completa la autenticación. Inicia sesión con tu cuenta autorizada de DelDeporte. No pegues contraseñas, tokens ni claves privadas en los prompts ni en Git.
+Con el proyecto abierto y de confianza, abre Codex, comprueba `codex mcp list` y ejecuta `codex mcp login deldeporte`. Si tu instalación no carga la configuración del proyecto, usa `codex mcp add deldeporte --url https://deldeporte.com/mcp` y luego completa la autenticación. Inicia sesión con tu cuenta autorizada de DelDeporte. En el flujo de consentimiento editorial exclusivamente, usa correo y contraseña o solicita un acceso de correo para una cuenta existente, sin el proveedor social de Lovable. El acceso por correo depende de que Supabase permita este método para tu cuenta y de su configuración de SMTP y URLs permitidas; debe autorizar el retorno a `/auth` con el parámetro `redirect`. El servicio de producción debe desplegar esta versión antes de probar la conexión. La pantalla de consentimiento vuelve a verificar los permisos editoriales y conserva `authorization_id` al iniciar sesión. No pegues contraseñas, tokens ni claves privadas en los prompts ni en Git.
 
 ## Flujo editorial
 

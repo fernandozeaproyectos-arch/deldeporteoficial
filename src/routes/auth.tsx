@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { safeAuthReturn, isEditorialConsentReturn, editorialEmailReturn } from "@/lib/editorial-auth-return";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -13,13 +14,14 @@ function hasTicket() {
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
-    redirect: typeof s.redirect === "string" ? s.redirect : "/",
+    redirect: safeAuthReturn(s.redirect),
   }),
 
   head: () => ({
     meta: [
       { title: "Inicia sesión — DelDeporte.com" },
       { name: "robots", content: "noindex,follow" },
+      { name: "referrer", content: "no-referrer" },
       { name: "description", content: "Accede al chat en vivo de DelDeporte.com con tu correo o cuenta de Google." },
     ],
   }),
@@ -27,9 +29,9 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const { redirect: requested } = Route.useSearch();
+  const { redirect: requested = "/" } = Route.useSearch();
   const redirect = requested === "/" && typeof window !== "undefined" && hasTicket() ? "/mi-redaccion" : requested;
-  const navigate = useNavigate();
+  const editorial = isEditorialConsentReturn(redirect);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,6 +39,8 @@ function AuthPage() {
   const [team, setTeam] = useState("");
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const [code, setCode] = useState("");
 
   useEffect(() => {
     let pending: number | undefined;
@@ -47,7 +51,7 @@ function AuthPage() {
       } else if (pending === undefined && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
         // Leave the auth callback before the protected route calls getUser().
         pending = window.setTimeout(() => {
-          void navigate({ to: redirect as any, replace: true });
+          window.location.replace(safeAuthReturn(redirect));
         }, 0);
       }
     });
@@ -55,9 +59,10 @@ function AuthPage() {
       window.clearTimeout(pending);
       sub.subscription.unsubscribe();
     };
-  }, [navigate, redirect]);
+  }, [redirect]);
 
   async function handleGoogle() {
+    if (editorial) return;
     setOauthLoading(true);
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
@@ -79,7 +84,7 @@ function AuthPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      if (mode === "signup") {
+      if (mode === "signup" && !editorial) {
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -101,19 +106,56 @@ function AuthPage() {
     }
   }
 
+  async function sendEditorialEmail() {
+    if (!editorial || !email.trim() || loading) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: editorialEmailReturn(window.location.origin, redirect),
+        },
+      });
+      if (error) throw error;
+      setEmailSent(true);
+      toast.success("Revisa tu correo para continuar.");
+    } catch {
+      toast.error("No se pudo enviar el acceso. Verifica tu correo o usa tu contraseña.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function verifyEditorialCode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editorial || !emailSent || loading) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim(), token: code.trim(), type: "email",
+      });
+      if (error) throw error;
+    } catch {
+      toast.error("No se pudo verificar el código. Revisa el correo o solicita otro.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="mx-auto flex max-w-md flex-col px-4 py-10">
         <img src={logoVertical.url} alt="DelDeporte.com" className="mx-auto mb-6 h-36 w-full object-contain sm:h-44" />
         <h1 className="font-display text-3xl uppercase tracking-wide">
-          {mode === "signin" ? "Iniciar sesión" : "Únete al chat"}
+          {editorial ? "Acceso editorial" : mode === "signin" ? "Iniciar sesión" : "Únete al chat"}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Participa en el chat en vivo, comenta y debate con miles de aficionados.
+          {editorial ? "Inicia sesión con tu cuenta editorial existente para autorizar la conexión con Codex." : "Participa en el chat en vivo, comenta y debate con miles de aficionados."}
         </p>
 
-        <button
+        {!editorial && <><button
           type="button"
           onClick={handleGoogle}
           disabled={oauthLoading}
@@ -124,10 +166,10 @@ function AuthPage() {
 
         <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-widest text-muted-foreground">
           <span className="h-px flex-1 bg-border" /> o con correo <span className="h-px flex-1 bg-border" />
-        </div>
+        </div></>}
 
-        <form onSubmit={handleEmail} className="space-y-3">
-          {mode === "signup" && (
+        <form onSubmit={handleEmail} className={editorial ? "mt-6 space-y-3" : "space-y-3"}>
+          {mode === "signup" && !editorial && (
             <>
               <input
                 type="text"
@@ -149,14 +191,16 @@ function AuthPage() {
           )}
           <input
             type="email"
+            autoComplete="email"
             required
             placeholder="Correo electrónico"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => { setEmail(e.target.value); setEmailSent(false); setCode(""); }}
             className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           />
           <input
             type="password"
+            autoComplete={editorial || mode === "signin" ? "current-password" : "new-password"}
             required
             minLength={6}
             placeholder="Contraseña"
@@ -169,17 +213,32 @@ function AuthPage() {
             disabled={loading}
             className="w-full rounded-md bg-primary px-4 py-2.5 text-sm font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
           >
-            {loading ? "Procesando…" : mode === "signin" ? "Entrar" : "Crear cuenta"}
+            {loading ? "Procesando…" : editorial || mode === "signin" ? "Entrar" : "Crear cuenta"}
           </button>
         </form>
 
-        <button
+        {editorial && <div className="mt-4 space-y-3">
+          <button type="button" onClick={sendEditorialEmail} disabled={loading || !email.trim()}
+            className="w-full rounded-md border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">
+            {emailSent ? "Reenviar acceso por correo" : "Recibir acceso por correo (sin contraseña)"}
+          </button>
+          {emailSent && <form onSubmit={verifyEditorialCode} className="space-y-3">
+            <p className="text-sm text-muted-foreground">Abre el enlace del correo en este navegador o, si recibiste un código, introdúcelo aquí.</p>
+            <input type="text" autoComplete="one-time-code" inputMode="numeric" value={code}
+              onChange={(e) => setCode(e.target.value)} required placeholder="Código de acceso"
+              className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm" />
+            <button type="submit" disabled={loading || !code.trim()}
+              className="w-full rounded-md border px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Verificar código</button>
+          </form>}
+          <p className="text-xs text-muted-foreground">No se crearán cuentas nuevas ni se modificarán tus permisos.</p>
+        </div>}
+        {!editorial && <button
           type="button"
           onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
           className="mt-4 text-center text-sm text-muted-foreground hover:text-primary"
         >
           {mode === "signin" ? "¿No tienes cuenta? Regístrate" : "¿Ya tienes cuenta? Inicia sesión"}
-        </button>
+        </button>}
       </main>
       <SiteFooter />
     </div>
