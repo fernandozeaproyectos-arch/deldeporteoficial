@@ -844,7 +844,7 @@ export function UsSportPage({ sport }: { sport: UsSport }) {
       <main className="min-w-0 bg-analytics-bg text-analytics-ink">
         <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-7">
           <SportTabs current={sport} />
-          <section className="analytics-console analytics-rise relative overflow-hidden rounded-2xl border border-analytics-line px-4 py-4 sm:px-7 sm:py-5">
+          <section className="analytics-console analytics-rise relative overflow-hidden rounded-b-2xl rounded-tr-none border border-analytics-line px-4 py-4 sm:px-7 sm:py-5">
             <HeroField sport={sport} />
             <div className="relative grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0">
