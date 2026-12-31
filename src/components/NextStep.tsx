@@ -20,7 +20,11 @@ const NEXT: Record<Step, { to: To; title: string; text: string; Icon: typeof Rad
   calendario: { to: "/analytics", title: "Anticípate con Analytics", text: "Rachas, radar y comparador para los próximos partidos.", Icon: ChartNoAxesCombined },
 };
 
-export function NextStep({ current }: { current: Step }) {
+/** Pages that understand ?liga=: the reader's league travels with them. */
+const KEEPS_LEAGUE = new Set<To>(["/resultados", "/posiciones", "/calendario"]);
+
+export function NextStep({ current, liga }: { current: Step; liga?: number | null }) {
+  const keep = (to: To) => (liga && KEEPS_LEAGUE.has(to) ? { liga } : {});
   const next = NEXT[current];
   const index = STEPS.findIndex((s) => s.id === current);
   return (
@@ -31,6 +35,7 @@ export function NextStep({ current }: { current: Step }) {
             {i > 0 && <span aria-hidden="true" className={`h-px w-3 shrink-0 sm:w-6 ${i <= index ? "bg-primary" : "bg-border"}`} />}
             <Link
               to={s.to}
+              search={keep(s.to) as never}
               aria-current={s.id === current ? "page" : undefined}
               className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 transition-colors ${
                 s.id === current ? "bg-primary text-primary-foreground" : i < index ? "text-primary-text hover:bg-secondary" : "hover:bg-secondary hover:text-foreground"
@@ -44,6 +49,7 @@ export function NextStep({ current }: { current: Step }) {
       </ol>
       <Link
         to={next.to}
+        search={keep(next.to) as never}
         className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary sm:p-5"
       >
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary-text">

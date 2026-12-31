@@ -1,6 +1,5 @@
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
 import { locale, tr } from "@/lib/i18n/core";
-import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -10,6 +9,7 @@ import { LeagueAnalytics } from "@/components/analytics/AnalyticsLink";
 import { shortTeamName } from "@/lib/team-names";
 import { LEAGUE_ORDER as ORDER, LEAGUE_NAMES as NAMES, fixtureLeague, leagueLogo } from "@/lib/football-leagues";
 import { NextStep } from "@/components/NextStep";
+import { leagueSearch } from "@/lib/football-leagues";
 
 type Row = {
   group: string | null; rank: number; team: string; logo: string | null;
@@ -28,6 +28,7 @@ const standingsQuery = queryOptions({
 });
 
 export const Route = createFileRoute("/posiciones")({
+  validateSearch: leagueSearch,
   loader: ({ context }) => context.queryClient.ensureQueryData(standingsQuery).catch(() => null),
   head: () => {
     const url = "https://deldeporte.com/posiciones";
@@ -62,7 +63,10 @@ function fmt(iso: string) {
 
 function StandingsPage() {
   const { data: all } = useSuspenseQuery(standingsQuery);
-  const [sel, setSel] = useState<number | null>(262);
+  const { liga } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const sel: number | null = liga ?? 262;
+  const setSel = (id: number) => navigate({ search: { liga: id }, replace: true, resetScroll: false });
   const data = all.filter((s) => (sel === null ? s.league_id === ORDER[0] : s.league_id === sel));
   const box = (active: boolean) =>
     `flex flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center text-xs font-semibold transition-colors ${active ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/60"}`;
@@ -146,7 +150,7 @@ function StandingsPage() {
             </section>
           );
         })}
-        <NextStep current="posiciones" />
+        <NextStep current="posiciones" liga={sel} />
       </div>
       <SiteFooter />
     </div>

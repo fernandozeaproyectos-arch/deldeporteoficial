@@ -5,11 +5,12 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FootballFixtures, fixturesQuery } from "@/components/FootballFixtures";
 import { Calendar } from "lucide-react";
-import { useState } from "react";
 import { LeagueSelector } from "@/components/LeagueSelector";
 import { NextStep } from "@/components/NextStep";
+import { leagueSearch } from "@/lib/football-leagues";
 
 export const Route = createFileRoute("/calendario")({
+  validateSearch: leagueSearch,
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(fixturesQuery("board")).catch(() => null),
@@ -44,7 +45,10 @@ export const Route = createFileRoute("/calendario")({
 });
 
 function CalendarPage() {
-  const [leagueId, setLeagueId] = useState<number | null>(null);
+  const { liga } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const leagueId = liga ?? null;
+  const setLeagueId = (id: number | null) => navigate({ search: id ? { liga: id } : {}, replace: true, resetScroll: false });
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -58,7 +62,7 @@ function CalendarPage() {
         <div className="mt-6 rounded-xl border border-border bg-card p-3">
           <FootballFixtures mode="calendar" leagueId={leagueId} />
         </div>
-        <NextStep current="calendario" />
+        <NextStep current="calendario" liga={leagueId} />
       </div>
       <SiteFooter />
     </div>

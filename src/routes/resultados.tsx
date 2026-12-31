@@ -5,12 +5,13 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FootballFixtures, LiveBoard, fixturesQuery, useBoard } from "@/components/FootballFixtures";
 import { isLive } from "@/lib/football";
-import { useState } from "react";
 import { LeagueSelector } from "@/components/LeagueSelector";
 import { filterByLeague } from "@/lib/football-leagues";
 import { NextStep } from "@/components/NextStep";
+import { leagueSearch } from "@/lib/football-leagues";
 
 export const Route = createFileRoute("/resultados")({
+  validateSearch: leagueSearch,
   // Precarga en el servidor: el HTML inicial ya trae los resultados.
   loader: ({ context }) =>
     Promise.all([
@@ -46,7 +47,10 @@ export const Route = createFileRoute("/resultados")({
 });
 
 function ResultsPage() {
-  const [leagueId, setLeagueId] = useState<number | null>(null);
+  const { liga } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const leagueId = liga ?? null;
+  const setLeagueId = (id: number | null) => navigate({ search: id ? { liga: id } : {}, replace: true, resetScroll: false });
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -63,7 +67,7 @@ function ResultsPage() {
             <FootballFixtures mode="results" leagueId={leagueId} />
           </div>
         </section>
-        <NextStep current="resultados" />
+        <NextStep current="resultados" liga={leagueId} />
       </div>
       <SiteFooter />
     </div>

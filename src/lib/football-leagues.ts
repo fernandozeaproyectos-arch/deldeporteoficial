@@ -9,3 +9,8 @@ export const fixtureLeague = (id: number) => (id === 242 ? 239 : id);
 export function filterByLeague<T extends { league_id: number }>(fixtures: T[], leagueId: number | null): T[] {
   return leagueId === null ? fixtures : fixtures.filter((fixture) => fixture.league_id === fixtureLeague(leagueId));
 }
+/** League carried in the address (?liga=140) so Resultados, Posiciones and Calendario keep the reader's choice. */
+export function leagueSearch(search: Record<string, unknown>): { liga?: number } {
+  const n = Number(search.liga);
+  return Number.isInteger(n) && LEAGUE_ORDER.includes(n) ? { liga: n } : {};
+}
