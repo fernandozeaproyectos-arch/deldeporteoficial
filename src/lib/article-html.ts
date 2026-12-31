@@ -25,11 +25,16 @@ export function sanitizeArticleHtml(html: string) {
       track: ["src", "kind", "label", "srclang", "default"],
     },
     transformTags: {
-      video: sanitizeHtml.simpleTransform("video", {
-        controls: "controls",
-        preload: "none",
-        playsinline: "playsinline",
-      }),
+      // Sin miniatura propia, el navegador muestra el primer fotograma (#t) en vez de un recuadro negro.
+      video: (tagName, attribs) => {
+        const attrs: Record<string, string> = { ...attribs, controls: "controls", playsinline: "playsinline" };
+        if (attribs.poster) attrs.preload = "none";
+        else {
+          attrs.preload = "metadata";
+          if (attribs.src && !/#t=/.test(attribs.src)) attrs.src = `${attribs.src}#t=0.1`;
+        }
+        return { tagName, attribs: attrs };
+      },
     },
     allowedSchemes: ["https", "http"],
     allowedSchemesByTag: {

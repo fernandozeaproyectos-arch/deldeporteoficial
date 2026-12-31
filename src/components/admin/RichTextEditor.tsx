@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { articleVideoUploadGrant } from "@/lib/article-media.functions";
 import { mediaKind, uploadArticleImage, uploadArticleVideo } from "@/lib/article-media";
+import { videoFrameFile } from "@/lib/video-poster";
 
 type Upload = { id: string; name: string; progress: number };
 
@@ -36,8 +37,10 @@ type Props = {
 };
 
 export function RichTextEditor({ value, onChange, placeholder }: Props) {
+  const [videoSelected, setVideoSelected] = useState(false);
   const editor = useEditor({
     immediatelyRender: false,
+    onSelectionUpdate: ({ editor }) => setVideoSelected(editor.isActive("video")),
     extensions: [
       StarterKit.configure({ heading: { levels: [2, 3] } }),
       Link.configure({ openOnClick: false, autolink: true }),
@@ -76,6 +79,7 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
   const [dragging, setDragging] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
+  const posterInput = useRef<HTMLInputElement>(null);
 
   async function uploadFiles(files: File[], at?: number) {
     if (!editor) return;
@@ -92,11 +96,16 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
         setUploads((u) => u.map((x) => (x.id === id ? { ...x, progress } : x)));
       setUploads((u) => [...u, { id, name: file.name, progress: 0 }]);
       try {
+        // Vídeo: además se saca un fotograma como miniatura (si falla, el vídeo se inserta igual).
+        const poster =
+          kind === "video"
+            ? videoFrameFile(file).then((f) => (f ? uploadArticleImage(f) : null)).catch(() => null)
+            : Promise.resolve(null);
         const src =
           kind === "image"
             ? await uploadArticleImage(file)
             : await uploadArticleVideo(file, (data) => grantFn({ data }), bump);
-        insertMedia(editor, kind, src, at);
+        insertMedia(editor, kind, src, at, (await poster) ?? undefined);
         if (at != null) at = undefined;
         toast.success(kind === "image" ? "Imagen insertada" : "Vídeo insertado");
       } catch (e) {
@@ -237,6 +246,34 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
         >
           <Film className="h-4 w-4" />
         </button>
+        {videoSelected && (
+          <button
+            type="button"
+            title="Cambiar la miniatura del vídeo seleccionado"
+            className="rounded border px-2 py-1 text-xs font-semibold text-primary hover:bg-muted"
+            onClick={() => posterInput.current?.click()}
+          >
+            Miniatura del vídeo
+          </button>
+        )}
+        <input
+          ref={posterInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          onChange={async (e) => {
+            const f = e.currentTarget.files?.[0];
+            e.currentTarget.value = "";
+            if (!f) return;
+            try {
+              const poster = await uploadArticleImage(f);
+              editor.chain().focus().updateAttributes("video", { poster }).run();
+              toast.success("Miniatura actualizada");
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : "No se pudo subir la miniatura");
+            }
+          }}
+        />
         <input
           ref={imageInput}
           type="file"
@@ -338,9 +375,9 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
   );
 }
 
-function insertMedia(editor: Editor, kind: "image" | "video", src: string, at?: number) {
+function insertMedia(editor: Editor, kind: "image" | "video", src: string, at?: number, poster?: string) {
   const node =
-    kind === "image" ? { type: "image", attrs: { src } } : { type: "video", attrs: { src } };
+    kind === "image" ? { type: "image", attrs: { src } } : { type: "video", attrs: { src, poster: poster ?? null } };
   const chain = editor.chain().focus();
   (at != null ? chain.insertContentAt(at, node) : chain.insertContent(node)).run();
 }
