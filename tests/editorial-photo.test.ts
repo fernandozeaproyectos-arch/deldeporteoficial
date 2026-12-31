@@ -31,6 +31,6 @@ test("editorial markup preserved without executable attributes or arbitrary embe
   expect(html).toContain('colspan="2"');
   expect(html).toContain("https://example.invalid/a.mp4");
   expect(html).toContain("/captions.vtt");
-  expect(html).toContain('preload="none"');
+  expect(html).toContain('preload="metadata"'); // sin miniatura: se ve el primer fotograma
   expect(html).not.toMatch(/autoplay|onerror|iframe/);
 });

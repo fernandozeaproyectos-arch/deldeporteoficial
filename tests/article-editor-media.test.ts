@@ -22,7 +22,7 @@ describe("Imágenes y vídeos en el cuerpo de la noticia", () => {
       '<img src="https://www.deldeporte.com/api/public/article-image?path=abc"',
     );
     expect(clean).toMatch(
-      /<video src="https:\/\/xyz\.supabase\.co\/storage\/v1\/object\/public\/article-videos\/u\/v\.mp4"[^>]*controls/,
+      /<video src="https:\/\/xyz\.supabase\.co\/storage\/v1\/object\/public\/article-videos\/u\/v\.mp4#t=0\.1"[^>]*controls/,
     );
     expect(clean).not.toContain("<script");
   });
