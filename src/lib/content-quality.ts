@@ -613,6 +613,26 @@ function hasProtagonist(text: string): boolean {
   return words.slice(1).some((w) => /^[A-ZÁÉÍÓÚÑ][\p{L}'’.-]{2,}$/u.test(w.replace(/[^\p{L}'’.-]/gu, "")));
 }
 
+/**
+ * Titulares de cita que el medio dejó abiertos ('Arbeloa: "Soy un luchador.'): si hay UNA sola
+ * comilla de apertura y la cita llega al final, se cierra. No inventa texto ni toca otros casos.
+ */
+export function closeDanglingQuote(text: string): string {
+  const t = text.trim();
+  const straight = (t.match(/"/g) ?? []).length;
+  const open = (t.match(/[“«]/g) ?? []).length;
+  const close = (t.match(/[”»]/g) ?? []).length;
+  const fix = (mark: string, end: string) => {
+    const i = t.lastIndexOf(mark);
+    const quote = t.slice(i + 1).trim();
+    if (i < 0 || quote.split(/\s+/).length < 2) return t;
+    return t.replace(/[.\s]+$/, "") + end;
+  };
+  if (straight === 1 && !open && !close) return fix('"', '"');
+  if (open === 1 && !close && !straight) return fix(t.includes("«") ? "«" : "“", t.includes("«") ? "»" : "”");
+  return t;
+}
+
 function hasUnbalancedQuotes(text: string): boolean {
   const straight = (text.match(/"/g) ?? []).length;
   const open = (text.match(/[“«]/g) ?? []).length;
@@ -645,6 +665,7 @@ export function reviewHeadline(raw: string, opts: { minLength?: number; preserve
     .trim();
   text = collapseRepeatedHeadline(text);
   if (!opts.preserveComplete) text = polishHeadline(text, 110);
+  text = closeDanglingQuote(text);
 
   const reasons: string[] = [];
   if (!text || text.length < (opts.minLength ?? 45)) reasons.push(`Título demasiado corto (debe tener entre ${opts.minLength ?? 45} y 110 caracteres).`);
