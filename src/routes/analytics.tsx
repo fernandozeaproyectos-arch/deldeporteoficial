@@ -45,6 +45,7 @@ import { isStale, LEAGUE_SLUGS, leagueBySlug } from "@/lib/analytics/leagues";
 import type { FirstAnalysis } from "@/lib/analytics/first-analysis";
 import type { TitleRace } from "@/lib/analytics/page.functions";
 import { LeagueSummary, TitleRaces } from "@/components/analytics/LeagueSummary";
+import { SportTabs } from "@/components/analytics/SportTabs";
 
 /** Frame shared by /analytics and /analytics/<liga>: it stays mounted between
  * competitions. Titles, canonicals and first data live in the child routes. */
@@ -261,6 +262,7 @@ function AnalyticsPage() {
       <SiteHeader />
       <main className="min-w-0 bg-analytics-bg text-analytics-ink">
         <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-7">
+          <SportTabs current="futbol" />
           <section className="analytics-console analytics-rise relative overflow-hidden rounded-2xl border border-analytics-line px-4 py-4 sm:px-7 sm:py-5">
             <HeroPitch key={filters.league} />
             <div className="relative grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto]">

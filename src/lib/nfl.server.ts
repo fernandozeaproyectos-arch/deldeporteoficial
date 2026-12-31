@@ -152,7 +152,7 @@ export async function nflCoverSides(teams: NflTeam[]): Promise<CoverSide[]> {
   return Promise.all(
     teams.map(async (team) => {
       const [photo, logo, f] = await Promise.all([
-        fetchAsDataUrl(commonsThumb(team.photo, 1200), "cover", two ? 600 : 744, 675, 0.25).catch(() => null),
+        fetchAsDataUrl(commonsThumb(team.photo, 1280), "cover", two ? 600 : 744, 675, 0.25).catch(() => null),
         fetch(`https://wsrv.nl/?url=${encodeURIComponent(nflLogo(team.abbr))}&w=300&h=300&fit=contain&output=png`, { signal: AbortSignal.timeout(10_000) })
           .then(async (r) => (r.ok ? `data:image/png;base64,${Buffer.from(await r.arrayBuffer()).toString("base64")}` : null))
           .catch(() => null),

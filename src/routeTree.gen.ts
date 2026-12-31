@@ -61,6 +61,9 @@ import { Route as AuthenticatedMisEstadisticasRouteImport } from './routes/_auth
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AnalyticsIndexRouteImport } from './routes/analytics.index'
 import { Route as AnalyticsLigaRouteImport } from './routes/analytics.$liga'
+import { Route as AnalyticsMlbRouteImport } from './routes/analytics_.mlb'
+import { Route as AnalyticsNbaRouteImport } from './routes/analytics_.nba'
+import { Route as AnalyticsNflRouteImport } from './routes/analytics_.nfl'
 import { Route as ApiDispatchUploadRouteImport } from './routes/api/dispatch-upload'
 import { Route as ArchivoSitemapPageRouteImport } from './routes/archivo-sitemap.$page'
 import { Route as AutorStevenCudrizRouteImport } from './routes/autor.steven-cudriz'
@@ -394,6 +397,21 @@ const AnalyticsLigaRoute = AnalyticsLigaRouteImport.update({
   id: '/$liga',
   path: '/$liga',
   getParentRoute: () => AnalyticsRoute,
+} as any)
+const AnalyticsMlbRoute = AnalyticsMlbRouteImport.update({
+  id: '/analytics_/mlb',
+  path: '/analytics/mlb',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnalyticsNbaRoute = AnalyticsNbaRouteImport.update({
+  id: '/analytics_/nba',
+  path: '/analytics/nba',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnalyticsNflRoute = AnalyticsNflRouteImport.update({
+  id: '/analytics_/nfl',
+  path: '/analytics/nfl',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDispatchUploadRoute = ApiDispatchUploadRouteImport.update({
   id: '/api/dispatch-upload',
@@ -823,6 +841,9 @@ export interface FileRoutesByFullPath {
   '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/analytics/$liga': typeof AnalyticsLigaRoute
+  '/analytics/mlb': typeof AnalyticsMlbRoute
+  '/analytics/nba': typeof AnalyticsNbaRoute
+  '/analytics/nfl': typeof AnalyticsNflRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
@@ -943,6 +964,9 @@ export interface FileRoutesByTo {
   '/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
   '/studio': typeof AuthenticatedStudioRoute
   '/analytics/$liga': typeof AnalyticsLigaRoute
+  '/analytics/mlb': typeof AnalyticsMlbRoute
+  '/analytics/nba': typeof AnalyticsNbaRoute
+  '/analytics/nfl': typeof AnalyticsNflRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
@@ -1067,6 +1091,9 @@ export interface FileRoutesById {
   '/_authenticated/mis-estadisticas': typeof AuthenticatedMisEstadisticasRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/analytics/$liga': typeof AnalyticsLigaRoute
+  '/analytics_/mlb': typeof AnalyticsMlbRoute
+  '/analytics_/nba': typeof AnalyticsNbaRoute
+  '/analytics_/nfl': typeof AnalyticsNflRoute
   '/api/dispatch-upload': typeof ApiDispatchUploadRoute
   '/archivo-sitemap/$page': typeof ArchivoSitemapPageRoute
   '/autor/steven-cudriz': typeof AutorStevenCudrizRoute
@@ -1191,6 +1218,9 @@ export interface FileRouteTypes {
     | '/mis-estadisticas'
     | '/studio'
     | '/analytics/$liga'
+    | '/analytics/mlb'
+    | '/analytics/nba'
+    | '/analytics/nfl'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
@@ -1311,6 +1341,9 @@ export interface FileRouteTypes {
     | '/mis-estadisticas'
     | '/studio'
     | '/analytics/$liga'
+    | '/analytics/mlb'
+    | '/analytics/nba'
+    | '/analytics/nfl'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
@@ -1434,6 +1467,9 @@ export interface FileRouteTypes {
     | '/_authenticated/mis-estadisticas'
     | '/_authenticated/studio'
     | '/analytics/$liga'
+    | '/analytics_/mlb'
+    | '/analytics_/nba'
+    | '/analytics_/nfl'
     | '/api/dispatch-upload'
     | '/archivo-sitemap/$page'
     | '/autor/steven-cudriz'
@@ -1551,6 +1587,9 @@ export interface RootRouteChildren {
   VideosRoute: typeof VideosRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  AnalyticsMlbRoute: typeof AnalyticsMlbRoute
+  AnalyticsNbaRoute: typeof AnalyticsNbaRoute
+  AnalyticsNflRoute: typeof AnalyticsNflRoute
   ApiDispatchUploadRoute: typeof ApiDispatchUploadRoute
   ArchivoSitemapPageRoute: typeof ArchivoSitemapPageRoute
   AutorStevenCudrizRoute: typeof AutorStevenCudrizRoute
@@ -1974,6 +2013,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/analytics/$liga'
       preLoaderRoute: typeof AnalyticsLigaRouteImport
       parentRoute: typeof AnalyticsRoute
+    }
+    '/analytics_/mlb': {
+      id: '/analytics_/mlb'
+      path: '/analytics/mlb'
+      fullPath: '/analytics/mlb'
+      preLoaderRoute: typeof AnalyticsMlbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/analytics_/nba': {
+      id: '/analytics_/nba'
+      path: '/analytics/nba'
+      fullPath: '/analytics/nba'
+      preLoaderRoute: typeof AnalyticsNbaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/analytics_/nfl': {
+      id: '/analytics_/nfl'
+      path: '/analytics/nfl'
+      fullPath: '/analytics/nfl'
+      preLoaderRoute: typeof AnalyticsNflRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/dispatch-upload': {
       id: '/api/dispatch-upload'
@@ -2578,6 +2638,9 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  AnalyticsMlbRoute: AnalyticsMlbRoute,
+  AnalyticsNbaRoute: AnalyticsNbaRoute,
+  AnalyticsNflRoute: AnalyticsNflRoute,
   ApiDispatchUploadRoute: ApiDispatchUploadRoute,
   ArchivoSitemapPageRoute: ArchivoSitemapPageRoute,
   AutorStevenCudrizRoute: AutorStevenCudrizRoute,
