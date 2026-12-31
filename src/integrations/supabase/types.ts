@@ -878,6 +878,160 @@ export type Database = {
         }
         Relationships: []
       }
+      cr7_goals: {
+        Row: {
+          competition: string | null
+          created_at: string
+          event_key: string | null
+          fixture_id: number | null
+          hidden: boolean
+          id: string
+          ig_posted_at: string | null
+          minute: number | null
+          opponent: string | null
+          opponent_logo: string | null
+          penalty: boolean
+          scored_at: string
+          source: string
+          team: string
+        }
+        ComputedFields: never
+        Insert: {
+          competition?: string | null
+          created_at?: string
+          event_key?: string | null
+          fixture_id?: number | null
+          hidden?: boolean
+          id?: string
+          ig_posted_at?: string | null
+          minute?: number | null
+          opponent?: string | null
+          opponent_logo?: string | null
+          penalty?: boolean
+          scored_at: string
+          source?: string
+          team?: string
+        }
+        Update: {
+          competition?: string | null
+          created_at?: string
+          event_key?: string | null
+          fixture_id?: number | null
+          hidden?: boolean
+          id?: string
+          ig_posted_at?: string | null
+          minute?: number | null
+          opponent?: string | null
+          opponent_logo?: string | null
+          penalty?: boolean
+          scored_at?: string
+          source?: string
+          team?: string
+        }
+        Relationships: []
+      }
+      cr7_hair_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          id: string
+          image_url: string
+          taken_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          image_url: string
+          taken_on: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string
+          taken_on?: string
+        }
+        Relationships: []
+      }
+      cr7_promise: {
+        Row: {
+          auto_instagram: boolean
+          auto_sync: boolean
+          base_count: number
+          final_video_url: string | null
+          goal: number
+          hero_credit: string | null
+          hero_image_url: string | null
+          highlight_video_url: string | null
+          id: number
+          last_error: string | null
+          last_goal_check: string | null
+          last_schedule_check: string | null
+          next_fixtures: NonNullable<Json>
+          promise_date: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_instagram?: boolean
+          auto_sync?: boolean
+          base_count?: number
+          final_video_url?: string | null
+          goal?: number
+          hero_credit?: string | null
+          hero_image_url?: string | null
+          highlight_video_url?: string | null
+          id?: number
+          last_error?: string | null
+          last_goal_check?: string | null
+          last_schedule_check?: string | null
+          next_fixtures?: NonNullable<Json>
+          promise_date?: string
+          updated_at?: string
+        }
+        Update: {
+          auto_instagram?: boolean
+          auto_sync?: boolean
+          base_count?: number
+          final_video_url?: string | null
+          goal?: number
+          hero_credit?: string | null
+          hero_image_url?: string | null
+          highlight_video_url?: string | null
+          id?: number
+          last_error?: string | null
+          last_goal_check?: string | null
+          last_schedule_check?: string | null
+          next_fixtures?: NonNullable<Json>
+          promise_date?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      cr7_votes: {
+        Row: {
+          created_at: string
+          month: string | null
+          pick: string | null
+          voter: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          month?: string | null
+          pick?: string | null
+          voter: string
+        }
+        Update: {
+          created_at?: string
+          month?: string | null
+          pick?: string | null
+          voter?: string
+        }
+        Relationships: []
+      }
       dispatch_files: {
         Row: {
           article: string | null
