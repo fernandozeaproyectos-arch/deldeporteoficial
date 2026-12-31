@@ -70,18 +70,21 @@ export function clubFacts(
   };
 }
 
-/** Hora del partido en los cinco husos de siempre; (+1)/(-1) si allí ya es otro día que en España. */
+/** Hora del partido en los cinco husos de siempre; (+1)/(-1) si allí ya es otro día que en Ciudad de México. */
 export function zoneTimes(iso: string) {
   const d = new Date(iso);
   const ymd = (tz: string) =>
     new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-  const base = ymd("Europe/Madrid");
+  const base = ymd(BASE_TZ);
   return ZONES.map((z) => {
     const time = new Intl.DateTimeFormat("en-GB", { timeZone: z.tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
     const day = ymd(z.tz);
     return { label: z.label, city: z.city, time: time + (day === base ? "" : day < base ? " (-1)" : " (+1)") };
   });
 }
+
+/** La mayoría de los lectores está en México: el día del partido se cuenta con su hora. */
+export const BASE_TZ = "America/Mexico_City";
 
 export const decimal = (n: number, lang = "es") =>
   new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);

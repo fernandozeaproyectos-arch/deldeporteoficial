@@ -33,6 +33,7 @@ describe("datos propios de una nota", () => {
     expect(t.map((z) => z.label)).toEqual(["ESP", "L.A.", "CDMX", "NY", "BS AS"]);
     expect(t[0].time).toBe("21:00");
     expect(t[1].time).toBe("12:00");
-    expect(zoneTimes("2027-01-04T23:30:00Z")[1].time).toBe("15:30 (-1)");
+    expect(zoneTimes("2027-01-04T23:30:00Z")[0].time).toBe("00:30 (+1)");
+    expect(zoneTimes("2027-01-04T23:30:00Z")[1].time).toBe("15:30");
   });
 });

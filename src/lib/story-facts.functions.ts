@@ -79,8 +79,10 @@ export const storyFacts = createServerFn({ method: "GET" })
         const pick = (n: string) => found.clubs.find((c) => c.id === matchTeam(n, analysis.teams)?.id);
         const home = pick(r.home_team_name);
         const away = pick(r.away_team_name);
+        // El rival con el mismo nombre que usa Analytics, para que no cambie de una nota a otra.
+        const named = (n: string) => matchTeam(n, analysis.teams)?.name ?? n;
         return home || away
-          ? [{ kickoff_at: r.kickoff_at, home_team_id: home?.id ?? null, away_team_id: away?.id ?? null, home_team_name: home?.name ?? r.home_team_name, away_team_name: away?.name ?? r.away_team_name }]
+          ? [{ kickoff_at: r.kickoff_at, home_team_id: home?.id ?? null, away_team_id: away?.id ?? null, home_team_name: home?.name ?? named(r.home_team_name), away_team_name: away?.name ?? named(r.away_team_name) }]
           : [];
       });
       const upcoming = [...analysis.upcoming, ...fixtures];

@@ -5,7 +5,7 @@ import { ChartNoAxesColumn } from "lucide-react";
 import { TeamCrest } from "@/components/analytics/Club";
 import { LEAGUE_SLUGS } from "@/lib/analytics/leagues";
 import { storyFacts } from "@/lib/story-facts.functions";
-import { decimal, zoneTimes, type ClubFacts, type Result } from "@/lib/story-facts";
+import { BASE_TZ, decimal, zoneTimes, type ClubFacts, type Result } from "@/lib/story-facts";
 import type { FootballRegion } from "@/lib/football-region";
 
 type Story = { title: string; excerpt?: string | null };
@@ -34,7 +34,7 @@ function sentences(c: ClubFacts, league: string) {
 
 function Club({ c, league }: { c: ClubFacts; league: string }) {
   const day = c.next
-    ? new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Madrid" }).format(new Date(c.next.kickoff))
+    ? new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long", timeZone: BASE_TZ }).format(new Date(c.next.kickoff))
     : "";
   return (
     <li className="min-w-0 rounded-xl border border-border bg-card p-4">
