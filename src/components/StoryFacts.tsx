@@ -1,4 +1,4 @@
-import { tr, locale } from "@/lib/i18n/core";
+import { tr, locale, lang } from "@/lib/i18n/core";
 import { Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ChartNoAxesColumn } from "lucide-react";
@@ -27,7 +27,7 @@ function sentences(c: ClubFacts, league: string) {
   if (c.winStreak >= 2) out.push(tr("{0} llega con {1} victorias seguidas.", [c.name, c.winStreak]));
   else if (c.unbeatenStreak >= 3) out.push(tr("{0} suma {1} partidos sin perder.", [c.name, c.unbeatenStreak]));
   if (c.gfAvg !== null && c.gaAvg !== null)
-    out.push(tr("Promedia {0} goles a favor y {1} en contra por partido en sus últimos {2} duelos de {3}.", [decimal(c.gfAvg, locale()), decimal(c.gaAvg, locale()), c.sample, league]));
+    out.push(tr("Promedia {0} goles a favor y {1} en contra por partido en sus últimos {2} duelos de {3}.", [decimal(c.gfAvg, lang()), decimal(c.gaAvg, lang()), c.sample, league]));
   if (c.power) out.push(tr("Es {0}.º de {1} en el Power DelDeporte de {2}.", [c.power.rank, c.power.total, league]));
   return out;
 }
