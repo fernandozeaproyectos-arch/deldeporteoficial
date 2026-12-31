@@ -52,11 +52,20 @@ function validateTargets(targets: Target[]) {
   const platforms = new Set<string>();
   for (const t of targets) {
     if (!KINDS[t.kind]) throw Error("Formato desconocido");
+    // La historia acompaña al reel: es la única pareja permitida en una misma red.
+    if (t.kind === "story") continue;
     const p = KINDS[t.kind].platform;
     if (platforms.has(p)) throw Error("Elige un solo formato por red");
     platforms.add(p);
   }
+  if (targets.filter((t) => t.kind === "story").length > 1) throw Error("Elige un solo formato por red");
 }
+
+/** Duración máxima de un vídeo en una historia de Instagram. */
+export const STORY_MAX_S = 60;
+/** La historia solo se programa si el vídeo cabe en ella (si no se conoce la duración, se intenta). */
+export const wanted = (t: Pick<Target, "kind">, it: { duration?: number | null }) =>
+  t.kind !== "story" || !(it.duration && it.duration > STORY_MAX_S);
 
 /** Crea un lote o añade vídeos a uno existente (al final o desde una fecha). */
 export async function scheduleBatch(input: {
@@ -79,7 +88,7 @@ export async function scheduleBatch(input: {
   }
   // Cada vídeo debe ser válido para cada red antes de guardar nada.
   for (const [i, it] of input.items.entries())
-    for (const t of input.targets) {
+    for (const t of input.targets.filter((t) => wanted(t, it))) {
       const caption = it.captions?.[KINDS[t.kind].platform] ?? it.caption;
       const errors = validateDraft({
         kind: t.kind,
@@ -154,7 +163,7 @@ export async function scheduleBatch(input: {
 
   const rows = input.items.flatMap((it, i) => {
     const group = crypto.randomUUID();
-    return input.targets.map((t) => ({
+    return input.targets.filter((t) => wanted(t, it)).map((t) => ({
       platform: KINDS[t.kind].platform,
       kind: t.kind,
       caption: it.captions?.[KINDS[t.kind].platform] ?? it.caption,
@@ -184,6 +193,8 @@ export async function scheduleBatch(input: {
   return {
     batchId: batchId!,
     created: input.items.length,
+    // Vídeos de más de 60 s: Instagram no los acepta como historia, así que solo salen como reel.
+    storiesSkipped: input.targets.some((t) => t.kind === "story") ? input.items.filter((it) => !wanted({ kind: "story" } as Target, it)).length : 0,
     moved: moved.length,
     first: new Date(dates[0]).toISOString(),
     last: new Date(dates[dates.length - 1]).toISOString(),
@@ -445,3 +456,42 @@ export type BatchRow = {
   created_at: string;
   posts: BatchPost[];
 };
+
+/**
+ * Añade la historia de Instagram a los reels pendientes de un lote que aún no la tienen:
+ * mismo vídeo, misma hora y mismo grupo, así se reprograma o cancela junto al reel.
+ */
+export async function addStories(batchId: string) {
+  const r = await db
+    .from("social_posts")
+    .select("group_id,kind,status,platform,media,scheduled_at,bureau,created_by,title,file_hash,duration_s,caption")
+    .eq("batch_id", batchId)
+    .eq("platform", "instagram")
+    .limit(3000);
+  check(r.error, "No se pudo leer la programación");
+  const rows = (r.data ?? []) as any[];
+  const withStory = new Set(rows.filter((p) => p.kind === "story").map((p) => p.group_id));
+  const reels = rows.filter((p) => p.kind === "reel" && p.status === "scheduled" && !withStory.has(p.group_id));
+  const fit = reels.filter((p) => wanted({ kind: "story" }, { duration: p.duration_s }));
+  const add = fit.map((p) => ({
+    platform: "instagram",
+    kind: "story",
+    caption: p.caption,
+    media: p.media,
+    options: {},
+    status: "scheduled",
+    scheduled_at: p.scheduled_at,
+    bureau: p.bureau,
+    created_by: p.created_by,
+    batch_id: batchId,
+    group_id: p.group_id,
+    title: p.title,
+    file_hash: p.file_hash,
+    duration_s: p.duration_s,
+  }));
+  for (let i = 0; i < add.length; i += 200) {
+    const w = await db.from("social_posts").insert(add.slice(i, i + 200));
+    check(w.error, "No se pudieron guardar las historias");
+  }
+  return { added: add.length, tooLong: reels.length - fit.length };
+}

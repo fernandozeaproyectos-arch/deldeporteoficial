@@ -190,6 +190,7 @@ function Uploader({
   const [name, setName] = useState("");
   const [bureau, setBureau] = useState<string>(who.bureau ?? "");
   const [ig, setIg] = useState(true);
+  const [igStory, setIgStory] = useState(true);
   const [tt, setTt] = useState(true);
   const [privacy, setPrivacy] = useState<Privacy | "">("");
   const [ttComments, setTtComments] = useState(true);
@@ -325,6 +326,7 @@ function Uploader({
     try {
       const targets = [
         ...(ig ? [{ kind: "reel", options: { shareToFeed: true } }] : []),
+        ...(ig && igStory ? [{ kind: "story", options: {} }] : []),
         ...(tt
           ? [
               {
@@ -374,7 +376,7 @@ function Uploader({
         },
       });
       toast.success(
-        `${r.created} vídeos programados: del ${fmt(r.first, timeZone)} al ${fmt(r.last, timeZone)}${r.moved ? ` · ${r.moved} reprogramados` : ""}`,
+        `${r.created} vídeos programados: del ${fmt(r.first, timeZone)} al ${fmt(r.last, timeZone)}${r.moved ? ` · ${r.moved} reprogramados` : ""}${r.storiesSkipped ? ` · ${r.storiesSkipped} solo como reel (duran más de 60 s)` : ""}`,
       );
       setItems([]);
       qc.invalidateQueries({ queryKey: ["studio-batches"] });
@@ -690,6 +692,17 @@ function Uploader({
             <input type="checkbox" checked={ig} onChange={(e) => setIg(e.target.checked)} />{" "}
             Instagram · Reel
           </label>
+          {ig && (
+            <label className="ml-6 flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={igStory} onChange={(e) => setIgStory(e.target.checked)} />
+              <span>
+                <b>También en historias de Instagram</b>
+                <span className="block text-xs text-muted-foreground">
+                  Mismo vídeo y misma hora que el reel. Los vídeos de más de 60 s solo salen como reel, porque Instagram no los admite en historias.
+                </span>
+              </span>
+            </label>
+          )}
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={tt} onChange={(e) => setTt(e.target.checked)} /> TikTok
             · Vídeo
@@ -922,6 +935,23 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
                   {b.bureau && ` · ${b.bureau}`}
                 </p>
               </div>
+              {b.posts.some((p) => p.platform === "instagram" && p.kind === "reel" && p.status === "scheduled" && !b.posts.some((x) => x.kind === "story" && x.group_id === p.group_id)) && (
+                <button
+                  onClick={async () => {
+                    try {
+                      const r = (await actionFn({ data: { action: "addStories", batchId: b.id } })) as { added?: number; tooLong?: number };
+                      toast.success(`${r.added ?? 0} historias añadidas${r.tooLong ? ` · ${r.tooLong} vídeos de más de 60 s quedan solo como reel` : ""}`);
+                      qc.invalidateQueries({ queryKey: ["studio-batches"] });
+                    } catch (e) {
+                      toast.error((e as Error).message);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm font-semibold"
+                  title="Programa también en historias los reels pendientes de esta programación, a la misma hora"
+                >
+                  + Historias
+                </button>
+              )}
               <button
                 onClick={() =>
                   act(
@@ -1038,7 +1068,7 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
                                 }
                                 title={p.error ?? undefined}
                               >
-                                {p.platform === "instagram" ? "IG" : "TikTok"} · {l}
+                                {p.platform === "instagram" ? (p.kind === "story" ? "IG Historia" : "IG Reel") : "TikTok"} · {l}
                                 {p.attempts > 0 &&
                                   p.status !== "published" &&
                                   ` · intento ${p.attempts}`}

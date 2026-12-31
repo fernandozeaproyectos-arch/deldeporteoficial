@@ -219,7 +219,7 @@ export const studioSchedule = createServerFn({ method: "POST" })
         batchId: uuid.optional(),
         name: z.string().trim().min(1).max(120),
         bureau: slug.nullable(),
-        targets: z.array(target).min(1).max(2),
+        targets: z.array(target).min(1).max(3),
         startDate: day,
         perDay: z.number().int().min(1).max(24),
         times: z.array(time).min(1).max(24),
@@ -319,6 +319,7 @@ export const studioAction = createServerFn({ method: "POST" })
     z
       .discriminatedUnion("action", [
         z.object({ action: z.literal("pause"), batchId: uuid, paused: z.boolean() }).strict(),
+        z.object({ action: z.literal("addStories"), batchId: uuid }).strict(),
         z
           .object({ action: z.literal("reorder"), batchId: uuid, order: z.array(uuid).max(2000) })
           .strict(),
@@ -354,6 +355,7 @@ export const studioAction = createServerFn({ method: "POST" })
         throw Error("Forbidden");
     }
     if (data.action === "pause") await s.setPaused(data.batchId, data.paused);
+    if (data.action === "addStories") return await s.addStories(data.batchId);
     if (data.action === "reorder")
       return { changed: await s.reorderBatch(data.batchId, data.order) };
     if (data.action === "cancel") await s.cancelGroups(data.groupIds);
