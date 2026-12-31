@@ -60,7 +60,7 @@ export const savePromesaSettings = createServerFn({ method: "POST" })
         final_video_url: z.string().url().max(500).nullable(),
         hero_image_url: z.string().url().max(800).nullable(),
         hero_credit: z.string().max(200).nullable(),
-        highlight_video_url: z.string().url().max(500).nullable(),
+        highlight_video_url: z.string().max(3000).nullable(),
       })
       .strict()
       .parse(d),

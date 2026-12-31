@@ -13,6 +13,7 @@ import {
   matchStatus,
   numberGoals,
   voteOptions,
+  youtubeId,
   type PromesaFixture,
   type PromesaGoalRow,
 } from "./promesa";
@@ -28,7 +29,30 @@ const DEFAULT_HERO = {
 };
 const HOUR = 3_600_000;
 /** Video de YouTube con sus mejores goles (se cambia desde el admin). */
-const DEFAULT_HIGHLIGHTS = "https://www.youtube.com/watch?v=mmeLCAP74KA";
+const DEFAULT_HIGHLIGHTS = "https://www.youtube.com/watch?v=mmeLCAP74KA\nhttps://www.youtube.com/watch?v=xmiZUO_xLU8";
+
+export type Highlight = { id: string; title: string | null; author: string | null; authorUrl: string | null };
+const oembedCache = new Map<string, { at: number; v: Highlight }>();
+/** Título y canal de cada video (oEmbed público de YouTube) para dar el crédito a su propietario. */
+async function highlights(raw: string): Promise<Highlight[]> {
+  const ids = [...new Set(raw.split(/\s+/).map(youtubeId).filter((x): x is string => !!x))].slice(0, 6);
+  return Promise.all(
+    ids.map(async (id) => {
+      const hit = oembedCache.get(id);
+      if (hit && Date.now() - hit.at < 12 * HOUR) return hit.v;
+      let v: Highlight = { id, title: null, author: null, authorUrl: null };
+      try {
+        const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`, { signal: AbortSignal.timeout(5000) });
+        if (r.ok) {
+          const j = (await r.json()) as { title?: string; author_name?: string; author_url?: string };
+          v = { id, title: j.title ?? null, author: j.author_name ?? null, authorUrl: j.author_url ?? null };
+          oembedCache.set(id, { at: Date.now(), v });
+        }
+      } catch { /* sin crédito detallado: se muestra el enlace al video en YouTube */ }
+      return v;
+    }),
+  );
+}
 const GOAL_COLS =
   "id,scored_at,fixture_id,minute,team,opponent,opponent_logo,competition,penalty,source,hidden,ig_posted_at";
 
@@ -263,7 +287,8 @@ export async function promesaState(opts: { admin?: boolean } = {}) {
     done: count >= goal,
     promiseDate: cfg?.promise_date ?? "2026-01-01",
     finalVideo: cfg?.final_video_url ?? null,
-    highlights: cfg?.highlight_video_url || DEFAULT_HIGHLIGHTS,
+    highlightLinks: cfg?.highlight_video_url || DEFAULT_HIGHLIGHTS,
+    highlights: await highlights(cfg?.highlight_video_url || DEFAULT_HIGHLIGHTS),
     hero: cfg?.hero_image_url
       ? { url: cfg.hero_image_url, credit: cfg.hero_credit ?? null, link: null as string | null }
       : DEFAULT_HERO,

@@ -662,33 +662,52 @@ function Forecast({ s }: { s: PromesaState }) {
   );
 }
 
-function Highlights({ s }: { s: PromesaState }) {
-  const id = s.highlights?.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/)?.[1];
+function Video({ v }: { v: PromesaState["highlights"][number] }) {
   const [play, setPlay] = useState(false);
-  if (!id) return null;
+  const watch = `https://www.youtube.com/watch?v=${v.id}`;
   return (
-    <section>
-      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">Sus mejores goles</h2>
-      <p className="mb-5 text-neutral-600">Para entender por qué Kelbys apostó su pelo a los {n(s.goal)} goles de Cristiano.</p>
+    <figure className="min-w-0">
       <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-xl">
         {play ? (
           <iframe
             className="absolute inset-0 h-full w-full"
-            src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`}
-            title="Los mejores goles de Cristiano Ronaldo"
+            src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0`}
+            title={v.title ?? "Goles de Cristiano Ronaldo"}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
           />
         ) : (
-          <button type="button" onClick={() => setPlay(true)} className="group absolute inset-0 h-full w-full" aria-label="Ver los mejores goles de Cristiano">
-            <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover opacity-80 transition group-hover:scale-105 group-hover:opacity-100" />
+          <button type="button" onClick={() => setPlay(true)} className="group absolute inset-0 h-full w-full" aria-label={`Ver ${v.title ?? "el video"}`}>
+            <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover opacity-80 transition group-hover:scale-105 group-hover:opacity-100" />
             <span className="absolute inset-0 flex items-center justify-center">
-              <span className="flex size-20 items-center justify-center rounded-full bg-red-600 text-white shadow-2xl transition group-hover:scale-110">
-                <svg viewBox="0 0 24 24" className="ml-1 size-9 fill-current" aria-hidden><path d="M8 5v14l11-7z" /></svg>
+              <span className="flex size-16 items-center justify-center rounded-full bg-red-600 text-white shadow-2xl transition group-hover:scale-110 md:size-20">
+                <svg viewBox="0 0 24 24" className="ml-1 size-8 fill-current md:size-9" aria-hidden><path d="M8 5v14l11-7z" /></svg>
               </span>
             </span>
           </button>
         )}
+      </div>
+      <figcaption className="mt-2 text-sm text-neutral-600">
+        {v.title && <span className="block font-bold text-neutral-900">{v.title}</span>}
+        Video: {v.author ? (
+          <a href={v.authorUrl ?? watch} target="_blank" rel="noopener noreferrer" className="font-semibold underline">{v.author}</a>
+        ) : (
+          <a href={watch} target="_blank" rel="noopener noreferrer" className="underline">ver en YouTube</a>
+        )}
+        {" "}· Todos los derechos pertenecen a su propietario.
+      </figcaption>
+    </figure>
+  );
+}
+
+function Highlights({ s }: { s: PromesaState }) {
+  if (!s.highlights?.length) return null;
+  return (
+    <section>
+      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">Sus mejores goles</h2>
+      <p className="mb-5 text-neutral-600">Para entender por qué Kelbys apostó su pelo a los {n(s.goal)} goles de Cristiano.</p>
+      <div className={`grid gap-6 ${s.highlights.length > 1 ? "md:grid-cols-2" : ""}`}>
+        {s.highlights.map((v) => <Video key={v.id} v={v} />)}
       </div>
     </section>
   );

@@ -73,3 +73,13 @@ describe("cifras de CR7", () => {
     expect(old.allTime.byCompetition.reduce((a, [, v]) => a + v, 0)).toBe(992);
   });
 });
+
+describe("videos de YouTube", () => {
+  it("saca el id de cualquier formato de enlace", async () => {
+    const { youtubeId } = await import("../src/lib/promesa");
+    expect(youtubeId("https://www.youtube.com/watch?v=xmiZUO_xLU8")).toBe("xmiZUO_xLU8");
+    expect(youtubeId("https://youtu.be/mmeLCAP74KA?t=3")).toBe("mmeLCAP74KA");
+    expect(youtubeId("https://www.youtube.com/watch?feature=x&v=mmeLCAP74KA")).toBe("mmeLCAP74KA");
+    expect(youtubeId("hola")).toBeNull();
+  });
+});

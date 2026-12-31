@@ -284,3 +284,8 @@ export function cr7Stats(goals: PromesaGoal[], now = Date.now()) {
     },
   };
 }
+
+/** Id de un video de YouTube a partir de su enlace (watch, youtu.be, shorts, embed, live). */
+export function youtubeId(url: string): string | null {
+  return /(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/.exec(url)?.[1] ?? null;
+}
