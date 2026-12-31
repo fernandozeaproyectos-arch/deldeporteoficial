@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { coverRequestSources } from "@/lib/cover-delivery";
 import { useCoverUnavailable } from "@/lib/cover-context";
+import { coverPosition } from "@/lib/cover-focus";
 interface Props {
   src?: string | null;
   articleId?: string;
@@ -20,6 +21,7 @@ export function SmartCover({
   className = "",
   imgClassName = "",
   eager = false,
+  fit,
   onUnavailable,
 }: Props) {
   const [failed, setFailed] = useState<string[]>([]);
@@ -55,7 +57,7 @@ export function SmartCover({
       height={675}
       onError={fail}
       className={`h-full w-full object-cover ${imgClassName} ${className}`}
-      style={{ objectPosition: "50% 35%" }}
+      style={{ objectPosition: coverPosition(fit) }}
     />
   );
 }

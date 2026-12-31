@@ -8,7 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { CATEGORIES } from "@/lib/categories";
 import { storySelectionValue } from "@/lib/stories";
 import { toast } from "sonner";
-import { Upload, Save } from "lucide-react";
+import { Upload, Save, Crosshair } from "lucide-react";
+import { coverPosition, detectFocus, formatFocus, parseFocus } from "@/lib/cover-focus";
 import { AuthorField } from "@/components/admin/AuthorField";
 import { cleanAuthor, DEFAULT_AUTHOR } from "@/lib/article-authors";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -40,6 +41,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     article_type: initial?.article_type ?? "noticia",
     status: initial?.status ?? "draft",
     image_url: initial?.image_url ?? "",
+    cover_fit: initial?.cover_fit ?? "cover",
     scheduled_at: initial?.scheduled_at ? new Date(initial.scheduled_at).toISOString().slice(0,16) : "",
     source: initial?.source ?? "",
     source_url: initial?.source_url ?? "",
@@ -107,7 +109,11 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
 
     // Vista previa local inmediata
     const localPreview = URL.createObjectURL(file);
-    if (field === "image_url") setPreview(localPreview);
+    if (field === "image_url") {
+      setPreview(localPreview);
+      // Centrado automático: busca caras o la zona con más detalle y guarda ese punto.
+      detectFocus(localPreview).then((f) => { if (f) set("cover_fit", formatFocus(f)); });
+    }
 
     setUploading(true);
     try {
@@ -316,13 +322,43 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         <div className="rounded-md border bg-background p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Imagen de portada</div>
           {preview || form.image_url ? (
-            <div className="relative">
-              <img src={preview ?? form.image_url} alt="" className="w-full rounded object-cover aspect-video" />
-              {uploading && (
-                <div className="absolute inset-0 flex items-center justify-center rounded bg-black/50 text-xs font-bold text-white">
-                  Subiendo…
-                </div>
-              )}
+            <div>
+              <div
+                className="relative cursor-crosshair"
+                title="Haz clic sobre lo importante de la foto para centrarla ahí"
+                onClick={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  set("cover_fit", formatFocus({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }));
+                }}
+              >
+                <img src={preview ?? form.image_url} alt="" className="w-full rounded object-contain aspect-video bg-black/80" />
+                {parseFocus(form.cover_fit) && (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary/70 shadow"
+                    style={{ left: `${parseFocus(form.cover_fit)!.x}%`, top: `${parseFocus(form.cover_fit)!.y}%` }}
+                  />
+                )}
+                {uploading && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded bg-black/50 text-xs font-bold text-white">
+                    Subiendo…
+                  </div>
+                )}
+              </div>
+              <div className="mt-2 grid grid-cols-[16fr_9fr_12fr] items-end gap-2" aria-label="Así se verá la portada">
+                {[["aspect-video", "Portada"], ["aspect-[9/16]", "Móvil"], ["aspect-square", "Tarjeta"]].map(([ratio, label]) => (
+                  <figure key={label} className="min-w-0">
+                    <img src={preview ?? form.image_url} alt="" className={`w-full rounded object-cover ${ratio}`} style={{ objectPosition: coverPosition(form.cover_fit) }} />
+                    <figcaption className="mt-0.5 text-center text-[10px] text-muted-foreground">{label}</figcaption>
+                  </figure>
+                ))}
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1"><Crosshair className="h-3 w-3" />{parseFocus(form.cover_fit) ? "Centrada automáticamente · clic en la foto para ajustar" : "Clic en lo importante de la foto para centrarla"}</span>
+                {preview && (
+                  <button type="button" className="underline" onClick={() => detectFocus(preview).then((f) => f && set("cover_fit", formatFocus(f)))}>Auto</button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="aspect-video rounded bg-secondary flex items-center justify-center text-xs text-muted-foreground">Sin imagen</div>

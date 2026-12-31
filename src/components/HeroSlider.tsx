@@ -86,6 +86,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
               {(i === index || i === (index + 1) % count || i === (index + count - 1) % count) && <SmartCover
                 src={a.image_url}
                 articleId={a.id}
+                fit={a.cover_fit}
                 onUnavailable={()=>setUnavailable(previous=>previous.includes(`${a.id}:${a.image_url}`)?previous:[...previous,`${a.id}:${a.image_url}`])}
                 category={a.category}
                 alt={a.title}

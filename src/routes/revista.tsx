@@ -1,3 +1,4 @@
+import { coverPosition } from "@/lib/cover-focus";
 import { publicAuthor } from "@/lib/editorial-access";
 import { pageLinks } from "@/lib/i18n/seo";
 import { locale, tr } from "@/lib/i18n/core";
@@ -512,7 +513,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
     return (
       <PageShell>
         {a?.image_url && (
-          <img src={a.image_url} alt={a.title} className="absolute inset-0 h-full w-full object-cover" />
+          <img src={a.image_url} alt={a.title} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: coverPosition(a.cover_fit) }} />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f1c] via-[#0a0f1c]/50 to-[#0a0f1c]/70" />
         <div className="relative flex h-full flex-col justify-between p-[6%]">
@@ -571,7 +572,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
         <div className="flex h-full flex-col">
           {first && a.image_url && (
             <div className="relative h-[34%] w-full shrink-0 overflow-hidden">
-              <img src={a.image_url} alt={a.title} className="h-full w-full object-cover" />
+              <img src={a.image_url} alt={a.title} className="h-full w-full object-cover" style={{ objectPosition: coverPosition(a.cover_fit) }} />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f1c] to-transparent" />
             </div>
           )}
