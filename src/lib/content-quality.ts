@@ -1127,7 +1127,10 @@ export function reviewPublication(input: {
   }
   if (hasBylineSignature(content)) reasons.push("Firma o autor del medio original dentro del cuerpo.");
   if (isBrokenExcerpt(excerpt)) reasons.push("La entradilla está incompleta o sin verbo.");
-  if (endsAbruptly(content)) reasons.push("El contenido termina en una frase cortada.");
+  if (endsAbruptly(content)) {
+    const tail = normalizeForValidation(content).trim().split(/\s+/).slice(-6).join(" ");
+    reasons.push(`El contenido termina en una frase cortada («…${tail}»): termina el último párrafo con una frase completa.`);
+  }
   if (endsAbruptly(headline.title || input.title)) reasons.push("El titular termina en una frase cortada.");
   if (hasIncompleteTemporalFragment(`${input.title}\n${excerpt}\n${content}`)) {
     reasons.push("Fragmento temporal incompleto: falta fecha, sustantivo o complemento.");

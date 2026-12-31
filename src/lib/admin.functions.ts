@@ -81,6 +81,8 @@ const ArticleInput = z.object({
   scheduled_at: z.string().datetime().nullable().optional(),
   image_url: z.string().url().nullable().optional(),
   cover_fit: z.string().max(20).optional(),
+  // Nota propia de DelDeporte (redacción y vídeos originales): no exige fuente externa.
+  own_content: z.boolean().optional(),
   source: z.string().max(120).nullable().optional(),
   source_url: z.string().url().nullable().optional(),
   image_credit: z.string().max(160).nullable().optional(),
@@ -168,12 +170,19 @@ export const saveArticle = createServerFn({ method: "POST" })
     // párrafos y se guarda el HTML saneado, sin perder lo insertado en el cuerpo.
     const { isArticleHtml, articleHtmlToText, sanitizeArticleHtml } = await import("@/lib/article-html");
     const html = isArticleHtml(data.content);
+    const own = data.own_content === true;
+    if (own) {
+      data.source = "DelDeporte";
+      data.source_url = null;
+      if (data.image_url && !String(data.image_credit ?? "").trim()) data.image_credit = "DelDeporte";
+      if (data.image_url && !String(data.image_caption ?? "").trim()) data.image_caption = cleanEditorialField(data.title).slice(0, 300);
+    }
+    delete (data as any).own_content;
     const review = reviewPublication({
       title: data.title,
       excerpt: data.excerpt,
       content: html ? articleHtmlToText(sanitizeArticleHtml(data.content)) : data.content,
-      source: data.source ?? null,
-      sourceUrl: data.source_url ?? null,
+      ...(own ? {} : { source: data.source ?? null, sourceUrl: data.source_url ?? null }),
       articleType: data.article_type,
       preserveHeadline: true,
       newsroom: true,

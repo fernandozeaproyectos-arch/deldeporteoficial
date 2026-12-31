@@ -64,6 +64,8 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [toIg, setToIg] = useState(true);
+  // Nota propia: redacción y vídeos de DelDeporte, sin fuente externa.
+  const [own, setOwn] = useState<boolean>(() => !!initial?.id && /^deldeporte$/i.test(String(initial?.source ?? "").trim()) && !initial?.source_url);
 
   useEffect(() => {
     if (!form.id && form.title && !initial?.slug) {
@@ -155,16 +157,15 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
         title: payload.title,
         excerpt: payload.excerpt ?? "",
         content: isArticleHtml(raw) ? articleHtmlToText(raw) : text,
-        source: payload.source ?? null,
-        sourceUrl: payload.source_url ?? null,
+        ...(own ? {} : { source: payload.source ?? null, sourceUrl: payload.source_url ?? null }),
         articleType: payload.article_type,
         newsroom: true,
       });
       const reasons = [...review.reasons];
-      if (payload.image_url && !String(payload.image_credit ?? "").trim()) {
+      if (!own && payload.image_url && !String(payload.image_credit ?? "").trim()) {
         reasons.push("Falta el crédito de la imagen.");
       }
-      if (payload.image_url && !String(payload.image_caption ?? "").trim()) {
+      if (!own && payload.image_url && !String(payload.image_caption ?? "").trim()) {
         reasons.push("Falta el pie de foto o descripción de la imagen.");
       }
       if (reasons.length > 0) {
@@ -187,6 +188,11 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     setSaving(true);
     try {
       const payload: any = { ...draft };
+      if (own) {
+        payload.own_content = true;
+        payload.source = "DelDeporte";
+        payload.source_url = "";
+      }
       // empty strings → null
       ["scheduled_at","source","source_url","image_credit","image_caption","video_url","podcast_audio_url","seo_title","seo_description","og_image","image_url"].forEach(k => {
         if (payload[k] === "") payload[k] = null;
@@ -310,15 +316,22 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
           <div className="mt-3 grid gap-3">
             <input value={form.video_url} onChange={(e) => set("video_url", e.target.value)} placeholder="URL vídeo (YouTube/Vimeo)" className="rounded-md border bg-background px-3 py-2 text-sm" />
             <input value={form.podcast_audio_url} onChange={(e) => set("podcast_audio_url", e.target.value)} placeholder="URL audio podcast (MP3)" className="rounded-md border bg-background px-3 py-2 text-sm" />
-            <input value={form.source} onChange={(e) => set("source", e.target.value)} placeholder="Fuente" className="rounded-md border bg-background px-3 py-2 text-sm" />
-            <input value={form.source_url} onChange={(e) => set("source_url", e.target.value)} placeholder="URL fuente original (obligatoria para publicar)" className="rounded-md border bg-background px-3 py-2 text-sm" />
-            <input value={form.image_credit} onChange={(e) => set("image_credit", e.target.value)} placeholder="Crédito de la imagen (obligatorio si hay portada)" className="rounded-md border bg-background px-3 py-2 text-sm" />
-            <input value={form.image_caption} onChange={(e) => set("image_caption", e.target.value)} placeholder="Pie de foto / descripción de la imagen" className="rounded-md border bg-background px-3 py-2 text-sm" />
+            {!own && <input value={form.source} onChange={(e) => set("source", e.target.value)} placeholder="Fuente" className="rounded-md border bg-background px-3 py-2 text-sm" />}
+            {!own && <input value={form.source_url} onChange={(e) => set("source_url", e.target.value)} placeholder="URL fuente original (obligatoria para publicar)" className="rounded-md border bg-background px-3 py-2 text-sm" />}
+            <input value={form.image_credit} onChange={(e) => set("image_credit", e.target.value)} placeholder={own ? "Crédito de la imagen (si lo dejas vacío: DelDeporte)" : "Crédito de la imagen (obligatorio si hay portada)"} className="rounded-md border bg-background px-3 py-2 text-sm" />
+            <input value={form.image_caption} onChange={(e) => set("image_caption", e.target.value)} placeholder={own ? "Pie de foto (si lo dejas vacío se usa el titular)" : "Pie de foto / descripción de la imagen"} className="rounded-md border bg-background px-3 py-2 text-sm" />
           </div>
         </details>
       </div>
 
       <aside className="space-y-4">
+        <label className={`flex cursor-pointer items-start gap-3 rounded-md border p-4 ${own ? "border-primary bg-primary/10" : "bg-background"}`}>
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[hsl(var(--primary))]" checked={own} onChange={(e) => setOwn(e.target.checked)} />
+          <span>
+            <span className="block text-sm font-bold">Nota original de DelDeporte</span>
+            <span className="block text-[11px] text-muted-foreground">Redacción, fotos y vídeos propios. No pide fuente externa; el crédito y el pie de foto se completan solos si los dejas vacíos.</span>
+          </span>
+        </label>
         <div className="rounded-md border bg-background p-4">
           <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Imagen de portada</div>
           {preview || form.image_url ? (
