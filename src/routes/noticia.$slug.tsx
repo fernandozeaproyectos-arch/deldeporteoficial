@@ -210,13 +210,15 @@ export const Route = createFileRoute("/noticia/$slug")({
         image: (a.gallery_images ?? []).map((g: any) => g.url),
       });
     }
+    const seoTitle = String((a as any).seo_title ?? "").trim() || a.title;
+    const seoDescription = String((a as any).seo_description ?? "").trim() || a.excerpt;
     return {
       meta: [
-        { title: `${a.title} — DelDeporte.com` },
-        { name: "description", content: a.excerpt },
+        { title: `${seoTitle} — DelDeporte.com` },
+        { name: "description", content: seoDescription },
         { name: "news_keywords", content: a.category.replace("-", " ") },
-        { property: "og:title", content: a.title },
-        { property: "og:description", content: a.excerpt },
+        { property: "og:title", content: seoTitle },
+        { property: "og:description", content: seoDescription },
         { property: "og:type", content: "article" },
         { property: "og:url", content: url },
         { property: "article:published_time", content: a.published_at },
@@ -231,8 +233,8 @@ export const Route = createFileRoute("/noticia/$slug")({
         ...(dispatchCover ? [] : [{ property: "og:image:width", content: "1200" }, { property: "og:image:height", content: "630" }]),
         { property: "og:image:alt", content: a.title },
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: a.title },
-        { name: "twitter:description", content: a.excerpt },
+        { name: "twitter:title", content: seoTitle },
+        { name: "twitter:description", content: seoDescription },
         { name: "twitter:image", content: ogImage },
         { name: "twitter:image:alt", content: a.title },
       ],
@@ -549,8 +551,24 @@ function ArticlePage() {
           </Link>
         </p>
 
-        {article.article_type === "galeria" && Array.isArray(article.gallery_images) && article.gallery_images.length > 0 && (
-          <GalleryLightbox images={article.gallery_images as any} />
+        {Array.isArray(article.gallery_images) && article.gallery_images.length > 0 && (
+          article.article_type === "galeria" ? (
+            <GalleryLightbox images={article.gallery_images as any} />
+          ) : (
+            <section aria-label="Fotografías de respaldo" className="my-6 space-y-5">
+              <h2 className="text-xl font-semibold">Fotografías del reportaje</h2>
+              {article.gallery_images.map((image, index) => (
+                <figure key={index} className="space-y-2">
+                  <img src={image.url} alt={image.caption ?? "Fotografía del reportaje"} loading="lazy" className="w-full max-h-[38rem] object-contain rounded bg-secondary" />
+                  {(image.caption || image.credit) && (
+                    <figcaption className="text-sm text-muted-foreground">
+                      {image.caption}{image.credit && <span className="ml-2">Foto: {image.credit}</span>}
+                    </figcaption>
+                  )}
+                </figure>
+              ))}
+            </section>
+          )
         )}
 
         <AdSlot id="article-bottom" />
