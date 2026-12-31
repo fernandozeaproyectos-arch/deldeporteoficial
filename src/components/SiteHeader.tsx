@@ -386,45 +386,72 @@ function UtilityNav({ availability }: { availability?: { galeria: boolean; video
   const videoDate = Date.parse(latestVideo?.articles[0]?.published_at ?? "");
   const newVideo = !videoError && Number.isFinite(videoDate) && videoDate <= now && now - videoDate < 86_400_000;
 
-  const items = [
-    { to: "/en-vivo", label: tr("EN VIVO"), Icon: Radio, featured: true, signal: live ? tr("Partidos en directo") : "", pulse: live },
-    { to: "/resultados", label: tr("RESULTADOS"), Icon: ListChecks, signal: final ? tr("Resultados recién finalizados") : "" },
-    { to: "/calendario", label: tr("CALENDARIO"), Icon: CalendarDays, signal: upcoming ? tr("Partidos próximos a comenzar") : "" },
-    { to: "/posiciones", label: tr("POSICIONES"), Icon: Trophy },
-    { to: "/corresponsales", label: tr("CORRESPONSALES"), Icon: Mic, featured: true, signal: coverage ? tr("Cobertura en directo") : "", pulse: coverage },
-    { to: "/directos", label: tr("DIRECTOS"), Icon: Video, signal: liveCorrespondent ? tr("Corresponsal en directo") : "", pulse: liveCorrespondent },
-    { to: "/galerias", label: tr("GALERÍAS"), Icon: Images, hidden: !availability?.galeria },
-    { to: "/videos", label: tr("VIDEOS"), Icon: CirclePlay, hidden: !availability?.video, signal: newVideo ? tr("Video publicado en las últimas 24 horas") : "" },
-    { to: "/podcasts", label: "PODCASTS", Icon: Podcast, hidden: !availability?.podcast },
-  ] as const;
+  const liveCount = isError ? 0 : fixtures.filter((f) => boardState(f, now) === "live" && !isStale(f, now)).length;
+  const groups = [
+    {
+      title: tr("Partidos"),
+      items: [
+        { to: "/resultados", label: tr("Resultados"), Icon: ListChecks, signal: final ? tr("Resultados recién finalizados") : "" },
+        { to: "/calendario", label: tr("Calendario"), Icon: CalendarDays, signal: upcoming ? tr("Partidos próximos a comenzar") : "" },
+        { to: "/posiciones", label: tr("Posiciones"), Icon: Trophy, signal: "" },
+      ],
+    },
+    {
+      title: tr("Equipo"),
+      items: [
+        { to: "/corresponsales", label: tr("Corresponsales"), Icon: Mic, signal: coverage ? tr("Cobertura en directo") : "", live: coverage },
+        { to: "/directos", label: tr("Directos"), Icon: Video, signal: liveCorrespondent ? tr("Corresponsal en directo") : "", live: liveCorrespondent },
+        { to: "/galerias", label: tr("Galerías"), Icon: Images, signal: "", hidden: !availability?.galeria },
+        { to: "/videos", label: tr("Videos"), Icon: CirclePlay, signal: newVideo ? tr("Video publicado en las últimas 24 horas") : "", hidden: !availability?.video },
+        { to: "/podcasts", label: "Podcasts", Icon: Podcast, signal: "", hidden: !availability?.podcast },
+      ],
+    },
+  ];
 
   return (
     <nav aria-label={tr("Herramientas y contenidos deportivos")} className="utility-nav">
-      <div className="utility-nav__grid">
-        {items.filter((item) => !("hidden" in item && item.hidden)).map((item) => {
-          const { Icon, label, to } = item;
-          const signal = "signal" in item ? item.signal : "";
-          return (
-            <Link
-              key={to}
-              to={to}
-              className="utility-nav__card"
-              activeProps={{ className: "is-active" }}
-              data-featured={"featured" in item && item.featured}
-              title={signal ? label + " · " + signal : label}
-              aria-label={signal ? label + ": " + signal : label}
-            >
-              <span className="utility-nav__icon" aria-hidden="true">
-                <Icon strokeWidth={2} />
-                {signal && <span className="utility-nav__signal" data-live={"pulse" in item && item.pulse} />}
-              </span>
-              <span className="utility-nav__label">{label}</span>
-            </Link>
-          );
-        })}
-        <Link to="/analytics" className="utility-nav__card utility-nav__cta" activeProps={{ className: "is-active" }} title={tr("Analytics: estadísticas, pronósticos y comparativas")}>
-          <span className="utility-nav__icon" aria-hidden="true"><ChartNoAxesCombined strokeWidth={2.2} /></span>
-          <span className="utility-nav__label">{tr("ANALYTICS")}</span>
+      <div className="utility-nav__in">
+        <Link
+          to="/en-vivo"
+          className="utility-nav__live"
+          data-on={live}
+          activeProps={{ className: "is-active" }}
+          aria-label={live ? tr("En vivo: {0} partidos ahora", [liveCount]) : tr("En vivo: sin partidos ahora")}
+        >
+          <span className="utility-nav__dot" aria-hidden="true" />
+          <span className="utility-nav__live-tag">{live ? <><span className="utility-nav__live-word">{tr("EN VIVO")}</span><span className="utility-nav__live-n">{liveCount}</span></> : tr("EN VIVO")}</span>
+          <span className="utility-nav__live-text">{live ? tr("{0} partidos ahora", [liveCount]) : tr("Sin partidos ahora")}</span>
+        </Link>
+        <div className="utility-nav__links">
+          {groups.map((group, g) => (
+            <div key={group.title} className="utility-nav__group" role="group" aria-label={group.title}>
+              {g > 0 && <span className="utility-nav__sep" aria-hidden="true" />}
+              <span className="utility-nav__group-title" aria-hidden="true">{group.title}</span>
+              {group.items.filter((item) => !("hidden" in item && item.hidden)).map((item) => {
+                const { Icon, label, to, signal } = item;
+                const isLive = "live" in item && item.live;
+                return (
+                  <Link
+                    key={to}
+                    to={to}
+                    className="utility-nav__link"
+                    activeProps={{ className: "is-active" }}
+                    title={signal ? label + " · " + signal : label}
+                    aria-label={signal ? label + ": " + signal : label}
+                  >
+                    <Icon className="utility-nav__icon" strokeWidth={1.8} aria-hidden="true" />
+                    <span>{label}</span>
+                    {isLive ? <span className="utility-nav__badge">LIVE</span> : signal ? <span className="utility-nav__new" aria-hidden="true" /> : null}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        <Link to="/analytics" className="utility-nav__cta" activeProps={{ className: "is-active" }} title={tr("Analytics: estadísticas, pronósticos y comparativas")}>
+          <span className="utility-nav__cta-icon" aria-hidden="true"><ChartNoAxesCombined strokeWidth={2.2} /></span>
+          <span className="utility-nav__cta-label">{tr("ANALYTICS")}</span>
+          <span className="utility-nav__cta-hint">{tr("Radar · Comparador")}</span>
           <ChevronRight className="utility-nav__arrow" aria-hidden="true" />
         </Link>
       </div>

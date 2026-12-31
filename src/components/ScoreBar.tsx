@@ -19,7 +19,7 @@ export function ScoreBar() {
 
   if (!isLoading && shown.length === 0) {
     return (
-      <div className={`${!isError && pending.length === 0 ? "hidden md:block " : ""}border-y border-border bg-card`}>
+      <div className={`${!isError && pending.length === 0 ? "hidden " : ""}border-y border-border bg-card`}>
         <Link
           to="/en-vivo"
           className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-4 py-2.5 text-xs text-muted-foreground hover:text-primary"
