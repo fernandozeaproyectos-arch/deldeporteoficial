@@ -41,3 +41,34 @@ test("palabras con ñ o tilde al final no cuentan como frase cortada", async () 
   expect(endsAbruptly("Mañana volveremos a estar con")).toBe(true);
   expect(endsAbruptly("El equipo viajará a")).toBe(true);
 });
+
+test("portada: arrastrar o pegar sube la foto, y una subida no se borra por error", () => {
+  const ed = readFileSync("src/components/admin/ArticleEditor.tsx", "utf8");
+  expect(ed).toContain("onDrop={(e) => { if (coverFromTransfer(e.dataTransfer))");
+  expect(ed).toContain("onPaste={(e) => { if (coverFromTransfer(e.clipboardData))");
+  expect(ed).toContain("✓ Foto subida a DelDeporte");
+  expect(ed).toContain("Espera a que termine de subirse la portada.");
+});
+
+test("nota propia: una portada que no se puede leer no bloquea; una vacía sí", async () => {
+  const { exclusiveCoverProblem } = await import("../src/lib/cover-image.server");
+  const registry: any = { reason: () => null };
+  const orig = globalThis.fetch;
+  globalThis.fetch = (async () => new Response("x", { status: 403 })) as any;
+  try {
+    expect(await exclusiveCoverProblem("https://ejemplo.com/foto.jpg", registry, undefined, false, true)).toBeNull();
+    expect(await exclusiveCoverProblem("https://ejemplo.com/foto.jpg", registry)).toContain("403");
+    expect(await exclusiveCoverProblem("", registry, undefined, false, true)).toContain("Falta la foto de portada");
+  } finally { globalThis.fetch = orig; }
+  expect(readFileSync("src/lib/admin.functions.ts", "utf8")).toContain("data.id, false, own);");
+});
+
+test("el enlace de donde salió la foto se convierte en crédito", async () => {
+  const { photoCreditFromUrl } = await import("../src/lib/photo-credit");
+  expect(photoCreditFromUrl("https://www.realmadrid.com/es/noticias/foto")).toBe("Foto: realmadrid.com");
+  expect(photoCreditFromUrl("https://upload.wikimedia.org/x/y.jpg")).toBe("Foto: Wikimedia Commons");
+  expect(photoCreditFromUrl("marca.com/futbol")).toBe("Foto: marca.com");
+  expect(photoCreditFromUrl("")).toBeNull();
+  expect(photoCreditFromUrl("hola")).toBeNull();
+  expect(readFileSync("src/components/admin/ArticleEditor.tsx", "utf8")).toContain("¿De dónde sacaste la foto? (pega el enlace)");
+});

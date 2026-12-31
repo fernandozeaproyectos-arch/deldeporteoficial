@@ -10,6 +10,7 @@ import { storySelectionValue } from "@/lib/stories";
 import { toast } from "sonner";
 import { Upload, Save, Crosshair } from "lucide-react";
 import { coverPosition, detectFocus, formatFocus, parseFocus } from "@/lib/cover-focus";
+import { photoCreditFromUrl } from "@/lib/photo-credit";
 import { AuthorField } from "@/components/admin/AuthorField";
 import { cleanAuthor, DEFAULT_AUTHOR } from "@/lib/article-authors";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -64,6 +65,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [toIg, setToIg] = useState(true);
+  const [photoFrom, setPhotoFrom] = useState("");
   // Nota propia: redacción y vídeos de DelDeporte, sin fuente externa.
   const [own, setOwn] = useState<boolean>(() => !!initial?.id && /^deldeporte$/i.test(String(initial?.source ?? "").trim()) && !initial?.source_url);
 
@@ -82,6 +84,19 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     const input = e.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
+    await uploadImageFile(file, field);
+    input.value = "";
+  }
+
+  /** Arrastrar o pegar (Ctrl+V) una foto en la portada: la sube igual que «Subir imagen». */
+  function coverFromTransfer(items: DataTransfer | null) {
+    const file = Array.from(items?.files ?? []).find((f) => f.type.startsWith("image/"));
+    if (file && !uploading) { void uploadImageFile(file, "image_url"); return true; }
+    return false;
+  }
+
+  async function uploadImageFile(file: File, field: "image_url" | "og_image") {
+    const input = { value: "" };
     setUploadError(null);
     if (file.size > 20 * 1024 * 1024) {
       const message = "La imagen supera el límite máximo de 20 MB.";
@@ -177,6 +192,7 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
 
   async function handleSave(targetStatus?: string) {
     setSaveError(null);
+    if (uploading) { toast.error("Espera a que termine de subirse la portada."); return; }
     const draft: any = { ...form };
     if (targetStatus) draft.status = targetStatus;
     const invalid = validate(draft);
@@ -332,7 +348,13 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
             <span className="block text-[11px] text-muted-foreground">Redacción, fotos y vídeos propios. No pide fuente externa; el crédito y el pie de foto se completan solos si los dejas vacíos.</span>
           </span>
         </label>
-        <div className="rounded-md border bg-background p-4">
+        <div
+          className="rounded-md border bg-background p-4 outline-none focus-within:ring-2 focus-within:ring-ring"
+          tabIndex={0}
+          onDragOver={(e) => { if (Array.from(e.dataTransfer.items).some((i) => i.type.startsWith("image/"))) e.preventDefault(); }}
+          onDrop={(e) => { if (coverFromTransfer(e.dataTransfer)) e.preventDefault(); }}
+          onPaste={(e) => { if (coverFromTransfer(e.clipboardData)) e.preventDefault(); }}
+        >
           <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">Imagen de portada</div>
           {preview || form.image_url ? (
             <div>
@@ -374,15 +396,44 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
               </div>
             </div>
           ) : (
-            <div className="aspect-video rounded bg-secondary flex items-center justify-center text-xs text-muted-foreground">Sin imagen</div>
+            <div className="aspect-video rounded border-2 border-dashed bg-secondary flex flex-col items-center justify-center gap-1 p-3 text-center text-xs text-muted-foreground">
+              <Upload className="h-5 w-5" />
+              <span className="font-semibold text-foreground">Arrastra aquí la foto</span>
+              <span>o cópiala en el navegador y pulsa Ctrl+V aquí</span>
+            </div>
           )}
           <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-md border bg-secondary px-3 py-2 text-xs focus-within:ring-2 focus-within:ring-ring">
             <Upload className="h-3 w-3" /> {uploading ? "Subiendo…" : "Subir imagen"}
             <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" className="sr-only" disabled={uploading} onChange={(e) => handleImageUpload(e, "image_url")} />
           </label>
           <p className="mt-1 text-[11px] text-muted-foreground">JPG, PNG, WEBP, AVIF o GIF · máximo 20 MB</p>
+          {(preview || form.image_url) && (
+            <div className="mt-3 rounded-md border border-dashed p-2">
+              <label className="block text-[11px] font-semibold">¿De dónde sacaste la foto? (pega el enlace)</label>
+              <input
+                value={photoFrom}
+                onChange={(e) => {
+                  setPhotoFrom(e.target.value);
+                  const credit = photoCreditFromUrl(e.target.value);
+                  if (credit) set("image_credit", credit);
+                }}
+                placeholder="https://… (la página o la imagen)"
+                className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 text-xs"
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {form.image_credit ? <>Crédito: <b className="text-foreground">{form.image_credit}</b> · no cambia la foto subida</> : "Se guarda como crédito de la foto; no cambia la foto subida."}
+              </p>
+            </div>
+          )}
           {uploadError && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{uploadError}</p>}
-          <input value={form.image_url ?? ""} onChange={(e) => set("image_url", e.target.value)} placeholder="…o pega una URL" className="mt-2 w-full rounded-md border bg-background px-2 py-1.5 text-xs" />
+          {/article-image\?path=/.test(String(form.image_url ?? "")) ? (
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-md bg-primary/10 px-2 py-1.5 text-[11px]">
+              <span className="font-semibold text-primary">✓ Foto subida a DelDeporte</span>
+              <button type="button" className="underline text-muted-foreground" onClick={() => { set("image_url", ""); setPreview(null); set("cover_fit", "cover"); }}>Quitar</button>
+            </div>
+          ) : (
+            <input value={form.image_url ?? ""} onChange={(e) => set("image_url", e.target.value)} placeholder="…o pega el enlace directo de la imagen" className="mt-2 w-full rounded-md border bg-background px-2 py-1.5 text-xs" />
+          )}
         </div>
 
         <div className="rounded-md border bg-background p-4 space-y-3">

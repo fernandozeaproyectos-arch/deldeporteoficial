@@ -159,23 +159,26 @@ export async function exclusiveCoverProblem(
   registry: CoverRegistry,
   articleId?: string,
   existingPublication = false,
+  /** Notas propias: si la foto no se puede descargar o leer, no se bloquea; sí se bloquea si está repetida. */
+  lenient = false,
 ): Promise<string | null> {
   if (!url || /\/respaldo\//.test(url))
-    return "Falta una fotografía exclusiva; las portadas genéricas no se publican.";
+    return "Falta la foto de portada: súbela con «Subir imagen» o arrástrala al recuadro de portada.";
   try {
     const response = await fetch(url, {
       headers: { accept: "image/jpeg,image/png;q=0.9" },
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) return `No se pudo descargar la portada (el sitio respondió ${response.status}). Descarga la foto y súbela con «Subir imagen».`;
+    if (!response.ok) return lenient ? null : `No se pudo descargar la portada (el sitio respondió ${response.status}). Descarga la foto y súbela con «Subir imagen».`;
     const type = response.headers.get("content-type") ?? "";
     if (/text\/html|application\/xhtml/i.test(type))
-      return "El enlace es de una página web, no de una imagen. Descarga la foto y súbela con «Subir imagen» (o usa «Copiar dirección de la imagen»).";
+      return lenient ? "El enlace de la portada es de una página web, no de una imagen. Sube la foto con «Subir imagen»." : "El enlace es de una página web, no de una imagen. Descarga la foto y súbela con «Subir imagen» (o usa «Copiar dirección de la imagen»).";
     const bytes = await verifiablePhoto(url,new Uint8Array(await response.arrayBuffer()),response.headers.get("content-type"));
     const verdict = validateImageBytes(bytes, response.headers.get("content-type"));
     if (!verdict.ok && !(existingPublication && verdict.reason.startsWith("miniatura"))) return verdict.reason;
     return registry.reason(url, await coverFingerprint(bytes), articleId);
   } catch (error) {
+    if (lenient) return null;
     const detail = error instanceof Error && error.message ? ` (${error.message})` : "";
     return `No se pudo leer la fotografía de ese enlace${detail}. Descarga la foto y súbela con «Subir imagen».`;
   }

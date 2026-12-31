@@ -198,7 +198,7 @@ export const saveArticle = createServerFn({ method: "POST" })
     if (!keepsPublication && ["published", "scheduled"].includes(data.status)) {
       const { loadCoverRegistry } = await import("@/lib/cover-registry.server");
       const { exclusiveCoverProblem } = await import("@/lib/cover-image.server");
-      coverProblem = await exclusiveCoverProblem(data.image_url, await loadCoverRegistry(supabaseAdmin), data.id);
+      coverProblem = await exclusiveCoverProblem(data.image_url, await loadCoverRegistry(supabaseAdmin), data.id, false, own);
       if (coverProblem) extraReasons.push(`Portada exclusiva: ${coverProblem}`);
     }
     review.reasons.push(...extraReasons);
