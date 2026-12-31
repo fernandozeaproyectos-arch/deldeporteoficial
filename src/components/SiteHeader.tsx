@@ -392,8 +392,8 @@ function UtilityNav({ availability }: { availability?: { galeria: boolean; video
       title: tr("Partidos"),
       items: [
         { to: "/resultados", label: tr("Resultados"), Icon: ListChecks, signal: final ? tr("Resultados recién finalizados") : "" },
-        { to: "/calendario", label: tr("Calendario"), Icon: CalendarDays, signal: upcoming ? tr("Partidos próximos a comenzar") : "" },
         { to: "/posiciones", label: tr("Posiciones"), Icon: Trophy, signal: "" },
+        { to: "/calendario", label: tr("Calendario"), Icon: CalendarDays, signal: upcoming ? tr("Partidos próximos a comenzar") : "" },
       ],
     },
     {
