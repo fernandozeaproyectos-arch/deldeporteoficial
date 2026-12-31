@@ -36,7 +36,8 @@ import {articleVideo as parseVideo} from "@/lib/article-video";
 import { VideoEmbed } from "@/components/VideoEmbed";
 import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { LiveTimeline } from "@/components/LiveTimeline";
-import { StoryPeople } from "@/components/profiles/StoryPlayers";
+import { StoryPeople, storyPlayersQuery } from "@/components/profiles/StoryPlayers";
+import { StoryFacts, storyFactsQuery } from "@/components/StoryFacts";
 import { NewsAnalytics } from "@/components/analytics/AnalyticsLink";
 import { footballLabel } from "@/lib/football-region";
 import { AdSlot } from "@/components/AdSlot";
@@ -142,7 +143,18 @@ export const Route = createFileRoute("/noticia/$slug")({
     // Cada idioma tiene su propia dirección: la española lleva a la traducida cuando existe.
     const own = res.article?.versions?.slugs[lang()];
     if (own && own !== params.slug) throw redirect({ to: "/noticia/$slug", params: { slug: own }, statusCode: 301 });
-    if (res.article) return res;
+    if (res.article) {
+      // Datos propios y enlaces de la nota, ya en el HTML que lee Google. Nunca la retrasan más de 2,5 s.
+      const a = res.article;
+      const region = a.category === "futbol" && !(a as any).is_archive_recovery ? footballLabel(a) : null;
+      if (region) {
+        await Promise.allSettled([
+          context.queryClient.ensureQueryData(storyFactsQuery(a, region)),
+          Promise.race([context.queryClient.ensureQueryData(storyPlayersQuery(a)), new Promise((ok) => setTimeout(ok, 2500))]),
+        ]);
+      }
+      return res;
+    }
     if (hasRecoveredExcerpt) return { article: null };
     // Nota retirada con destino: 301 en lugar de 404.
     const to = await articleRedirect({ data: { slug: params.slug } }).catch(() => null);
@@ -486,6 +498,18 @@ function ArticlePage() {
         {article.category==="futbol" && !article.byline && /\bReal Madrid\b/i.test(article.title+" "+article.excerpt) && <a className="my-3 block font-semibold text-primary underline" href={lp("/corresponsales")}>{tr("Más coberturas de fútbol de nuestros corresponsales")}</a>}
         {original && <p data-story-translated className="my-3 text-sm text-muted-foreground">{tr("Traducido del español con ayuda de IA. ")}<a className="font-semibold underline underline-offset-2" href={original} lang="es" hrefLang="es">{tr("Leer el original")}</a></p>}
         {article.automated && <p className="my-3 text-sm text-muted-foreground">{tr("Resumen automatizado de información de terceros · ")}<a className="underline" href={lp("/politica-ia")}>{tr("Cómo se prepara")}</a> · <a className="underline" href={lp("/politica-de-correcciones")}>{tr("Solicitar corrección")}</a></p>}
+        {/* La fuente, a la vista desde el principio: es lo correcto y Google lo valora. */}
+        {!article.is_original && sourceLabel && (
+          <p data-story-source className="my-3 text-sm text-muted-foreground">
+            {tr("Según informó")}{" "}
+            {article.source_url ? (
+              <a href={article.source_url} target="_blank" rel="noopener nofollow" className="font-semibold text-foreground underline underline-offset-2">{sourceLabel}</a>
+            ) : (
+              <strong className="text-foreground">{sourceLabel}</strong>
+            )}
+            {". "}{tr("Contexto y datos: Redacción DelDeporte.")}
+          </p>
+        )}
         {article.is_original && article.video_url && <VideoEmbed dispatch poster={article.image_url} url={article.video_url} title={article.title} />}
         {article.article_type !== "video" && hasReadyCover(article) && (
           <CoverBoundary><figure className="my-8">
@@ -548,6 +572,7 @@ function ArticlePage() {
 
         {article.category === "futbol" && !(article as any).is_archive_recovery && (
           <>
+            <StoryFacts article={article} region={footballLabel(article)} />
             <NewsAnalytics article={article} region={footballLabel(article)} />
             <StoryPeople article={article} region={footballLabel(article)} />
           </>
