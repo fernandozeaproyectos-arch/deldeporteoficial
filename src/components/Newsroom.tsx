@@ -1,4 +1,5 @@
 import { Users, Mail, Newspaper, Briefcase, BarChart3, Settings, Pencil, ShieldCheck, UserPlus, UserRound, Eye } from "lucide-react";
+import { MIN_WORDS, WRITING_GUIDE, textLevel, wordCount } from "@/lib/writing-guide";
 import { BureauPhoto } from "./BureauPhoto";
 import { LivePermissions } from "./LiveDesk";
 import { Creator } from "./Creator";
@@ -375,6 +376,7 @@ function Editor({
   choose: (s: string) => void;
 }) {
   const [video, setVideo] = useState(item?.video_url || "");
+  const [words, setWords] = useState(() => wordCount(item?.content));
   function save(e: FormEvent<HTMLFormElement>) {
     const v = fields(e),
       send = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "send";
@@ -447,8 +449,10 @@ function Editor({
             rows={10}
             maxLength={100000}
             defaultValue={item?.content}
+            onChange={(e) => setWords(wordCount(e.target.value))}
           />
         </label>
+        <TextMeter words={words} />
         <label>
           Enlace de YouTube o Shorts
           <input type="url" value={video} onChange={(e) => setVideo(e.target.value)} />
@@ -463,6 +467,40 @@ function Editor({
     </>
   );
 }
+/** Aviso de texto corto y guía rápida: las notas con texto propio son las que Google posiciona. */
+function TextMeter({ words }: { words: number }) {
+  const level = textLevel(words);
+  const pct = Math.min(100, Math.round((words / MIN_WORDS) * 100));
+  const color = level === "bien" ? "#098926" : level === "casi" ? "#DE9300" : "#c2410c";
+  const msg =
+    level === "bien"
+      ? "¡Bien! Tu nota tiene texto suficiente para que Google la posicione."
+      : level === "vacio"
+        ? `Escribe al menos ${MIN_WORDS} palabras: así tu nota puede aparecer en Google.`
+        : `Tu texto es corto (${words} de ${MIN_WORDS} palabras). Las notas cortas casi no salen en Google: suma lo que solo tú viste.`;
+  return (
+    <div className="rounded-lg border p-3 text-sm" style={{ borderColor: color }} aria-live="polite">
+      <div className="flex items-center justify-between gap-2 font-semibold" style={{ color }}>
+        <span>{msg}</span>
+        <span className="shrink-0 tabular-nums">{words} / {MIN_WORDS}</span>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+        <div className="h-full rounded-full transition-all" style={{ width: pct + "%", background: color }} />
+      </div>
+      {level !== "bien" && (
+        <details className="mt-2" open={level === "vacio"}>
+          <summary className="cursor-pointer font-semibold">Guía rápida: qué contar</summary>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
+            {WRITING_GUIDE.map((g) => (
+              <li key={g.title}><strong className="text-foreground">{g.title}:</strong> {g.tip}</li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function Attachments({ item, run }: { item?: Item; run: Run }) {
   return (
     <>
