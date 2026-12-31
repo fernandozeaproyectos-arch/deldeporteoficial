@@ -490,7 +490,7 @@ export function LiveChat({
       {/* Header */}
       <div className="shrink-0 border-b border-border bg-[#0E1217] text-white">
         <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <div className="flex min-w-0 items-center gap-2 font-display text-sm tracking-widest uppercase">
+          <div className="flex min-w-0 items-center gap-2 font-sans text-xs font-extrabold tracking-[0.16em] uppercase">
             <Flame className="h-4 w-4 shrink-0 text-accent" />
             <span className="truncate">{tr("Chat en vivo")}</span>
           </div>
@@ -658,7 +658,7 @@ function ChatBubble({ m, onReport }: { m: ChatMessage; onReport: (id: string) =>
             {m.author_name}
           </span>
           {isStaff && (
-            <span className="rounded bg-primary/10 px-1 text-[9px] font-bold uppercase tracking-widest text-primary">{tr("Staff")}</span>
+            <span className="rounded bg-primary/10 px-1 text-[10px] font-bold uppercase tracking-widest text-primary">{tr("Staff")}</span>
           )}
           <span className="ml-auto flex items-center gap-1.5">
             {!m.id.startsWith("tmp-") && (

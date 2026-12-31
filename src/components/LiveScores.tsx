@@ -87,7 +87,7 @@ export function LiveScores({
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
           </span>
-          <h2 className="font-display text-sm font-bold uppercase tracking-widest">{tr("En vivo")}</h2>
+          <h2 className="font-sans text-xs font-extrabold uppercase tracking-[0.16em]">{tr("En vivo")}</h2>
         </div>
         {tabs.length > 1 && (
           <nav className="flex gap-1" role="tablist">

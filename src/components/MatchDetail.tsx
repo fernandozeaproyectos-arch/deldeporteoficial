@@ -349,7 +349,7 @@ function Lineups({ lineups }: { lineups: Lineup[] }) {
       {lineups.map((l) => (
         <div key={l.team} className="rounded-md border border-border bg-background p-2.5">
           <div className="mb-1 flex items-baseline justify-between">
-            <span className="font-display text-sm font-bold">{l.team}</span>
+            <span className="text-sm font-bold">{l.team}</span>
             {l.formation && (
               <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-bold tabular-nums">
                 {l.formation}

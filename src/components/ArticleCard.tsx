@@ -37,7 +37,7 @@ interface Props {
 }
 
 const ArchiveTag = () => (
-  <span className="inline-flex items-center rounded border border-border bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{tr("Archivo")}</span>
+  <span className="inline-flex items-center rounded border border-border bg-secondary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{tr("Archivo")}</span>
 );
 
 export function ArticleCard(given: Props) {

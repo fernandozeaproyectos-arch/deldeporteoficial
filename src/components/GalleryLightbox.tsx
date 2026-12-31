@@ -27,7 +27,7 @@ export function GalleryLightbox({ images }: { images: GalleryImage[] }) {
             {(images[open].caption || images[open].credit) && (
               <figcaption className="mt-3 text-center text-sm text-white/80">
                 {images[open].caption}
-                {images[open].credit && <span className="ml-2 text-white/50">© {images[open].credit}</span>}
+                {images[open].credit && <span className="ml-2 text-white/75">© {images[open].credit}</span>}
               </figcaption>
             )}
           </figure>

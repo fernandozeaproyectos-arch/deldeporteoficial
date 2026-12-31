@@ -556,7 +556,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
               </div>
             ))}
           </div>
-          <div className="text-[0.6rem] uppercase tracking-widest text-white/60">{tr("{0} notas publicadas en {1}", [issue.total, issue.label])}</div>
+          <div className="text-[0.6rem] uppercase tracking-widest text-white/80">{tr("{0} notas publicadas en {1}", [issue.total, issue.label])}</div>
         </div>
       </PageShell>
     );
@@ -663,7 +663,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
       <div className="flex h-full flex-col items-center justify-center gap-4 p-[8%] text-center">
         <img src={logoAsset.url} alt="DelDeporte.com" className="h-10 w-auto object-contain" />
         <p className="font-display text-[clamp(1.1rem,2vw,1.8rem)] uppercase">{tr("Gracias por leer")}</p>
-        <p className="max-w-[26ch] text-[0.75rem] text-white/60">{tr("Edición {0} · {1}. Cobertura diaria y en vivo en deldeporte.com", [issue.editionNo, issue.label])}</p>
+        <p className="max-w-[26ch] text-[0.75rem] text-white/80">{tr("Edición {0} · {1}. Cobertura diaria y en vivo en deldeporte.com", [issue.editionNo, issue.label])}</p>
       </div>
     </PageShell>
   );
@@ -721,7 +721,7 @@ function Flipbook({ issue }: { issue: MagazineIssue }) {
       }
     >
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="text-[0.65rem] uppercase tracking-[0.2em] text-white/50">{tr("Edición {0} · {1}", [issue.editionNo, issue.label])}</div>
+        <div className="text-[0.65rem] uppercase tracking-[0.2em] text-white/75">{tr("Edición {0} · {1}", [issue.editionNo, issue.label])}</div>
         <button
           type="button"
           onClick={() => setFull((f) => !f)}

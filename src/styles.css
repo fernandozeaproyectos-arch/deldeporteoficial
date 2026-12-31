@@ -51,6 +51,8 @@
   --text-color-primary: var(--primary-text);
   --text-color-destructive: var(--primary-text);
   --text-color-analytics-signal: var(--analytics-signal-text);
+  /* El dorado como texto pequeño se oscurece sobre blanco para leerse (5:1). */
+  --text-color-analytics-gold: var(--analytics-gold-text);
   /* Notices: the same class reads well in both themes. */
   --text-color-red-600: var(--tone-red, var(--color-red-600));
   --text-color-red-700: var(--tone-red, var(--color-red-700));
@@ -121,6 +123,7 @@
   --analytics-signal-ink: #FFFFFF;
   /* Official brand gold: marks and borders only on light panels (text stays in ink). */
   --analytics-gold: #DE9300;
+  --analytics-gold-text: #8F5E00;
   --analytics-win: oklch(0.74 0.15 155);
   --analytics-draw: oklch(0.65 0.025 250);
   --analytics-loss: oklch(0.7 0.17 25);
@@ -168,6 +171,7 @@
     --input: #66727F;
     --ring: #4CCB6A;
     --analytics-signal-text: #4CCB6A;
+    --analytics-gold-text: #DE9300;
     --shadow-elegant: 0 18px 50px -22px rgb(0 0 0 / 0.8);
     --tone-red: #FF9E95;
     --tone-red-soft: #3A1A1B;
@@ -201,6 +205,7 @@
     -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3, h4, .font-display {
+    font-synthesis: none;
     font-family: var(--font-display);
     letter-spacing: 0.01em;
     line-height: 1.05;
@@ -261,6 +266,7 @@
   --analytics-muted: #B4BDC6;
   --analytics-line: #2C353F;
   --analytics-signal-text: #4CCB6A;
+  --analytics-gold-text: #DE9300;
   color: var(--analytics-ink);
   background:
     radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--analytics-signal) 42%, transparent), transparent 42%),

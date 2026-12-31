@@ -62,7 +62,7 @@ export function PromesaBadge({ className = "" }: { className?: string }) {
         <div aria-hidden className="w-[26%] shrink-0 sm:w-[30%]" />
 
         <div className="min-w-0 flex-1 text-center">
-          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[10px] font-black uppercase tracking-[0.2em] text-[#E0A526] sm:text-[11px]">
+          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] font-black uppercase tracking-[0.16em] text-[#E0A526] sm:text-xs">
             {tr("La promesa de Kelbys")}
             {live && (
               <span className="inline-flex items-center gap-1 rounded bg-red-600 px-1.5 py-0.5 tracking-normal text-white">
@@ -77,12 +77,12 @@ export function PromesaBadge({ className = "" }: { className?: string }) {
             <div className="mt-1 flex items-stretch justify-center gap-3 sm:gap-8">
               <div className="flex flex-col items-center">
                 <span className="font-display text-4xl leading-[0.85] tabular-nums text-white drop-shadow-[0_2px_12px_rgba(22,179,74,.55)] sm:text-7xl lg:text-8xl">{num(data.count)}</span>
-                <span className="mt-1 text-[9px] font-bold uppercase tracking-wider text-white/70 sm:text-xs sm:tracking-widest">{tr("goles de {0}").replace("{0}", num(data.goal))}</span>
+                <span className="mt-1 text-[11px] font-bold uppercase leading-tight tracking-wide text-white/85 sm:text-xs sm:tracking-widest">{tr("goles de {0}").replace("{0}", num(data.goal))}</span>
               </div>
               <span aria-hidden className="w-px bg-gradient-to-b from-transparent via-white/30 to-transparent" />
               <div className="flex flex-col items-center">
                 <span className="bg-gradient-to-b from-[#fff1b8] via-[#ffd35a] to-[#E0A526] bg-clip-text font-display text-4xl leading-[0.85] tabular-nums text-transparent drop-shadow-[0_2px_12px_rgba(224,165,38,.6)] sm:text-7xl lg:text-8xl">{data.left}</span>
-                <span className="mt-1 text-[9px] font-bold uppercase tracking-wider text-[#E0A526] sm:text-xs sm:tracking-widest">{data.left === 1 ? tr("falta para el corte") : tr("faltan para el corte")}</span>
+                <span className="mt-1 text-[11px] font-bold uppercase leading-tight tracking-wide text-[#E0A526] sm:text-xs sm:tracking-widest">{data.left === 1 ? tr("falta para el corte") : tr("faltan para el corte")}</span>
               </div>
             </div>
           )}
@@ -91,7 +91,7 @@ export function PromesaBadge({ className = "" }: { className?: string }) {
               <span className="pb-shine absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent" />
             </div>
           </div>
-          <p className="mt-1 font-display text-[11px] uppercase leading-tight tracking-wide text-white/85 sm:hidden">
+          <p className="mt-1.5 font-display text-base uppercase leading-tight tracking-wide text-white sm:hidden">
             Cristiano Ronaldo <span className="text-[#E0A526]">{tr("rumbo a los {0} goles").replace("{0}", num(data.goal))}</span>
           </p>
           <p className="mt-1.5 hidden items-center justify-center text-xs font-bold text-[#E0A526] group-hover:underline sm:flex">

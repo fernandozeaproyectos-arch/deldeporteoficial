@@ -227,7 +227,7 @@ function Standings({ data, onTeam }: { data: UsAnalytics; onTeam: (abbr: string)
                         <td className="border-t border-analytics-line px-1 font-bold">{t.record}</td>
                         <td className="border-t border-analytics-line px-1">{stat(t.pct, 3)}</td>
                         {sport !== "nfl" && <td className="border-t border-analytics-line px-1">{t.behind ?? "—"}</td>}
-                        <td className={`border-t border-analytics-line px-1 font-semibold ${(t.stats.diff ?? 0) > 0 ? "text-analytics-signal" : (t.stats.diff ?? 0) < 0 ? "text-[#C2410C]" : ""}`}>{signed(t.stats.diff, diffDigits)}</td>
+                        <td className={`border-t border-analytics-line px-1 font-semibold ${(t.stats.diff ?? 0) > 0 ? "text-analytics-signal" : (t.stats.diff ?? 0) < 0 ? "text-[#C2410C] dark:text-[#FF8A65]" : ""}`}>{signed(t.stats.diff, diffDigits)}</td>
                         <td className="border-t border-analytics-line px-1">{t.streak ? t.streak.replace(/^W/, tr("G")).replace(/^L/, tr("P")) : "—"}</td>
                         {sport !== "nfl" && <td className="border-t border-analytics-line px-1">{t.lastTen ?? "—"}</td>}
                         <td className="border-t border-analytics-line px-1">{t.home ?? "—"}</td>
@@ -507,7 +507,7 @@ function GameCard({ game, data, onCompare }: { game: UsGame; data: UsAnalytics; 
           ) : (
             <>
               <span className="font-display text-3xl tabular-nums">{game.away.score ?? "—"}-{game.home.score ?? "—"}</span>
-              <span className={`block text-[10px] font-extrabold uppercase ${game.state === "in" ? "text-[#C2410C]" : "text-analytics-muted"}`}>{game.state === "in" ? tr("En vivo") : tr("Final")}</span>
+              <span className={`block text-[10px] font-extrabold uppercase ${game.state === "in" ? "text-[#C2410C] dark:text-[#FF8A65]" : "text-analytics-muted"}`}>{game.state === "in" ? tr("En vivo") : tr("Final")}</span>
             </>
           )}
         </div>

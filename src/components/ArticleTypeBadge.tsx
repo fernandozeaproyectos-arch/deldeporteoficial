@@ -22,7 +22,7 @@ export function ArticleTypeBadge({ type, size = "sm" }: { type?: ArticleType | n
   if (!type) return null;
   const m = MAP[type];
   if (!m) return null;
-  const px = size === "xs" ? "px-1.5 py-0.5 text-[9px]" : size === "md" ? "px-3 py-1 text-xs" : "px-2 py-0.5 text-[10px]";
+  const px = size === "xs" ? "px-1.5 py-0.5 text-[10px]" : size === "md" ? "px-3 py-1 text-xs" : "px-2 py-0.5 text-[11px]";
   const ic = size === "md" ? "h-3.5 w-3.5" : "h-3 w-3";
   return (
     <span className={`inline-flex items-center gap-1 rounded font-bold uppercase tracking-widest ${m.cls} ${px}`}>

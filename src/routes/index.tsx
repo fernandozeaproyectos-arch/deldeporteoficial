@@ -231,7 +231,7 @@ function Home() {
                 </div>
                 {related.length > 0 && <aside className="lg:col-span-4">
                   <div className="flex lg:h-[540px] flex-col rounded-lg border border-border bg-card">
-                    <h3 className="border-b border-border px-4 py-3 font-display text-sm font-bold uppercase tracking-widest text-primary">{tr("Lo más importante")}</h3>
+                    <h3 className="border-b border-border px-4 py-3 font-sans text-xs font-extrabold uppercase tracking-[0.16em] text-primary">{tr("Lo más importante")}</h3>
                     <div className="flex-1 overflow-y-auto">
                       {leadStory && (
                         <CoverBoundary><Link

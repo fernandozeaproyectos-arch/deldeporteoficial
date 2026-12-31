@@ -541,7 +541,7 @@ function ArticlePage() {
 
         {claves.length >= 2 && (
           <aside className="my-8 rounded-lg border-l-4 border-primary bg-secondary/60 p-5">
-            <h2 className="font-display text-sm font-bold uppercase tracking-[0.3em] text-primary">{tr("Claves")}</h2>
+            <h2 className="font-sans text-xs font-extrabold uppercase tracking-[0.16em] text-primary">{tr("Claves")}</h2>
             <ul className="mt-3 space-y-2">
               {claves.map((c, i) => (
                 <li key={i} className="flex gap-2 text-[15px] leading-relaxed text-foreground/90">

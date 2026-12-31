@@ -59,7 +59,7 @@ function PromesaPage() {
   return (
     <>
       <SiteHeader />
-      <main className="overflow-x-clip bg-[#f4f7f5] pb-16">
+      <main className="overflow-x-clip bg-[#f4f7f5] pb-16 dark:bg-background">
         <Hero s={s} />
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-4">
           <MatchBanner s={s} />
@@ -71,9 +71,9 @@ function PromesaPage() {
           <Highlights s={s} />
           <Forecast s={s} />
           <ShareBox />
-          <p className="text-center text-sm text-neutral-600">
+          <p className="text-center text-sm text-muted-foreground">
             Una historia de{" "}
-            <Link to="/corresponsales/$slug" params={{ slug: "el-kelbys" }} className="font-bold text-[#098926] underline">
+            <Link to="/corresponsales/$slug" params={{ slug: "el-kelbys" }} className="font-bold text-primary underline">
               EL KELBYS
             </Link>
             , corresponsal de DelDeporte en Madrid. Goles oficiales de Cristiano con clubes y selección (sin amistosos), con datos de ESPN; se actualiza
@@ -203,7 +203,7 @@ function Hero({ s }: { s: PromesaState }) {
                 <circle cx="150" cy="150" r={r} fill="none" stroke="url(#pk-ring)" strokeWidth="18" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/75">Goles de CR7</span>
+                <span className="text-[10px] font-black uppercase tracking-[0.16em] text-white/90">Goles de CR7</span>
                 <span className="font-display text-5xl tabular-nums md:text-6xl">{n(shown)}</span>
                 <span className="text-sm font-bold text-[#E0A526]">de {n(s.goal)}</span>
               </div>
@@ -236,10 +236,10 @@ function MatchBanner({ s }: { s: PromesaState }) {
   const live = m.state === "live";
   return (
     <section
-      className={`relative z-10 mt-4 flex flex-wrap items-center gap-4 rounded-2xl p-4 shadow-lg md:-mt-6 ${live ? "bg-red-600 text-white" : "bg-white"}`}
+      className={`relative z-10 mt-4 flex flex-wrap items-center gap-4 rounded-2xl p-4 shadow-lg md:-mt-6 ${live ? "bg-red-600 text-white" : "bg-white dark:bg-card"}`}
       aria-live="polite"
     >
-      {live ? <Radio className="h-6 w-6 animate-pulse" /> : <CalendarDays className="h-6 w-6 text-[#098926]" />}
+      {live ? <Radio className="h-6 w-6 animate-pulse" /> : <CalendarDays className="h-6 w-6 text-primary" />}
       <div className="flex-1">
         <p className="text-xs font-black uppercase tracking-widest opacity-80">
           {live ? "Cristiano juega ahora" : m.state === "today" ? "Cristiano juega hoy" : "Próximo partido de Cristiano"}
@@ -263,8 +263,8 @@ function Calendar({ s }: { s: PromesaState }) {
   const hour = (iso: string) => new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
   return (
     <section>
-      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">Próximos partidos de Cristiano</h2>
-      <p className="mb-5 text-neutral-600">
+      <h2 className="mb-1 font-display text-3xl text-[#022B63] dark:text-foreground md:text-4xl">Próximos partidos de Cristiano</h2>
+      <p className="mb-5 text-muted-foreground">
         Cada partido es una oportunidad de acercar a Kelbys a la peluquería. Horario en tu hora local.
       </p>
       <ol className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
@@ -274,7 +274,7 @@ function Calendar({ s }: { s: PromesaState }) {
           return (
             <li
               key={f.fixture_id}
-              className={`flex min-w-0 items-center gap-3 rounded-2xl p-4 shadow sm:gap-4 ${live ? "bg-red-600 text-white" : "bg-white"}`}
+              className={`flex min-w-0 items-center gap-3 rounded-2xl p-4 shadow sm:gap-4 ${live ? "bg-red-600 text-white" : "bg-white dark:bg-card"}`}
             >
               <div className="w-16 shrink-0 text-center">
                 <span className="block text-xs font-bold uppercase opacity-70">{day(f.kickoff)}</span>
@@ -283,13 +283,13 @@ function Calendar({ s }: { s: PromesaState }) {
               {f.opponent_logo ? (
                 <img src={f.opponent_logo} alt="" loading="lazy" className="h-10 w-10 shrink-0 object-contain" />
               ) : (
-                <span className="h-10 w-10 shrink-0 rounded-full bg-neutral-200" />
+                <span className="h-10 w-10 shrink-0 rounded-full bg-muted" />
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-black">
                   {f.home ? `${f.team} vs ${f.opponent}` : `${f.opponent} vs ${f.team}`}
                 </p>
-                <p className={`truncate text-sm ${live ? "text-white/85" : "text-neutral-500"}`}>
+                <p className={`truncate text-sm ${live ? "text-white/85" : "text-muted-foreground"}`}>
                   {f.competition} · {f.home ? "en casa" : "a domicilio"}
                 </p>
               </div>
@@ -338,10 +338,10 @@ function Hair({ s }: { s: PromesaState }) {
     Math.floor((Date.parse(day) - Date.parse(s.promiseDate)) / (7 * 86_400_000)) + 1;
   return (
     <section>
-      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">El pelo crece con los goles</h2>
-      <p className="mb-5 text-neutral-600">Una foto cada semana, siempre con el mismo encuadre y sin retoques.</p>
+      <h2 className="mb-1 font-display text-3xl text-[#022B63] dark:text-foreground md:text-4xl">El pelo crece con los goles</h2>
+      <p className="mb-5 text-muted-foreground">Una foto cada semana, siempre con el mismo encuadre y sin retoques.</p>
       {photos.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-neutral-300 bg-white p-10 text-center text-neutral-500">
+        <div className="rounded-2xl border-2 border-dashed border-border bg-white dark:bg-card p-10 text-center text-muted-foreground">
           Muy pronto, la primera foto semanal de Kelbys.
         </div>
       ) : (
@@ -368,12 +368,12 @@ function Hair({ s }: { s: PromesaState }) {
           )}
           <ol className="flex snap-x gap-3 overflow-x-auto pb-3">
             {photos.map((p) => (
-              <li key={p.id} className="w-40 shrink-0 snap-start overflow-hidden rounded-xl bg-white shadow">
+              <li key={p.id} className="w-40 shrink-0 snap-start overflow-hidden rounded-xl bg-white dark:bg-card shadow">
                 <img src={p.image_url} alt={`Kelbys, semana ${week(p.taken_on)}`} loading="lazy" className="aspect-[4/5] w-full object-cover" />
                 <div className="p-2 text-xs">
-                  <b className="block text-[#022B63]">Semana {week(p.taken_on)}</b>
+                  <b className="block text-[#022B63] dark:text-foreground">Semana {week(p.taken_on)}</b>
                   {dateLong(p.taken_on + "T12:00:00Z")} · {n(goalsAt(p.taken_on))} goles
-                  {p.caption && <span className="mt-1 block text-neutral-500">{p.caption}</span>}
+                  {p.caption && <span className="mt-1 block text-muted-foreground">{p.caption}</span>}
                 </div>
               </li>
             ))}
@@ -391,8 +391,8 @@ function Strip({ s }: { s: PromesaState }) {
   const slots = Array.from({ length: s.goal - from + 1 }, (_, i) => from + i);
   return (
     <section>
-      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">Cada gol, uno a uno</h2>
-      <p className="mb-5 text-neutral-600">
+      <h2 className="mb-1 font-display text-3xl text-[#022B63] dark:text-foreground md:text-4xl">Cada gol, uno a uno</h2>
+      <p className="mb-5 text-muted-foreground">
         Del {n(from)} al {n(s.goal)}. Toca un gol para ver rival, fecha y competición.
       </p>
       <div className="grid grid-cols-10 gap-1.5 sm:gap-2 md:grid-cols-[repeat(20,minmax(0,1fr))]">
@@ -410,7 +410,7 @@ function Strip({ s }: { s: PromesaState }) {
               title={g ? `Gol ${k}: vs ${g.opponent ?? ""}` : `Gol ${k}`}
               className={[
                 "relative flex aspect-square items-center justify-center rounded-full text-[9px] font-black transition",
-                reached ? (mile ? "bg-[#E0A526] text-[#022B63]" : "bg-[#098926] text-white") : "bg-neutral-200 text-neutral-400",
+                reached ? (mile ? "bg-[#E0A526] text-[#022B63]" : "bg-[#098926] text-white") : "bg-muted text-muted-foreground",
                 g ? "hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[#022B63]" : "",
                 pick?.n === k ? "ring-2 ring-[#022B63] ring-offset-1" : "",
                 mile && !reached ? "border-2 border-[#E0A526]" : "",
@@ -422,15 +422,15 @@ function Strip({ s }: { s: PromesaState }) {
         })}
       </div>
       {pick && (
-        <div className="mt-5 flex items-center gap-4 rounded-2xl bg-white p-4 shadow">
-          <span className="font-display text-5xl text-[#098926]">{pick.n}</span>
+        <div className="mt-5 flex items-center gap-4 rounded-2xl bg-white dark:bg-card p-4 shadow">
+          <span className="font-display text-5xl text-primary">{pick.n}</span>
           <div className="flex-1">
-            <p className="font-black text-[#022B63]">
+            <p className="font-black text-[#022B63] dark:text-foreground">
               {pick.team} vs {pick.opponent ?? "rival por confirmar"}
               {pick.minute != null && <span className="font-normal"> · minuto {pick.minute}</span>}
               {pick.penalty && <span className="font-normal"> (penalti)</span>}
             </p>
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               {dateLong(pick.scored_at)}
               {pick.competition && ` · ${pick.competition}`}
             </p>
@@ -639,7 +639,7 @@ function Forecast({ s }: { s: PromesaState }) {
                 <div className="h-full rounded-full bg-gradient-to-r from-[#16b34a] to-[#E0A526]" style={{ width: `${Math.min(100, (s.count / s.goal) * 100)}%` }} />
                 <span className="absolute -top-2 right-0 text-sm" aria-hidden>✂️</span>
               </div>
-              <div className="mt-1 flex justify-between text-[10px] uppercase tracking-wider text-white/60">
+              <div className="mt-1 flex justify-between text-[11px] uppercase tracking-wider text-white/80">
                 <span>Hoy · {n(s.count)}</span>
                 <span>{n(s.goal)}</span>
               </div>
@@ -649,16 +649,16 @@ function Forecast({ s }: { s: PromesaState }) {
                   {new Date(next.kickoff).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })}
                 </p>
               )}
-              <p className="mt-3 text-[10px] text-white/50">Al ritmo de sus goles desde la promesa; se recalcula con cada partido.</p>
+              <p className="mt-3 text-xs text-white/75">Al ritmo de sus goles desde la promesa; se recalcula con cada partido.</p>
             </>
           );
         })() : (
           <p className="mt-3 text-white/80">Hacen falta al menos tres goles desde la promesa para calcular su ritmo.</p>
         )}
       </div>
-      <div className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-6">
-        <h2 className="font-display text-3xl text-[#022B63]">Haz tu apuesta</h2>
-        <p className="mb-4 text-sm text-neutral-600">
+      <div className="min-w-0 rounded-2xl bg-white dark:bg-card p-4 shadow sm:p-6">
+        <h2 className="font-display text-3xl text-[#022B63] dark:text-foreground">Haz tu apuesta</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
           ¿En qué partido marca Cristiano el gol {n(s.goal)}? {n(votes.totalVotes)} apuestas. Puedes cambiarla hasta que empiece el partido.
         </p>
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
@@ -666,24 +666,24 @@ function Forecast({ s }: { s: PromesaState }) {
             <li key={v.pick}>
               <button
                 type="button" disabled={busy} onClick={() => vote(v.pick)}
-                className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm ${mine === v.pick ? "border-[#098926] ring-1 ring-[#098926]" : "border-neutral-200 hover:border-neutral-400"}`}
+                className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm ${mine === v.pick ? "border-[#098926] ring-1 ring-[#098926]" : "border-border hover:border-muted-foreground"}`}
               >
                 <span className="absolute inset-y-0 left-0 bg-[#098926]/15" style={{ width: `${(v.count / max) * 100}%` }} />
                 <span className="relative flex min-w-0 items-center gap-2 sm:gap-3">
                   {v.fixture ? (
                     <>
-                      <span className="w-16 shrink-0 text-[11px] font-bold uppercase leading-tight text-neutral-500 sm:w-20 sm:text-xs">{when(v.fixture.kickoff)}</span>
+                      <span className="w-16 shrink-0 text-[11px] font-bold uppercase leading-tight text-muted-foreground sm:w-20 sm:text-xs">{when(v.fixture.kickoff)}</span>
                       {v.fixture.opponent_logo && <img src={v.fixture.opponent_logo} alt="" className="size-6 object-contain" />}
                       <span className="min-w-0 flex-1 truncate font-bold">
                         {v.fixture.home ? "vs" : "en"} {v.fixture.opponent}
-                        <span className="ml-1 font-normal text-neutral-500">· {v.fixture.competition}</span>
+                        <span className="ml-1 font-normal text-muted-foreground">· {v.fixture.competition}</span>
                       </span>
                     </>
                   ) : (
                     <span className="flex-1 font-bold">Más adelante</span>
                   )}
-                  {mine === v.pick && <span className="text-xs font-black text-[#098926]">TU APUESTA</span>}
-                  <span className="w-8 text-right tabular-nums text-neutral-500">{v.count}</span>
+                  {mine === v.pick && <span className="text-xs font-black text-primary">TU APUESTA</span>}
+                  <span className="w-8 text-right tabular-nums text-muted-foreground">{v.count}</span>
                 </span>
               </button>
             </li>
@@ -720,8 +720,8 @@ function Video({ v }: { v: PromesaState["highlights"][number] }) {
           </button>
         )}
       </div>
-      <figcaption className="mt-2 text-sm text-neutral-600">
-        {v.title && <span className="block font-bold text-neutral-900">{v.title}</span>}
+      <figcaption className="mt-2 text-sm text-muted-foreground">
+        {v.title && <span className="block font-bold text-foreground">{v.title}</span>}
         Video: {v.author ? (
           <a href={v.authorUrl ?? watch} target="_blank" rel="noopener noreferrer" className="font-semibold underline">{v.author}</a>
         ) : (
@@ -737,8 +737,8 @@ function Highlights({ s }: { s: PromesaState }) {
   if (!s.highlights?.length) return null;
   return (
     <section>
-      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">Sus mejores goles</h2>
-      <p className="mb-5 text-neutral-600">Para entender por qué Kelbys apostó su pelo a los {n(s.goal)} goles de Cristiano.</p>
+      <h2 className="mb-1 font-display text-3xl text-[#022B63] dark:text-foreground md:text-4xl">Sus mejores goles</h2>
+      <p className="mb-5 text-muted-foreground">Para entender por qué Kelbys apostó su pelo a los {n(s.goal)} goles de Cristiano.</p>
       <div className={`grid gap-6 ${s.highlights.length > 1 ? "md:grid-cols-2" : ""}`}>
         {s.highlights.map((v) => <Video key={v.id} v={v} />)}
       </div>
@@ -753,16 +753,16 @@ function ShareBox() {
     else await navigator.clipboard.writeText(URL_);
   };
   return (
-    <section className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center shadow md:flex-row md:justify-between md:text-left">
+    <section className="flex flex-col items-center gap-3 rounded-2xl bg-white dark:bg-card p-6 text-center shadow md:flex-row md:justify-between md:text-left">
       <div>
-        <h2 className="font-display text-2xl text-[#022B63]">Compártelo</h2>
-        <p className="text-sm text-neutral-600">La tarjeta para historias se actualiza con el contador de hoy.</p>
+        <h2 className="font-display text-2xl text-[#022B63] dark:text-foreground">Compártelo</h2>
+        <p className="text-sm text-muted-foreground">La tarjeta para historias se actualiza con el contador de hoy.</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <button type="button" onClick={share} className="inline-flex items-center gap-2 rounded-full bg-[#098926] px-5 py-2.5 font-bold text-white">
           <Share2 className="h-4 w-4" /> Compartir
         </button>
-        <a href={card("story")} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full border border-[#022B63] px-5 py-2.5 font-bold text-[#022B63]">
+        <a href={card("story")} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-full border border-[#022B63] px-5 py-2.5 font-bold text-[#022B63] dark:border-foreground dark:text-foreground">
           <Download className="h-4 w-4" /> Tarjeta para historias
         </a>
       </div>
