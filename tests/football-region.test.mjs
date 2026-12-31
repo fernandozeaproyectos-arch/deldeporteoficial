@@ -67,3 +67,12 @@ test("Colombia has no label and its stories are international", () => {
   assert.equal(footballRegion("colombia"), null);
   assert.equal(classifyFootball({ title: "Atlético Nacional ganó la Liga BetPlay" }), null);
 });
+
+describe("Racing de Santander frente a Racing Club", () => {
+  it("una nota de El Sardinero o Santander es de España aunque solo diga «Racing»", async () => {
+    const { classifyFootball } = await import("../src/lib/football-region");
+    expect(classifyFootball({ title: "El niño Thiaguito Pitarch pone rumbo a El Sardinero: bienvenida oficial y buenos deseos en el Racing", excerpt: "" })).toBe("espana");
+    expect(classifyFootball({ title: "El Racing gana en Santander y sueña con el ascenso", excerpt: "" })).toBe("espana");
+    expect(classifyFootball({ title: "Racing le ganó a Independiente en Avellaneda", excerpt: "" })).toBe("argentina");
+  });
+});

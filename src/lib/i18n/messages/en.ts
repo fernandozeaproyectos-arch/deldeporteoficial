@@ -1765,4 +1765,9 @@ export default {
   "Los comentarios en YouTube le llegan a {0} en directo.": "YouTube comments reach {0} live.",
   "Ver ahora": "Watch now",
   "Foto": "Photo",
+  "Faltan": "Still",
+  "gol": "goal",
+  "goles": "goals",
+  "para que Kelbys se corte el pelo": "until Kelbys gets a haircut",
+  "Ver la promesa": "See the promise",
 } satisfies Messages;

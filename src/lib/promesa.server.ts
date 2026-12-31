@@ -4,6 +4,7 @@
 //   - goles de Cristiano cada 5 minutos solo desde el inicio de un partido suyo hasta 4 h después;
 //   - la primera vez, los goles del año de la promesa (para la franja y la estimación).
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import photosJson from "./profiles/photos.json";
 import {
   CR7_TEAMS,
   espnCompleted,
@@ -263,6 +264,24 @@ export function promesaCaption(n: number, goal: number) {
 }
 
 /** Todo lo que muestra la web: contador, goles numerados, fotos, agenda, estimación y apuestas. */
+let kelbysPortrait: { at: number; url: string | null; y: number | null } | null = null;
+/** Caras del banner: Kelbys (su foto de pelo más reciente o su retrato) y Cristiano (Wikimedia Commons). */
+async function faces(photos: { taken_on: string; image_url: string }[]) {
+  if (!kelbysPortrait || Date.now() - kelbysPortrait.at > HOUR) {
+    const { data } = await db.from("bureaus").select("portrait,portrait_y").eq("slug", "el-kelbys").maybeSingle();
+    kelbysPortrait = { at: Date.now(), url: (data?.portrait as string | undefined) || null, y: (data?.portrait_y as number | null | undefined) ?? null };
+  }
+  const latest = [...photos].sort((a, b) => b.taken_on.localeCompare(a.taken_on))[0]?.image_url;
+  const cr7 = (photosJson as { photos: Record<string, string> }).photos["cristiano-ronaldo"];
+  return {
+    kelbys: latest || kelbysPortrait.url,
+    // El retrato usa el mismo encuadre vertical que su ficha; las fotos de pelo, el centro.
+    kelbysPos: latest ? "50% 30%" : `50% ${kelbysPortrait.y ?? 30}%`,
+    cr7: cr7 ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${cr7}/250px-${cr7.split("/").pop()}` : DEFAULT_HERO.url,
+    cr7Link: cr7 ? `https://commons.wikimedia.org/wiki/File:${cr7.split("/").pop()}` : DEFAULT_HERO.link,
+  };
+}
+
 export async function promesaState(opts: { admin?: boolean } = {}) {
   const cfg = await loadConfig();
   const goalsQ = db.from("cr7_goals").select(GOAL_COLS).order("scored_at");
@@ -289,6 +308,7 @@ export async function promesaState(opts: { admin?: boolean } = {}) {
     finalVideo: cfg?.final_video_url ?? null,
     highlightLinks: cfg?.highlight_video_url || DEFAULT_HIGHLIGHTS,
     highlights: await highlights(cfg?.highlight_video_url || DEFAULT_HIGHLIGHTS),
+    faces: await faces(photos ?? []),
     hero: cfg?.hero_image_url
       ? { url: cfg.hero_image_url, credit: cfg.hero_credit ?? null, link: null as string | null }
       : DEFAULT_HERO,
