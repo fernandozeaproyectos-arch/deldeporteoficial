@@ -167,12 +167,16 @@ export async function exclusiveCoverProblem(
       headers: { accept: "image/jpeg,image/png;q=0.9" },
       signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) return "No se pudo comprobar la portada seleccionada.";
+    if (!response.ok) return `No se pudo descargar la portada (el sitio respondió ${response.status}). Descarga la foto y súbela con «Subir imagen».`;
+    const type = response.headers.get("content-type") ?? "";
+    if (/text\/html|application\/xhtml/i.test(type))
+      return "El enlace es de una página web, no de una imagen. Descarga la foto y súbela con «Subir imagen» (o usa «Copiar dirección de la imagen»).";
     const bytes = await verifiablePhoto(url,new Uint8Array(await response.arrayBuffer()),response.headers.get("content-type"));
     const verdict = validateImageBytes(bytes, response.headers.get("content-type"));
     if (!verdict.ok && !(existingPublication && verdict.reason.startsWith("miniatura"))) return verdict.reason;
     return registry.reason(url, await coverFingerprint(bytes), articleId);
-  } catch {
-    return "No se pudo decodificar y comparar la fotografía seleccionada.";
+  } catch (error) {
+    const detail = error instanceof Error && error.message ? ` (${error.message})` : "";
+    return `No se pudo leer la fotografía de ese enlace${detail}. Descarga la foto y súbela con «Subir imagen».`;
   }
 }
