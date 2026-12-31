@@ -808,8 +808,9 @@ export function hasBylineSignature(text: string): boolean {
 }
 
 /** Frases cortadas que terminan en preposición, conjunción o artículo. */
+// Frontera con letras Unicode: con \b, "España" o "día" parecían terminar en la palabra "a".
 const DANGLING_WORD =
-  /\b(?:por|de|del|con|para|y|e|o|u|a|al|en|sin|sobre|tras|entre|desde|hasta|ante|que|como|vs|vs\.|la|el|los|las|un|una|su|sus|se)\s*[.…]?$/i;
+  /(?<![\p{L}\p{N}])(?:por|de|del|con|para|y|e|o|u|a|al|en|sin|sobre|tras|entre|desde|hasta|ante|que|como|vs|vs\.|la|el|los|las|un|una|su|sus|se)\s*[.…]?$/iu;
 
 export function endsAbruptly(text: string): boolean {
   const t = normalizeForValidation(text).replace(/\s+$/, "");

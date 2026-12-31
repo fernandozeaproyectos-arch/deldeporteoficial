@@ -32,3 +32,12 @@ test("el editor y el servidor reconocen la nota original", () => {
   expect(srv).toContain('data.source = "DelDeporte"');
   expect(srv).toContain("...(own ? {} : { source: data.source ?? null, sourceUrl: data.source_url ?? null })");
 });
+
+test("palabras con ñ o tilde al final no cuentan como frase cortada", async () => {
+  const { endsAbruptly } = await import("../src/lib/content-quality");
+  expect(endsAbruptly("Con información y material exclusivo de nuestro corresponsal Kelbys desde Madrid, España.")).toBe(false);
+  expect(endsAbruptly("El partido se jugará el mismo día.")).toBe(false);
+  expect(endsAbruptly("Ganó la Champions por segunda vez en Lisboa y Viña.")).toBe(false);
+  expect(endsAbruptly("Mañana volveremos a estar con")).toBe(true);
+  expect(endsAbruptly("El equipo viajará a")).toBe(true);
+});
