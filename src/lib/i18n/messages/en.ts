@@ -1774,4 +1774,6 @@ export default {
   "faltan para el corte": "to the haircut",
   "falta para el corte": "to the haircut",
   "rumbo a los {0} goles": "on the road to {0} goals",
+  "Analytics: estadísticas, pronósticos y comparativas": "Analytics: stats, forecasts and comparisons",
+  "ANALYTICS": "ANALYTICS",
 } satisfies Messages;

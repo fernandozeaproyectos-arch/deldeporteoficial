@@ -2,7 +2,7 @@ import { useLocalStories } from "@/hooks/useLocalStories";
 import { tr } from "@/lib/i18n/core";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, ChevronRight, MessageCircle, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast, Video } from "lucide-react";
+import { ChevronDown, ChevronRight, MessageCircle, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast, Video, ChartNoAxesCombined } from "lucide-react";
 import { liveNow } from "@/lib/live-now.functions";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -422,6 +422,11 @@ function UtilityNav({ availability }: { availability?: { galeria: boolean; video
             </Link>
           );
         })}
+        <Link to="/analytics" className="utility-nav__card utility-nav__cta" activeProps={{ className: "is-active" }} title={tr("Analytics: estadísticas, pronósticos y comparativas")}>
+          <span className="utility-nav__icon" aria-hidden="true"><ChartNoAxesCombined strokeWidth={2.2} /></span>
+          <span className="utility-nav__label">{tr("ANALYTICS")}</span>
+          <ChevronRight className="utility-nav__arrow" aria-hidden="true" />
+        </Link>
       </div>
     </nav>
   );

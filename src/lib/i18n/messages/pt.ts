@@ -1774,4 +1774,6 @@ export default {
   "faltan para el corte": "para o corte",
   "falta para el corte": "para o corte",
   "rumbo a los {0} goles": "rumo aos {0} gols",
+  "Analytics: estadísticas, pronósticos y comparativas": "Analytics: estatísticas, previsões e comparativos",
+  "ANALYTICS": "ANALYTICS",
 } satisfies Messages;

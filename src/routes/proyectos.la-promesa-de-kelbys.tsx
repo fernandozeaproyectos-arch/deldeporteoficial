@@ -59,9 +59,9 @@ function PromesaPage() {
   return (
     <>
       <SiteHeader />
-      <main className="bg-[#f4f7f5] pb-16">
+      <main className="overflow-x-clip bg-[#f4f7f5] pb-16">
         <Hero s={s} />
-        <div className="mx-auto grid max-w-6xl gap-10 px-4">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-4">
           <MatchBanner s={s} />
           {s.done && <Final s={s} />}
           <Calendar s={s} />
@@ -236,7 +236,7 @@ function MatchBanner({ s }: { s: PromesaState }) {
   const live = m.state === "live";
   return (
     <section
-      className={`-mt-6 flex flex-wrap items-center gap-4 rounded-2xl p-4 shadow-lg ${live ? "bg-red-600 text-white" : "bg-white"}`}
+      className={`relative z-10 mt-4 flex flex-wrap items-center gap-4 rounded-2xl p-4 shadow-lg md:-mt-6 ${live ? "bg-red-600 text-white" : "bg-white"}`}
       aria-live="polite"
     >
       {live ? <Radio className="h-6 w-6 animate-pulse" /> : <CalendarDays className="h-6 w-6 text-[#098926]" />}
@@ -267,14 +267,14 @@ function Calendar({ s }: { s: PromesaState }) {
       <p className="mb-5 text-neutral-600">
         Cada partido es una oportunidad de acercar a Kelbys a la peluquería. Horario en tu hora local.
       </p>
-      <ol className="grid gap-3 sm:grid-cols-2">
+      <ol className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
         {list.map((f) => {
           const k = Date.parse(f.kickoff);
           const live = k <= Date.now() && Date.now() <= k + 150 * 60_000;
           return (
             <li
               key={f.fixture_id}
-              className={`flex items-center gap-4 rounded-2xl p-4 shadow ${live ? "bg-red-600 text-white" : "bg-white"}`}
+              className={`flex min-w-0 items-center gap-3 rounded-2xl p-4 shadow sm:gap-4 ${live ? "bg-red-600 text-white" : "bg-white"}`}
             >
               <div className="w-16 shrink-0 text-center">
                 <span className="block text-xs font-bold uppercase opacity-70">{day(f.kickoff)}</span>
@@ -285,7 +285,7 @@ function Calendar({ s }: { s: PromesaState }) {
               ) : (
                 <span className="h-10 w-10 shrink-0 rounded-full bg-neutral-200" />
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate font-black">
                   {f.home ? `${f.team} vs ${f.opponent}` : `${f.opponent} vs ${f.team}`}
                 </p>
@@ -611,8 +611,8 @@ function Forecast({ s }: { s: PromesaState }) {
   const when = (iso: string) =>
     new Date(iso).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
   return (
-    <section className="grid gap-6 md:grid-cols-[.8fr_1.2fr]">
-      <div className="relative self-start overflow-hidden rounded-2xl bg-gradient-to-br from-[#011a3d] via-[#022B63] to-[#03408f] p-5 text-white shadow-lg ring-1 ring-[#E0A526]/30 md:sticky md:top-24">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[.8fr_1.2fr]">
+      <div className="relative min-w-0 self-start overflow-hidden rounded-2xl bg-gradient-to-br from-[#011a3d] via-[#022B63] to-[#03408f] p-5 text-white shadow-lg ring-1 ring-[#E0A526]/30 md:sticky md:top-24">
         <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#E0A526]/20 blur-3xl" />
         <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E0A526]">Pronóstico DelDeporte</p>
         <h2 className="font-display text-3xl leading-none">¿Cuándo llegará?</h2>
@@ -656,12 +656,12 @@ function Forecast({ s }: { s: PromesaState }) {
           <p className="mt-3 text-white/80">Hacen falta al menos tres goles desde la promesa para calcular su ritmo.</p>
         )}
       </div>
-      <div className="rounded-2xl bg-white p-6 shadow">
+      <div className="min-w-0 rounded-2xl bg-white p-4 shadow sm:p-6">
         <h2 className="font-display text-3xl text-[#022B63]">Haz tu apuesta</h2>
         <p className="mb-4 text-sm text-neutral-600">
           ¿En qué partido marca Cristiano el gol {n(s.goal)}? {n(votes.totalVotes)} apuestas. Puedes cambiarla hasta que empiece el partido.
         </p>
-        <ul className="grid gap-1.5">
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
           {votes.votes.map((v) => (
             <li key={v.pick}>
               <button
@@ -669,10 +669,10 @@ function Forecast({ s }: { s: PromesaState }) {
                 className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm ${mine === v.pick ? "border-[#098926] ring-1 ring-[#098926]" : "border-neutral-200 hover:border-neutral-400"}`}
               >
                 <span className="absolute inset-y-0 left-0 bg-[#098926]/15" style={{ width: `${(v.count / max) * 100}%` }} />
-                <span className="relative flex items-center gap-3">
+                <span className="relative flex min-w-0 items-center gap-2 sm:gap-3">
                   {v.fixture ? (
                     <>
-                      <span className="w-20 shrink-0 text-xs font-bold uppercase text-neutral-500">{when(v.fixture.kickoff)}</span>
+                      <span className="w-16 shrink-0 text-[11px] font-bold uppercase leading-tight text-neutral-500 sm:w-20 sm:text-xs">{when(v.fixture.kickoff)}</span>
                       {v.fixture.opponent_logo && <img src={v.fixture.opponent_logo} alt="" className="size-6 object-contain" />}
                       <span className="min-w-0 flex-1 truncate font-bold">
                         {v.fixture.home ? "vs" : "en"} {v.fixture.opponent}

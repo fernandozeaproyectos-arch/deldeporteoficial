@@ -126,3 +126,17 @@ describe("fútbol femenil como complemento", () => {
     expect(women).toBeLessThan(men);
   });
 });
+
+describe("NFL en la recta final (Instagram)", () => {
+  it("va detrás del fútbol prioritario y delante de los demás deportes", async () => {
+    const { igTier, scoreForInstagram } = await import("../src/lib/ig-selection");
+    const at = Date.parse("2026-12-20T12:00:00Z");
+    const row = (title: string) => ({ id: title, slug: "x", title, excerpt: "", published_at: "2026-12-20T11:00:00Z", is_original: true });
+    const nfl = row("Los Chiefs ganan y Mahomes rompe un récord");
+    const futbol = row("El Real Madrid prepara el partido");
+    const f1 = row("Verstappen gana en Fórmula 1");
+    expect([igTier(futbol, at), igTier(nfl, at), igTier(f1, at)]).toEqual([2, 1, 0]);
+    expect(scoreForInstagram(nfl, at).reasons).toContain("NFL recta final +3");
+    expect(igTier(nfl, Date.parse("2026-10-01T12:00:00Z"))).toBe(0);
+  });
+});

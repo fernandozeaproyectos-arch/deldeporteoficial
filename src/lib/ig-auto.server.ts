@@ -12,6 +12,7 @@ import {
   rumorLabel,
   sameStory,
   scoreForInstagram,
+  igTier,
   type IgCandidate,
 } from "@/lib/ig-selection";
 
@@ -79,8 +80,8 @@ export async function runAutoInstagram({ limit, dry }: { limit: number; dry: boo
     return { ok: false, error: "Falta el token de Instagram", decisions: [] as IgDecision[] };
 
   const ranked = list
-    .map((r) => ({ row: r, s: scoreForInstagram(r) }))
-    .sort((a, b) => b.s.score - a.s.score);
+    .map((r) => ({ row: r, s: scoreForInstagram(r), tier: igTier(r) }))
+    .sort((a, b) => b.tier - a.tier || b.s.score - a.s.score);
 
   const decisions: IgDecision[] = [];
   let chosen = 0;

@@ -207,8 +207,9 @@ export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
       reasons.push(`${g.label} +${g.points}`);
     }
   }
-  // Recta final de la NFL (diciembre–Super Bowl): segunda prioridad, por detrás del fútbol de primera línea.
-  if (nflPhase(now).phase !== "fuera" && NFL_RX.test(p)) ((score += 5), reasons.push("NFL recta final +5"));
+  // Recta final de la NFL (diciembre–Super Bowl): prioridad #2. Suma menos que cualquier grupo de fútbol
+  // (el menor da +4) y más que F1, NBA, tenis y demás deportes (0): nunca por encima del fútbol.
+  if (nflPhase(now).phase !== "fuera" && NFL_RX.test(p)) ((score += 3), reasons.push("NFL recta final +3"));
   // El femenil es complemento, no prioridad: no compite con los temas principales.
   if (isWomenFootball(text)) ((score -= 12), reasons.push("Fútbol femenil −12"));
   if (/\b\d{1,2}\s*[-–]\s*\d{1,2}\b/.test(p)) ((score += 4), reasons.push("Marcador +4"));
@@ -235,6 +236,17 @@ export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
   else if (rumor && !sourceName(row.source)) blocked = "Rumor sin medio que lo firme";
   else if (rumor && score < 10) blocked = "Rumor de poco interés";
   return { score, reasons, rumor, blocked };
+}
+
+/**
+ * Orden para Instagram. En la recta final de la NFL: primero el fútbol de los grupos prioritarios,
+ * después la NFL y luego el resto; dentro de cada nivel manda la puntuación. Fuera de esas fechas, solo la puntuación.
+ */
+export function igTier(row: Pick<IgCandidate, "title" | "excerpt">, now = Date.now()): number {
+  if (nflPhase(now).phase === "fuera") return 0;
+  const p = plain(`${row.title ?? ""} ${row.excerpt ?? ""}`);
+  if (NFL_RX.test(p)) return 1;
+  return POPULARITY.some((g) => g.names.some((rx) => rx.test(p))) ? 2 : 0;
 }
 
 /** Dos titulares hablan de lo mismo (para no publicar la misma noticia dos veces). */

@@ -74,7 +74,20 @@
   0%, 100% { box-shadow: 0 0 0 2px var(--background); }
   55% { box-shadow: 0 0 0 2px var(--background), 0 0 0 5px color-mix(in srgb, var(--primary) 30%, transparent); }
 }
+/* Llamada a Analytics, una de las secciones estelares: al final y con estilo propio. */
+.utility-nav__cta {
+  grid-column: 1 / -1;
+  border-color: #2C353F;
+  background: linear-gradient(135deg, #0E1217 0%, #171D24 60%, #0b3d1c 100%);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(222 147 0 / .35);
+}
+.utility-nav__cta .utility-nav__icon { color: #DE9300; }
+.utility-nav__arrow { width: 14px; height: 14px; color: #DE9300; flex-shrink: 0; transition: transform .18s; }
+.utility-nav__cta:hover .utility-nav__arrow { transform: translateX(2px); }
+.utility-nav__cta.is-active { color: #fff; }
 @media (hover: hover) {
+  .utility-nav__cta:hover { color: #fff !important; background: linear-gradient(135deg, #0E1217, #0b3d1c) !important; border-color: #DE9300 !important; }
   .utility-nav__card:hover {
     border-color: var(--primary);
     color: var(--primary-text);
@@ -99,6 +112,7 @@
     justify-content: center;
   }
   .utility-nav__card { min-height: 36px; }
+  .utility-nav__cta { grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .utility-nav__card { transition: none; }
