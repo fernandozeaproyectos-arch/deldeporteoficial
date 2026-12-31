@@ -31,7 +31,7 @@
 .utility-nav__live[data-on="true"] .utility-nav__dot { background: #E5303A; animation: utility-nav-pulse 1.8s ease-out infinite; }
 .utility-nav__live-tag { color: var(--foreground); font-size: 11px; font-weight: 800; letter-spacing: .14em; }
 .utility-nav__live[data-on="true"] .utility-nav__live-tag { color: #E5303A; }
-.utility-nav__live-word { display: none; }
+.utility-nav__live-n { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #E5303A; color: #fff; letter-spacing: 0; }
 .utility-nav__live-text { display: none; }
 .utility-nav__links {
   display: flex;
