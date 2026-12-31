@@ -1206,18 +1206,30 @@ async function runCycle(logId: string | undefined, assertLease: () => Promise<vo
     const validSource = isValidSourceUrl(source.link) && !isSearchEngineHost(source.link);
     if (!validSource) reasons.push("Falta la URL original del medio.");
 
+    // NFL: portada propia con los escudos y la estrella de cada equipo. Si ya se usó para otra nota
+    // (mismos equipos), el registro la rechaza y se sigue con la foto del medio.
+    const { nflTeamsIn, nflCoverUrl } = await import("@/lib/nfl");
+    const nflTeams = finalCategory === "nfl" ? nflTeamsIn({ title: review.clean.title || clean.title, excerpt: review.clean.excerpt }) : [];
+    const nflCover = nflTeams.length ? nflCoverUrl(nflTeams) : null;
+    // La primera conversión tarda (fotos, escudos, datos): se calienta antes de que la portada la pida.
+    if (nflCover) await fetch(nflCover, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
     // Publish only with a distinct photograph; never share a category fallback.
     const cover = await resolveCover({
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(nflCover ? 25_000 : 12_000),
       registry: coverRegistry,
       articleId: source.reviewId,
-      candidates: ctx.coverCandidates,
+      candidates: nflCover ? [{ url: nflCover, origin: "feed" as const }, ...(ctx.coverCandidates ?? [])] : ctx.coverCandidates,
       imageUrls: source.image ? [source.image] : [],
       pageUrl: source.link,
       category: finalCategory,
       credit: prettySourceName(source.source, source.link),
     });
     if (cover.image_status !== "stored") reasons.push(`Portada exclusiva: ${cover.image_rejection_reason ?? "falta una fotografía distinta"}`);
+    if (nflCover && cover.image_original_url === nflCover) {
+      const { nflCoverCredit } = await import("@/lib/nfl.server");
+      cover.image_credit = await nflCoverCredit(nflTeams);
+      cover.image_caption = `${nflTeams.map((t) => t.name).join(" vs ")}: ${nflTeams.map((t) => t.star).join(" y ")}.`;
+    }
     const imageUrl = cover.image_url;
     const imageCredit = cover.image_credit;
 

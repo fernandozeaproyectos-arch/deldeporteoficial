@@ -1788,4 +1788,8 @@ export default {
   "Ver todos los datos": "Ver todos os dados",
   "Según informó": "Segundo informou",
   "Contexto y datos: Redacción DelDeporte.": "Contexto e dados: Redação DelDeporte.",
+  "{0} tiene marca de {1} en la temporada.": "{0} tem campanha de {1} na temporada.",
+  "Llega con {0} victorias seguidas.": "Chega com {0} vitórias seguidas.",
+  "Acumula {0} derrotas seguidas.": "Acumula {0} derrotas seguidas.",
+  "Récords y calendario oficiales de la NFL de la temporada regular.": "Campanhas e calendário oficiais da temporada regular da NFL.",
 } satisfies Messages;

@@ -24,7 +24,7 @@ function espnSchedule(league: number): Promise<Row[]> {
   const day = (i: number) => new Date(Date.now() + i * 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
   const rows = Promise.all(
     Array.from({ length: 14 }, (_, i) =>
-      fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${day(i)}`, { signal: AbortSignal.timeout(2000) })
+      fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${day(i)}`, { headers: { "user-agent": "Mozilla/5.0 DelDeporte" }, signal: AbortSignal.timeout(2000) })
         .then((r) => (r.ok ? r.json() : { events: [] }))
         .catch(() => ({ events: [] })),
     ),

@@ -38,6 +38,7 @@ import { PodcastPlayer } from "@/components/PodcastPlayer";
 import { LiveTimeline } from "@/components/LiveTimeline";
 import { StoryPeople, storyPlayersQuery } from "@/components/profiles/StoryPlayers";
 import { StoryFacts, storyFactsQuery } from "@/components/StoryFacts";
+import { NflFacts, nflFactsQuery } from "@/components/NflFacts";
 import { NewsAnalytics } from "@/components/analytics/AnalyticsLink";
 import { footballLabel } from "@/lib/football-region";
 import { AdSlot } from "@/components/AdSlot";
@@ -147,6 +148,7 @@ export const Route = createFileRoute("/noticia/$slug")({
       // Datos propios y enlaces de la nota, ya en el HTML que lee Google. Nunca la retrasan más de 2,5 s.
       const a = res.article;
       const region = a.category === "futbol" && !(a as any).is_archive_recovery ? footballLabel(a) : null;
+      if (a.category === "nfl") await context.queryClient.ensureQueryData(nflFactsQuery(a)).catch(() => null);
       if (region) {
         await Promise.allSettled([
           context.queryClient.ensureQueryData(storyFactsQuery(a, region)),
@@ -577,6 +579,8 @@ function ArticlePage() {
             <StoryPeople article={article} region={footballLabel(article)} />
           </>
         )}
+
+        {article.category === "nfl" && <NflFacts article={article} />}
 
         <div data-share-story className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-4 border-primary bg-secondary/60 p-4">
           <p className="font-display text-2xl leading-none">{tr("¿Te gustó la nota? Compártela")}</p>

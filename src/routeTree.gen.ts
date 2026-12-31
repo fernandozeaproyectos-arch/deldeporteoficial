@@ -125,6 +125,7 @@ import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1
 import { Route as ApiPublicLiveFootballRouteImport } from './routes/api/public/live/football'
 import { Route as ApiPublicLiveFootballEventsRouteImport } from './routes/api/public/live/football-events'
 import { Route as ApiPublicMediaFileRouteImport } from './routes/api/public/media/$file'
+import { Route as ApiPublicNflCoverKeyRouteImport } from './routes/api/public/nfl-cover/$key'
 import { Route as ApiPublicOgSlugRouteImport } from './routes/api/public/og/$slug'
 import { Route as ApiPublicPromesaCardIdRouteImport } from './routes/api/public/promesa-card/$id'
 import { Route as ApiPublicSocialFileTokenRouteImport } from './routes/api/public/social-file/$token'
@@ -743,6 +744,11 @@ const ApiPublicMediaFileRoute = ApiPublicMediaFileRouteImport.update({
   path: '/api/public/media/$file',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicNflCoverKeyRoute = ApiPublicNflCoverKeyRouteImport.update({
+  id: '/api/public/nfl-cover/$key',
+  path: '/api/public/nfl-cover/$key',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicOgSlugRoute = ApiPublicOgSlugRouteImport.update({
   id: '/api/public/og/$slug',
   path: '/api/public/og/$slug',
@@ -881,6 +887,7 @@ export interface FileRoutesByFullPath {
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
   '/api/public/media/$file': typeof ApiPublicMediaFileRoute
+  '/api/public/nfl-cover/$key': typeof ApiPublicNflCoverKeyRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
   '/api/public/promesa-card/$id': typeof ApiPublicPromesaCardIdRoute
   '/api/public/social-file/$token': typeof ApiPublicSocialFileTokenRoute
@@ -1000,6 +1007,7 @@ export interface FileRoutesByTo {
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
   '/api/public/media/$file': typeof ApiPublicMediaFileRoute
+  '/api/public/nfl-cover/$key': typeof ApiPublicNflCoverKeyRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
   '/api/public/promesa-card/$id': typeof ApiPublicPromesaCardIdRoute
   '/api/public/social-file/$token': typeof ApiPublicSocialFileTokenRoute
@@ -1123,6 +1131,7 @@ export interface FileRoutesById {
   '/api/public/live/football': typeof ApiPublicLiveFootballRoute
   '/api/public/live/football-events': typeof ApiPublicLiveFootballEventsRoute
   '/api/public/media/$file': typeof ApiPublicMediaFileRoute
+  '/api/public/nfl-cover/$key': typeof ApiPublicNflCoverKeyRoute
   '/api/public/og/$slug': typeof ApiPublicOgSlugRoute
   '/api/public/promesa-card/$id': typeof ApiPublicPromesaCardIdRoute
   '/api/public/social-file/$token': typeof ApiPublicSocialFileTokenRoute
@@ -1246,6 +1255,7 @@ export interface FileRouteTypes {
     | '/api/public/live/football'
     | '/api/public/live/football-events'
     | '/api/public/media/$file'
+    | '/api/public/nfl-cover/$key'
     | '/api/public/og/$slug'
     | '/api/public/promesa-card/$id'
     | '/api/public/social-file/$token'
@@ -1365,6 +1375,7 @@ export interface FileRouteTypes {
     | '/api/public/live/football'
     | '/api/public/live/football-events'
     | '/api/public/media/$file'
+    | '/api/public/nfl-cover/$key'
     | '/api/public/og/$slug'
     | '/api/public/promesa-card/$id'
     | '/api/public/social-file/$token'
@@ -1487,6 +1498,7 @@ export interface FileRouteTypes {
     | '/api/public/live/football'
     | '/api/public/live/football-events'
     | '/api/public/media/$file'
+    | '/api/public/nfl-cover/$key'
     | '/api/public/og/$slug'
     | '/api/public/promesa-card/$id'
     | '/api/public/social-file/$token'
@@ -1590,6 +1602,7 @@ export interface RootRouteChildren {
   ApiPublicLiveFootballRoute: typeof ApiPublicLiveFootballRoute
   ApiPublicLiveFootballEventsRoute: typeof ApiPublicLiveFootballEventsRoute
   ApiPublicMediaFileRoute: typeof ApiPublicMediaFileRoute
+  ApiPublicNflCoverKeyRoute: typeof ApiPublicNflCoverKeyRoute
   ApiPublicOgSlugRoute: typeof ApiPublicOgSlugRoute
   ApiPublicPromesaCardIdRoute: typeof ApiPublicPromesaCardIdRoute
   ApiPublicSocialFileTokenRoute: typeof ApiPublicSocialFileTokenRoute
@@ -2410,6 +2423,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMediaFileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/nfl-cover/$key': {
+      id: '/api/public/nfl-cover/$key'
+      path: '/api/public/nfl-cover/$key'
+      fullPath: '/api/public/nfl-cover/$key'
+      preLoaderRoute: typeof ApiPublicNflCoverKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/og/$slug': {
       id: '/api/public/og/$slug'
       path: '/api/public/og/$slug'
@@ -2609,6 +2629,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLiveFootballRoute: ApiPublicLiveFootballRoute,
   ApiPublicLiveFootballEventsRoute: ApiPublicLiveFootballEventsRoute,
   ApiPublicMediaFileRoute: ApiPublicMediaFileRoute,
+  ApiPublicNflCoverKeyRoute: ApiPublicNflCoverKeyRoute,
   ApiPublicOgSlugRoute: ApiPublicOgSlugRoute,
   ApiPublicPromesaCardIdRoute: ApiPublicPromesaCardIdRoute,
   ApiPublicSocialFileTokenRoute: ApiPublicSocialFileTokenRoute,

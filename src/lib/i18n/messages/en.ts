@@ -1788,4 +1788,8 @@ export default {
   "Ver todos los datos": "See all the numbers",
   "Según informó": "As reported by",
   "Contexto y datos: Redacción DelDeporte.": "Context and data: DelDeporte newsroom.",
+  "{0} tiene marca de {1} en la temporada.": "{0} has a {1} record this season.",
+  "Llega con {0} victorias seguidas.": "It comes in on a {0}-game winning streak.",
+  "Acumula {0} derrotas seguidas.": "It has lost {0} straight games.",
+  "Récords y calendario oficiales de la NFL de la temporada regular.": "Official NFL regular-season records and schedule.",
 } satisfies Messages;
