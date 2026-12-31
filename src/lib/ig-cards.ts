@@ -184,35 +184,57 @@ export function kickoffLabel(iso: string | null, now = Date.now()) {
 }
 
 // ── Plantillas ───────────────────────────────────────────────────────────────
-function background(w: number, h: number, photo: string | null, logo: string, headerY: number) {
+const PAD = 48;
+
+/**
+ * Fondo: la foto ocupa la parte de arriba a sangre (sin oscurecerla de más) y se funde con el verde
+ * de la marca. Sin foto, un brillo verde. Define también el halo de los escudos.
+ */
+function background(
+  w: number,
+  h: number,
+  photo: string | null,
+  logo: string,
+  headerY: number,
+  photoH = h,
+) {
   const pic = photo
-    ? `<image href="${photo}" xlink:href="${photo}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMin slice"/>`
-    : `<rect width="${w}" height="${h}" fill="${INK2}"/>`;
+    ? `<image href="${photo}" xlink:href="${photo}" x="0" y="0" width="${w}" height="${photoH}" preserveAspectRatio="xMidYMid slice"/>
+<rect width="${w}" height="${photoH}" fill="url(#fade)"/>`
+    : `<rect width="${w}" height="${h}" fill="url(#glow)"/>`;
   return `<defs>
-  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="${INK}" stop-opacity="0.6"/>
-    <stop offset="0.25" stop-color="${INK}" stop-opacity="0.35"/>
-    <stop offset="0.52" stop-color="${INK}" stop-opacity="0.9"/>
-    <stop offset="1" stop-color="${INK}" stop-opacity="0.98"/>
+  <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${INK}" stop-opacity="0.75"/>
+    <stop offset="0.28" stop-color="${INK}" stop-opacity="0.3"/>
+    <stop offset="0.6" stop-color="${INK}" stop-opacity="0.35"/>
+    <stop offset="0.92" stop-color="${INK}" stop-opacity="1"/>
+    <stop offset="1" stop-color="${INK}" stop-opacity="1"/>
   </linearGradient>
-  <linearGradient id="tint" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="${GREEN}" stop-opacity="0.22"/>
-    <stop offset="1" stop-color="${INK2}" stop-opacity="0"/>
-  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.32" r="0.75">
+    <stop offset="0" stop-color="${GREEN}" stop-opacity="0.45"/>
+    <stop offset="1" stop-color="${GREEN}" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="halo">
+    <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.28"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </radialGradient>
 </defs>
 <rect width="${w}" height="${h}" fill="${INK}"/>
 ${pic}
-<rect width="${w}" height="${h}" fill="url(#shade)"/>
-<rect width="${w}" height="${h}" fill="url(#tint)"/>
-<image href="${logo}" xlink:href="${logo}" x="64" y="${headerY}" width="84" height="74" preserveAspectRatio="xMinYMin meet"/>
-${txt(w - 64, headerY + 50, "DELDEPORTE.COM", 26, "#ffffff", 'text-anchor="end" letter-spacing="4"')}`;
+<rect x="${PAD - 4}" y="${headerY - 4}" width="100" height="88" rx="12" fill="#ffffff"/>
+<image href="${logo}" xlink:href="${logo}" x="${PAD}" y="${headerY}" width="92" height="80" preserveAspectRatio="xMidYMid meet"/>
+${txt(w - PAD, headerY + 52, "DELDEPORTE.COM", 28, "#ffffff", 'text-anchor="end" letter-spacing="4"')}`;
 }
 
+/** Escudo protagonista: halo, aro dorado, sombra y placa blanca. */
 function crest(cx: number, cy: number, r: number, s: CardSide) {
-  const disc = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff"/>`;
+  const frame = `<circle cx="${cx}" cy="${cy}" r="${r * 1.45}" fill="url(#halo)"/>
+<circle cx="${cx}" cy="${cy + r * 0.07}" r="${r + 10}" fill="#000000" fill-opacity="0.35"/>
+<circle cx="${cx}" cy="${cy}" r="${r + 9}" fill="${GOLD}"/>
+<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff"/>`;
   if (s.crest)
-    return `${disc}<image href="${s.crest}" xlink:href="${s.crest}" x="${cx - r * 0.7}" y="${cy - r * 0.7}" width="${r * 1.4}" height="${r * 1.4}" preserveAspectRatio="xMidYMid meet"/>`;
-  return `${disc}${txt(cx, cy + r * 0.22, s.short, Math.round(r * (s.short.length > 3 ? 0.5 : 0.6)), INK2, 'text-anchor="middle"')}`;
+    return `${frame}<image href="${s.crest}" xlink:href="${s.crest}" x="${cx - r * 0.74}" y="${cy - r * 0.74}" width="${r * 1.48}" height="${r * 1.48}" preserveAspectRatio="xMidYMid meet"/>`;
+  return `${frame}${txt(cx, cy + r * 0.22, s.short, Math.round(r * (s.short.length > 3 ? 0.5 : 0.6)), INK2, 'text-anchor="middle"')}`;
 }
 
 /** Logotipo de la competición sobre placa blanca (se lee sobre cualquier foto). */
@@ -230,18 +252,19 @@ function timeRow(x: number, y: number, width: number, iso: string | null, big = 
   return k.times
     .map((t, i) => {
       const cx = x + col * i + col / 2;
-      return `<rect x="${x + col * i + 4}" y="${y - big - 26}" width="${col - 8}" height="${big + 46}" rx="10" fill="#ffffff" fill-opacity="0.08"/>${txt(cx, y - big + 2, t.label, Math.round(big * 0.62), GOLD, 'text-anchor="middle" letter-spacing="2"')}${txt(cx, y + 10, t.time, fitSize(t.time, col - 20, big), "#ffffff", 'text-anchor="middle"')}`;
+      return `<rect x="${x + col * i + 4}" y="${y - big - 26}" width="${col - 8}" height="${big + 46}" rx="10" fill="${INK}" fill-opacity="0.55" stroke="#ffffff" stroke-opacity="0.15"/>${txt(cx, y - big + 2, t.label, Math.round(big * 0.62), GOLD, 'text-anchor="middle" letter-spacing="2"')}${txt(cx, y + 10, t.time, fitSize(t.time, col - 20, big), "#ffffff", 'text-anchor="middle"')}`;
     })
     .join("");
 }
 
 const DOT: Record<string, string> = { G: GREEN, E: GOLD, P: "#7b8a82" };
-function form(x: number, y: number, f: string[], anchor: "start" | "end") {
+function form(x: number, y: number, f: string[], anchor: "start" | "end", s = 1) {
   const list = f.slice(-5);
+  const step = 44 * s;
   return list
     .map((r, i) => {
-      const cx = anchor === "start" ? x + i * 40 : x - (list.length - 1 - i) * 40;
-      return `<circle cx="${cx}" cy="${y}" r="15" fill="${DOT[r] ?? "#555"}"/>${txt(cx, y + 7, r, 18, r === "E" ? INK : "#ffffff", 'text-anchor="middle"')}`;
+      const cx = anchor === "start" ? x + i * step : x - (list.length - 1 - i) * step;
+      return `<circle cx="${cx}" cy="${y}" r="${17 * s}" fill="${DOT[r] ?? "#555"}"/>${txt(cx, y + 7 * s, r, Math.round(20 * s), r === "E" ? INK : "#ffffff", 'text-anchor="middle"')}`;
     })
     .join("");
 }
@@ -253,56 +276,65 @@ type Row = {
   fmt: (n: number) => string;
   better: "high" | "low" | "none";
 };
-function bar(w: number, y: number, r: Row) {
-  const half = 330;
+function bar(w: number, y: number, r: Row, half = 340, s = 1) {
   const cx = w / 2;
   const max = Math.max(r.a, r.b, 0.0001);
-  const wa = Math.max(14, (r.a / max) * half);
-  const wb = Math.max(14, (r.b / max) * half);
+  const wa = Math.max(16, (r.a / max) * half);
+  const wb = Math.max(16, (r.b / max) * half);
+  const h = 26 * s;
   const aBest = r.better === "high" ? r.a > r.b : r.better === "low" ? r.a < r.b : false;
   const bBest = r.better === "high" ? r.b > r.a : r.better === "low" ? r.b < r.a : false;
   const fill = (best: boolean) =>
     best ? `fill="${GOLD}"` : `fill="#ffffff" fill-opacity="${r.better === "none" ? 0.6 : 0.35}"`;
-  return `${txt(cx, y, r.label.toUpperCase(), 22, "#ffffff", 'text-anchor="middle" letter-spacing="3" opacity="0.85"')}
-  <rect x="${cx - 8 - wa}" y="${y + 18}" width="${wa}" height="22" rx="11" ${fill(aBest)}/>
-  <rect x="${cx + 8}" y="${y + 18}" width="${wb}" height="22" rx="11" ${fill(bBest)}/>
-  ${txt(cx - 8 - half - 16, y + 38, r.fmt(r.a), 34, aBest ? GOLD : "#ffffff", 'text-anchor="end"')}
-  ${txt(cx + 8 + half + 16, y + 38, r.fmt(r.b), 34, bBest ? GOLD : "#ffffff")}`;
+  return `${txt(cx, y, r.label.toUpperCase(), Math.round(23 * s), "#ffffff", 'text-anchor="middle" letter-spacing="3" opacity="0.85"')}
+  <rect x="${cx - 8 - wa}" y="${y + 18 * s}" width="${wa}" height="${h}" rx="${h / 2}" ${fill(aBest)}/>
+  <rect x="${cx + 8}" y="${y + 18 * s}" width="${wb}" height="${h}" rx="${h / 2}" ${fill(bBest)}/>
+  ${txt(cx - 8 - half - 18, y + 18 * s + h * 0.85, r.fmt(r.a), Math.round(38 * s), aBest ? GOLD : "#ffffff", 'text-anchor="end"')}
+  ${txt(cx + 8 + half + 18, y + 18 * s + h * 0.85, r.fmt(r.b), Math.round(38 * s), bBest ? GOLD : "#ffffff")}`;
 }
 
 const n1 = (n: number) => n.toFixed(1).replace(".", ",");
 const pct = (n: number) => `${Math.round(n)}%`;
 
-function duelBody(w: number, top: number, d: DuelPayload, gap: number) {
-  const nameW = 430;
-  const A = d.a.name.toUpperCase();
-  const B = d.b.name.toUpperCase();
+type DuelLayout = {
+  head: number;
+  time: number;
+  crest: number;
+  r: number;
+  name: number;
+  form: number;
+  bars: number;
+  step: number;
+  half: number;
+  s: number;
+};
+function duelBody(w: number, d: DuelPayload, L: DuelLayout) {
   const parts: string[] = [];
-  let y = top;
   const k = kickoffTimes(d.kickoff);
   const head = `${d.league.name} · CARA A CARA${k ? ` · ${k.day}` : ""}`.toUpperCase();
-  parts.push(leagueBadge(64, y - 44, 60, d.league.logo));
+  const bs = Math.round(64 * L.s);
+  const hx = PAD + (d.league.logo ? bs + 20 : 26);
   parts.push(
-    txt(d.league.logo ? 140 : 90, y, head, fitSize(head, w - 220, 28), GOLD, 'letter-spacing="3"'),
+    leagueBadge(PAD, L.head - bs * 0.74, bs, d.league.logo),
+    txt(hx, L.head, head, fitSize(head, w - hx - PAD, Math.round(30 * L.s)), GOLD, 'letter-spacing="3"'),
   );
-  if (k) {
-    y += 100;
-    parts.push(timeRow(64, y, w - 128, d.kickoff, 30));
-  }
-  y += 120;
+  if (k) parts.push(timeRow(PAD, L.time, w - 2 * PAD, d.kickoff, Math.round(32 * L.s)));
+  const cxA = PAD + L.r + 24;
+  const cxB = w - PAD - L.r - 24;
   parts.push(
-    crest(160, y, 62, d.a),
-    crest(w - 160, y, 62, d.b),
-    txt(w / 2, y + 26, "VS", 80, GOLD, 'text-anchor="middle"'),
+    crest(cxA, L.crest, L.r, d.a),
+    crest(cxB, L.crest, L.r, d.b),
+    txt(w / 2, L.crest + 32 * L.s, "VS", Math.round((L.r > 160 ? 88 : 100) * L.s), GOLD, 'text-anchor="middle"'),
   );
-  y += 120;
+  const nameW = w / 2 - PAD - 24;
+  const A = d.a.name.toUpperCase();
+  const B = d.b.name.toUpperCase();
   parts.push(
-    txt(64, y, A, fitSize(A, nameW, 48), "#ffffff"),
-    txt(w - 64, y, B, fitSize(B, nameW, 48), "#ffffff", 'text-anchor="end"'),
+    txt(PAD, L.name, A, fitSize(A, nameW, Math.round(54 * L.s)), "#ffffff"),
+    txt(w - PAD, L.name, B, fitSize(B, nameW, Math.round(54 * L.s)), "#ffffff", 'text-anchor="end"'),
+    form(PAD + 17 * L.s, L.form, d.a.form, "start", L.s),
+    form(w - PAD - 17 * L.s, L.form, d.b.form, "end", L.s),
   );
-  y += 56;
-  parts.push(form(80, y, d.a.form, "start"), form(w - 80, y, d.b.form, "end"));
-  y += 74 + gap;
   const rows: Row[] = [
     { label: "Power DelDeporte", a: d.a.power, b: d.b.power, fmt: n1, better: "high" },
     { label: "Goles a favor por partido", a: d.a.gf, b: d.b.gf, fmt: n1, better: "high" },
@@ -310,9 +342,10 @@ function duelBody(w: number, top: number, d: DuelPayload, gap: number) {
     { label: "Victorias", a: d.a.win, b: d.b.win, fmt: pct, better: "high" },
     { label: "Partidos con más de 2,5 goles", a: d.a.over, b: d.b.over, fmt: pct, better: "none" },
   ];
+  let y = L.bars;
   for (const r of rows) {
-    parts.push(bar(w, y, r));
-    y += 84 + gap;
+    parts.push(bar(w, y, r, L.half, L.s));
+    y += L.step;
   }
   return { svg: parts.join("\n"), y };
 }
@@ -322,89 +355,106 @@ const open = (w: number, h: number) =>
 
 export function duelPostSvg(d: DuelPayload, logo: string) {
   const { w, h } = POST;
-  const body = duelBody(w, 350, d, 0);
-  return `${open(w, h)}${background(w, h, d.photo, logo, 56)}
+  const body = duelBody(w, d, {
+    head: 178,
+    time: 290,
+    crest: 492,
+    r: 145,
+    name: 722,
+    form: 772,
+    bars: 834,
+    step: 86,
+    half: 340,
+    s: 1,
+  });
+  return `${open(w, h)}${background(w, h, d.photo, logo, 40, 720)}
 ${body.svg}
-${d.h2h ? txt(w / 2, h - 92, d.h2h, fitSize(d.h2h, w - 128, 26), "#ffffff", 'text-anchor="middle"') : ""}
-${txt(w / 2, h - 50, `Últimos ${d.sample} partidos en esta competición · deldeporte.com`, 21, GOLD, 'text-anchor="middle"')}
+${d.h2h ? txt(w / 2, h - 80, d.h2h, fitSize(d.h2h, w - 2 * PAD, 28), "#ffffff", 'text-anchor="middle"') : ""}
+${txt(w / 2, h - 34, `Últimos ${d.sample} partidos en esta competición · deldeporte.com`, 22, GOLD, 'text-anchor="middle"')}
 </svg>`;
 }
 
-/** Historia: deja libres arriba (~250 px) y abajo (~250 px) para la interfaz de Instagram. */
+/** Historia: el texto queda dentro de la zona segura (250 px libres arriba y abajo para la interfaz). */
 export function duelStorySvg(d: DuelPayload, logo: string) {
   const { w, h } = STORY;
-  const body = duelBody(w, 540, d, 8);
-  return `${open(w, h)}${background(w, h, d.photo, logo, 250)}
+  const body = duelBody(w, d, {
+    head: 422,
+    time: 535,
+    crest: 760,
+    r: 168,
+    name: 1010,
+    form: 1064,
+    bars: 1128,
+    step: 86,
+    half: 325,
+    s: 1.15,
+  });
+  return `${open(w, h)}${background(w, h, d.photo, logo, 252, 1010)}
 ${body.svg}
-${d.h2h ? txt(w / 2, body.y + 16, d.h2h, fitSize(d.h2h, w - 128, 30), "#ffffff", 'text-anchor="middle"') : ""}
-<rect x="170" y="${h - 400}" width="740" height="96" rx="48" fill="${GOLD}"/>
-${txt(w / 2, h - 340, "ANÁLISIS COMPLETO EN DELDEPORTE.COM", 28, INK, 'text-anchor="middle"')}
-${txt(w / 2, h - 270, `Últimos ${d.sample} partidos en esta competición · @deldeporte.oficial`, 24, "#ffffff", 'text-anchor="middle" opacity="0.85"')}
+${txt(w / 2, 1552, `Últimos ${d.sample} partidos en esta competición`, 22, "#ffffff", 'text-anchor="middle" opacity="0.8"')}
+${d.h2h ? txt(w / 2, 1594, d.h2h, fitSize(d.h2h, w - 2 * PAD, 30), "#ffffff", 'text-anchor="middle"') : ""}
+<rect x="150" y="1610" width="780" height="76" rx="38" fill="${GOLD}"/>
+${txt(w / 2, 1660, "ANÁLISIS COMPLETO EN DELDEPORTE.COM", 28, INK, 'text-anchor="middle"')}
 </svg>`;
 }
 
-function teamBody(w: number, top: number, t: TeamPayload, gap: number) {
+type TeamLayout = {
+  crest: number;
+  r: number;
+  big: number;
+  facts: number;
+  factH: number;
+  s: number;
+};
+function teamBody(w: number, t: TeamPayload, L: TeamLayout) {
   const parts: string[] = [];
-  let y = top;
+  const cx = PAD + L.r + 12;
+  const x = cx + L.r + 44;
+  const tw = w - x - PAD;
   const head = `${t.league.name} · DATO DEL DÍA`.toUpperCase();
-  parts.push(
-    leagueBadge(64, y - 44, 60, t.league.logo),
-    txt(t.league.logo ? 140 : 90, y, head, fitSize(head, w - 220, 28), GOLD, 'letter-spacing="3"'),
-  );
-  y += 110;
+  const bs = Math.round(54 * L.s);
+  const hx = x + (t.league.logo ? bs + 16 : 22);
   const N = t.team.name.toUpperCase();
-  parts.push(crest(126, y - 18, 56, t.team), txt(206, y, N, fitSize(N, w - 280, 56), "#ffffff"));
-  y += 70;
   parts.push(
-    txt(80, y + 8, "RACHA", 22, "#ffffff", 'letter-spacing="3" opacity="0.8"'),
-    form(222, y, t.team.form, "start"),
+    crest(cx, L.crest, L.r, t.team),
+    leagueBadge(x, L.crest - L.r * 0.62 - bs * 0.74, bs, t.league.logo),
+    txt(hx, L.crest - L.r * 0.62, head, fitSize(head, w - hx - PAD, Math.round(26 * L.s)), GOLD, 'letter-spacing="3"'),
+    txt(x, L.crest + 22 * L.s, N, fitSize(N, tw, Math.round(64 * L.s)), "#ffffff"),
+    txt(x, L.crest + L.r * 0.66 + 8 * L.s, "RACHA", Math.round(22 * L.s), "#ffffff", 'letter-spacing="3" opacity="0.8"'),
+    form(x + 130 * L.s, L.crest + L.r * 0.66, t.team.form, "start", L.s),
   );
-  y += 200 + gap;
-  parts.push(txt(64, y, t.big, fitSize(t.big, w - 128, 190), GOLD, 'letter-spacing="-3"'));
-  y += 66;
-  const L = t.bigLabel.toUpperCase();
-  parts.push(txt(64, y, L, fitSize(L, w - 128, 34), "#ffffff", 'letter-spacing="2"'));
-  y += 60 + gap;
-  const colW = (w - 128) / Math.max(1, t.facts.length);
+  parts.push(txt(PAD, L.big, t.big, fitSize(t.big, w - 2 * PAD, Math.round(240 * L.s)), GOLD, 'letter-spacing="-3"'));
+  const Lb = t.bigLabel.toUpperCase();
+  parts.push(txt(PAD, L.big + 72 * L.s, Lb, fitSize(Lb, w - 2 * PAD, Math.round(38 * L.s)), "#ffffff", 'letter-spacing="2"'));
+  const colW = (w - 2 * PAD + 20) / Math.max(1, t.facts.length);
   t.facts.forEach(([v, l], i) => {
-    const x = 64 + i * colW;
+    const fx = PAD + i * colW;
     parts.push(
-      `<rect x="${x}" y="${y}" width="${colW - 20}" height="150" rx="14" fill="#ffffff" fill-opacity="0.08" stroke="${GREEN}" stroke-opacity="0.6"/>`,
-    );
-    parts.push(
-      txt(x + 24, y + 70, v, fitSize(v, colW - 60, 52), "#ffffff"),
-      txt(
-        x + 24,
-        y + 118,
-        l.toUpperCase(),
-        fitSize(l.toUpperCase(), colW - 56, 19),
-        GOLD,
-        'letter-spacing="1"',
-      ),
+      `<rect x="${fx}" y="${L.facts}" width="${colW - 20}" height="${L.factH}" rx="16" fill="#ffffff" fill-opacity="0.08" stroke="${GREEN}" stroke-opacity="0.7"/>`,
+      txt(fx + 26, L.facts + L.factH * 0.5, v, fitSize(v, colW - 70, Math.round(64 * L.s)), "#ffffff"),
+      txt(fx + 26, L.facts + L.factH * 0.8, l.toUpperCase(), fitSize(l.toUpperCase(), colW - 66, Math.round(20 * L.s)), GOLD, 'letter-spacing="1"'),
     );
   });
-  y += 150;
-  return { svg: parts.join("\n"), y };
+  return { svg: parts.join("\n"), y: L.facts + L.factH };
 }
 
 export function teamPostSvg(t: TeamPayload, logo: string) {
   const { w, h } = POST;
-  const body = teamBody(w, 520, t, 0);
-  return `${open(w, h)}${background(w, h, t.photo, logo, 56)}
+  const body = teamBody(w, t, { crest: 545, r: 150, big: 925, facts: 1040, factH: 175, s: 1 });
+  return `${open(w, h)}${background(w, h, t.photo, logo, 40, 760)}
 ${body.svg}
-${txt(64, h - 50, t.note, fitSize(t.note, w - 128, 21), "#ffffff", 'opacity="0.8"')}
+${txt(PAD, h - 44, t.note, fitSize(t.note, w - 2 * PAD, 22), "#ffffff", 'opacity="0.8"')}
 </svg>`;
 }
 
 export function teamStorySvg(t: TeamPayload, logo: string) {
   const { w, h } = STORY;
-  const body = teamBody(w, 700, t, 36);
-  return `${open(w, h)}${background(w, h, t.photo, logo, 250)}
+  const body = teamBody(w, t, { crest: 870, r: 182, big: 1262, facts: 1385, factH: 178, s: 1.12 });
+  return `${open(w, h)}${background(w, h, t.photo, logo, 252, 1100)}
 ${body.svg}
-${txt(64, body.y + 60, t.note, fitSize(t.note, w - 128, 22), "#ffffff", 'opacity="0.8"')}
-<rect x="170" y="${h - 400}" width="740" height="96" rx="48" fill="${GOLD}"/>
-${txt(w / 2, h - 340, "MÁS DATOS EN DELDEPORTE.COM", 30, INK, 'text-anchor="middle"')}
-${txt(w / 2, h - 270, "@deldeporte.oficial", 30, "#ffffff", 'text-anchor="middle"')}
+${txt(PAD, body.y + 36, t.note, fitSize(t.note, w - 2 * PAD, 22), "#ffffff", 'opacity="0.8"')}
+<rect x="150" y="1612" width="780" height="76" rx="38" fill="${GOLD}"/>
+${txt(w / 2, 1662, "MÁS DATOS EN DELDEPORTE.COM", 30, INK, 'text-anchor="middle"')}
 </svg>`;
 }
 

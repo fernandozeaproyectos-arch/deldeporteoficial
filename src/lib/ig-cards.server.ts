@@ -152,7 +152,11 @@ export async function photoFor(names: string[]) {
     .gte("published_at", new Date(Date.now() - 7 * DAY).toISOString())
     .order("published_at", { ascending: false })
     .limit(300);
-  const rows = (data ?? []) as { title: string; image_url: string }[];
+  // Nunca una pieza generada por nosotros (portada de previa, tarjetas): su texto saldría como marca de agua.
+  const generated = /ig-card|promesa-card|\/api\/public\/|%2Fapi%2Fpublic%2F/i;
+  const rows = ((data ?? []) as { title: string; image_url: string }[]).filter(
+    (r) => !generated.test(r.image_url),
+  );
   const has = (title: string, name: string) => plain(title).includes(plain(name));
   const both = rows.find((r) => names.every((n) => has(r.title, n)));
   const one = rows.find((r) => names.some((n) => has(r.title, n)));
