@@ -50,3 +50,12 @@ test("el editor centra al subir y todas las portadas usan el punto guardado", ()
   expect(readFileSync("src/components/SmartCover.tsx", "utf8")).toContain("coverPosition(fit)");
   expect(readFileSync("src/components/HeroSlider.tsx", "utf8")).toContain("fit={a.cover_fit}");
 });
+
+test("las portadas se suben como JPG de 2400 px como máximo", async () => {
+  const { coverTargetSize } = await import("../src/lib/cover-normalize");
+  expect(coverTargetSize(4032, 3024)).toEqual({ width: 2400, height: 1800 });
+  expect(coverTargetSize(3000, 6000)).toEqual({ width: 1200, height: 2400 });
+  expect(coverTargetSize(1200, 675)).toEqual({ width: 1200, height: 675 });
+  const ed = readFileSync("src/components/admin/ArticleEditor.tsx", "utf8");
+  expect(ed).toContain("const file = await normalizeCoverFile(original);");
+});

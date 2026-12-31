@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Upload, Save, Crosshair } from "lucide-react";
 import { coverPosition, detectFocus, formatFocus, parseFocus } from "@/lib/cover-focus";
 import { photoCreditFromUrl } from "@/lib/photo-credit";
+import { normalizeCoverFile } from "@/lib/cover-normalize";
 import { AuthorField } from "@/components/admin/AuthorField";
 import { cleanAuthor, DEFAULT_AUTHOR } from "@/lib/article-authors";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
@@ -95,9 +96,11 @@ export function ArticleEditor({ initial, isEditor }: { initial?: any; isEditor: 
     return false;
   }
 
-  async function uploadImageFile(file: File, field: "image_url" | "og_image") {
+  async function uploadImageFile(original: File, field: "image_url" | "og_image") {
     const input = { value: "" };
     setUploadError(null);
+    // Siempre un JPG legible y de tamaño razonable, para que la verificación de portada no falle.
+    const file = await normalizeCoverFile(original);
     if (file.size > 20 * 1024 * 1024) {
       const message = "La imagen supera el límite máximo de 20 MB.";
       setUploadError(message);
