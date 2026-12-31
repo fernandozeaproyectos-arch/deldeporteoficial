@@ -184,9 +184,10 @@ function Hero({ s }: { s: PromesaState }) {
             <br />
             <span className="bg-gradient-to-r from-[#E0A526] via-[#ffe08a] to-[#E0A526] bg-clip-text text-transparent">de Kelbys</span>
           </h1>
-          <p className="mt-5 max-w-md text-lg text-white/90 drop-shadow">
-            Desde el {dateLong(s.promiseDate + "T12:00:00Z")}, Kelbys no se corta el pelo hasta que{" "}
-            <b>Cristiano Ronaldo llegue a los {n(s.goal)} goles</b>.
+          <p className="mt-5 max-w-lg text-base text-white/90 drop-shadow md:text-lg">
+            Nuestro corresponsal Kelbys lleva un año sin cortarse el cabello y no lo hará hasta que{" "}
+            <b>Cristiano Ronaldo alcance los {n(s.goal)} goles</b>. La cuenta regresiva continúa y la expectativa crece
+            tanto como su cabello. Cada gol acerca a CR7 a la gloria y a Kelbys a la peluquería.
           </p>
           <div className="mt-8 flex items-center gap-5">
             <div className="pk-in relative aspect-square w-40 shrink-0 md:w-48" style={{ animationDelay: ".25s" }}>
