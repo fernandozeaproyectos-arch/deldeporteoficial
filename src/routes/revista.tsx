@@ -1,3 +1,4 @@
+import { publicAuthor } from "@/lib/editorial-access";
 import { pageLinks } from "@/lib/i18n/seo";
 import { locale, tr } from "@/lib/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -449,7 +450,7 @@ async function generateMagazinePdf(issue: MagazineIssue) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     text(C.muted);
-    doc.text(`${a.author} · ${fmtDate(a.published_at)}`, M, py);
+    doc.text(`${publicAuthor(a.author, a.is_original)} · ${fmtDate(a.published_at)}`, M, py);
     py += 4;
     draw(C.line);
     doc.line(M, py, W - M, py);
@@ -591,7 +592,7 @@ function PageView({ page, issue }: { page: Page; issue: MagazineIssue }) {
                   {a.title}
                 </h3>
                 <div className="mt-1 text-[0.6rem] uppercase tracking-widest text-white/45">
-                  {a.author} · {fmtDate(a.published_at)}
+                  {publicAuthor(a.author, a.is_original)} · {fmtDate(a.published_at)}
                 </div>
               </>
             ) : (

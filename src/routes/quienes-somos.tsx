@@ -38,11 +38,10 @@ function Page() {
         <h2 className="mt-10 font-display text-2xl">{tr("Razón social")}</h2>
         <p className="mt-3 text-base leading-relaxed text-foreground/90">
           <strong>{tr("DelDeporte Media")}</strong>{tr(" · Sitio: ")}<a className="text-primary underline" href="https://deldeporte.com">{tr("deldeporte.com")}</a>
-          <br />{tr("Responsable editorial: ")}<Link to="/autor/steven-cudriz" className="text-primary underline">{tr("Steven Cudriz")}</Link>{tr(" — contacto@deldeporte.com.")}</p>
+          <br />{tr("Responsable editorial: ")}{tr("Redacción DelDeporte")}{tr(" — contacto@deldeporte.com.")}</p>
 
         <h2 className="mt-10 font-display text-2xl">{tr("Equipo editorial")}</h2>
         <ul className="mt-3 space-y-3 text-base text-foreground/90">
-          <li><Link to="/autor/steven-cudriz" className="text-primary underline"><strong>{tr("Steven Cudriz")}</strong></Link>{tr(" — Editor y redactor jefe. Define la línea informativa, coordina la mesa de tiempo real y firma la cobertura de fútbol internacional y F1.")}</li>
           <li><a href={lp("/corresponsales")} className="text-primary underline">{tr("Red de corresponsales")}</a>{tr(" · Firmas, ciudades y proyectos de cobertura propia.")}</li>
           <li><strong>{tr("Verificación y automatización.")}</strong>{tr(" Buscamos contrastar los hechos con otra fuente. Cuando la información procede de un solo medio, lo identificamos y enlazamos. Los resúmenes automatizados de terceros se distinguen de las coberturas propias. Consulta nuestra ")}<a className="underline" href={lp("/politica-de-verificacion")}>{tr("política de verificación")}</a> o <a className="underline" href={lp("/politica-de-correcciones")}>{tr("solicita una corrección")}</a>.</li>
         </ul>

@@ -1,3 +1,4 @@
+import { publicAuthor } from "@/lib/editorial-access";
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/rss.xml")({
       GET: async () => {
         const { data } = await supabaseAdmin
           .from("articles")
-          .select("slug, title, excerpt, image_url, published_at, content_modified_at, category, author")
+          .select("slug, title, excerpt, image_url, published_at, content_modified_at, category, author, is_original")
           .eq("status", "published").lte("published_at",new Date().toISOString())
           .eq("is_archive_recovery", false)
           .order("published_at", { ascending: false })
@@ -35,8 +36,8 @@ export const Route = createFileRoute("/rss.xml")({
       <description>${esc(a.excerpt ?? "")}</description>
       <atom:updated>${new Date((a as any).content_modified_at ?? a.published_at).toISOString()}</atom:updated>
       <category>${esc(a.category)}</category>
-      <dc:creator>${esc(a.author ?? "Redacción DelDeporte")}</dc:creator>
-      <author>redaccion@deldeporte.com (${esc(a.author ?? "Redacción")})</author>${
+      <dc:creator>${esc(publicAuthor(a.author, a.is_original))}</dc:creator>
+      <author>redaccion@deldeporte.com (${esc(publicAuthor(a.author, a.is_original))})</author>${
         a.image_url
           ? `\n      <enclosure url="${esc(a.image_url)}" length="0" type="image/jpeg" />\n      <media:content url="${esc(a.image_url)}" medium="image" />`
           : ""

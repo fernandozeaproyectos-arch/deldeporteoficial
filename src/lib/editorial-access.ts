@@ -28,3 +28,8 @@ export async function requireAction(
 export function stevenByline(name?: string | null, original = false) {
   return !original && name?.trim().toLowerCase() === "steven cudriz";
 }
+
+/** Firma que ve el público: mientras el perfil de Steven Cudriz está oculto, sus notas salen como Redacción DelDeporte. */
+export function publicAuthor(name?: string | null, original = false) {
+  return !name?.trim() || stevenByline(name, original) ? "Redacción DelDeporte" : name;
+}

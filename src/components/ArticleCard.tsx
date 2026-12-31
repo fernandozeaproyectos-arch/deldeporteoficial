@@ -1,3 +1,4 @@
+import { publicAuthor } from "@/lib/editorial-access";
 import { useLocalStories } from "@/hooks/useLocalStories";
 import { locale, tr } from "@/lib/i18n/core";
 import type { ReactNode } from "react";
@@ -110,7 +111,7 @@ function ArticleCardContent({ article, size = "md", row = false, videoPreviewUna
           </h2>
           <p className="mt-3 max-w-2xl text-base md:text-lg text-white/85 line-clamp-2">{article.excerpt}</p>
           <div className="mt-4 text-xs uppercase tracking-widest text-white/70">
-            {article.author} · {formatDate(article.published_at)}
+            {publicAuthor(article.author, article.is_original)} · {formatDate(article.published_at)}
           </div>
         </div>
       </Link>

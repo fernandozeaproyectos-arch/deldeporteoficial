@@ -1,3 +1,4 @@
+import { publicAuthor } from "@/lib/editorial-access";
 import { useLocalStories } from "@/hooks/useLocalStories";
 import { locale, tr } from "@/lib/i18n/core";
 import { hasReadyCover } from "@/lib/cover-delivery";
@@ -104,7 +105,7 @@ export function HeroSlider({ articles, intervalMs = 6000 }: { articles: ArticleR
                   {a.title}
                 </h2>
                 <div className="mt-2 text-[11px] uppercase tracking-widest text-white/70">
-                  {a.author} · {formatDate(a.published_at)}
+                  {publicAuthor(a.author, a.is_original)} · {formatDate(a.published_at)}
                 </div>
               </div>
             </Link>

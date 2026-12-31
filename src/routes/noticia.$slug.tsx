@@ -1,3 +1,4 @@
+import { publicAuthor } from "@/lib/editorial-access";
 import { PromesaBadge } from "@/components/PromesaBadge";
 import { lp } from "@/lib/i18n/paths";
 import { pageUrl, storyIndexable, storyLinks, storyUrl } from "@/lib/i18n/seo";
@@ -257,7 +258,7 @@ export const Route = createFileRoute("/noticia/$slug")({
         { property: "og:url", content: pageUrl(url) },
         { property: "article:published_time", content: a.published_at },
         { property: "article:modified_time", content: (a as any).content_modified_at ?? a.published_at },
-        { property: "article:author", content: a.author },
+        { property: "article:author", content: publicAuthor(a.author, a.is_original) },
         { property: "article:section", content: a.category },
         // Miniatura servida por nuestro proxy: siempre JPEG 1200x630, para que
         // WhatsApp, Facebook, X y Telegram muestren la previsualización.
@@ -285,9 +286,10 @@ export const Route = createFileRoute("/noticia/$slug")({
             datePublished: a.published_at,
             dateModified: (a as any).content_modified_at ?? a.published_at,
             author: [{
-              "@type": !a.author || a.author === "Redacción DelDeporte" ? "Organization" : "Person",
-              name: a.author || tr("Redacción DelDeporte"),
-              url: a.byline ? "https://deldeporte.com/corresponsales/"+a.byline.slug : stevenByline(a.author, a.is_original) ? "https://deldeporte.com/autor/steven-cudriz" : undefined,
+              // Las notas firmadas por Steven Cudriz salen como Redacción DelDeporte mientras su perfil está oculto.
+              "@type": !a.author || a.author === "Redacción DelDeporte" || stevenByline(a.author, a.is_original) ? "Organization" : "Person",
+              name: !a.author || stevenByline(a.author, a.is_original) ? tr("Redacción DelDeporte") : a.author,
+              url: a.byline ? "https://deldeporte.com/corresponsales/"+a.byline.slug : undefined,
             }],
             publisher: {
               "@type": "NewsMediaOrganization",
@@ -481,9 +483,7 @@ function ArticlePage() {
           {article.byline ? <a href={lp("/corresponsales/"+article.byline.slug)} className="inline-flex items-center gap-2 font-semibold text-foreground hover:underline">
             {article.byline.portrait && <PortraitImage src={article.byline.portrait} className="size-10" alt="" position={article.byline.portrait_y} onError={()=>{}} />}
             {article.author}
-          </a> : stevenByline(article.author, article.is_original) ? <Link to="/autor/steven-cudriz" className="font-semibold text-foreground hover:underline">
-            {article.author}
-          </Link> : <span className="font-semibold">{article.author || tr("Redacción DelDeporte")}</span>}
+          </a> : <span className="font-semibold">{!article.author || stevenByline(article.author, article.is_original) ? tr("Redacción DelDeporte") : article.author}</span>}
           <span>·</span>
           <time dateTime={article.published_at}>{date}</time>
           {updatedLabel && (
