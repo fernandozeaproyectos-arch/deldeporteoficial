@@ -20,6 +20,7 @@ import {
   Hash,
   Loader2,
   Pause,
+  Pencil,
   Play,
   Send,
   Trash2,
@@ -33,6 +34,7 @@ import {
   studioAction,
   studioBatches,
   studioDuplicates,
+  studioPreview,
   studioSchedule,
   studioUploadGrant,
   studioWho,
@@ -832,6 +834,7 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
   const [bulkTags, setBulkTags] = useState("");
   const [view, setView] = useState<"list" | "month">("list");
   const [editing, setEditing] = useState<{ id: string; day: string; time: string } | null>(null);
+  const [editVideo, setEditVideo] = useState<string | null>(null);
 
   async function act(data: NonNullable<Parameters<typeof actionFn>[0]>["data"], ok: string) {
     try {
@@ -1089,6 +1092,18 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
                             </p>
                           ))}
                       </div>
+                      {isPending && (
+                        <button
+                          title="Editar título, texto o vídeo"
+                          onClick={() => setEditVideo(editVideo === g.id ? null : g.id)}
+                          className={
+                            "inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-semibold hover:bg-secondary " +
+                            (editVideo === g.id ? "bg-secondary" : "")
+                          }
+                        >
+                          <Pencil className="h-4 w-4" /> Editar
+                        </button>
+                      )}
                       {canMove && !isEditing && (
                         <button
                           title={isPending ? "Reprogramar" : "Reprogramar y reintentar"}
@@ -1146,6 +1161,16 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
                       {!isPending && g.posts.every((p) => p.status === "published") && (
                         <CheckCircle2 className="h-5 w-5 text-green-600" />
                       )}
+                      {isPending && editVideo === g.id && (
+                        <VideoEditor
+                          group={g}
+                          onClose={() => setEditVideo(null)}
+                          onSaved={() => {
+                            setEditVideo(null);
+                            qc.invalidateQueries({ queryKey: ["studio-batches"] });
+                          }}
+                        />
+                      )}
                     </li>
                   );
                 })}
@@ -1159,6 +1184,182 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
         antes de que la red acepte el vídeo se reintentan solos; una vez aceptado nunca se vuelve a
         crear, para no duplicar. <Film className="h-3.5 w-3.5" />
       </p>
+    </div>
+  );
+}
+
+/** Edita un vídeo programado antes de que salga: título, textos por red y archivo. */
+function VideoEditor({ group, onClose, onSaved }: { group: Group; onClose: () => void; onSaved: () => void }) {
+  const actionFn = useServerFn(studioAction);
+  const grantFn = useServerFn(studioUploadGrant);
+  const previewFn = useServerFn(studioPreview);
+  const pend = group.posts.filter((p) => p.status === "scheduled");
+  const ig = pend.find((p) => p.platform === "instagram" && p.kind !== "story") ?? pend.find((p) => p.platform === "instagram");
+  const tt = pend.find((p) => p.platform === "tiktok");
+  const current = (pend[0]?.media as { path?: string }[] | undefined)?.[0]?.path ?? null;
+  const [title, setTitle] = useState(group.title);
+  const [igText, setIgText] = useState(ig?.caption ?? "");
+  const [ttText, setTtText] = useState(tt?.caption ?? "");
+  const [file, setFile] = useState<{ name: string; preview: string; progress: number; path: string | null; hash: string | null; duration: number | null; error: string | null } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const cur = useQuery({
+    queryKey: ["studio-preview", current],
+    queryFn: () => previewFn({ data: { path: current! } }),
+    enabled: !!current && !file,
+    staleTime: 600_000,
+    retry: false,
+  });
+  const hasStory = pend.some((p) => p.kind === "story");
+
+  function pick(f: File) {
+    const ext = f.name.toLowerCase().endsWith(".mov") ? "mov" : "mp4";
+    const preview = URL.createObjectURL(f);
+    setFile({ name: f.name, preview, progress: 0, path: null, hash: null, duration: null, error: null });
+    const up = (x: Partial<NonNullable<typeof file>>) => setFile((o) => (o ? { ...o, ...x } : o));
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => up({ duration: Math.round(v.duration) });
+    v.src = preview;
+    fingerprint(f).then((hash) => up({ hash })).catch(() => null);
+    let path: string | undefined;
+    transfer(
+      f,
+      { id: crypto.randomUUID() },
+      async () => {
+        const g = await grantFn({ data: { size: f.size, ext, path } });
+        path = g.path;
+        return g;
+      },
+      () => {},
+      (n) => up({ progress: n }),
+      { bucket: "social-media", type: ext === "mov" ? "video/quicktime" : "video/mp4" },
+    )
+      .then(() => up({ progress: 100, path: path! }))
+      .catch((e) => up({ error: (e as Error).message }));
+  }
+
+  async function save() {
+    if (file && !file.path) {
+      toast.error(file.error ? "La subida del vídeo falló: " + file.error : "Espera a que termine de subir el vídeo");
+      return;
+    }
+    setSaving(true);
+    try {
+      const r = await actionFn({
+        data: {
+          action: "editVideo",
+          groupId: group.id,
+          title: title.trim() !== group.title ? title.trim() : undefined,
+          captions: {
+            instagram: ig && igText !== ig.caption ? igText : undefined,
+            tiktok: tt && ttText !== tt.caption ? ttText : undefined,
+          },
+          video: file?.path
+            ? { path: file.path, hash: file.hash ?? undefined, duration: file.duration ?? undefined }
+            : undefined,
+        },
+      });
+      const res = r as { changed?: number; storyDropped?: boolean };
+      toast.success(
+        res.changed
+          ? "Vídeo actualizado" + (res.storyDropped ? " · la historia se canceló porque el vídeo nuevo dura más de 60 s" : "")
+          : "No había cambios",
+      );
+      onSaved();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const src = file?.preview ?? cur.data?.url;
+  return (
+    <div className="basis-full rounded-lg border bg-secondary/40 p-3">
+      <div className="grid gap-3 md:grid-cols-[160px_1fr]">
+        <div>
+          {src ? (
+            <video src={src} controls playsInline className="aspect-[9/16] w-full rounded-md bg-black object-contain" />
+          ) : (
+            <div className="grid aspect-[9/16] w-full place-items-center rounded-md bg-muted text-xs text-muted-foreground">
+              {cur.isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Sin vista previa"}
+            </div>
+          )}
+          <label className="mt-2 flex cursor-pointer items-center justify-center gap-1 rounded border bg-background px-2 py-1.5 text-xs font-semibold hover:bg-secondary">
+            <Upload className="h-4 w-4" /> Cambiar vídeo
+            <input
+              type="file"
+              accept="video/mp4,video/quicktime,.mp4,.mov"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) pick(f);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {file && (
+            <p className={"mt-1 text-[11px] " + (file.error ? "text-red-700" : "text-muted-foreground")}>
+              {file.error
+                ? file.error
+                : file.path
+                  ? `Subido · ${file.duration ?? "?"} s`
+                  : `Subiendo… ${Math.round(file.progress)} %`}
+            </p>
+          )}
+          {file?.duration != null && hasStory && file.duration > 60 && (
+            <p className="mt-1 text-[11px] text-amber-800 dark:text-amber-300">
+              Dura más de 60 s: saldrá como reel y la historia se cancelará.
+            </p>
+          )}
+        </div>
+        <div className="space-y-2">
+          <Field label="Título interno">
+            <input
+              value={title}
+              maxLength={200}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded border bg-background px-2 py-1.5 text-sm"
+            />
+          </Field>
+          {ig && (
+            <Field label={`Texto para Instagram${hasStory ? " (reel; las historias no llevan texto)" : ""}`}>
+              <textarea
+                value={igText}
+                maxLength={2200}
+                rows={5}
+                onChange={(e) => setIgText(e.target.value)}
+                className="w-full rounded border bg-background px-2 py-1.5 text-sm"
+              />
+              <span className="text-[11px] text-muted-foreground">{igText.length}/2200</span>
+            </Field>
+          )}
+          {tt && (
+            <Field label="Texto para TikTok">
+              <textarea
+                value={ttText}
+                maxLength={2200}
+                rows={4}
+                onChange={(e) => setTtText(e.target.value)}
+                className="w-full rounded border bg-background px-2 py-1.5 text-sm"
+              />
+              <span className="text-[11px] text-muted-foreground">{ttText.length}/2200</span>
+            </Field>
+          )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              onClick={save}
+              disabled={saving || (!!file && !file.path && !file.error)}
+              className="inline-flex items-center gap-1 rounded bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />} Guardar cambios
+            </button>
+            <button onClick={onClose} className="rounded border px-3 py-1.5 text-sm">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

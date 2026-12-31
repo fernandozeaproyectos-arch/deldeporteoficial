@@ -227,5 +227,16 @@ it("reprogramar: solo pendientes o fallidos, con fecha futura y permiso del corr
   const fn = readFileSync("src/lib/social-studio.functions.ts", "utf8");
   expect(srv).toMatch(/export async function rescheduleGroup[\s\S]*\.in\("status", \["scheduled", "failed"\]\)/);
   expect(srv).toContain("Elige una fecha y hora futuras");
-  expect(fn).toContain('data.action === "reschedule" && !(await s.groupsBelong([data.groupId], a.bureau))');
+  expect(fn).toMatch(/data\.action === "reschedule" \|\| data\.action === "editVideo"\) &&\s*!\(await s\.groupsBelong\(\[data\.groupId\], a\.bureau\)\)/);
+});
+
+it("editar un vídeo programado: solo lo pendiente, archivo propio e historia fuera si dura más de 60 s", async () => {
+  const { readFileSync } = await import("node:fs");
+  const srv = readFileSync("src/lib/social/studio.server.ts", "utf8");
+  const fn = readFileSync("src/lib/social-studio.functions.ts", "utf8");
+  const body = srv.slice(srv.indexOf("export async function editGroup"), srv.indexOf("export async function cancelGroups"));
+  expect(body).toContain('.eq("status", "scheduled")');
+  expect(body).toContain('wanted({ kind: "story" }');
+  expect(body).toContain('status: "cancelled"');
+  expect(fn).toContain('data.video.path.startsWith(`${(context as any).userId}/`)');
 });

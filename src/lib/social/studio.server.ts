@@ -356,6 +356,59 @@ export async function rescheduleGroup(groupId: string, at: number) {
   return r.data.length;
 }
 
+/**
+ * Edita un vídeo programado antes de que salga: título, textos por red y el propio
+ * archivo. Solo toca lo pendiente; lo publicado o en proceso queda como está.
+ * Si el vídeo nuevo dura más de lo que admite una historia, la historia se cancela.
+ */
+export async function editGroup(input: {
+  groupId: string;
+  title?: string;
+  captions?: { instagram?: string; tiktok?: string };
+  video?: { path: string; hash?: string; duration?: number };
+}) {
+  const r = await db
+    .from("social_posts")
+    .select("id,platform,kind,caption,media")
+    .eq("group_id", input.groupId)
+    .eq("status", "scheduled")
+    .limit(10);
+  check(r.error, "No se pudo leer el vídeo");
+  const rows = (r.data ?? []) as any[];
+  if (!rows.length) throw Error("Este vídeo ya no está pendiente: no se puede editar");
+  const now = new Date().toISOString();
+  let changed = 0;
+  let storyDropped = false;
+  for (const p of rows) {
+    const patch: Record<string, unknown> = {};
+    if (input.title !== undefined) patch.title = input.title.trim().slice(0, 200) || null;
+    const c = input.captions?.[p.platform as "instagram" | "tiktok"];
+    if (c !== undefined && c !== p.caption) patch.caption = c.slice(0, p.platform === "tiktok" ? 2200 : 2200);
+    if (input.video) {
+      if (p.kind === "story" && !wanted({ kind: "story" }, { duration: input.video.duration ?? null })) {
+        const w = await db.from("social_posts").update({ status: "cancelled", updated_at: now }).eq("id", p.id);
+        check(w.error, "No se pudo actualizar la historia");
+        storyDropped = true;
+        changed++;
+        continue;
+      }
+      patch.media = [{ bucket: "social-media", path: input.video.path, type: "video" }];
+      patch.file_hash = input.video.hash ?? null;
+      patch.duration_s = input.video.duration ?? null;
+      patch.thumb = null;
+    }
+    if (!Object.keys(patch).length) continue;
+    const w = await db
+      .from("social_posts")
+      .update({ ...patch, updated_at: now })
+      .eq("id", p.id)
+      .eq("status", "scheduled");
+    check(w.error, "No se pudo guardar el cambio");
+    changed++;
+  }
+  return { changed, storyDropped };
+}
+
 /** Cancela vídeos pendientes de un lote (no toca lo ya publicado). */
 export async function cancelGroups(groupIds: string[]) {
   const r = await db

@@ -330,6 +330,25 @@ export const studioAction = createServerFn({ method: "POST" })
         z.object({ action: z.literal("cancel"), groupIds: z.array(uuid).min(1).max(500) }).strict(),
         z
           .object({
+            action: z.literal("editVideo"),
+            groupId: uuid,
+            title: z.string().max(200).optional(),
+            captions: z
+              .object({ instagram: z.string().max(2200).optional(), tiktok: z.string().max(2200).optional() })
+              .strict()
+              .optional(),
+            video: z
+              .object({
+                path: z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(mp4|mov)$/),
+                hash: z.string().max(128).optional(),
+                duration: z.number().int().min(0).max(36000).optional(),
+              })
+              .strict()
+              .optional(),
+          })
+          .strict(),
+        z
+          .object({
             action: z.literal("edit"),
             groupIds: z.array(uuid).min(1).max(500),
             caption: z.string().max(2200).optional(),
@@ -351,7 +370,10 @@ export const studioAction = createServerFn({ method: "POST" })
         throw Error("Forbidden");
       if ("groupIds" in data && !(await s.groupsBelong(data.groupIds, a.bureau)))
         throw Error("Forbidden");
-      if (data.action === "reschedule" && !(await s.groupsBelong([data.groupId], a.bureau)))
+      if (
+        (data.action === "reschedule" || data.action === "editVideo") &&
+        !(await s.groupsBelong([data.groupId], a.bureau))
+      )
         throw Error("Forbidden");
     }
     if (data.action === "pause") await s.setPaused(data.batchId, data.paused);
@@ -360,6 +382,11 @@ export const studioAction = createServerFn({ method: "POST" })
       return { changed: await s.reorderBatch(data.batchId, data.order) };
     if (data.action === "cancel") await s.cancelGroups(data.groupIds);
     if (data.action === "edit") return { changed: await s.bulkEdit(data) };
+    if (data.action === "editVideo") {
+      // El archivo nuevo tiene que ser una subida de quien edita.
+      if (data.video && !data.video.path.startsWith(`${(context as any).userId}/`)) throw Error("Forbidden");
+      return await s.editGroup(data);
+    }
     if (data.action === "reschedule")
       return { changed: await s.rescheduleGroup(data.groupId, Date.parse(data.scheduledAt)) };
     if (data.action === "now") {
