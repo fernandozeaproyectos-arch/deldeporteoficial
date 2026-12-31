@@ -1,4 +1,4 @@
-import { isWomenFootball } from "./editorial-policy";
+import { NFL_RX, isWomenFootball, nflPhase } from "./editorial-policy";
 // Selección automática para Instagram: qué noticias salen primero y por qué.
 // Puro (sin red): se usa en el proceso programado y en la vista previa del panel.
 
@@ -207,6 +207,8 @@ export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
       reasons.push(`${g.label} +${g.points}`);
     }
   }
+  // Recta final de la NFL (diciembre–Super Bowl): segunda prioridad, por detrás del fútbol de primera línea.
+  if (nflPhase(now).phase !== "fuera" && NFL_RX.test(p)) ((score += 5), reasons.push("NFL recta final +5"));
   // El femenil es complemento, no prioridad: no compite con los temas principales.
   if (isWomenFootball(text)) ((score -= 12), reasons.push("Fútbol femenil −12"));
   if (/\b\d{1,2}\s*[-–]\s*\d{1,2}\b/.test(p)) ((score += 4), reasons.push("Marcador +4"));

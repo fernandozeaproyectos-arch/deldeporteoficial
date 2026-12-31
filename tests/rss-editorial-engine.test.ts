@@ -67,11 +67,21 @@ describe("agenda editorial", () => {
       "Juegos Olímpicos",
       "natación",
     ];
-    expect(examples.map((text) => rankEditorialTopic(text).rank)).toEqual([
+    // Fuera de la recta final de la NFL (de diciembre al Super Bowl) cada tema conserva su nivel.
+    const offSeason = Date.parse("2026-10-15T12:00:00Z");
+    expect(examples.map((text) => rankEditorialTopic(text, offSeason).rank)).toEqual([
       1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
       30, 31, 32,
     ]);
     expect(rankEditorialTopic("Copa América").rank).not.toBe(2);
+    // En la recta final, la NFL va justo detrás del fútbol de primera línea y por delante del resto de deportes.
+    for (const day of ["2026-12-20T12:00:00Z", "2027-01-17T12:00:00Z", "2027-02-12T12:00:00Z"]) {
+      const at = Date.parse(day);
+      const nfl = rankEditorialTopic("Mahomes y los Chiefs, a playoffs de la NFL", at).rank;
+      expect(nfl).toBeGreaterThan(rankEditorialTopic("LaLiga", at).rank);
+      expect(nfl).toBeLessThan(rankEditorialTopic("Fórmula 1", at).rank);
+      expect(nfl).toBeLessThan(rankEditorialTopic("NBA", at).rank);
+    }
     expect(editorialCategory("Canelo prepara su pelea de boxeo")).toBe("otros-deportes");
   });
   test("la frescura no invierte el ranking; Champions conserva máxima prioridad", () => {

@@ -24,6 +24,10 @@ export const WOMEN_FOOTBALL_RX = new RegExp(
 );
 export const isWomenFootball = (text: string) => WOMEN_FOOTBALL_RX.test(editorialText(text));
 
+/** NFL: términos propios, playoffs, equipos de nombre inequívoco y figuras. */
+export const NFL_RX =
+  /\b(nfl|super bowl|touchdowns?|quarterbacks?|mariscal(?:es)? de campo|yardas|ronda de comodines|wild card|playoffs de la nfl|semana 1[5-8] de la nfl|patriots|chiefs|cowboys|steelers|packers|49ers|ravens|bengals|broncos|raiders|chargers|dolphins|buccaneers|seahawks|vikings|commanders|texans|jaguars|titans|colts|saints|falcons|browns|eagles de filadelfia|philadelphia eagles|detroit lions|mahomes|josh allen|lamar jackson|jalen hurts|joe burrow|aaron rodgers|travis kelce|c\.? ?j\.? stroud)\b/;
+
 export const EDITORIAL_PRIORITIES: EditorialPriority[] = [
   {
     rank: 1,
@@ -85,7 +89,7 @@ export const EDITORIAL_PRIORITIES: EditorialPriority[] = [
     pattern: /\b(formula 1|formula1|f1|escuderia|verstappen|ferrari|mclaren)\b/,
   },
   { rank: 18, subject: "NBA", pattern: /\b(nba|lakers|celtics|warriors|lebron|doncic)\b/ },
-  { rank: 19, subject: "NFL", pattern: /\b(nfl|super bowl|touchdown|quarterback)\b/ },
+  { rank: 19, subject: "NFL", pattern: NFL_RX },
   {
     rank: 20,
     subject: "Boxeo",
@@ -158,7 +162,29 @@ export function editorialText(text: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
-export function rankEditorialTopic(text: string): {
+/**
+ * Recta final de la NFL: de diciembre al Super Bowl (segundo domingo de febrero) es la prioridad #2,
+ * justo detrás del fútbol (posiciones 1–16) y por delante de F1, NBA, tenis y demás deportes.
+ * Nunca supera al fútbol. Fuera de esas fechas vuelve a su posición normal (19).
+ */
+export function nflPhase(now = Date.now()): { phase: "fuera" | "recta-final" | "playoffs" | "super-bowl"; rank: number } {
+  const d = new Date(now);
+  const y = d.getUTCMonth() >= 6 ? d.getUTCFullYear() + 1 : d.getUTCFullYear(); // año del Super Bowl
+  const nthSunday = (year: number, month: number, n: number) => {
+    const first = new Date(Date.UTC(year, month, 1));
+    return Date.UTC(year, month, 1 + ((7 - first.getUTCDay()) % 7) + 7 * (n - 1));
+  };
+  const day = 86_400_000;
+  const superBowl = nthSunday(y, 1, 2); // segundo domingo de febrero
+  const playoffs = nthSunday(y, 0, 2) - day; // sábado antes del segundo domingo de enero (comodines)
+  const stretch = Date.UTC(y - 1, 11, 1); // 1 de diciembre
+  if (now >= superBowl - 6 * day && now <= superBowl + 2 * day) return { phase: "super-bowl", rank: 16.5 };
+  if (now >= playoffs && now < superBowl - 6 * day) return { phase: "playoffs", rank: 16.5 };
+  if (now >= stretch && now < playoffs) return { phase: "recta-final", rank: 16.5 };
+  return { phase: "fuera", rank: 19 };
+}
+
+export function rankEditorialTopic(text: string, now = Date.now()): {
   rank: number;
   subject: string | null;
   tier: string;
@@ -177,7 +203,8 @@ export function rankEditorialTopic(text: string): {
             !/\b(club america|aguilas del america)\b/.test(normalized)
           ),
       );
-  const rank = hit?.rank ?? 33;
+  // En la recta final de la NFL, sus notas suben de posición (ver nflPhase).
+  const rank = hit?.rank === 19 ? nflPhase(now).rank : hit?.rank ?? 33;
   return {
     rank,
     subject: hit?.subject ?? null,
@@ -194,6 +221,7 @@ export function editorialCategory(text: string, fallback = "futbol"): string {
     return "otros-deportes";
   const rank = rankEditorialTopic(text).rank;
   return (
+    (rankEditorialTopic(text).subject === "NFL" ? "nfl" : null) ??
     ({ 17: "formula-1", 18: "nba", 19: "nfl", 26: "tenis" } as Record<number, string>)[rank] ??
     fallback
   );
@@ -209,8 +237,12 @@ export const EDITORIAL_DISTRIBUTION = [
   { id: "figuras", weight: 8, ranks: [8, 9, 10, 15, 16] },
   { id: "otras-ligas", weight: 6, ranks: [6, 12, 13, 14, 21, 22, 23, 24, 29, 30] },
   { id: "otros-deportes", weight: 10, ranks: [17, 18, 19, 20, 25, 26, 27, 28, 31, 32, 33] },
+  // Solo se usa en la recta final de la NFL: cupo propio para que no compita con F1, NBA o tenis.
+  { id: "nfl", weight: 8, ranks: [] as number[] },
 ];
 export function distributionBucket(text: string): string {
-  const rank = rankEditorialTopic(text).rank;
+  const hit = rankEditorialTopic(text);
+  if (hit.subject === "NFL" && nflPhase().phase !== "fuera") return "nfl";
+  const rank = hit.rank;
   return EDITORIAL_DISTRIBUTION.find((b) => b.ranks.includes(rank))?.id ?? "otros-deportes";
 }
