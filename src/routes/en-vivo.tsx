@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { LiveScores } from "@/components/LiveScores";
 import { LiveBoard, fixturesQuery } from "@/components/FootballFixtures";
+import { NextStep } from "@/components/NextStep";
 
 const liveQ = queryOptions({
   queryKey: ["live-articles"],
@@ -80,6 +81,7 @@ function LivePage() {
             </div>
           )}
         </section>
+        <NextStep current="en-vivo" />
       </div>
       <SiteFooter />
     </div>

@@ -8,6 +8,7 @@ import { isLive } from "@/lib/football";
 import { useState } from "react";
 import { LeagueSelector } from "@/components/LeagueSelector";
 import { filterByLeague } from "@/lib/football-leagues";
+import { NextStep } from "@/components/NextStep";
 
 export const Route = createFileRoute("/resultados")({
   // Precarga en el servidor: el HTML inicial ya trae los resultados.
@@ -62,6 +63,7 @@ function ResultsPage() {
             <FootballFixtures mode="results" leagueId={leagueId} />
           </div>
         </section>
+        <NextStep current="resultados" />
       </div>
       <SiteFooter />
     </div>

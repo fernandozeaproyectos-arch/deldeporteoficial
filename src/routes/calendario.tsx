@@ -7,6 +7,7 @@ import { FootballFixtures, fixturesQuery } from "@/components/FootballFixtures";
 import { Calendar } from "lucide-react";
 import { useState } from "react";
 import { LeagueSelector } from "@/components/LeagueSelector";
+import { NextStep } from "@/components/NextStep";
 
 export const Route = createFileRoute("/calendario")({
   loader: ({ context }) =>
@@ -57,6 +58,7 @@ function CalendarPage() {
         <div className="mt-6 rounded-xl border border-border bg-card p-3">
           <FootballFixtures mode="calendar" leagueId={leagueId} />
         </div>
+        <NextStep current="calendario" />
       </div>
       <SiteFooter />
     </div>

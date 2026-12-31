@@ -9,6 +9,7 @@ import { publicDb } from "@/lib/public-db";
 import { LeagueAnalytics } from "@/components/analytics/AnalyticsLink";
 import { shortTeamName } from "@/lib/team-names";
 import { LEAGUE_ORDER as ORDER, LEAGUE_NAMES as NAMES, fixtureLeague, leagueLogo } from "@/lib/football-leagues";
+import { NextStep } from "@/components/NextStep";
 
 type Row = {
   group: string | null; rank: number; team: string; logo: string | null;
@@ -145,6 +146,7 @@ function StandingsPage() {
             </section>
           );
         })}
+        <NextStep current="posiciones" />
       </div>
       <SiteFooter />
     </div>
