@@ -20,6 +20,12 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tablas sin tipos generados
 const db = supabaseAdmin as any;
 const API = "https://v3.football.api-sports.io";
+/** Foto libre de Wikimedia Commons hasta que el admin suba otra. */
+const DEFAULT_HERO = {
+  url: "https://upload.wikimedia.org/wikipedia/commons/8/8c/Cristiano_Ronaldo_2018.jpg",
+  credit: "Foto: Анна Нэсси / soccer.ru, CC BY-SA 3.0, vía Wikimedia Commons",
+  link: "https://commons.wikimedia.org/wiki/File:Cristiano_Ronaldo_2018.jpg",
+};
 const HOUR = 3_600_000;
 const GOAL_COLS =
   "id,scored_at,fixture_id,minute,team,opponent,opponent_logo,competition,penalty,source,hidden,ig_posted_at";
@@ -47,6 +53,8 @@ export async function loadConfig() {
     auto_sync: boolean;
     auto_instagram: boolean;
     final_video_url: string | null;
+    hero_image_url: string | null;
+    hero_credit: string | null;
     next_fixtures: PromesaFixture[];
     last_schedule_check: string | null;
     last_goal_check: string | null;
@@ -225,6 +233,9 @@ export async function promesaState(opts: { admin?: boolean } = {}) {
     done: count >= goal,
     promiseDate: cfg?.promise_date ?? "2026-01-01",
     finalVideo: cfg?.final_video_url ?? null,
+    hero: cfg?.hero_image_url
+      ? { url: cfg.hero_image_url, credit: cfg.hero_credit ?? null, link: null as string | null }
+      : DEFAULT_HERO,
     goals,
     hidden: opts.admin ? rows.filter((r) => r.hidden) : [],
     photos: (photos ?? []) as { id: string; taken_on: string; image_url: string; caption: string | null }[],

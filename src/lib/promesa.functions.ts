@@ -57,6 +57,8 @@ export const savePromesaSettings = createServerFn({ method: "POST" })
         auto_sync: z.boolean(),
         auto_instagram: z.boolean(),
         final_video_url: z.string().url().max(500).nullable(),
+        hero_image_url: z.string().url().max(800).nullable(),
+        hero_credit: z.string().max(200).nullable(),
       })
       .strict()
       .parse(d),

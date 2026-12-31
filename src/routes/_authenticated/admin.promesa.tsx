@@ -75,13 +75,30 @@ function Settings({ s, busy, act }: Props) {
   const [f, setF] = useState({
     goal: s.goal, base_count: s.base, promise_date: s.promiseDate, auto_sync: s.sync?.auto ?? true,
     auto_instagram: s.sync?.instagram ?? true, final_video_url: s.finalVideo ?? "",
+    hero_image_url: s.hero.url.includes("wikimedia.org") ? "" : s.hero.url,
+    hero_credit: s.hero.url.includes("wikimedia.org") ? "" : (s.hero.credit ?? ""),
   });
+  const pickHero = async (file: File | undefined) => {
+    if (!file) return;
+    await act(async () => {
+      const base64 = await readBase64(file);
+      const { url } = await uploadArticleImage({ data: { fileName: file.name, base64, contentType: file.type } });
+      setF((p) => ({ ...p, hero_image_url: url }));
+    }, "Foto subida: escribe el crédito y pulsa Guardar");
+  };
   useEffect(() => {
     setF((p) => ({ ...p, base_count: s.base, goal: s.goal }));
   }, [s.base, s.goal]);
   const save = (e: FormEvent) => {
     e.preventDefault();
-    act(() => savePromesaSettings({ data: { ...f, final_video_url: f.final_video_url.trim() || null } }), "Guardado");
+    act(() => savePromesaSettings({
+      data: {
+        ...f,
+        final_video_url: f.final_video_url.trim() || null,
+        hero_image_url: f.hero_image_url.trim() || null,
+        hero_credit: f.hero_credit.trim() || null,
+      },
+    }), "Guardado");
   };
   const tracked = s.goals.length;
   return (
@@ -102,6 +119,18 @@ function Settings({ s, busy, act }: Props) {
           <input type="date" className={field} value={f.promise_date} onChange={(e) => setF({ ...f, promise_date: e.target.value })} />
         </label>
       </div>
+      <div className="grid gap-3 md:grid-cols-[120px_1fr]">
+        <img src={f.hero_image_url || s.hero.url} alt="" className="aspect-square w-full rounded object-cover" />
+        <div className="grid gap-2">
+          <label className="text-sm font-semibold">Foto principal de Cristiano (portada de la página)
+            <input type="file" accept="image/jpeg,image/png,image/webp" className={field + " py-2"} onChange={(e) => pickHero(e.target.files?.[0])} />
+          </label>
+          <label className="text-sm font-semibold">Crédito de la foto (autor y licencia, obligatorio si no es tuya)
+            <input className={field} maxLength={200} placeholder="Foto: Autor, licencia" value={f.hero_credit} onChange={(e) => setF({ ...f, hero_credit: e.target.value })} />
+          </label>
+          <p className="text-xs text-muted-foreground">Vacío = foto libre de Wikimedia Commons. Usa solo fotos propias, de agencia con licencia o libres.</p>
+        </div>
+      </div>
       <label className="text-sm font-semibold">Video del corte de pelo (YouTube, para el final)
         <input type="url" className={field} placeholder="https://youtube.com/…" value={f.final_video_url} onChange={(e) => setF({ ...f, final_video_url: e.target.value })} />
       </label>
@@ -116,6 +145,15 @@ function Settings({ s, busy, act }: Props) {
       <div><button className={main} disabled={busy}>Guardar</button></div>
     </form>
   );
+}
+
+function readBase64(file: File) {
+  return new Promise<string>((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(",")[1] ?? "");
+    r.onerror = () => rej(new Error("No se pudo leer la foto"));
+    r.readAsDataURL(file);
+  });
 }
 
 function Photos({ s, busy, act }: Props) {

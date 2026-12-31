@@ -104,50 +104,123 @@ function useCountUp(target: number, from: number) {
   return v;
 }
 
+const HERO_CSS = `
+@keyframes pk-burns{0%{transform:scale(1.02) translate3d(0,0,0)}100%{transform:scale(1.12) translate3d(-2%,-1.5%,0)}}
+@keyframes pk-sweep{0%{transform:translateX(-120%) skewX(-18deg)}60%,100%{transform:translateX(320%) skewX(-18deg)}}
+@keyframes pk-rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translateY(-110vh) scale(1);opacity:0}}
+@keyframes pk-in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes pk-glow{0%,100%{filter:drop-shadow(0 0 10px rgba(22,179,74,.55))}50%{filter:drop-shadow(0 0 26px rgba(224,165,38,.8))}}
+.pk-burns{animation:pk-burns 22s ease-in-out infinite alternate}
+.pk-sweep{animation:pk-sweep 7s ease-in-out infinite}
+.pk-rise{animation:pk-rise linear infinite}
+.pk-in{animation:pk-in .9s cubic-bezier(.2,.7,.2,1) both}
+.pk-glow{animation:pk-glow 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.pk-burns,.pk-sweep,.pk-rise,.pk-glow{animation:none}.pk-in{animation:none}}
+`;
+/** Partículas doradas y verdes que suben, en posiciones fijas (mismo HTML en servidor y navegador). */
+const SPARKS = Array.from({ length: 22 }, (_, i) => ({
+  left: (i * 37) % 100,
+  size: 3 + ((i * 7) % 6),
+  dur: 9 + ((i * 5) % 9),
+  delay: -((i * 13) % 17),
+  gold: i % 3 !== 0,
+}));
+
 function Hero({ s }: { s: PromesaState }) {
   const shown = useCountUp(s.count, Math.max(0, s.count - 120));
   const r = 132, c = 2 * Math.PI * r;
   const pct = Math.min(1, shown / s.goal);
-  const photo = s.photos.at(-1)?.image_url ?? PORTRAIT;
+  const kelbys = s.photos.at(-1)?.image_url ?? PORTRAIT;
+  const [y, setY] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setY(Math.min(window.scrollY, 900))); };
+    window.addEventListener("scroll", on, { passive: true });
+    return () => { window.removeEventListener("scroll", on); cancelAnimationFrame(raf); };
+  }, []);
   return (
-    <section className="relative overflow-hidden bg-[#022B63] text-white">
-      <img src={photo} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-20" />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 md:grid-cols-2 md:py-16">
-        <div>
-          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-black uppercase tracking-[0.2em] text-[#E0A526]">
+    <section className="relative isolate min-h-[88vh] overflow-hidden bg-[#01142f] text-white">
+      <style>{HERO_CSS}</style>
+      {/* Cristiano a sangre: arriba en el móvil, a la derecha en el escritorio; zoom lento y paralaje */}
+      <div
+        className="absolute right-0 top-0 -z-10 h-[58vh] w-full overflow-hidden md:inset-y-0 md:h-auto md:w-[55%]"
+        style={{ transform: `translate3d(0, ${y * 0.35}px, 0)` }}
+      >
+        <img
+          src={s.hero.url}
+          alt="Cristiano Ronaldo"
+          fetchPriority="high"
+          className="pk-burns h-full w-full object-cover object-[42%_12%] md:object-[55%_15%]"
+        />
+      </div>
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#01142f] from-45% via-[#01142f]/70 via-60% to-transparent md:hidden" />
+      <div className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-[#01142f] from-45% via-[#01142f]/60 via-60% to-transparent md:block" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#01142f]/80 via-transparent to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent pk-sweep" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        {SPARKS.map((p, i) => (
+          <span
+            key={i}
+            className="pk-rise absolute bottom-[-20px] rounded-full"
+            style={{
+              left: p.left + "%", width: p.size, height: p.size, animationDuration: p.dur + "s", animationDelay: p.delay + "s",
+              background: p.gold ? "#E0A526" : "#16b34a", boxShadow: `0 0 ${p.size * 3}px ${p.gold ? "#E0A526" : "#16b34a"}`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="relative mx-auto flex min-h-[88vh] max-w-6xl items-end px-4 pb-14 pt-[40vh] md:items-center md:pt-14">
+        <div className="pk-in max-w-xl">
+          <p className="mb-4 inline-flex items-center gap-3 rounded-full bg-black/30 py-1 pl-1 pr-4 text-xs font-black uppercase tracking-[0.2em] text-[#E0A526] backdrop-blur">
+            <img src={kelbys} alt="EL KELBYS" className="h-9 w-9 rounded-full border-2 border-[#E0A526] object-cover" />
             <Scissors className="h-4 w-4" /> Desde Madrid con EL KELBYS
           </p>
-          <h1 className="font-display text-5xl leading-none md:text-7xl">La promesa de Kelbys</h1>
-          <p className="mt-4 max-w-md text-lg text-white/85">
+          <h1 className="font-display text-6xl leading-[0.9] drop-shadow-xl md:text-8xl">
+            La promesa
+            <br />
+            <span className="bg-gradient-to-r from-[#E0A526] via-[#ffe08a] to-[#E0A526] bg-clip-text text-transparent">de Kelbys</span>
+          </h1>
+          <p className="mt-5 max-w-md text-lg text-white/90 drop-shadow">
             Desde el {dateLong(s.promiseDate + "T12:00:00Z")}, Kelbys no se corta el pelo hasta que{" "}
             <b>Cristiano Ronaldo llegue a los {n(s.goal)} goles</b>.
           </p>
-          <p className="mt-6 text-2xl font-black md:text-3xl">
-            {s.done ? (
-              <span className="text-[#E0A526]">¡Promesa cumplida! ✂️</span>
-            ) : (
-              <>
-                Faltan <span className="text-[#E0A526]">{n(s.left)}</span> goles para que Kelbys pase por la
-                peluquería.
-              </>
-            )}
-          </p>
-        </div>
-        <div className="relative mx-auto aspect-square w-full max-w-[340px]">
-          <svg viewBox="0 0 300 300" className="h-full w-full -rotate-90" role="img" aria-label={`${s.count} de ${s.goal} goles`}>
-            <circle cx="150" cy="150" r={r} fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="18" />
-            <circle
-              cx="150" cy="150" r={r} fill="none" stroke={s.done ? "#E0A526" : "#16b34a"} strokeWidth="18" strokeLinecap="round"
-              strokeDasharray={`${c * pct} ${c}`}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-xs font-black uppercase tracking-[0.25em] text-white/70">Goles de CR7</span>
-            <span className="font-display text-7xl tabular-nums md:text-8xl">{n(shown)}</span>
-            <span className="text-lg font-bold text-[#E0A526]">de {n(s.goal)}</span>
+          <div className="mt-8 flex items-center gap-5">
+            <div className="pk-in relative aspect-square w-40 shrink-0 md:w-48" style={{ animationDelay: ".25s" }}>
+              <div className="absolute inset-3 rounded-full bg-[#01142f]/60 backdrop-blur-md" />
+              <svg viewBox="0 0 300 300" className="pk-glow relative h-full w-full -rotate-90" role="img" aria-label={`${s.count} de ${s.goal} goles`}>
+                <defs>
+                  <linearGradient id="pk-ring" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor={s.done ? "#E0A526" : "#16b34a"} />
+                    <stop offset="1" stopColor="#E0A526" />
+                  </linearGradient>
+                </defs>
+                <circle cx="150" cy="150" r={r} fill="none" stroke="rgba(255,255,255,.15)" strokeWidth="18" />
+                <circle cx="150" cy="150" r={r} fill="none" stroke="url(#pk-ring)" strokeWidth="18" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/75">Goles de CR7</span>
+                <span className="font-display text-5xl tabular-nums md:text-6xl">{n(shown)}</span>
+                <span className="text-sm font-bold text-[#E0A526]">de {n(s.goal)}</span>
+              </div>
+            </div>
+            <p className="text-xl font-black drop-shadow md:text-2xl">
+              {s.done ? (
+                <span className="text-[#E0A526]">¡Promesa cumplida! ✂️</span>
+              ) : (
+                <>
+                  Faltan <span className="text-[#E0A526]">{n(s.left)}</span> goles para que Kelbys pase por la peluquería.
+                </>
+              )}
+            </p>
           </div>
         </div>
       </div>
+      {s.hero.credit && (
+        <p className="absolute bottom-2 right-3 text-[10px] text-white/55">
+          {s.hero.link ? <a href={s.hero.link} target="_blank" rel="noopener" className="hover:underline">{s.hero.credit}</a> : s.hero.credit}
+        </p>
+      )}
     </section>
   );
 }
