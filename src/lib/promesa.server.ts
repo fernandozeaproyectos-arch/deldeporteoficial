@@ -12,7 +12,7 @@ import {
   goalsFromEspn,
   matchStatus,
   numberGoals,
-  voteMonths,
+  voteOptions,
   type PromesaFixture,
   type PromesaGoalRow,
 } from "./promesa";
@@ -27,6 +27,8 @@ const DEFAULT_HERO = {
   link: "https://commons.wikimedia.org/wiki/File:Cristiano_Ronaldo_2018.jpg",
 };
 const HOUR = 3_600_000;
+/** Video de YouTube con sus mejores goles (se cambia desde el admin). */
+const DEFAULT_HIGHLIGHTS = "https://www.youtube.com/watch?v=mmeLCAP74KA";
 const GOAL_COLS =
   "id,scored_at,fixture_id,minute,team,opponent,opponent_logo,competition,penalty,source,hidden,ig_posted_at";
 
@@ -45,6 +47,7 @@ export async function loadConfig() {
     auto_sync: boolean;
     auto_instagram: boolean;
     final_video_url: string | null;
+    highlight_video_url?: string | null;
     hero_image_url: string | null;
     hero_credit: string | null;
     next_fixtures: PromesaFixture[];
@@ -242,7 +245,7 @@ export async function promesaState(opts: { admin?: boolean } = {}) {
   const [{ data: goalRows }, { data: photos }, { data: votes }] = await Promise.all([
     opts.admin ? goalsQ : goalsQ.eq("hidden", false),
     db.from("cr7_hair_photos").select("id,taken_on,image_url,caption").order("taken_on"),
-    db.from("cr7_votes").select("month"),
+    db.from("cr7_votes").select("pick").not("pick", "is", null),
   ]);
   const base = cfg?.base_count ?? 0;
   const goal = cfg?.goal ?? 1000;
@@ -250,7 +253,7 @@ export async function promesaState(opts: { admin?: boolean } = {}) {
   const goals = numberGoals(base, rows);
   const count = goals.at(-1)?.n ?? base;
   const tally: Record<string, number> = {};
-  for (const v of votes ?? []) tally[v.month] = (tally[v.month] ?? 0) + 1;
+  for (const v of votes ?? []) tally[v.pick] = (tally[v.pick] ?? 0) + 1;
   const fixtures = cfg?.next_fixtures ?? [];
   return {
     goal,
@@ -260,6 +263,7 @@ export async function promesaState(opts: { admin?: boolean } = {}) {
     done: count >= goal,
     promiseDate: cfg?.promise_date ?? "2026-01-01",
     finalVideo: cfg?.final_video_url ?? null,
+    highlights: cfg?.highlight_video_url || DEFAULT_HIGHLIGHTS,
     hero: cfg?.hero_image_url
       ? { url: cfg.hero_image_url, credit: cfg.hero_credit ?? null, link: null as string | null }
       : DEFAULT_HERO,
@@ -269,7 +273,7 @@ export async function promesaState(opts: { admin?: boolean } = {}) {
     fixtures,
     match: matchStatus(fixtures),
     estimate: estimate(goals, goal, cfg?.promise_date ?? "2026-01-01"),
-    votes: voteMonths().map((m) => ({ month: m, count: tally[m] ?? 0 })),
+    votes: voteOptions(fixtures).map((o) => ({ ...o, count: tally[o.pick] ?? 0 })),
     totalVotes: (votes ?? []).length,
     sync: opts.admin
       ? {

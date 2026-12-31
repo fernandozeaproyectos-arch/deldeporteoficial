@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { estimate, fixtureFromEspn, goalsFromEspn, matchStatus, numberGoals, voteMonths } from "../src/lib/promesa";
+import { estimate, fixtureFromEspn, goalsFromEspn, matchStatus, numberGoals, voteMonths, voteOptions } from "../src/lib/promesa";
 
 const g = (id: string, at: string, hidden = false) => ({ id, scored_at: at, fixture_id: 1, minute: 10, team: "Al-Nassr", opponent: "X", opponent_logo: null, competition: "SPL", penalty: false, source: "auto" as const, hidden });
 
@@ -18,7 +18,7 @@ describe("promesa", () => {
       k("50'", "goal", ["João Félix", "Cristiano Ronaldo"]), k("60'", "own-goal", ["Cristiano Ronaldo"]), k("70'", "penalty---missed", ["Cristiano Ronaldo"]),
       k("120'", "penalty---scored", ["Cristiano Ronaldo"], { shootout: true }),
     ]);
-    expect(out.map((x) => [x.minute, x.penalty])).toEqual([[10, false], [30, true], [47, false]]);
+    expect(out.map((x) => [x.minute, x.penalty])).toEqual([[10, false], [30, true], [45, false]]);
     expect(new Set(out.map((x) => x.event_key)).size).toBe(3);
   });
   it("estima con ritmo y exige 3 goles", () => {
@@ -36,6 +36,8 @@ describe("promesa", () => {
     expect(matchStatus([f("2026-03-01T20:00:00Z")], now).state).toBe("today");
     expect(matchStatus([f("2026-03-05T20:00:00Z")], now).state).toBe("next");
     expect(matchStatus([], now).state).toBe("none");
+    const opts = voteOptions([f("2026-03-01T17:00:00Z"), f("2026-03-05T20:00:00Z")], now);
+    expect(opts.map((o) => o.pick)).toEqual(["1", "later"]);
   });
   it("partido visto desde Cristiano y meses de apuesta", () => {
     const ev = (slug: string) => ({ id: "5", date: "2027-03-27T19:45Z", league: { slug, name: "UEFA Nations League" }, competitions: [{ competitors: [
@@ -44,5 +46,26 @@ describe("promesa", () => {
     expect([x.team, x.opponent, x.home, x.league_slug, x.opponent_logo]).toEqual(["Portugal", "Netherlands", false, "uefa.nations", "l"]);
     expect(fixtureFromEspn("482", ev("club.friendly"))).toBeNull();
     expect(voteMonths(Date.parse("2026-11-15T00:00:00Z")).slice(0, 3)).toEqual(["2026-11", "2026-12", "2027-01"]);
+  });
+});
+
+describe("cifras de CR7", () => {
+  it("suma al desglose de carrera solo los goles posteriores al corte y resume la temporada", async () => {
+    const { cr7Stats } = await import("../src/lib/promesa");
+    const mk = (id: string, at: string, team: string, opp: string, minute: number, penalty = false, fixture = 1) =>
+      ({ id, scored_at: at, fixture_id: fixture, minute, team, opponent: opp, opponent_logo: null, competition: "Saudi Pro League", penalty, source: "auto" as const, n: 0 });
+    const goals = [
+      mk("a", "2026-10-29T18:00:00Z", "Al-Nassr", "Al Kholood", 66, false, 7), mk("b", "2026-10-29T18:10:00Z", "Al-Nassr", "Al Kholood", 72, false, 7),
+      mk("c", "2026-10-29T18:20:00Z", "Al-Nassr", "Al Kholood", 81, true, 7), mk("d", "2027-01-01T17:00:00Z", "Al-Nassr", "Al Hilal", 30, false, 8),
+      mk("e", "2027-03-27T20:00:00Z", "Portugal", "Netherlands", 10, false, 9),
+    ];
+    const s = cr7Stats(goals, Date.parse("2027-04-01T00:00:00Z"));
+    expect(s.total).toBe(994);
+    expect(s.career.find((c) => c.team === "Al-Nassr")!.goals).toBe(146);
+    expect(s.portugal).toBe(147);
+    expect([s.seasonYear, s.season, s.matches]).toEqual([2027, 2, 2]);
+    const old = cr7Stats(goals.slice(0, 3), Date.parse("2026-12-31T00:00:00Z"));
+    expect([old.season, old.hatTricks, old.penalties, old.victims[0]]).toEqual([3, 1, 1, ["Al Kholood", 3]]);
+    expect(old.byMinute.map((b) => b.goals)).toEqual([0, 0, 0, 0, 2, 1]);
   });
 });

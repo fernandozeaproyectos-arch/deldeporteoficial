@@ -5,7 +5,7 @@ import { Scissors, Share2, Download, Radio, CalendarDays, Trophy } from "lucide-
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getPromesa, votePromesa } from "@/lib/promesa.functions";
-import { MILESTONES, PROMESA_PATH, type PromesaGoal } from "@/lib/promesa";
+import { MILESTONES, PROMESA_PATH, cr7Stats, type PromesaGoal } from "@/lib/promesa";
 import type { PromesaState } from "@/lib/promesa.server";
 
 const URL_ = "https://deldeporte.com" + PROMESA_PATH;
@@ -67,6 +67,8 @@ function PromesaPage() {
           <Calendar s={s} />
           <Hair s={s} />
           <Strip s={s} />
+          <Cifras s={s} />
+          <Highlights s={s} />
           <Forecast s={s} />
           <ShareBox />
           <p className="text-center text-sm text-neutral-600">
@@ -439,6 +441,125 @@ function Strip({ s }: { s: PromesaState }) {
   );
 }
 
+const panel = "min-w-0 rounded-xl border border-analytics-line bg-analytics-panel-strong p-4";
+const label = "text-[11px] font-bold uppercase tracking-[0.18em] text-analytics-muted";
+
+/** Barra horizontal con valor, al estilo de Analytics. */
+function Bar({ name, value, max, logo, sub, gold }: { name: string; value: number; max: number; logo?: string; sub?: string | null; gold?: boolean }) {
+  return (
+    <li className="flex min-w-0 items-center gap-3">
+      {logo && <img src={logo} alt="" loading="lazy" className="size-8 shrink-0 rounded-md bg-white object-contain p-0.5" />}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-2 text-sm">
+          <span className="truncate font-bold">{name}</span>
+          <strong className="font-display text-2xl font-normal leading-none tabular-nums">{n(value)}</strong>
+        </div>
+        <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/10">
+          <div className={`h-full rounded-full ${gold ? "bg-analytics-gold" : "bg-analytics-signal"}`} style={{ width: `${max ? (value / max) * 100 : 0}%` }} />
+        </div>
+        {sub && <span className="mt-0.5 block text-[11px] text-analytics-muted">{sub}</span>}
+      </div>
+    </li>
+  );
+}
+
+function Cifras({ s }: { s: PromesaState }) {
+  const c = useMemo(() => cr7Stats(s.goals), [s.goals]);
+  const maxCareer = Math.max(...c.career.map((x) => x.goals));
+  const maxMonth = Math.max(1, ...c.byMonth.map((x) => x.goals));
+  const maxMinute = Math.max(1, ...c.byMinute.map((x) => x.goals));
+  const maxComp = Math.max(1, ...c.byCompetition.map(([, v]) => v));
+  return (
+    <section className="analytics-console min-w-0 rounded-2xl border border-analytics-line p-4 text-analytics-ink sm:p-6" aria-labelledby="cifras-title">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-analytics-gold">Analytics DelDeporte</p>
+      <h2 id="cifras-title" className="font-display text-3xl font-normal tracking-wide sm:text-4xl">Cristiano en cifras</h2>
+      <p className="mt-1 text-sm text-analytics-muted">Goles oficiales de carrera por equipo y el detalle de los goles registrados en {c.seasonYear}.</p>
+
+      <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          ["Goles de carrera", c.total, true],
+          ["Con clubes", c.clubs, false],
+          ["Con Portugal", c.portugal, false],
+          [`Goles en ${c.seasonYear}`, c.season, false],
+        ].map(([k, v, gold]) => (
+          <div key={String(k)} className={panel}>
+            <span className={label}>{k}</span>
+            <strong className={`mt-1 block font-display text-5xl font-normal leading-none tabular-nums ${gold ? "text-analytics-gold" : ""}`}>{n(Number(v))}</strong>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className={panel}>
+          <h3 className="mb-3 font-display text-2xl font-normal tracking-wide">Goles por equipo y selección</h3>
+          <ul className="grid gap-3">
+            {c.career.map((x) => (
+              <Bar key={x.team} name={x.team} value={x.goals} max={maxCareer} logo={x.logo} gold={x.team === "Portugal"} sub={[x.years, x.note].filter(Boolean).join(" · ")} />
+            ))}
+          </ul>
+          <p className="mt-3 text-[11px] text-analytics-muted">Desglose a 31 de diciembre de 2026 según ESPN, Wikipedia y olympics.com; desde ahí suma cada gol nuevo. Las fuentes difieren en un gol con Real Madrid y Al-Nassr.</p>
+        </div>
+
+        <div className={panel}>
+          <h3 className="mb-3 font-display text-2xl font-normal tracking-wide">Su {c.seasonYear} en detalle</h3>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              ["Partidos con gol", c.matches],
+              ["De penalti", c.penalties],
+              ["Dobletes", c.braces],
+              ["Hat-tricks", c.hatTricks],
+            ].map(([k, v]) => (
+              <div key={String(k)} className="rounded-lg bg-white/5 p-2 text-center">
+                <strong className="block font-display text-3xl font-normal tabular-nums">{v}</strong>
+                <span className="text-[11px] text-analytics-muted">{k}</span>
+              </div>
+            ))}
+          </div>
+          <h4 className={label + " mt-5"}>Goles por mes</h4>
+          <div className="mt-2 flex h-28 items-end gap-1" role="img" aria-label="Goles por mes">
+            {c.byMonth.map((m) => (
+              <div key={m.month} className="flex flex-1 flex-col items-center gap-1">
+                <span className="text-[10px] tabular-nums text-analytics-muted">{m.goals || ""}</span>
+                <div className="w-full rounded-t bg-analytics-signal" style={{ height: `${(m.goals / maxMonth) * 80}px`, minHeight: m.goals ? 4 : 1, opacity: m.goals ? 1 : 0.25 }} />
+                <span className="text-[10px] uppercase text-analytics-muted">{m.month}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className={panel}>
+          <h3 className="mb-3 font-display text-2xl font-normal tracking-wide">¿En qué minuto marca?</h3>
+          <ul className="grid gap-2">
+            {c.byMinute.map((b) => (
+              <Bar key={b.label} name={b.label} value={b.goals} max={maxMinute} gold={b.goals === maxMinute} />
+            ))}
+          </ul>
+        </div>
+
+        <div className={panel}>
+          <h3 className="mb-3 font-display text-2xl font-normal tracking-wide">Por competición y rivales</h3>
+          <ul className="grid gap-2">
+            {c.byCompetition.map(([k, v]) => <Bar key={k} name={k} value={v} max={maxComp} />)}
+          </ul>
+          {c.victims.length > 0 && (
+            <>
+              <h4 className={label + " mt-5"}>Sus víctimas favoritas en {c.seasonYear}</h4>
+              <ol className="mt-2 grid gap-1 text-sm">
+                {c.victims.map(([k, v], i) => (
+                  <li key={k} className="flex justify-between border-b border-analytics-line py-1">
+                    <span><span className="mr-2 text-analytics-muted">{i + 1}.</span>{k}</span>
+                    <strong className="tabular-nums">{v} {v === 1 ? "gol" : "goles"}</strong>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function voterId() {
   let id = localStorage.getItem("dd-promesa-voter");
   if (!id) {
@@ -452,23 +573,29 @@ function Forecast({ s }: { s: PromesaState }) {
   const [votes, setVotes] = useState({ votes: s.votes, totalVotes: s.totalVotes });
   const [mine, setMine] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => setMine(localStorage.getItem("dd-promesa-vote")), []);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => setMine(localStorage.getItem("dd-promesa-pick")), []);
   useEffect(() => setVotes({ votes: s.votes, totalVotes: s.totalVotes }), [s.votes, s.totalVotes]);
   if (s.done) return null;
   const max = Math.max(1, ...votes.votes.map((v) => v.count));
-  const vote = async (month: string) => {
+  const vote = async (pick: string) => {
     setBusy(true);
+    setErr(null);
     try {
-      const r = await votePromesa({ data: { voter: voterId(), month } });
+      const r = await votePromesa({ data: { voter: voterId(), pick } });
       setVotes(r);
-      setMine(month);
-      localStorage.setItem("dd-promesa-vote", month);
+      setMine(pick);
+      localStorage.setItem("dd-promesa-pick", pick);
+    } catch (e) {
+      setErr((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
+  const when = (iso: string) =>
+    new Date(iso).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
   return (
-    <section className="grid gap-6 md:grid-cols-2">
+    <section className="grid gap-6 md:grid-cols-[.8fr_1.2fr]">
       <div className="rounded-2xl bg-[#022B63] p-6 text-white">
         <h2 className="font-display text-3xl">¿Cuándo llegará?</h2>
         {s.estimate ? (
@@ -484,24 +611,69 @@ function Forecast({ s }: { s: PromesaState }) {
       <div className="rounded-2xl bg-white p-6 shadow">
         <h2 className="font-display text-3xl text-[#022B63]">Haz tu apuesta</h2>
         <p className="mb-4 text-sm text-neutral-600">
-          ¿En qué mes marca Cristiano el gol {n(s.goal)}? {n(votes.totalVotes)} apuestas.
+          ¿En qué partido marca Cristiano el gol {n(s.goal)}? {n(votes.totalVotes)} apuestas. Puedes cambiarla hasta que empiece el partido.
         </p>
         <ul className="grid gap-1.5">
           {votes.votes.map((v) => (
-            <li key={v.month}>
+            <li key={v.pick}>
               <button
-                type="button" disabled={busy} onClick={() => vote(v.month)}
-                className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm font-bold capitalize ${mine === v.month ? "border-[#098926]" : "border-neutral-200"}`}
+                type="button" disabled={busy} onClick={() => vote(v.pick)}
+                className={`relative w-full overflow-hidden rounded-lg border px-3 py-2 text-left text-sm ${mine === v.pick ? "border-[#098926] ring-1 ring-[#098926]" : "border-neutral-200 hover:border-neutral-400"}`}
               >
                 <span className="absolute inset-y-0 left-0 bg-[#098926]/15" style={{ width: `${(v.count / max) * 100}%` }} />
-                <span className="relative flex justify-between">
-                  <span>{monthName(v.month)} {mine === v.month && "· tu apuesta"}</span>
-                  <span className="tabular-nums text-neutral-500">{v.count}</span>
+                <span className="relative flex items-center gap-3">
+                  {v.fixture ? (
+                    <>
+                      <span className="w-20 shrink-0 text-xs font-bold uppercase text-neutral-500">{when(v.fixture.kickoff)}</span>
+                      {v.fixture.opponent_logo && <img src={v.fixture.opponent_logo} alt="" className="size-6 object-contain" />}
+                      <span className="min-w-0 flex-1 truncate font-bold">
+                        {v.fixture.home ? "vs" : "en"} {v.fixture.opponent}
+                        <span className="ml-1 font-normal text-neutral-500">· {v.fixture.competition}</span>
+                      </span>
+                    </>
+                  ) : (
+                    <span className="flex-1 font-bold">Más adelante</span>
+                  )}
+                  {mine === v.pick && <span className="text-xs font-black text-[#098926]">TU APUESTA</span>}
+                  <span className="w-8 text-right tabular-nums text-neutral-500">{v.count}</span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
+        {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+      </div>
+    </section>
+  );
+}
+
+function Highlights({ s }: { s: PromesaState }) {
+  const id = s.highlights?.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/)?.[1];
+  const [play, setPlay] = useState(false);
+  if (!id) return null;
+  return (
+    <section>
+      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">Sus mejores goles</h2>
+      <p className="mb-5 text-neutral-600">Para entender por qué Kelbys apostó su pelo a los {n(s.goal)} goles de Cristiano.</p>
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-xl">
+        {play ? (
+          <iframe
+            className="absolute inset-0 h-full w-full"
+            src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`}
+            title="Los mejores goles de Cristiano Ronaldo"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+          />
+        ) : (
+          <button type="button" onClick={() => setPlay(true)} className="group absolute inset-0 h-full w-full" aria-label="Ver los mejores goles de Cristiano">
+            <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover opacity-80 transition group-hover:scale-105 group-hover:opacity-100" />
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="flex size-20 items-center justify-center rounded-full bg-red-600 text-white shadow-2xl transition group-hover:scale-110">
+                <svg viewBox="0 0 24 24" className="ml-1 size-9 fill-current" aria-hidden><path d="M8 5v14l11-7z" /></svg>
+              </span>
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );

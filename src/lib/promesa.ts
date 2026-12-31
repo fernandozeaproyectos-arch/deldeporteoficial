@@ -84,7 +84,19 @@ export function matchStatus(fixtures: PromesaFixture[], now = Date.now()) {
   return next ? { state: "next" as const, fixture: next } : { state: "none" as const, fixture: null };
 }
 
-/** Meses que se pueden apostar: del actual a 12 meses vista. */
+/** Partidos que se pueden apostar: los próximos 10 aún sin empezar, más «más adelante». */
+export function voteOptions(fixtures: PromesaFixture[], now = Date.now()) {
+  const next = fixtures
+    .filter((f) => Date.parse(f.kickoff) > now)
+    .sort((a, b) => a.kickoff.localeCompare(b.kickoff))
+    .slice(0, 10);
+  return [
+    ...next.map((f) => ({ pick: String(f.fixture_id), fixture: f as PromesaFixture | null })),
+    { pick: "later", fixture: null as PromesaFixture | null },
+  ];
+}
+
+/** Meses que se podían apostar (versión anterior de la apuesta). */
 export function voteMonths(now = Date.now()): string[] {
   const d = new Date(now);
   return Array.from({ length: 12 }, (_, i) => {
@@ -104,8 +116,9 @@ type EspnKeyEvent = {
 };
 
 const minuteOf = (display: string | undefined) => {
-  const m = /^(\d+)'(?:\+(\d+)')?/.exec(display ?? "");
-  return m ? Number(m[1]) + Number(m[2] ?? 0) : null;
+  // «45'+2'» se guarda como 45: el añadido sigue perteneciendo a esa parte.
+  const m = /^(\d+)'/.exec(display ?? "");
+  return m ? Number(m[1]) : null;
 };
 
 /**
@@ -159,3 +172,67 @@ export function fixtureFromEspn(teamId: string, e: any): PromesaFixture | null {
 
 /** ¿Ha terminado este partido según ESPN? */
 export const espnCompleted = (e: any) => e?.competitions?.[0]?.status?.type?.completed === true;
+
+const espnLogo = (id: number) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${id}.png&w=96&h=96`;
+/**
+ * Goles de carrera por equipo a fecha de corte (fuentes públicas: ESPN, Wikipedia, olympics.com;
+ * 992 en total). Los goles registrados después del corte se suman a su equipo automáticamente.
+ */
+export const CAREER_CUTOFF = "2026-12-31T23:59:59Z";
+export const CAREER = [
+  { team: "Real Madrid", goals: 450, logo: espnLogo(86), years: "2009–2018", note: "451 según el club" },
+  { team: "Portugal", goals: 146, logo: "https://a.espncdn.com/combiner/i?img=/i/teamlogos/countries/500/por.png&w=96&h=96", years: "2003–", note: null },
+  { team: "Manchester United", goals: 145, logo: espnLogo(360), years: "2003–2009 · 2021–2022", note: null },
+  { team: "Al-Nassr", goals: 145, logo: espnLogo(817), years: "2023–", note: "144 en algunos conteos" },
+  { team: "Juventus", goals: 101, logo: espnLogo(111), years: "2018–2021", note: null },
+  { team: "Sporting CP", goals: 5, logo: espnLogo(2250), years: "2002–2003", note: null },
+] as const;
+
+const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** Cifras de Cristiano: carrera por equipo (corte + goles nuevos) y detalle de los goles registrados. */
+export function cr7Stats(goals: PromesaGoal[], now = Date.now()) {
+  const after = goals.filter((g) => g.scored_at > CAREER_CUTOFF);
+  const career = CAREER.map((c) => ({
+    ...c,
+    goals: c.goals + after.filter((g) => (c.team === "Portugal" ? g.team === "Portugal" : g.team === c.team)).length,
+  }));
+  const total = career.reduce((a, c) => a + c.goals, 0);
+  const portugal = career.find((c) => c.team === "Portugal")!.goals;
+  const year = new Date(now).getUTCFullYear();
+  const inYear = (y: number) => goals.filter((g) => new Date(g.scored_at).getUTCFullYear() === y);
+  const season = inYear(year).length ? inYear(year) : inYear(year - 1);
+  const seasonYear = inYear(year).length ? year : year - 1;
+  const count = <K extends string>(keys: K[]) => {
+    const m = new Map<K, number>();
+    for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const byMatch = count(season.map((g) => String(g.fixture_id ?? g.scored_at.slice(0, 10))));
+  const bands = [
+    { label: "1'–15'", from: 0, to: 15 }, { label: "16'–30'", from: 16, to: 30 }, { label: "31'–45'+", from: 31, to: 45 },
+    { label: "46'–60'", from: 46, to: 60 }, { label: "61'–75'", from: 61, to: 75 }, { label: "76'–90'+", from: 76, to: 200 },
+  ];
+  return {
+    total,
+    clubs: total - portugal,
+    portugal,
+    career,
+    seasonYear,
+    season: season.length,
+    penalties: season.filter((g) => g.penalty).length,
+    matches: byMatch.length,
+    braces: byMatch.filter(([, n]) => n === 2).length,
+    hatTricks: byMatch.filter(([, n]) => n >= 3).length,
+    byCompetition: count(season.map((g) => g.competition || "Otras")),
+    byMonth: MONTHS_SHORT.map((m, i) => ({
+      month: m,
+      goals: season.filter((g) => new Date(g.scored_at).getUTCMonth() === i).length,
+    })),
+    byMinute: bands.map((b) => ({
+      label: b.label,
+      goals: season.filter((g) => g.minute != null && g.minute >= b.from && g.minute <= b.to).length,
+    })),
+    victims: count(season.map((g) => g.opponent || "?")).slice(0, 5),
+  };
+}

@@ -74,7 +74,7 @@ type Props = { s: S; busy: boolean; act: (w: () => Promise<unknown>, d: string) 
 function Settings({ s, busy, act }: Props) {
   const [f, setF] = useState({
     goal: s.goal, total: s.count, promise_date: s.promiseDate, auto_sync: s.sync?.auto ?? true,
-    auto_instagram: s.sync?.instagram ?? true, final_video_url: s.finalVideo ?? "",
+    auto_instagram: s.sync?.instagram ?? true, final_video_url: s.finalVideo ?? "", highlight_video_url: s.highlights ?? "",
     hero_image_url: s.hero.url.includes("wikimedia.org") ? "" : s.hero.url,
     hero_credit: s.hero.url.includes("wikimedia.org") ? "" : (s.hero.credit ?? ""),
   });
@@ -102,6 +102,7 @@ function Settings({ s, busy, act }: Props) {
         final_video_url: f.final_video_url.trim() || null,
         hero_image_url: f.hero_image_url.trim() || null,
         hero_credit: f.hero_credit.trim() || null,
+        highlight_video_url: f.highlight_video_url.trim() || null,
       },
     }), "Guardado");
   };
@@ -136,6 +137,9 @@ function Settings({ s, busy, act }: Props) {
           <p className="text-xs text-muted-foreground">Vacío = foto libre de Wikimedia Commons. Usa solo fotos propias, de agencia con licencia o libres.</p>
         </div>
       </div>
+      <label className="text-sm font-semibold">Video «Sus mejores goles» (YouTube)
+        <input type="url" className={field} value={f.highlight_video_url} onChange={(e) => setF({ ...f, highlight_video_url: e.target.value })} />
+      </label>
       <label className="text-sm font-semibold">Video del corte de pelo (YouTube, para el final)
         <input type="url" className={field} placeholder="https://youtube.com/…" value={f.final_video_url} onChange={(e) => setF({ ...f, final_video_url: e.target.value })} />
       </label>

@@ -3,7 +3,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAction } from "./editorial-access";
-import { voteMonths } from "./promesa";
 
 export const getPromesa = createServerFn({ method: "GET" }).handler(async () => {
   const { promesaState } = await import("./promesa.server");
@@ -13,17 +12,19 @@ export const getPromesa = createServerFn({ method: "GET" }).handler(async () => 
 /** Una apuesta por navegador (id aleatorio guardado en el propio navegador). Se puede cambiar. */
 export const votePromesa = createServerFn({ method: "POST" })
   .validator((d: unknown) =>
-    z.object({ voter: z.string().regex(/^[a-z0-9-]{16,80}$/), month: z.string().regex(/^\d{4}-\d{2}$/) }).parse(d),
+    z.object({ voter: z.string().regex(/^[a-z0-9-]{16,80}$/), pick: z.string().regex(/^(\d{1,12}|later)$/) }).parse(d),
   )
   .handler(async ({ data }) => {
-    if (!voteMonths().includes(data.month)) throw new Error("Mes fuera de plazo");
+    const { promesaState } = await import("./promesa.server");
+    const before = await promesaState();
+    if (before.done) throw new Error("La promesa ya se cumplió");
+    if (!before.votes.some((v) => v.pick === data.pick)) throw new Error("Ese partido ya no se puede apostar");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tabla sin tipos generados
     const { error } = await (supabaseAdmin as any)
       .from("cr7_votes")
-      .upsert({ voter: data.voter, month: data.month, created_at: new Date().toISOString() }, { onConflict: "voter" });
+      .upsert({ voter: data.voter, pick: data.pick, month: null, created_at: new Date().toISOString() }, { onConflict: "voter" });
     if (error) throw new Error("No se pudo guardar tu apuesta");
-    const { promesaState } = await import("./promesa.server");
     const s = await promesaState();
     return { votes: s.votes, totalVotes: s.totalVotes };
   });
@@ -59,6 +60,7 @@ export const savePromesaSettings = createServerFn({ method: "POST" })
         final_video_url: z.string().url().max(500).nullable(),
         hero_image_url: z.string().url().max(800).nullable(),
         hero_credit: z.string().max(200).nullable(),
+        highlight_video_url: z.string().url().max(500).nullable(),
       })
       .strict()
       .parse(d),
