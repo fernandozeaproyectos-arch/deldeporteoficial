@@ -99,6 +99,7 @@
 @media (max-width: 399px) {
   .utility-nav__card { flex-direction: column; gap: 2px; font-size: 9.5px; letter-spacing: .015em; }
   .utility-nav__icon svg { width: 14px; height: 14px; }
+  .utility-nav__cta { flex-direction: row; gap: 6px; font-size: 11px; min-height: 38px; }
 }
 @media (min-width: 640px) {
   .utility-nav__grid { gap: 6px; padding-inline: 12px; }
