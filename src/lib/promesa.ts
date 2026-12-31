@@ -188,6 +188,32 @@ export const CAREER = [
   { team: "Sporting CP", goals: 5, logo: espnLogo(2250), years: "2002–2003", note: null },
 ] as const;
 
+/** Goles de carrera por competición a fecha de corte (Wikipedia, 992 goles). */
+export const HIST_COMPETITIONS: [string, number][] = [
+  ["LaLiga", 311], ["Champions League", 141], ["Saudi Pro League", 115], ["Premier League", 103], ["Serie A", 81],
+  ["Eliminatorias (Mundial y Euro)", 82], ["Torneos de selecciones", 42], ["Copas y supercopas", 58],
+  ["Champions asiática y árabe", 23], ["Amistosos de selección", 22], ["Otras", 14],
+];
+/** Rivales a los que más goles ha marcado (Wikipedia, 992 goles). */
+export const HIST_OPPONENTS: [string, number][] = [
+  ["Sevilla", 27], ["Atlético de Madrid", 25], ["Getafe", 23], ["Barcelona", 20], ["Celta de Vigo", 20],
+  ["Athletic Club", 17], ["Málaga", 17], ["Espanyol", 15], ["Real Sociedad", 15], ["Valencia", 15],
+];
+/** Goles por año natural, 2002–2026 (Wikipedia, 992 goles). */
+export const HIST_YEARS: [number, number][] = [
+  [2002, 5], [2003, 1], [2004, 13], [2005, 15], [2006, 25], [2007, 34], [2008, 35], [2009, 30], [2010, 48],
+  [2011, 60], [2012, 63], [2013, 69], [2014, 61], [2015, 57], [2016, 55], [2017, 53], [2018, 49], [2019, 39],
+  [2020, 44], [2021, 47], [2022, 16], [2023, 54], [2024, 43], [2025, 41], [2026, 35],
+];
+/** Goles de carrera por tramo de minuto (theroadto1000goals.com; 986 goles con minuto registrado). */
+export const HIST_MINUTES = [119, 144, 167, 150, 169, 229, 8];
+const COMP_ALIASES: [RegExp, string][] = [
+  [/saudi pro/i, "Saudi Pro League"], [/champions league elite|champions league two|arab club/i, "Champions asiática y árabe"],
+  [/uefa champions/i, "Champions League"], [/qualif|eliminator/i, "Eliminatorias (Mundial y Euro)"],
+  [/world cup|mundial|nations|euro/i, "Torneos de selecciones"], [/king|cup|copa|super/i, "Copas y supercopas"],
+];
+const compLabel = (c: string | null) => COMP_ALIASES.find(([re]) => re.test(c ?? ""))?.[1] ?? "Otras";
+
 const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** Cifras de Cristiano: carrera por equipo (corte + goles nuevos) y detalle de los goles registrados. */
@@ -211,8 +237,14 @@ export function cr7Stats(goals: PromesaGoal[], now = Date.now()) {
   const byMatch = count(season.map((g) => String(g.fixture_id ?? g.scored_at.slice(0, 10))));
   const bands = [
     { label: "1'–15'", from: 0, to: 15 }, { label: "16'–30'", from: 16, to: 30 }, { label: "31'–45'+", from: 31, to: 45 },
-    { label: "46'–60'", from: 46, to: 60 }, { label: "61'–75'", from: 61, to: 75 }, { label: "76'–90'+", from: 76, to: 200 },
+    { label: "46'–60'", from: 46, to: 60 }, { label: "61'–75'", from: 61, to: 75 }, { label: "76'–90'+", from: 76, to: 90 },
+    { label: "Prórroga", from: 91, to: 200 },
   ];
+  const sumInto = (base: [string, number][], keys: string[]) => {
+    const m = new Map(base);
+    for (const k of keys) if (m.has(k)) m.set(k, m.get(k)! + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
   return {
     total,
     clubs: total - portugal,
@@ -234,5 +266,21 @@ export function cr7Stats(goals: PromesaGoal[], now = Date.now()) {
       goals: season.filter((g) => g.minute != null && g.minute >= b.from && g.minute <= b.to).length,
     })),
     victims: count(season.map((g) => g.opponent || "?")).slice(0, 5),
+    allTime: {
+      byMinute: bands.map((b, i) => ({
+        label: b.label,
+        goals: HIST_MINUTES[i] + after.filter((g) => g.minute != null && g.minute >= b.from && g.minute <= b.to).length,
+      })),
+      byCompetition: sumInto(HIST_COMPETITIONS, after.map((g) => compLabel(g.competition))),
+      victims: sumInto(HIST_OPPONENTS, after.map((g) => g.opponent ?? "")),
+      byYear: (() => {
+        const m = new Map(HIST_YEARS);
+        for (const g of after) {
+          const y = new Date(g.scored_at).getUTCFullYear();
+          m.set(y, (m.get(y) ?? 0) + 1);
+        }
+        return [...m.entries()].sort((a, b) => a[0] - b[0]);
+      })(),
+    },
   };
 }

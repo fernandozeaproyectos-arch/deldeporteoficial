@@ -467,13 +467,14 @@ function Cifras({ s }: { s: PromesaState }) {
   const c = useMemo(() => cr7Stats(s.goals), [s.goals]);
   const maxCareer = Math.max(...c.career.map((x) => x.goals));
   const maxMonth = Math.max(1, ...c.byMonth.map((x) => x.goals));
-  const maxMinute = Math.max(1, ...c.byMinute.map((x) => x.goals));
-  const maxComp = Math.max(1, ...c.byCompetition.map(([, v]) => v));
+  const maxMinute = Math.max(1, ...c.allTime.byMinute.map((x) => x.goals));
+  const maxComp = Math.max(1, ...c.allTime.byCompetition.map(([, v]) => v));
+  const maxYear = Math.max(1, ...c.allTime.byYear.map(([, v]) => v));
   return (
     <section className="analytics-console min-w-0 rounded-2xl border border-analytics-line p-4 text-analytics-ink sm:p-6" aria-labelledby="cifras-title">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-analytics-gold">Analytics DelDeporte</p>
       <h2 id="cifras-title" className="font-display text-3xl font-normal tracking-wide sm:text-4xl">Cristiano en cifras</h2>
-      <p className="mt-1 text-sm text-analytics-muted">Goles oficiales de carrera por equipo y el detalle de los goles registrados en {c.seasonYear}.</p>
+      <p className="mt-1 text-sm text-analytics-muted">Sus goles oficiales de toda la carrera, más el detalle de {c.seasonYear}.</p>
 
       <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
@@ -528,32 +529,46 @@ function Cifras({ s }: { s: PromesaState }) {
         </div>
 
         <div className={panel}>
-          <h3 className="mb-3 font-display text-2xl font-normal tracking-wide">¿En qué minuto marca?</h3>
+          <h3 className="font-display text-2xl font-normal tracking-wide">¿En qué minuto marca?</h3>
+          <p className="mb-3 text-xs text-analytics-muted">Toda su carrera</p>
           <ul className="grid gap-2">
-            {c.byMinute.map((b) => (
+            {c.allTime.byMinute.map((b) => (
               <Bar key={b.label} name={b.label} value={b.goals} max={maxMinute} gold={b.goals === maxMinute} />
             ))}
           </ul>
+          <p className="mt-3 text-[11px] text-analytics-muted">Tramos según theroadto1000goals.com (986 goles con minuto registrado), más los goles nuevos.</p>
+          <h4 className={label + " mt-6"}>Goles por año</h4>
+          <div className="mt-2 flex h-40 items-end gap-[2px]" role="img" aria-label="Goles por año de toda su carrera">
+            {c.allTime.byYear.map(([y, v]) => (
+              <div key={y} className="group relative flex flex-1 flex-col items-center justify-end" title={`${y}: ${v} goles`}>
+                <span className="mb-0.5 text-[9px] tabular-nums text-analytics-muted opacity-0 group-hover:opacity-100">{v}</span>
+                <div className={`w-full rounded-t ${v === maxYear ? "bg-analytics-gold" : "bg-analytics-signal"}`} style={{ height: `${(v / maxYear) * 120}px` }} />
+              </div>
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-[10px] text-analytics-muted">
+            <span>{c.allTime.byYear[0]?.[0]}</span>
+            <span>Récord: {maxYear} goles en {c.allTime.byYear.find(([, v]) => v === maxYear)?.[0]}</span>
+            <span>{c.allTime.byYear.at(-1)?.[0]}</span>
+          </div>
         </div>
 
         <div className={panel}>
-          <h3 className="mb-3 font-display text-2xl font-normal tracking-wide">Por competición y rivales</h3>
+          <h3 className="font-display text-2xl font-normal tracking-wide">Por competición y rivales</h3>
+          <p className="mb-3 text-xs text-analytics-muted">Toda su carrera</p>
           <ul className="grid gap-2">
-            {c.byCompetition.map(([k, v]) => <Bar key={k} name={k} value={v} max={maxComp} />)}
+            {c.allTime.byCompetition.map(([k, v]) => <Bar key={k} name={k} value={v} max={maxComp} />)}
           </ul>
-          {c.victims.length > 0 && (
-            <>
-              <h4 className={label + " mt-5"}>Sus víctimas favoritas en {c.seasonYear}</h4>
-              <ol className="mt-2 grid gap-1 text-sm">
-                {c.victims.map(([k, v], i) => (
-                  <li key={k} className="flex justify-between border-b border-analytics-line py-1">
-                    <span><span className="mr-2 text-analytics-muted">{i + 1}.</span>{k}</span>
-                    <strong className="tabular-nums">{v} {v === 1 ? "gol" : "goles"}</strong>
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
+          <h4 className={label + " mt-5"}>Sus víctimas favoritas</h4>
+          <ol className="mt-2 grid gap-1 text-sm">
+            {c.allTime.victims.slice(0, 10).map(([k, v], i) => (
+              <li key={k} className="flex justify-between border-b border-analytics-line py-1">
+                <span><span className="mr-2 text-analytics-muted">{i + 1}.</span>{k}</span>
+                <strong className="tabular-nums">{v} goles</strong>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 text-[11px] text-analytics-muted">Competiciones y rivales según Wikipedia, más los goles nuevos.</p>
         </div>
       </div>
     </section>

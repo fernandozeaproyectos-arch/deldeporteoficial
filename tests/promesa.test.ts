@@ -57,7 +57,7 @@ describe("cifras de CR7", () => {
     const goals = [
       mk("a", "2026-10-29T18:00:00Z", "Al-Nassr", "Al Kholood", 66, false, 7), mk("b", "2026-10-29T18:10:00Z", "Al-Nassr", "Al Kholood", 72, false, 7),
       mk("c", "2026-10-29T18:20:00Z", "Al-Nassr", "Al Kholood", 81, true, 7), mk("d", "2027-01-01T17:00:00Z", "Al-Nassr", "Al Hilal", 30, false, 8),
-      mk("e", "2027-03-27T20:00:00Z", "Portugal", "Netherlands", 10, false, 9),
+      { ...mk("e", "2027-03-27T20:00:00Z", "Portugal", "Netherlands", 10, false, 9), competition: "UEFA Nations League" },
     ];
     const s = cr7Stats(goals, Date.parse("2027-04-01T00:00:00Z"));
     expect(s.total).toBe(994);
@@ -66,6 +66,10 @@ describe("cifras de CR7", () => {
     expect([s.seasonYear, s.season, s.matches]).toEqual([2027, 2, 2]);
     const old = cr7Stats(goals.slice(0, 3), Date.parse("2026-12-31T00:00:00Z"));
     expect([old.season, old.hatTricks, old.penalties, old.victims[0]]).toEqual([3, 1, 1, ["Al Kholood", 3]]);
-    expect(old.byMinute.map((b) => b.goals)).toEqual([0, 0, 0, 0, 2, 1]);
+    expect(old.byMinute.map((b) => b.goals)).toEqual([0, 0, 0, 0, 2, 1, 0]);
+    expect(s.allTime.byCompetition.find(([k]) => k === "Saudi Pro League")![1]).toBe(116);
+    expect(s.allTime.byCompetition.find(([k]) => k === "Torneos de selecciones")![1]).toBe(43);
+    expect(s.allTime.byMinute[1].goals).toBe(144 + 1);
+    expect(old.allTime.byCompetition.reduce((a, [, v]) => a + v, 0)).toBe(992);
   });
 });
