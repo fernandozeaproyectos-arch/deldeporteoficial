@@ -8,6 +8,40 @@ const cache = new Map<string, { at: number; value: StoryFacts | null }>();
 /** La nota nunca espera más que esto por los datos: sin ellos se publica igual. */
 const BUDGET = 2500;
 
+/** Ligas con calendario público en ESPN (la agenda propia sólo guarda hoy y mañana para cuidar la cuota). */
+const ESPN_SLUG: Record<number, string> = {
+  262: "mex.1", 140: "esp.1", 39: "eng.1", 2: "uefa.champions", 3: "uefa.europa", 135: "ita.1",
+  78: "ger.1", 61: "fra.1", 253: "usa.1", 128: "arg.1", 71: "bra.1", 239: "col.1",
+};
+type Row = { kickoff_at: string; home_team_name: string; away_team_name: string };
+const schedules = new Map<number, { at: number; rows: Promise<Row[]> }>();
+/** Partidos por jugar de los próximos 14 días, día por día (ESPN no acepta rangos). */
+function espnSchedule(league: number): Promise<Row[]> {
+  const slug = ESPN_SLUG[league];
+  if (!slug) return Promise.resolve([]);
+  const hit = schedules.get(league);
+  if (hit && Date.now() - hit.at < TTL) return hit.rows;
+  const day = (i: number) => new Date(Date.now() + i * 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
+  const rows = Promise.all(
+    Array.from({ length: 14 }, (_, i) =>
+      fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${day(i)}`, { signal: AbortSignal.timeout(2000) })
+        .then((r) => (r.ok ? r.json() : { events: [] }))
+        .catch(() => ({ events: [] })),
+    ),
+  ).then((days) =>
+    days.flatMap((d: any) =>
+      (d?.events ?? []).flatMap((e: any) => {
+        const c = e?.competitions?.[0]?.competitors ?? [];
+        const home = c.find((x: any) => x.homeAway === "home")?.team?.displayName;
+        const away = c.find((x: any) => x.homeAway === "away")?.team?.displayName;
+        return e?.status?.type?.state === "pre" && home && away ? [{ kickoff_at: e.date, home_team_name: home, away_team_name: away }] : [];
+      }),
+    ),
+  );
+  schedules.set(league, { at: Date.now(), rows });
+  return rows;
+}
+
 export const storyFacts = createServerFn({ method: "GET" })
   .validator((d: unknown) =>
     z.object({ title: z.string().max(400), excerpt: z.string().max(1200).nullable().optional(), region: z.string().max(40).nullable() }).parse(d),
@@ -39,7 +73,8 @@ export const storyFacts = createServerFn({ method: "GET" })
         .lte("kickoff_at", new Date(Date.now() + 21 * 86_400_000).toISOString())
         .order("kickoff_at")
         .limit(200);
-      const fixtures = ((rows ?? []) as { kickoff_at: string; home_team_name: string; away_team_name: string }[]).flatMap((r) => {
+      const all = [...((rows ?? []) as Row[]), ...(await espnSchedule(found.league))];
+      const fixtures = all.flatMap((r) => {
         // Contra todos los equipos de la liga: «Barcelona» es el Barça, no el «Espanyol de Barcelona».
         const pick = (n: string) => found.clubs.find((c) => c.id === matchTeam(n, analysis.teams)?.id);
         const home = pick(r.home_team_name);
