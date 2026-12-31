@@ -205,6 +205,8 @@ function Uploader({
   const [insertDay, setInsertDay] = useState(today());
   const [tags, setTags] = useState("#DelDeporte #RealMadrid #ElKelbys");
   const [sending, setSending] = useState(false);
+  const [when, setWhen] = useState<"schedule" | "now">("schedule");
+  const now = when === "now";
 
   const patch = (key: string, p: Partial<Item>) =>
     setItems((l) => l.map((i) => (i.key === key ? { ...i, ...p } : i)));
@@ -319,9 +321,13 @@ function Uploader({
   if (items.some((i) => i.error)) problems.push("Quita los vídeos con error de subida");
   if (!ig && !tt) problems.push("Elige al menos una red");
   if (tt && !privacy) problems.push("Elige quién puede ver los vídeos en TikTok");
-  if (mode !== "new" && !batchId) problems.push("Elige la programación a la que añadir");
-  if (mode === "new" && !name.trim()) problems.push("Ponle nombre a la programación");
-  if (preview.error) problems.push(preview.error);
+  if (now) {
+    if (items.length > 10) problems.push("Para publicar al momento sube como máximo 10 vídeos a la vez");
+  } else {
+    if (mode !== "new" && !batchId) problems.push("Elige la programación a la que añadir");
+    if (mode === "new" && !name.trim()) problems.push("Ponle nombre a la programación");
+    if (preview.error) problems.push(preview.error);
+  }
 
   async function submit() {
     setSending(true);
@@ -347,8 +353,13 @@ function Uploader({
       const tagList = tags.split(/[\s,]+/).filter(Boolean);
       const r = await scheduleFn({
         data: {
-          batchId: mode === "new" ? undefined : batchId,
-          name: mode === "new" ? name.trim() : (chosen?.name ?? (name.trim() || "Programación")),
+          batchId: now || mode === "new" ? undefined : batchId,
+          name: now
+            ? name.trim() || `Publicación inmediata ${new Date().toLocaleDateString("es-ES")}`
+            : mode === "new"
+              ? name.trim()
+              : (chosen?.name ?? (name.trim() || "Programación")),
+          immediate: now || undefined,
           bureau: who.full ? bureau || null : who.bureau,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any -- validado por zod en el servidor
           targets: targets as any,
@@ -377,7 +388,11 @@ function Uploader({
           })),
         },
       });
-      toast.success(
+      if (now)
+        toast.success(
+          `${r.created} ${r.created === 1 ? "vídeo enviado" : "vídeos enviados"} a publicar ahora. En unos minutos estarán en las redes; el estado se ve en «Calendario y cola».${r.storiesSkipped ? ` ${r.storiesSkipped} solo como reel (duran más de 60 s).` : ""}`,
+        );
+      else toast.success(
         `${r.created} vídeos programados: del ${fmt(r.first, timeZone)} al ${fmt(r.last, timeZone)}${r.moved ? ` · ${r.moved} reprogramados` : ""}${r.storiesSkipped ? ` · ${r.storiesSkipped} solo como reel (duran más de 60 s)` : ""}`,
       );
       setItems([]);
@@ -557,6 +572,47 @@ function Uploader({
       </section>
 
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        <Panel title="Cuándo">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1 text-sm font-semibold">
+            {(
+              [
+                ["schedule", "Programar"],
+                ["now", "Publicar ahora"],
+              ] as const
+            ).map(([k, l]) => (
+              <button
+                key={k}
+                onClick={() => setWhen(k)}
+                className={
+                  "inline-flex items-center justify-center gap-1 rounded-md px-2 py-1.5 " +
+                  (when === k ? "bg-background shadow" : "text-muted-foreground")
+                }
+              >
+                {k === "now" ? <Zap className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />} {l}
+              </button>
+            ))}
+          </div>
+          {now && (
+            <p className="rounded-md bg-amber-100 p-2 text-xs text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+              Los vídeos salen <b>en cuanto termines</b>, en las redes que marques abajo (reel e historia de
+              Instagram, TikTok). Máximo 10 a la vez.
+            </p>
+          )}
+          {now && who.full && (
+            <Field label="Corresponsal">
+              <select value={bureau} onChange={(e) => setBureau(e.target.value)} className="inp">
+                <option value="">Sin corresponsal (DelDeporte)</option>
+                {who.bureaus.map((b) => (
+                  <option key={b.slug} value={b.slug}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </Panel>
+
+        {!now && (
         <Panel title="Programación">
           <div className="grid grid-cols-3 gap-1 rounded-lg bg-secondary p-1 text-xs font-semibold">
             {(
@@ -688,6 +744,7 @@ function Uploader({
             </p>
           )}
         </Panel>
+        )}
 
         <Panel title="Redes">
           <label className="flex items-center gap-2 text-sm font-semibold">
@@ -778,10 +835,13 @@ function Uploader({
         >
           {sending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
+          ) : now ? (
+            <Zap className="h-4 w-4" />
           ) : (
             <CalendarDays className="h-4 w-4" />
           )}{" "}
-          Programar {items.length || ""} vídeos
+          {now ? `Publicar ahora ${items.length || ""}` : `Programar ${items.length || ""}`}{" "}
+          {items.length === 1 ? "vídeo" : "vídeos"}
         </button>
       </aside>
       <style>{`.inp{width:100%;border:1px solid hsl(var(--border));border-radius:.375rem;background:hsl(var(--background));padding:.4rem .5rem;font-size:.875rem}`}</style>
@@ -1134,18 +1194,16 @@ function Calendar({ who }: { who: Awaited<ReturnType<typeof studioWho>> }) {
                           >
                             <ArrowDown className="h-4 w-4" />
                           </button>
-                          {who.full && (
-                            <button
-                              title="Publicar ya (prioritaria)"
-                              onClick={() =>
-                                confirm("¿Publicar este vídeo ahora mismo?") &&
-                                act({ action: "now", groupId: g.id }, "Publicando ahora")
-                              }
-                              className="rounded p-1.5 text-amber-700 hover:bg-secondary"
-                            >
-                              <Zap className="h-4 w-4" />
-                            </button>
-                          )}
+                          <button
+                            title="Publicar ya (prioritaria)"
+                            onClick={() =>
+                              confirm("¿Publicar este vídeo ahora mismo?") &&
+                              act({ action: "now", groupId: g.id }, "Publicando ahora")
+                            }
+                            className="rounded p-1.5 text-amber-700 hover:bg-secondary"
+                          >
+                            <Zap className="h-4 w-4" />
+                          </button>
                           <button
                             title="Cancelar"
                             onClick={() =>

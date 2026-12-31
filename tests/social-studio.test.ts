@@ -227,7 +227,7 @@ it("reprogramar: solo pendientes o fallidos, con fecha futura y permiso del corr
   const fn = readFileSync("src/lib/social-studio.functions.ts", "utf8");
   expect(srv).toMatch(/export async function rescheduleGroup[\s\S]*\.in\("status", \["scheduled", "failed"\]\)/);
   expect(srv).toContain("Elige una fecha y hora futuras");
-  expect(fn).toMatch(/data\.action === "reschedule" \|\| data\.action === "editVideo"\) &&\s*!\(await s\.groupsBelong\(\[data\.groupId\], a\.bureau\)\)/);
+  expect(fn).toMatch(/data\.action === "reschedule" \|\| data\.action === "editVideo" \|\| data\.action === "now"\) &&\s*!\(await s\.groupsBelong\(\[data\.groupId\], a\.bureau\)\)/);
 });
 
 it("editar un vídeo programado: solo lo pendiente, archivo propio e historia fuera si dura más de 60 s", async () => {
@@ -239,4 +239,17 @@ it("editar un vídeo programado: solo lo pendiente, archivo propio e historia fu
   expect(body).toContain('wanted({ kind: "story" }');
   expect(body).toContain('status: "cancelled"');
   expect(fn).toContain('data.video.path.startsWith(`${(context as any).userId}/`)');
+});
+
+it("publicar ahora: todo sale ya, con prioridad, máximo 10 y en una programación nueva", async () => {
+  const { readFileSync } = await import("node:fs");
+  const srv = readFileSync("src/lib/social/studio.server.ts", "utf8");
+  const fn = readFileSync("src/lib/social-studio.functions.ts", "utf8");
+  expect(srv).toContain("input.immediate && input.items.length > 10");
+  expect(srv).toContain("let batchId = input.immediate ? undefined : input.batchId;");
+  expect(srv).toContain("dates = input.items.map(() => now);");
+  expect(srv).toContain("...(input.immediate ? { priority: true } : {})");
+  // Un corresponsal sigue limitado a sus propios archivos también al publicar ya.
+  expect(fn).toContain('Solo puedes programar tus propios vídeos');
+  expect(fn).toContain("for (const id of r.ids) await processQueue({ only: id })");
 });

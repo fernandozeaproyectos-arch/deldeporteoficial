@@ -22,9 +22,10 @@ describe("Acceso: cada corresponsal solo ve y programa lo suyo", () => {
     expect(b).toContain('it.media.path.startsWith(context.userId + "/")');
     expect(b).toContain("batchBureau(data.batchId)) !== a.bureau");
   });
-  it("las acciones del Studio comprueban la propiedad y publicar ya queda para administración", () => {
+  it("las acciones del Studio comprueban la propiedad; el corresponsal publica ya solo lo suyo", () => {
     const b = body("studioAction");
-    expect(b).toContain('if (data.action === "now") throw Error');
+    expect(b).not.toContain('if (data.action === "now") throw Error');
+    expect(b).toMatch(/data\.action === "now"\) &&\s*!\(await s\.groupsBelong\(\[data\.groupId\], a\.bureau\)\)/);
     expect(b).toContain("groupsBelong(data.groupIds, a.bureau)");
   });
   it("fijar la fecha base es solo de administración", () => {

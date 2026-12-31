@@ -226,6 +226,7 @@ export const studioSchedule = createServerFn({ method: "POST" })
         timeZone: z.string().max(60),
         mode: z.enum(["append", "insert"]),
         insertFrom: z.string().datetime().optional(),
+        immediate: z.boolean().optional(),
         items: z
           .array(
             z
@@ -273,7 +274,7 @@ export const studioSchedule = createServerFn({ method: "POST" })
       )
         throw Error("Archivo no válido");
     const { scheduleBatch } = await import("./social/studio.server");
-    return scheduleBatch({
+    const r = await scheduleBatch({
       userId: context.userId!,
       batchId: data.batchId,
       name: data.name,
@@ -288,7 +289,14 @@ export const studioSchedule = createServerFn({ method: "POST" })
       mode: data.mode,
       insertFrom: data.insertFrom,
       items: data.items as any,
+      immediate: !!data.immediate,
     });
+    // Publicar ya: se arranca al momento; el cron sigue los pasos que falten.
+    if (r.ids.length) {
+      const { processQueue } = await import("./social/publisher.server");
+      for (const id of r.ids) await processQueue({ only: id }).catch(() => null);
+    }
+    return r;
   });
 
 export const studioBatches = createServerFn({ method: "POST" })
@@ -364,14 +372,12 @@ export const studioAction = createServerFn({ method: "POST" })
     const a = await studioAccess(context as any);
     const s = await import("./social/studio.server");
     if (!a.full) {
-      // Publicar al momento queda para administración y edición.
-      if (data.action === "now") throw Error("Solo administración puede publicar al momento");
       if ("batchId" in data && (await s.batchBureau(data.batchId)) !== a.bureau)
         throw Error("Forbidden");
       if ("groupIds" in data && !(await s.groupsBelong(data.groupIds, a.bureau)))
         throw Error("Forbidden");
       if (
-        (data.action === "reschedule" || data.action === "editVideo") &&
+        (data.action === "reschedule" || data.action === "editVideo" || data.action === "now") &&
         !(await s.groupsBelong([data.groupId], a.bureau))
       )
         throw Error("Forbidden");

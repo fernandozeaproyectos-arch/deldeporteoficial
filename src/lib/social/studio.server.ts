@@ -79,8 +79,12 @@ export async function scheduleBatch(input: {
   insertFrom?: string;
   items: StudioItem[];
   now?: number;
+  /** Publicar ya: todos los vídeos salen ahora mismo, con prioridad, en una programación nueva. */
+  immediate?: boolean;
 }) {
   const now = input.now ?? Date.now();
+  if (input.immediate && input.items.length > 10)
+    throw Error("Para publicar al momento sube como máximo 10 vídeos a la vez");
   validateTargets(input.targets);
   if (input.bureau) {
     const b = await db.from("bureaus").select("slug").eq("slug", input.bureau).maybeSingle();
@@ -100,7 +104,7 @@ export async function scheduleBatch(input: {
         throw Error(`Vídeo ${i + 1} (${KINDS[t.kind].label}): ${errors.join(". ")}`);
     }
 
-  let batchId = input.batchId;
+  let batchId = input.immediate ? undefined : input.batchId;
   if (batchId) {
     const r = await db
       .from("social_batches")
@@ -141,7 +145,9 @@ export async function scheduleBatch(input: {
   const existing = await groupsOf(batchId!);
   let dates: number[];
   let moved: { id: string; at: number }[] = [];
-  if (input.mode === "insert" && input.insertFrom) {
+  if (input.immediate) {
+    dates = input.items.map(() => now);
+  } else if (input.mode === "insert" && input.insertFrom) {
     const r = insertInto(
       input.plan,
       existing.filter((g) => g.status === "scheduled").map((g) => ({ id: g.id, at: g.at })),
@@ -178,11 +184,14 @@ export async function scheduleBatch(input: {
       title: it.title?.slice(0, 200) || null,
       file_hash: it.hash ?? null,
       duration_s: it.duration ?? null,
+      ...(input.immediate ? { priority: true } : {}),
     }));
   });
+  const ids: string[] = [];
   for (let i = 0; i < rows.length; i += 200) {
-    const r = await db.from("social_posts").insert(rows.slice(i, i + 200));
+    const r = await db.from("social_posts").insert(rows.slice(i, i + 200)).select("id");
     check(r.error, "No se pudieron guardar las publicaciones");
+    for (const x of r.data ?? []) ids.push(x.id as string);
   }
   for (const m of moved)
     await db
@@ -192,6 +201,7 @@ export async function scheduleBatch(input: {
       .eq("status", "scheduled");
   return {
     batchId: batchId!,
+    ids: input.immediate ? ids : [],
     created: input.items.length,
     // Vídeos de más de 60 s: Instagram no los acepta como historia, así que solo salen como reel.
     storiesSkipped: input.targets.some((t) => t.kind === "story") ? input.items.filter((it) => !wanted({ kind: "story" } as Target, it)).length : 0,
