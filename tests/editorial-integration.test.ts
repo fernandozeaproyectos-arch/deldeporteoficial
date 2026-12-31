@@ -19,7 +19,7 @@ mock.module("@tanstack/react-start",()=>({createServerFn:()=>({
 })}));
 mock.module("@lovable.dev/mcp-js",()=>({defineTool:(tool:unknown)=>tool, ToolError:Error}));
 mock.module("../src/lib/mcp/supabase",()=>({supabaseForUser:()=>supabase,runtimeEnv:()=>undefined}));
-for(const tool of ["publish-article","update-article","publish-to-instagram","list-recent-articles"]) {
+for(const tool of ["publish-article","update-article","publish-to-instagram","list-recent-articles","list-editorial-authors","create-editorial-draft","upload-editorial-image","edit-editorial-article"]) {
   test("MCP denies contributor before data or token access: "+tool,async()=>{
     role="contributor";
     const {default:action}=await import("../src/lib/mcp/tools/"+tool);
