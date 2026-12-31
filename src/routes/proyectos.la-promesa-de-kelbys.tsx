@@ -612,15 +612,47 @@ function Forecast({ s }: { s: PromesaState }) {
     new Date(iso).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
   return (
     <section className="grid gap-6 md:grid-cols-[.8fr_1.2fr]">
-      <div className="rounded-2xl bg-[#022B63] p-6 text-white">
-        <h2 className="font-display text-3xl">¿Cuándo llegará?</h2>
-        {s.estimate ? (
-          <>
-            <p className="mt-3 text-white/80">Al ritmo de este año ({s.estimate.perWeek} goles por semana), el gol {n(s.goal)} llegaría hacia el</p>
-            <p className="mt-2 text-4xl font-black text-[#E0A526]">{dateLong(s.estimate.date + "T12:00:00Z")}</p>
-            <p className="mt-3 text-xs text-white/60">Estimación con los goles marcados desde la promesa; cambia con cada partido.</p>
-          </>
-        ) : (
+      <div className="relative self-start overflow-hidden rounded-2xl bg-gradient-to-br from-[#011a3d] via-[#022B63] to-[#03408f] p-5 text-white shadow-lg ring-1 ring-[#E0A526]/30 md:sticky md:top-24">
+        <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-[#E0A526]/20 blur-3xl" />
+        <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#E0A526]">Pronóstico DelDeporte</p>
+        <h2 className="font-display text-3xl leading-none">¿Cuándo llegará?</h2>
+        {s.estimate ? (() => {
+          const days = Math.max(0, Math.ceil((Date.parse(s.estimate.date + "T12:00:00Z") - Date.now()) / 86_400_000));
+          const next = s.fixtures.find((f) => Date.parse(f.kickoff) > Date.now());
+          return (
+            <>
+              <p className="mt-3 text-sm text-white/75">El gol {n(s.goal)} llegaría hacia el</p>
+              <p className="font-display text-4xl leading-none text-[#E0A526] drop-shadow lg:text-[2.6rem]">{dateLong(s.estimate.date + "T12:00:00Z")}</p>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                {[
+                  [n(days), days === 1 ? "día" : "días"],
+                  [String(s.left), s.left === 1 ? "gol falta" : "goles faltan"],
+                  [String(s.estimate.perWeek).replace(".", ","), "goles/semana"],
+                ].map(([v, k]) => (
+                  <div key={k} className="rounded-xl bg-white/10 px-2 py-2 backdrop-blur">
+                    <strong className="block font-display text-3xl leading-none tabular-nums">{v}</strong>
+                    <span className="text-[10px] uppercase tracking-wider text-white/70">{k}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="relative mt-5 h-1.5 rounded-full bg-white/15">
+                <div className="h-full rounded-full bg-gradient-to-r from-[#16b34a] to-[#E0A526]" style={{ width: `${Math.min(100, (s.count / s.goal) * 100)}%` }} />
+                <span className="absolute -top-2 right-0 text-sm" aria-hidden>✂️</span>
+              </div>
+              <div className="mt-1 flex justify-between text-[10px] uppercase tracking-wider text-white/60">
+                <span>Hoy · {n(s.count)}</span>
+                <span>{n(s.goal)}</span>
+              </div>
+              {next && (
+                <p className="mt-4 rounded-xl border border-white/15 px-3 py-2 text-xs text-white/85">
+                  <span className="font-bold text-[#E0A526]">Próxima oportunidad:</span> {next.home ? "vs" : "en"} {next.opponent} ·{" "}
+                  {new Date(next.kickoff).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })}
+                </p>
+              )}
+              <p className="mt-3 text-[10px] text-white/50">Al ritmo de sus goles desde la promesa; se recalcula con cada partido.</p>
+            </>
+          );
+        })() : (
           <p className="mt-3 text-white/80">Hacen falta al menos tres goles desde la promesa para calcular su ritmo.</p>
         )}
       </div>
