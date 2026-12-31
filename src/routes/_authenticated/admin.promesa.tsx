@@ -73,7 +73,7 @@ type Props = { s: S; busy: boolean; act: (w: () => Promise<unknown>, d: string) 
 
 function Settings({ s, busy, act }: Props) {
   const [f, setF] = useState({
-    goal: s.goal, base_count: s.base, promise_date: s.promiseDate, auto_sync: s.sync?.auto ?? true,
+    goal: s.goal, total: s.count, promise_date: s.promiseDate, auto_sync: s.sync?.auto ?? true,
     auto_instagram: s.sync?.instagram ?? true, final_video_url: s.finalVideo ?? "",
     hero_image_url: s.hero.url.includes("wikimedia.org") ? "" : s.hero.url,
     hero_credit: s.hero.url.includes("wikimedia.org") ? "" : (s.hero.credit ?? ""),
@@ -87,13 +87,18 @@ function Settings({ s, busy, act }: Props) {
     }, "Foto subida: escribe el crédito y pulsa Guardar");
   };
   useEffect(() => {
-    setF((p) => ({ ...p, base_count: s.base, goal: s.goal }));
-  }, [s.base, s.goal]);
+    setF((p) => ({ ...p, total: s.count, goal: s.goal }));
+  }, [s.count, s.goal]);
   const save = (e: FormEvent) => {
     e.preventDefault();
     act(() => savePromesaSettings({
       data: {
-        ...f,
+        goal: f.goal,
+        // El total oficial menos los goles registrados = goles anteriores al primero registrado.
+        base_count: Math.max(0, f.total - s.goals.length),
+        promise_date: f.promise_date,
+        auto_sync: f.auto_sync,
+        auto_instagram: f.auto_instagram,
         final_video_url: f.final_video_url.trim() || null,
         hero_image_url: f.hero_image_url.trim() || null,
         hero_credit: f.hero_credit.trim() || null,
@@ -105,12 +110,12 @@ function Settings({ s, busy, act }: Props) {
     <form onSubmit={save} className={box + " grid gap-4"}>
       <h2 className="font-bold">Contador</h2>
       <p className="text-sm text-muted-foreground">
-        <b>Goles antes del primer gol registrado</b>: el total oficial de Cristiano antes del primer gol de la lista de abajo.
-        El contador es ese número + {tracked} goles registrados. Si hoy dice un número distinto al oficial, corrige solo este campo.
+        Escribe el <b>total oficial de goles de Cristiano hoy</b>. Los goles de la lista de abajo ({tracked}) llegan solos
+        desde ESPN; a partir de aquí el contador sube con cada gol nuevo.
       </p>
       <div className="grid gap-3 md:grid-cols-3">
-        <label className="text-sm font-semibold">Goles antes del primer gol registrado
-          <input type="number" min={0} className={field} value={f.base_count} onChange={(e) => setF({ ...f, base_count: Number(e.target.value) })} />
+        <label className="text-sm font-semibold">Total oficial de goles hoy
+          <input type="number" min={tracked} className={field} value={f.total} onChange={(e) => setF({ ...f, total: Number(e.target.value) })} />
         </label>
         <label className="text-sm font-semibold">Objetivo
           <input type="number" min={1} className={field} value={f.goal} onChange={(e) => setF({ ...f, goal: Number(e.target.value) })} />
@@ -135,7 +140,7 @@ function Settings({ s, busy, act }: Props) {
         <input type="url" className={field} placeholder="https://youtube.com/…" value={f.final_video_url} onChange={(e) => setF({ ...f, final_video_url: e.target.value })} />
       </label>
       <div className="flex flex-wrap gap-6 text-sm">
-        <label className="flex items-center gap-2"><input type="checkbox" checked={f.auto_sync} onChange={(e) => setF({ ...f, auto_sync: e.target.checked })} /> Sumar goles solos (API-Football)</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={f.auto_sync} onChange={(e) => setF({ ...f, auto_sync: e.target.checked })} /> Sumar goles solos (ESPN)</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={f.auto_instagram} onChange={(e) => setF({ ...f, auto_instagram: e.target.checked })} /> Publicar cada gol en Instagram (post + historia)</label>
       </div>
       <p className="text-xs text-muted-foreground">

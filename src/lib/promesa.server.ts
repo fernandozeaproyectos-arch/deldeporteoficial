@@ -1,15 +1,15 @@
-// Sincronización de la promesa de Kelbys con API-Football y lectura del estado completo.
-// Va dentro del cron de social-publish (cada minuto) y decide solo cuándo llamar al proveedor:
-//   - agenda de Al-Nassr y Portugal cada 6 horas (2 consultas);
-//   - goles de Cristiano cada 10 minutos solo desde el inicio de un partido suyo hasta 4 h después.
-import process from "node:process";
+// Sincronización de la promesa de Kelbys con ESPN (gratis, sin clave ni cuota) y lectura del estado.
+// Va dentro del cron de social-publish (cada minuto) y decide solo cuándo consultar:
+//   - calendario de Al-Nassr y Portugal cada 3 horas (2 consultas);
+//   - goles de Cristiano cada 5 minutos solo desde el inicio de un partido suyo hasta 4 h después;
+//   - la primera vez, los goles del año de la promesa (para la franja y la estimación).
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
-  CR7_PLAYER_ID,
   CR7_TEAMS,
+  espnCompleted,
   estimate,
-  fixtureFor,
-  goalsFromEvents,
+  fixtureFromEspn,
+  goalsFromEspn,
   matchStatus,
   numberGoals,
   voteMonths,
@@ -19,7 +19,7 @@ import {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tablas sin tipos generados
 const db = supabaseAdmin as any;
-const API = "https://v3.football.api-sports.io";
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 /** Foto libre de Wikimedia Commons hasta que el admin suba otra. */
 const DEFAULT_HERO = {
   url: "https://upload.wikimedia.org/wikipedia/commons/8/8c/Cristiano_Ronaldo_2018.jpg",
@@ -30,18 +30,10 @@ const HOUR = 3_600_000;
 const GOAL_COLS =
   "id,scored_at,fixture_id,minute,team,opponent,opponent_logo,competition,penalty,source,hidden,ig_posted_at";
 
-async function api(path: string, key: string) {
-  const res = await fetch(API + path, {
-    headers: { "x-apisports-key": key },
-    cache: "no-store",
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!res.ok) throw new Error(`API-Football HTTP ${res.status}`);
-  const json = await res.json();
-  const errs = json?.errors;
-  if (Array.isArray(errs) ? errs.length : errs && Object.keys(errs).length)
-    throw new Error("API-Football: " + JSON.stringify(errs).slice(0, 160));
-  return json?.response ?? [];
+async function espn(path: string) {
+  const res = await fetch(ESPN + path, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`ESPN HTTP ${res.status}`);
+  return res.json();
 }
 
 export async function loadConfig() {
@@ -67,35 +59,36 @@ export async function loadConfig() {
 export async function syncPromesa(force = false) {
   const cfg = await loadConfig();
   if (!cfg || (!cfg.auto_sync && !force)) return { skipped: "desactivado" };
-  const key = process.env["API_FOOTBALL_KEY"];
-  if (!key) return { skipped: "falta API_FOOTBALL_KEY" };
   const now = Date.now();
   const patch: Record<string, unknown> = {};
   const actions: string[] = [];
-  let fixtures = (cfg.next_fixtures ?? []).filter((f) => Date.parse(f.kickoff) > now - 4 * HOUR);
+  let fixtures = (cfg.next_fixtures ?? []).filter((f) => f.league_slug && Date.parse(f.kickoff) > now - 4 * HOUR);
   try {
-    if (force || !cfg.last_schedule_check || now - Date.parse(cfg.last_schedule_check) > 6 * HOUR) {
+    const { count } = await db.from("cr7_goals").select("id", { count: "exact", head: true }).eq("source", "auto");
+    if (!count && (force || !cfg.last_schedule_check)) actions.push(...(await backfill(cfg.promise_date)));
+    if (force || !cfg.last_schedule_check || now - Date.parse(cfg.last_schedule_check) > 3 * HOUR) {
       const fresh: PromesaFixture[] = [];
       for (const t of CR7_TEAMS) {
-        for (const raw of await api(`/fixtures?team=${t.id}&next=3`, key)) {
-          const f = fixtureFor(t.id, raw);
-          if (f) fresh.push(f);
+        const d = await espn(`/all/teams/${t.id}/schedule?fixture=true`);
+        for (const e of d?.events ?? []) {
+          const f = fixtureFromEspn(t.id, e);
+          if (f && Date.parse(f.kickoff) > now - 4 * HOUR) fresh.push(f);
         }
       }
       const byId = new Map(fixtures.map((f) => [f.fixture_id, f]));
       for (const f of fresh) byId.set(f.fixture_id, f);
-      fixtures = [...byId.values()].sort((a, b) => a.kickoff.localeCompare(b.kickoff));
+      fixtures = [...byId.values()].sort((a, b) => a.kickoff.localeCompare(b.kickoff)).slice(0, 12);
       patch.next_fixtures = fixtures;
       patch.last_schedule_check = new Date(now).toISOString();
-      actions.push(`agenda: ${fresh.length} partidos`);
+      actions.push(`calendario: ${fresh.length} partidos`);
     }
     const playing = fixtures.filter((f) => {
       const k = Date.parse(f.kickoff);
       return k <= now && now <= k + 4 * HOUR;
     });
-    const due = force || !cfg.last_goal_check || now - Date.parse(cfg.last_goal_check) >= 10 * 60_000;
+    const due = force || !cfg.last_goal_check || now - Date.parse(cfg.last_goal_check) >= 5 * 60_000;
     if (playing.length && due) {
-      for (const f of playing) actions.push(...(await syncFixtureGoals(f, key)));
+      for (const f of playing) actions.push(await syncFixtureGoals(f));
       patch.last_goal_check = new Date(now).toISOString();
     }
     patch.last_error = null;
@@ -111,24 +104,16 @@ export async function syncPromesa(force = false) {
   return { actions };
 }
 
-/** Deja los goles automáticos de un partido exactamente como los da el proveedor. */
-async function syncFixtureGoals(f: PromesaFixture, key: string) {
-  const events = await api(`/fixtures/events?fixture=${f.fixture_id}&player=${CR7_PLAYER_ID}`, key);
-  const found = goalsFromEvents(f.fixture_id, events);
-  const { data: existing } = await db
-    .from("cr7_goals")
-    .select("id,event_key")
-    .eq("fixture_id", f.fixture_id)
-    .eq("source", "auto");
-  const keep = new Set(found.map((g) => g.event_key));
-  const stale = (existing ?? []).filter((r: { event_key: string }) => !keep.has(r.event_key));
-  if (stale.length) await db.from("cr7_goals").delete().in("id", stale.map((r: { id: string }) => r.id));
+/** Goles de un partido de ESPN como filas de cr7_goals. */
+async function goalRows(f: PromesaFixture, posted: boolean) {
+  const s = await espn(`/${f.league_slug}/summary?event=${f.fixture_id}`);
+  const found = goalsFromEspn(String(f.fixture_id), s?.keyEvents ?? []);
   const kickoff = Date.parse(f.kickoff);
-  const rows = found.map((g) => ({
+  return found.map((g) => ({
     event_key: g.event_key,
     fixture_id: f.fixture_id,
     // Hora aproximada del gol: inicio + minuto (+15 min de descanso en la segunda parte).
-    scored_at: new Date(kickoff + (g.minute + (g.minute > 45 ? 15 : 0)) * 60_000).toISOString(),
+    scored_at: new Date(kickoff + ((g.minute ?? 0) + ((g.minute ?? 0) > 45 ? 15 : 0)) * 60_000).toISOString(),
     minute: g.minute,
     team: f.team,
     opponent: f.opponent,
@@ -136,9 +121,51 @@ async function syncFixtureGoals(f: PromesaFixture, key: string) {
     competition: f.competition,
     penalty: g.penalty,
     source: "auto",
+    ...(posted ? { ig_posted_at: new Date().toISOString() } : {}),
   }));
+}
+
+/** Deja los goles automáticos de un partido exactamente como los da ESPN. */
+async function syncFixtureGoals(f: PromesaFixture) {
+  const rows = await goalRows(f, false);
+  const { data: existing } = await db
+    .from("cr7_goals")
+    .select("id,event_key")
+    .eq("fixture_id", f.fixture_id)
+    .eq("source", "auto");
+  const keep = new Set(rows.map((r) => r.event_key));
+  const stale = (existing ?? []).filter((r: { event_key: string }) => !keep.has(r.event_key));
+  if (stale.length) await db.from("cr7_goals").delete().in("id", stale.map((r: { id: string }) => r.id));
   if (rows.length) await db.from("cr7_goals").upsert(rows, { onConflict: "event_key", ignoreDuplicates: true });
-  return [`${f.team} vs ${f.opponent}: ${found.length} goles${stale.length ? `, ${stale.length} retirados` : ""}`];
+  return `${f.team} vs ${f.opponent}: ${rows.length} goles${stale.length ? `, ${stale.length} retirados` : ""}`;
+}
+
+/**
+ * Primera vez: trae los goles de Cristiano desde la fecha de la promesa (partidos ya jugados de
+ * Al-Nassr y Portugal, sin amistosos). Se marcan como ya publicados: no salen en Instagram.
+ */
+async function backfill(promiseDate: string) {
+  const since = Date.parse(promiseDate + "T00:00:00Z");
+  const year = new Date(since).getUTCFullYear();
+  const matches = new Map<number, PromesaFixture>();
+  for (const t of CR7_TEAMS) {
+    for (const season of [year - 1, year]) {
+      const d = await espn(`/all/teams/${t.id}/schedule?season=${season}`);
+      for (const e of d?.events ?? []) {
+        const f = fixtureFromEspn(t.id, e);
+        if (f && espnCompleted(e) && Date.parse(f.kickoff) >= since) matches.set(f.fixture_id, f);
+      }
+    }
+  }
+  let total = 0;
+  for (const f of matches.values()) {
+    const rows = await goalRows(f, true);
+    if (rows.length) {
+      await db.from("cr7_goals").upsert(rows, { onConflict: "event_key", ignoreDuplicates: true });
+      total += rows.length;
+    }
+  }
+  return [`goles desde la promesa: ${total} en ${matches.size} partidos`];
 }
 
 /** Publica en Instagram (post + historia) cada gol nuevo de las últimas 6 horas, una sola vez. */

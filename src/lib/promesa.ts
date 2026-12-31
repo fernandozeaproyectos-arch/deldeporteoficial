@@ -1,16 +1,19 @@
 // La promesa de Kelbys: no se corta el pelo hasta que Cristiano Ronaldo llegue a 1.000 goles.
 // Lógica pura (sin red ni base de datos) compartida por la web, el admin y la sincronización.
 
-export const CR7_PLAYER_ID = 874;
-/** Equipos de Cristiano en API-Football v3: Al-Nassr y Portugal. */
+/** Cristiano en ESPN (fuente gratuita y sin cuota diaria). */
+export const CR7_ESPN_ID = "22774";
+/** Equipos de Cristiano en ESPN: Al-Nassr y Portugal. */
 export const CR7_TEAMS = [
-  { id: 2939, name: "Al-Nassr" },
-  { id: 27, name: "Portugal" },
+  { id: "817", name: "Al-Nassr" },
+  { id: "482", name: "Portugal" },
 ] as const;
 export const PROMESA_PATH = "/proyectos/la-promesa-de-kelbys";
 
 export type PromesaFixture = {
   fixture_id: number;
+  /** Competición en ESPN (p. ej. ksa.1), necesaria para leer los goles del partido. */
+  league_slug: string;
   kickoff: string;
   team: string;
   opponent: string;
@@ -90,60 +93,69 @@ export function voteMonths(now = Date.now()): string[] {
   });
 }
 
-type ApiEvent = {
-  time?: { elapsed?: number | null; extra?: number | null };
-  team?: { id?: number; name?: string };
-  player?: { id?: number | null };
-  type?: string;
-  detail?: string;
-  comments?: string | null;
+type EspnKeyEvent = {
+  type?: { type?: string; text?: string };
+  clock?: { value?: number; displayValue?: string };
+  period?: { number?: number };
+  scoringPlay?: boolean;
+  shootout?: boolean;
+  text?: string;
+  participants?: { athlete?: { id?: string; displayName?: string } }[];
+};
+
+const minuteOf = (display: string | undefined) => {
+  const m = /^(\d+)'(?:\+(\d+)')?/.exec(display ?? "");
+  return m ? Number(m[1]) + Number(m[2] ?? 0) : null;
 };
 
 /**
- * Goles de Cristiano en la lista de eventos de un partido. Cuentan los goles normales y de
- * penalti; quedan fuera autogoles, penaltis fallados, tandas de penaltis y goles anulados por el VAR.
+ * Goles de Cristiano en los eventos clave de un partido de ESPN. Cuentan goles (de cabeza, volea,
+ * falta…) y penaltis marcados en juego; quedan fuera autogoles, penaltis fallados y tandas.
+ * El goleador es el primer participante (el segundo es quien asiste).
  */
-export function goalsFromEvents(fixtureId: number, events: ApiEvent[]) {
-  const mine = events.filter((e) => e.player?.id === CR7_PLAYER_ID);
-  const cancelled = new Set(
-    mine
-      .filter((e) => e.type === "Var" && /goal (cancelled|disallowed)/i.test(e.detail ?? ""))
-      .map((e) => e.time?.elapsed ?? -1),
-  );
-  return mine
-    .filter(
-      (e) =>
-        e.type === "Goal" &&
-        (e.detail === "Normal Goal" || e.detail === "Penalty") &&
-        !/shootout/i.test(e.comments ?? "") &&
-        !cancelled.has(e.time?.elapsed ?? -1),
-    )
-    .map((e) => {
-      const minute = (e.time?.elapsed ?? 0) + (e.time?.extra ?? 0);
+export function goalsFromEspn(eventId: string, events: EspnKeyEvent[]) {
+  return events
+    .filter((k) => {
+      const t = k.type?.type ?? "";
+      const scorer = k.participants?.[0]?.athlete;
+      return (
+        k.scoringPlay === true &&
+        !k.shootout &&
+        (k.period?.number ?? 1) <= 4 &&
+        (t.startsWith("goal") || t === "penalty---scored") &&
+        (scorer?.id === CR7_ESPN_ID || scorer?.displayName === "Cristiano Ronaldo")
+      );
+    })
+    .map((k) => {
+      const minute = minuteOf(k.clock?.displayValue);
       return {
-        event_key: `${fixtureId}-${e.time?.elapsed ?? 0}-${e.time?.extra ?? 0}-${e.detail === "Penalty" ? "p" : "g"}`,
+        event_key: `espn-${eventId}-${k.clock?.displayValue ?? k.clock?.value ?? ""}`,
         minute,
-        penalty: e.detail === "Penalty",
-        teamId: e.team?.id ?? null,
+        penalty: k.type?.type === "penalty---scored",
       };
     });
 }
 
-/** Partido de la API → fila de la agenda de la promesa, desde el punto de vista de Cristiano. */
-export function fixtureFor(teamId: number, raw: any): PromesaFixture | null {
-  const f = raw?.fixture, t = raw?.teams, l = raw?.league;
-  if (!f?.id || !f?.timestamp || !t?.home || !t?.away) return null;
-  const home = t.home.id === teamId;
-  const me = home ? t.home : t.away;
-  const rival = home ? t.away : t.home;
-  if (me?.id !== teamId) return null;
+/** Partido de un calendario de ESPN → fila de la agenda, desde el punto de vista de Cristiano. */
+export function fixtureFromEspn(teamId: string, e: any): PromesaFixture | null {
+  const c = e?.competitions?.[0];
+  const sides = c?.competitors ?? [];
+  const me = sides.find((x: any) => x?.team?.id === teamId);
+  const rival = sides.find((x: any) => x?.team?.id !== teamId);
+  if (!e?.id || !e?.date || !me || !rival) return null;
+  const slug = String(e.league?.slug ?? "");
+  if (!slug || /friendly/.test(slug)) return null; // los amistosos no cuentan
   return {
-    fixture_id: Number(f.id),
-    kickoff: new Date(f.timestamp * 1000).toISOString(),
-    team: CR7_TEAMS.find((x) => x.id === teamId)?.name ?? String(me.name ?? ""),
-    opponent: String(rival?.name ?? ""),
-    opponent_logo: rival?.logo ?? null,
-    competition: String(l?.name ?? ""),
-    home,
+    fixture_id: Number(e.id),
+    league_slug: slug,
+    kickoff: new Date(e.date).toISOString(),
+    team: CR7_TEAMS.find((x) => x.id === teamId)?.name ?? String(me.team.displayName ?? ""),
+    opponent: String(rival.team.displayName ?? ""),
+    opponent_logo: rival.team.logos?.[0]?.href ?? rival.team.logo ?? null,
+    competition: String(e.league?.name ?? e.league?.abbreviation ?? ""),
+    home: me.homeAway === "home",
   };
 }
+
+/** ¿Ha terminado este partido según ESPN? */
+export const espnCompleted = (e: any) => e?.competitions?.[0]?.status?.type?.completed === true;

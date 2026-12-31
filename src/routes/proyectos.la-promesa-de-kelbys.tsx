@@ -64,6 +64,7 @@ function PromesaPage() {
         <div className="mx-auto grid max-w-6xl gap-10 px-4">
           <MatchBanner s={s} />
           {s.done && <Final s={s} />}
+          <Calendar s={s} />
           <Hair s={s} />
           <Strip s={s} />
           <Forecast s={s} />
@@ -73,7 +74,7 @@ function PromesaPage() {
             <Link to="/corresponsales/$slug" params={{ slug: "el-kelbys" }} className="font-bold text-[#098926] underline">
               EL KELBYS
             </Link>
-            , corresponsal de DelDeporte en Madrid. Goles oficiales de Cristiano con clubes y selección; se actualiza
+            , corresponsal de DelDeporte en Madrid. Goles oficiales de Cristiano con clubes y selección (sin amistosos), con datos de ESPN; se actualiza
             solo durante sus partidos.
           </p>
         </div>
@@ -247,6 +248,52 @@ function MatchBanner({ s }: { s: PromesaState }) {
         {live && <p className="text-sm">El contador sube solo con cada gol: deja esta página abierta.</p>}
       </div>
       {f.opponent_logo && <img src={f.opponent_logo} alt={f.opponent} className="h-12 w-12 object-contain" />}
+    </section>
+  );
+}
+
+function Calendar({ s }: { s: PromesaState }) {
+  const list = s.fixtures.filter((f) => Date.parse(f.kickoff) > Date.now() - 150 * 60_000).slice(0, 8);
+  if (s.done || !list.length) return null;
+  const day = (iso: string) =>
+    new Date(iso).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
+  const hour = (iso: string) => new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  return (
+    <section>
+      <h2 className="mb-1 font-display text-3xl text-[#022B63] md:text-4xl">Próximos partidos de Cristiano</h2>
+      <p className="mb-5 text-neutral-600">
+        Cada partido es una oportunidad de acercar a Kelbys a la peluquería. Horario en tu hora local.
+      </p>
+      <ol className="grid gap-3 sm:grid-cols-2">
+        {list.map((f) => {
+          const k = Date.parse(f.kickoff);
+          const live = k <= Date.now() && Date.now() <= k + 150 * 60_000;
+          return (
+            <li
+              key={f.fixture_id}
+              className={`flex items-center gap-4 rounded-2xl p-4 shadow ${live ? "bg-red-600 text-white" : "bg-white"}`}
+            >
+              <div className="w-16 shrink-0 text-center">
+                <span className="block text-xs font-bold uppercase opacity-70">{day(f.kickoff)}</span>
+                <span className="block text-xl font-black tabular-nums">{live ? "EN VIVO" : hour(f.kickoff)}</span>
+              </div>
+              {f.opponent_logo ? (
+                <img src={f.opponent_logo} alt="" loading="lazy" className="h-10 w-10 shrink-0 object-contain" />
+              ) : (
+                <span className="h-10 w-10 shrink-0 rounded-full bg-neutral-200" />
+              )}
+              <div className="min-w-0">
+                <p className="truncate font-black">
+                  {f.home ? `${f.team} vs ${f.opponent}` : `${f.opponent} vs ${f.team}`}
+                </p>
+                <p className={`truncate text-sm ${live ? "text-white/85" : "text-neutral-500"}`}>
+                  {f.competition} · {f.home ? "en casa" : "a domicilio"}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }
