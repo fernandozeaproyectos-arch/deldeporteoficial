@@ -1,0 +1,38 @@
+name: Validacion editorial Codex
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/mcp/**'
+      - 'src/routes/noticia.$slug.tsx'
+      - 'tests/**'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/editorial-codex.yml'
+permissions:
+  contents: read
+concurrency:
+  group: editorial-codex-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.13'
+      - name: Instalar dependencias fijadas
+        run: bun install --frozen-lockfile
+      - name: Pruebas de reglas editoriales
+        run: node --test tests/codex-editorial-draft.test.mjs
+      - name: Pruebas de integracion y permisos
+        run: bun test tests/editorial-integration.test.ts
+      - name: Compilar portal completo sin desplegar
+        run: bun run build
