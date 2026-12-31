@@ -194,8 +194,8 @@
     --tone-orange-soft: #38230F;
   }
   /* Official logo and crests keep their colours, so they sit on white as in the shared pictures. */
-  /* Logo en modo oscuro: escala de grises en dos tonos (blanco y gris), sin recuadro blanco. */
-  .dark img[alt^="DelDeporte"]:not(.theme-light *) { width: auto; filter: grayscale(1) invert(1) brightness(1.15) contrast(1.1); }
+  /* Logo en modo oscuro: cabecera y pie usan la versión verde + gris perla (.logo-dark); el resto, escala de grises sin recuadro. */
+  .dark img[alt^="DelDeporte"]:not(.theme-light *):not(.logo-dark) { width: auto; filter: grayscale(1) invert(1) brightness(1.15) contrast(1.1); }
   .dark img:is([src*="/teamlogos/"], [src*="/leaguelogos/"], [src*="api-sports.io"]):not(.theme-light *) { border-radius: 0.25rem; background: #FFFFFF; }
   .dark .analytics-console { box-shadow: inset 0 0 0 1px var(--analytics-line); }
 }

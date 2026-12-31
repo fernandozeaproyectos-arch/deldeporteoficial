@@ -152,7 +152,8 @@ export function SiteHeader() {
       <div className="border-b border-border">
         <div className="site-header__row mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4">
           <Link to="/" className="flex shrink-0 items-center">
-            <img src={logo.url} alt="DelDeporte.com" className="site-header__logo w-auto object-contain" loading="eager" />
+            <img src={logo.url} alt="DelDeporte.com" className="site-header__logo w-auto object-contain dark:hidden" loading="eager" />
+          <img src="/deldeporte-logo-oscuro.webp" alt="DelDeporte.com" className="logo-dark site-header__logo w-auto object-contain hidden dark:block" loading="eager" />
           </Link>
 
           <nav aria-label={tr("Navegación principal")} className="site-header__nav">

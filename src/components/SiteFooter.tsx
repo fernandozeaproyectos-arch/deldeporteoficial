@@ -27,7 +27,8 @@ export function SiteFooter() {
     <footer className="mt-8 border-t border-border bg-card pb-20 md:mt-12 lg:pb-0">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 md:gap-y-6 md:py-6 lg:py-5 md:grid-cols-[1.3fr_1.4fr_1fr] lg:gap-x-10">
         <div className="col-span-2 min-w-0 md:col-span-1">
-          <img src={logo.url} alt="DelDeporte.com" className="h-9 md:h-11 w-auto max-w-full object-contain" />
+          <img src={logo.url} alt="DelDeporte.com" className="h-9 md:h-11 w-auto max-w-full object-contain dark:hidden" />
+          <img src="/deldeporte-logo-oscuro.webp" alt="DelDeporte.com" className="logo-dark h-9 md:h-11 w-auto max-w-full object-contain hidden dark:block" />
           <p className="mt-1 text-xs text-muted-foreground md:mt-2 md:text-sm">{tr("Información deportiva y cobertura internacional.")}</p>
           <ul className="mt-2 flex flex-wrap gap-1.5 md:mt-3">
             <li>
