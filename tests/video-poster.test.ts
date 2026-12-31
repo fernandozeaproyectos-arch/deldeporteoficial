@@ -27,6 +27,7 @@ test("el fotograma se toma al segundo 1 o al 10 % de un vídeo corto", () => {
 test("el editor saca la miniatura al subir y permite cambiarla", () => {
   const ed = readFileSync("src/components/admin/RichTextEditor.tsx", "utf8");
   expect(ed).toContain("videoFrameFile(file)");
-  expect(ed).toContain("Miniatura del vídeo");
+  expect(ed).toContain("Elegir fotograma");
+  expect(ed).toContain("Subir imagen de miniatura");
   expect(ed).toContain('updateAttributes("video", { poster })');
 });

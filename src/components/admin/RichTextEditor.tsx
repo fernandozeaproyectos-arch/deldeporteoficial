@@ -27,6 +27,7 @@ import {
 import { articleVideoUploadGrant } from "@/lib/article-media.functions";
 import { mediaKind, uploadArticleImage, uploadArticleVideo } from "@/lib/article-media";
 import { videoFrameFile } from "@/lib/video-poster";
+import { VideoFramePicker } from "@/components/admin/VideoFramePicker";
 
 type Upload = { id: string; name: string; progress: number };
 
@@ -38,6 +39,7 @@ type Props = {
 
 export function RichTextEditor({ value, onChange, placeholder }: Props) {
   const [videoSelected, setVideoSelected] = useState(false);
+  const [pickFrom, setPickFrom] = useState<string | null>(null);
   const editor = useEditor({
     immediatelyRender: false,
     onSelectionUpdate: ({ editor }) => setVideoSelected(editor.isActive("video")),
@@ -247,17 +249,38 @@ export function RichTextEditor({ value, onChange, placeholder }: Props) {
           <Film className="h-4 w-4" />
         </button>
         {!videoSelected && /<video\b/.test(value ?? "") && (
-          <span className="ml-1 text-[11px] text-muted-foreground">Clic en un vídeo para cambiar su miniatura</span>
+          <span className="ml-1 text-[11px] text-muted-foreground">Clic en un vídeo para elegir su miniatura</span>
         )}
         {videoSelected && (
-          <button
-            type="button"
-            title="Cambiar la miniatura del vídeo seleccionado"
-            className="rounded border px-2 py-1 text-xs font-semibold text-primary hover:bg-muted"
-            onClick={() => posterInput.current?.click()}
-          >
-            Miniatura del vídeo
-          </button>
+          <>
+            <button
+              type="button"
+              title="Elegir un momento del propio vídeo como miniatura"
+              className="rounded border px-2 py-1 text-xs font-semibold text-primary hover:bg-muted"
+              onClick={() => setPickFrom(String(editor.getAttributes("video").src ?? "") || null)}
+            >
+              Elegir fotograma
+            </button>
+            <button
+              type="button"
+              title="Subir una imagen como miniatura del vídeo seleccionado"
+              className="rounded border px-2 py-1 text-xs font-semibold text-primary hover:bg-muted"
+              onClick={() => posterInput.current?.click()}
+            >
+              Subir imagen de miniatura
+            </button>
+          </>
+        )}
+        {pickFrom && (
+          <VideoFramePicker
+            src={pickFrom}
+            onClose={() => setPickFrom(null)}
+            onPick={async (file) => {
+              const poster = await uploadArticleImage(file);
+              editor.chain().focus().updateAttributes("video", { poster }).run();
+              toast.success("Miniatura actualizada");
+            }}
+          />
         )}
         <input
           ref={posterInput}
