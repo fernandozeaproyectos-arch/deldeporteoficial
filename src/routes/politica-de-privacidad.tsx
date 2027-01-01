@@ -8,13 +8,13 @@ import { SiteFooter } from "@/components/SiteFooter";
 export const Route = createFileRoute("/politica-de-privacidad")({
   head: () => ({
     meta: [
-      { title: tr("Política de Privacidad — DelDeporte.com") },
+      { title: tr("Política de Privacidad de la app DelDeporte — DelDeporte.com") },
       {
         name: "description",
         content:
           tr("Conoce cómo DelDeporte.com recopila, utiliza y protege tu información personal. Tu privacidad es nuestra prioridad."),
       },
-      { property: "og:title", content: tr("Política de Privacidad — DelDeporte.com") },
+      { property: "og:title", content: tr("Política de Privacidad de la app DelDeporte — DelDeporte.com") },
       {
         property: "og:description",
         content:
@@ -32,13 +32,13 @@ function PoliticaDePrivacidad() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="font-display text-4xl md:text-5xl leading-tight">{tr("Política de Privacidad")}</h1>
+        <h1 className="font-display text-4xl md:text-5xl leading-tight">{tr("Política de Privacidad de la app DelDeporte")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{tr("Última actualización: {0}", [new Date().toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" })])}</p>
 
         <div className="mt-10 space-y-10 text-foreground/90">
           <section>
             <h2 className="font-display text-2xl mb-3">{tr("1. Introducción")}</h2>
-            <p className="leading-relaxed">{tr("DelDeporte.com (en adelante, \"el Sitio\") respeta tu privacidad y se compromete a proteger la información personal que nos proporcionas. Esta Política de Privacidad describe cómo recopilamos, usamos, almacenamos y compartimos tu información cuando utilizas nuestro sitio web, aplicaciones y servicios relacionados.")}</p>
+            <p className="leading-relaxed">{tr("DelDeporte.com y la app DelDeporte (en adelante, \"DelDeporte\", \"la App\" o \"el Sitio\") respetan tu privacidad y se comprometen a proteger la información personal que nos proporcionas. Esta Política de Privacidad de la app DelDeporte describe cómo recopilamos, usamos, almacenamos y compartimos tu información cuando utilizas nuestro sitio web, aplicaciones y servicios relacionados.")}</p>
           </section>
 
           <section>
@@ -143,6 +143,13 @@ function PoliticaDePrivacidad() {
             <p className="leading-relaxed mb-3">{tr("Tu navegador descarga las miniaturas directamente de los servidores de YouTube, que por ello reciben datos técnicos como tu dirección IP. Al pulsar un video sales de DelDeporte.com y se aplican la ")}<a className="text-primary underline" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">{tr("Política de Privacidad de Google")}</a>{tr(" y las ")}<a className="text-primary underline" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">{tr("Condiciones de Servicio de YouTube")}</a>.
             </p>
             <p className="leading-relaxed">{tr("En estas páginas contamos cuántas veces se ve y se pulsa cada tarjeta, con el tipo de dispositivo y el país, siempre como sumas. En ese recuento no guardamos tu dirección IP, identificadores ni cookies, y no se realiza si tu navegador envía la señal «No rastrear» o «Global Privacy Control».")}</p>
+          </section>
+
+          <section id="tiktok" className="scroll-mt-32">
+            <h2 className="font-display text-2xl mb-3">{tr("13. La app DelDeporte y TikTok")}</h2>
+            <p className="leading-relaxed mb-3">{tr("La app DelDeporte permite a la administración de DelDeporte conectar la cuenta de TikTok de DelDeporte para publicar en ella los videos de su equipo editorial y de sus corresponsales, elegir la privacidad y las opciones de cada publicación y consultar sus estadísticas. La conexión solo se hace cuando el titular de la cuenta inicia sesión con TikTok y autoriza a la app DelDeporte.")}</p>
+            <p className="leading-relaxed mb-3">{tr("Con esa autorización, la app DelDeporte recibe de TikTok el nombre visible, la foto de perfil y el identificador de la cuenta, los permisos concedidos y los datos públicos y estadísticas de los videos publicados. La app DelDeporte usa estos datos solo para publicar los videos elegidos, mostrar la cuenta antes de publicar y enseñar sus estadísticas en el panel de DelDeporte. No los vende, no los comparte con terceros y no los usa para publicidad.")}</p>
+            <p className="leading-relaxed">{tr("Los tokens de acceso de TikTok se guardan en nuestros servidores, en una tabla protegida a la que solo accede el servidor, y nunca se muestran en el navegador. La cuenta puede desconectarse en cualquier momento desde el panel de DelDeporte o desde la configuración de TikTok; al desconectarla, la app DelDeporte borra sus tokens y deja de acceder a ella. Para pedir el borrado de los datos, escribe a privacidad@deldeporte.com.")}</p>
           </section>
         </div>
       </main>

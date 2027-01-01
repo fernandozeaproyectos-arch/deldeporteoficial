@@ -7,13 +7,13 @@ import { SiteFooter } from "@/components/SiteFooter";
 export const Route = createFileRoute("/terminos-de-servicio")({
   head: () => ({
     meta: [
-      { title: tr("Términos de Servicio — DelDeporte.com") },
+      { title: tr("Términos de Servicio de la app DelDeporte — DelDeporte.com") },
       {
         name: "description",
         content:
           tr("Lee los términos y condiciones de uso de DelDeporte.com. Al usar nuestro sitio aceptas estas normas."),
       },
-      { property: "og:title", content: tr("Términos de Servicio — DelDeporte.com") },
+      { property: "og:title", content: tr("Términos de Servicio de la app DelDeporte — DelDeporte.com") },
       {
         property: "og:description",
         content:
@@ -31,13 +31,13 @@ function TerminosDeServicio() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="font-display text-4xl md:text-5xl leading-tight">{tr("Términos de Servicio")}</h1>
+        <h1 className="font-display text-4xl md:text-5xl leading-tight">{tr("Términos de Servicio de la app DelDeporte")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{tr("Última actualización: {0}", [new Date().toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" })])}</p>
 
         <div className="mt-10 space-y-10 text-foreground/90">
           <section>
             <h2 className="font-display text-2xl mb-3">{tr("1. Aceptación de los términos")}</h2>
-            <p className="leading-relaxed">{tr("Al acceder y utilizar DelDeporte.com (en adelante, \"el Sitio\"), aceptas quedar vinculado por estos Términos de Servicio. Si no estás de acuerdo con alguna parte de estos términos, no debes utilizar nuestros servicios. Estos términos se aplican a todos los visitantes, usuarios y personas que accedan al sitio.")}</p>
+            <p className="leading-relaxed">{tr("Al acceder y utilizar DelDeporte.com y la app DelDeporte (en adelante, \"DelDeporte\", \"la App\" o \"el Sitio\"), aceptas quedar vinculado por estos Términos de Servicio de la app DelDeporte. Si no estás de acuerdo con alguna parte de estos términos, no debes utilizar nuestros servicios. Estos términos se aplican a todos los visitantes, usuarios y personas que accedan al sitio.")}</p>
           </section>
 
           <section>
@@ -123,6 +123,12 @@ function TerminosDeServicio() {
               <strong>{tr("Correo electrónico:")}</strong>{tr(" legal@deldeporte.com")}<br />
               <strong>{tr("Sitio web:")}</strong> <Link to="/" className="text-primary hover:underline">{tr("deldeporte.com")}</Link>
             </p>
+          </section>
+
+          <section id="tiktok" className="scroll-mt-32">
+            <h2 className="font-display text-2xl mb-3">{tr("14. Uso de la app DelDeporte con TikTok")}</h2>
+            <p className="leading-relaxed mb-3">{tr("La app DelDeporte permite a la administración de DelDeporte conectar la cuenta de TikTok de DelDeporte para publicar en ella videos de su equipo editorial y de sus corresponsales y consultar sus estadísticas. Quien conecta la cuenta confirma que la administra, que DelDeporte tiene derecho a publicar el contenido que sube y que se cumplen las Condiciones de Servicio, las Normas de la Comunidad y la Confirmación de uso de música de TikTok.")}</p>
+            <p className="leading-relaxed">{tr("La app DelDeporte solo publica en TikTok cuando alguien autorizado lo pide, con la privacidad y las opciones elegidas en cada publicación. DelDeporte no está afiliada a TikTok ni cuenta con su patrocinio. La cuenta de TikTok puede desconectarse de la app DelDeporte en cualquier momento.")}</p>
           </section>
         </div>
       </main>
