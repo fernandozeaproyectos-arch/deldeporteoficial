@@ -44,6 +44,8 @@ import {
   clearSocialApp,
   tiktokCreator,
   tiktokInsights,
+  facebookStatus,
+  facebookAction,
   type LibraryItem,
 } from "@/lib/social.functions";
 import {
@@ -92,7 +94,7 @@ function AdminRedes() {
     const q = new URLSearchParams(window.location.search);
     const platform = q.get("conexion");
     if (!platform) return;
-    const name = platform === "tiktok" ? "TikTok" : "Instagram";
+    const name = platform === "tiktok" ? "TikTok" : platform === "facebook" ? "Facebook" : "Instagram";
     if (q.get("resultado") === "ok") toast.success(`${name} conectado`);
     else toast.error(`${name}: ${q.get("mensaje") ?? "no se pudo conectar"}`);
     setTab("cuentas");
@@ -154,6 +156,7 @@ function AdminRedes() {
         </TabsContent>
         <TabsContent value="cuentas">
           <Accounts state={state} onChange={() => refetch()} />
+          <FacebookCard isAdmin={!!state?.isAdmin} />
         </TabsContent>
       </Tabs>
     </div>
@@ -298,6 +301,212 @@ function Accounts({ state, onChange }: { state: Status; onChange: () => void }) 
         );
       })}
     </div>
+  );
+}
+
+// ── Facebook: reels e historias al mismo tiempo que Instagram ────────────────
+
+function FacebookCard({ isAdmin }: { isAdmin: boolean }) {
+  const getStatus = useServerFn(facebookStatus);
+  const act = useServerFn(facebookAction);
+  const { data: fb, refetch } = useQuery({
+    queryKey: ["facebook-status"],
+    queryFn: () => getStatus(),
+    refetchInterval: 60_000,
+  });
+  const [busy, setBusy] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [id, setId] = useState("");
+  const [secret, setSecret] = useState("");
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+
+  async function run(key: string, data: any, ok?: string) {
+    setBusy(key);
+    try {
+      const r: any = await act({ data });
+      if (r?.url) return window.location.assign(r.url);
+      if (ok) toast.success(ok);
+      await refetch();
+    } catch (e) {
+      const msg = (e as Error).message;
+      toast.error(msg.includes("[") ? "Revisa el formato de los datos" : msg);
+    } finally {
+      setBusy(null);
+    }
+  }
+  if (!fb) return <div className="mt-4"><Loading /></div>;
+  const label: Record<string, string> = {
+    pending: "En cola",
+    publishing: "Publicando",
+    published: "Publicado",
+    failed: "Falló",
+  };
+
+  return (
+    <section className="mt-4 space-y-3 rounded-lg border bg-background p-5">
+      <header className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-lg font-bold">Facebook</h2>
+          <p className="text-xs text-muted-foreground">
+            Cada reel o historia en vídeo que salga en Instagram desde el panel se publica también
+            en la página de Facebook, de forma automática y en pocos minutos.
+          </p>
+        </div>
+        {fb.page ? (
+          <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary">
+            <CheckCircle2 className="h-4 w-4" /> Conectado
+          </span>
+        ) : (
+          <span className="shrink-0 text-xs font-semibold text-muted-foreground">Sin conectar</span>
+        )}
+      </header>
+
+      {fb.page && (
+        <div className="flex items-center gap-3">
+          {fb.page.picture && (
+            <img src={fb.page.picture} alt="" className="h-12 w-12 rounded-full object-cover" />
+          )}
+          <div className="text-sm">
+            <div className="font-semibold">{fb.page.name}</div>
+            <div className="text-xs text-muted-foreground">Página de Facebook</div>
+          </div>
+        </div>
+      )}
+
+      {fb.pages.length > 1 && isAdmin && (
+        <label className="block text-xs">
+          <span className="text-muted-foreground">Página donde publicar</span>
+          <select
+            value={fb.page?.id ?? ""}
+            onChange={(e) => e.target.value && run("page", { action: "page", id: e.target.value }, "Página elegida")}
+            className="mt-1 w-full rounded border bg-background px-2 py-1.5 text-sm"
+          >
+            <option value="">Elige una página…</option>
+            {fb.pages.map((p: any) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {fb.page && (
+        <div className="flex flex-wrap gap-4 text-sm">
+          {(["reels", "stories"] as const).map((k) => (
+            <label key={k} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={fb.settings[k]}
+                disabled={!isAdmin || busy === k}
+                onChange={(e) => run(k, { action: "settings", [k]: e.target.checked } as any)}
+              />
+              {k === "reels" ? "Publicar los reels en Facebook" : "Publicar las historias en Facebook"}
+            </label>
+          ))}
+        </div>
+      )}
+
+      <div className={`rounded border p-3 text-xs ${fb.configured ? "" : "border-amber-500/40 bg-amber-500/5"}`}>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="font-semibold">Datos de la app de Meta</p>
+            <p className="text-muted-foreground">
+              {fb.configured ? `Configurada (${fb.appId}).` : "Falta configurarla para poder conectar la página."}
+            </p>
+          </div>
+          {isAdmin && (
+            <button onClick={() => setOpen((o) => !o)} className="shrink-0 rounded border px-2 py-1 font-semibold">
+              {open ? "Cerrar" : fb.configured ? "Cambiar" : "Añadir"}
+            </button>
+          )}
+        </div>
+        {open && isAdmin && (
+          <div className="mt-3 space-y-2">
+            <p className="text-muted-foreground">
+              Dónde encontrarlos: Meta for Developers → tu app → Configuración de la app → Básica
+              («Identificador de la app» y «Clave secreta de la app»). No es el ID de la app de Instagram.
+            </p>
+            <label className="block">
+              <span className="text-muted-foreground">Identificador de la app</span>
+              <input value={id} onChange={(e) => setId(e.target.value)} autoComplete="off" inputMode="numeric"
+                className="mt-1 w-full rounded border bg-background px-2 py-1.5" />
+            </label>
+            <label className="block">
+              <span className="text-muted-foreground">Clave secreta de la app {fb.hasSecret && "(déjala vacía para conservar la actual)"}</span>
+              <input value={secret} onChange={(e) => setSecret(e.target.value)} type="password" autoComplete="new-password"
+                className="mt-1 w-full rounded border bg-background px-2 py-1.5" />
+            </label>
+            <button
+              disabled={busy === "app" || (!id.trim() && !secret.trim())}
+              onClick={async () => {
+                await run("app", { action: "app", ...(id.trim() ? { id: id.trim() } : {}), ...(secret.trim() ? { secret: secret.trim() } : {}) }, "Datos de la app guardados");
+                setId(""); setSecret(""); setOpen(false);
+              }}
+              className="rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              Guardar
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="rounded bg-secondary/50 p-3 text-xs">
+        <div className="font-semibold">Dirección de retorno que debes registrar en la app de Meta:</div>
+        <code className="mt-1 block break-all">{origin}/api/social/facebook-callback</code>
+      </div>
+
+      {isAdmin ? (
+        <div className="flex gap-2">
+          <button
+            disabled={!fb.configured || busy === "connect"}
+            onClick={() => run("connect", { action: "connect" })}
+            className="flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          >
+            {busy === "connect" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />}
+            {fb.page ? "Reconectar" : "Conectar"} Facebook
+          </button>
+          {fb.pages.length > 0 && (
+            <button
+              disabled={busy === "disconnect"}
+              onClick={() => confirm("¿Desconectar Facebook? Los reels dejarán de publicarse allí.") && run("disconnect", { action: "disconnect" }, "Facebook desconectado")}
+              className="rounded-md border px-3 py-2 text-sm font-semibold text-destructive"
+            >
+              Desconectar
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">Solo administración puede conectar o desconectar cuentas.</p>
+      )}
+
+      {fb.recent.length > 0 && (
+        <div className="space-y-1 border-t pt-3">
+          <p className="text-xs font-semibold">Últimas publicaciones en Facebook</p>
+          {fb.recent.map((r: any) => (
+            <div key={r.id} className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="w-16 font-semibold">{r.kind === "reel" ? "Reel" : "Historia"}</span>
+              <span className={r.status === "failed" ? "text-destructive" : r.status === "published" ? "text-primary" : "text-muted-foreground"}>
+                {label[r.status] ?? r.status}
+              </span>
+              <span className="text-muted-foreground">{when(r.published_at ?? r.created_at)}</span>
+              {r.permalink && (
+                <a href={r.permalink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
+                  Ver <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+              {r.status === "failed" && (
+                <>
+                  <span className="min-w-0 flex-1 truncate text-muted-foreground" title={r.error ?? ""}>{r.error}</span>
+                  <button onClick={() => run("retry" + r.id, { action: "retry", id: r.id }, "Se reintentará en el próximo minuto")}
+                    className="inline-flex items-center gap-1 rounded border px-2 py-0.5 font-semibold">
+                    <RefreshCw className="h-3 w-3" /> Reintentar
+                  </button>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 

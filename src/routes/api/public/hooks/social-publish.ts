@@ -8,6 +8,9 @@ async function run() {
   const { processQueue } = await import("@/lib/social/publisher.server");
   try {
     const queue = await processQueue({ max: 5 });
+    // Espejo en Facebook de los reels e historias que acaban de salir en Instagram.
+    const { processFacebook } = await import("@/lib/social/facebook.server");
+    await processFacebook(2).catch(() => console.error("[social-publish] facebook failed"));
     // Lecturas periódicas de los vídeos de corresponsales (evolución de vistas).
     const { snapshotAssigned } = await import("@/lib/social/bureau-stats.server");
     await snapshotAssigned().catch(() => console.error("[social-publish] snapshots failed"));

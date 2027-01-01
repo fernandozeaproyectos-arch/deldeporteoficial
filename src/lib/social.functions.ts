@@ -585,3 +585,54 @@ export const assignSocialPost = createServerFn({ method: "POST" })
     if (error) throw Error("No se pudo asignar el corresponsal");
     return { ok: true };
   });
+
+// ── Facebook (espejo de reels e historias) ───────────────────────────────────
+
+export const facebookStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAction(context as any, "instagram");
+    const { fbStatus } = await import("./social/facebook.server");
+    return fbStatus();
+  });
+
+export const facebookAction = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) =>
+    z
+      .discriminatedUnion("action", [
+        z.object({ action: z.literal("connect") }),
+        z.object({ action: z.literal("disconnect") }),
+        z.object({ action: z.literal("app"), id: z.string().trim().regex(/^\d{5,25}$/).optional(), secret: z.string().trim().regex(/^[0-9a-f]{20,64}$/i).optional() }),
+        z.object({ action: z.literal("page"), id: z.string().regex(/^\d{3,30}$/) }),
+        z.object({ action: z.literal("settings"), reels: z.boolean().optional(), stories: z.boolean().optional() }),
+        z.object({ action: z.literal("retry"), id: z.string().uuid() }),
+      ])
+      .parse(v),
+  )
+  .handler(async ({ context, data }) => {
+    await requireAction(context as any, data.action === "retry" ? "instagram" : "roles");
+    const fb = await import("./social/facebook.server");
+    switch (data.action) {
+      case "connect": {
+        const origin = new URL(getRequest().url).origin;
+        return { url: await fb.fbAuthorizeUrl((context as any).userId, `${origin}/api/social/facebook-callback`) };
+      }
+      case "disconnect":
+        await fb.disconnectFb();
+        break;
+      case "app":
+        await fb.saveFbApp(data.id, data.secret);
+        break;
+      case "page":
+        await fb.selectFbPage(data.id);
+        break;
+      case "settings":
+        await fb.saveFbSettings({ reels: data.reels, stories: data.stories });
+        break;
+      case "retry":
+        await fb.retryFacebook(data.id);
+        break;
+    }
+    return { ok: true };
+  });
