@@ -93,6 +93,25 @@ export function GlobalLiveChat() {
     };
   }, [mounted, open]);
 
+  // Al llegar al pie, el botón sube lo justo para no tapar la franja legal (Preferencias de cookies).
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    if (!mounted || open) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const bar = document.querySelector<HTMLElement>("footer > :last-child");
+        const overlap = bar ? window.innerHeight - bar.getBoundingClientRect().top : 0;
+        setLift(overlap > 0 ? Math.round(overlap) : 0);
+      });
+    };
+    measure();
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", measure); window.removeEventListener("resize", measure); };
+  }, [mounted, open, pathname]);
+
   // Evita que el widget flotante se encime con el chat de la página /chat.
   if (!mounted || pathname === "/chat" || pathname.startsWith("/chat/")) return null;
 
@@ -105,6 +124,7 @@ export function GlobalLiveChat() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={tr("Abrir chat en vivo")}
+          style={lift ? { bottom: `calc(1rem + ${lift}px)` } : undefined}
           className={`${pathname === "/posiciones" ? "mx-4 my-4 px-4 py-3 lg:fixed lg:bottom-4 lg:right-4 lg:m-0" : "fixed bottom-4 right-4 px-4 py-3 max-[1099.98px]:hidden"} z-50 inline-flex items-center gap-2 rounded-full bg-primary text-sm font-bold uppercase tracking-widest text-primary-foreground shadow-red hover:bg-primary/90`}
         >
           <MessageCircle className="h-5 w-5" />
