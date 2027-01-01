@@ -5,7 +5,8 @@ const KEY = "deldeporte-theme";
 const DARK = "(prefers-color-scheme: dark)";
 
 /** Runs in the head before anything is painted, so the page never flashes in the other theme. */
-export const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem("${KEY}")}catch(e){}document.documentElement.classList.toggle("dark",t==="dark"||(t!=="light"&&matchMedia("${DARK}").matches))})()`;
+/** First visit (nothing saved): dark, it grabs more attention. "system" follows the device only when chosen. */
+export const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem("${KEY}")}catch(e){}document.documentElement.classList.toggle("dark",t!=="light"&&(t!=="system"||matchMedia("${DARK}").matches))})()`;
 
 const listeners = new Set<() => void>();
 /** Kept in memory too: the choice still works while storage is blocked. */
@@ -15,11 +16,11 @@ function read(): Theme {
   if (chosen) return chosen;
   try {
     const saved = localStorage.getItem(KEY);
-    if (saved === "light" || saved === "dark") return saved;
+    if (saved === "light" || saved === "dark" || saved === "system") return saved;
   } catch {
-    /* private browsing: follow the device */
+    /* private browsing: the default below */
   }
-  return "system";
+  return "dark";
 }
 function apply() {
   const root = document.documentElement;
@@ -58,4 +59,4 @@ export function watchTheme() {
   };
 }
 export const useTheme = () =>
-  useSyncExternalStore<Theme>((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, read, () => "system");
+  useSyncExternalStore<Theme>((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, read, () => "dark");

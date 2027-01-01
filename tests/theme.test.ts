@@ -10,10 +10,11 @@ const run = (saved: string | null | Error, deviceDark: boolean) => {
   );
   return dark;
 };
-test("the first paint uses the saved theme, or the device", () => {
+test("the first paint uses the saved theme; a first visit starts dark; «Sistema» follows the device", () => {
   for (const device of [true, false]) {
     expect(run("dark", device)).toBe(true);
     expect(run("light", device)).toBe(false);
-    for (const other of [null, "system", "???", new Error("blocked")]) expect(run(other, device)).toBe(device);
+    expect(run("system", device)).toBe(device);
+    for (const other of [null, "???", new Error("blocked")]) expect(run(other, device)).toBe(true);
   }
 });
