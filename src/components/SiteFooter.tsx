@@ -76,6 +76,10 @@ export function SiteFooter() {
             <span className="text-border" aria-hidden="true">|</span>
             <Link to="/terminos-de-servicio" className="py-1 transition-colors hover:text-foreground">{tr("Términos de Servicio")}</Link>
             <span className="text-border" aria-hidden="true">|</span>
+            <Link to="/politica-ia" className="py-1 transition-colors hover:text-foreground">{tr("Uso de IA")}</Link>
+            <span className="text-border" aria-hidden="true">|</span>
+            <Link to="/politica-de-correcciones" className="py-1 transition-colors hover:text-foreground">{tr("Correcciones")}</Link>
+            <span className="text-border" aria-hidden="true">|</span>
             <button type="button" onClick={openCookieSettings} className="py-1 transition-colors hover:text-foreground">{tr("Preferencias de cookies")}</button>
           </div>
         </div>
