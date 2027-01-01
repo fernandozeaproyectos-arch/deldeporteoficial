@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { LiveChat } from "./LiveChat";
 import { getLiveChatTopic } from "@/lib/chat.functions";
 import { onOpenChat, stickyHeader } from "@/lib/site-chrome";
+import { CONSENT_SAVED_EVENT, readConsent } from "@/lib/consent";
 
 const STORAGE_KEY = "dd_chat_open";
 const NOTIFIED_KEY = "dd_chat_notified_events";
@@ -27,6 +28,15 @@ export function GlobalLiveChat() {
 
   useEffect(() => onOpenChat(() => setOpen(true)), []);
 
+  // The live notice waits until the visitor has answered the cookie banner: never two popups at once.
+  const [answered, setAnswered] = useState(false);
+  useEffect(() => {
+    const check = () => setAnswered(readConsent() !== null);
+    check();
+    window.addEventListener(CONSENT_SAVED_EVENT, check);
+    return () => window.removeEventListener(CONSENT_SAVED_EVENT, check);
+  }, []);
+
   useEffect(() => {
     if (!mounted) return;
     try {
@@ -45,7 +55,7 @@ export function GlobalLiveChat() {
   });
   const notified = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (!mounted || open) return;
+    if (!mounted || open || !answered) return;
     const live = topicData?.live ?? [];
     if (live.length === 0) return;
     let seen: string[] = [];
@@ -63,7 +73,7 @@ export function GlobalLiveChat() {
       action: { label: tr("Entrar al chat"), onClick: () => setOpen(true) },
       duration: 10_000,
     });
-  }, [topicData, mounted, open]);
+  }, [topicData, mounted, open, answered]);
 
   // Mantiene el panel dentro del área visible, debajo del encabezado fijo.
   const [maxH, setMaxH] = useState<number | null>(null);

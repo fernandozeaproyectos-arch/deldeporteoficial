@@ -1,10 +1,27 @@
+import { useEffect, useState } from "react";
 import { Toaster as Sonner } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
+/** Follows the site's appearance (the dark class on <html>), so notices are dark in dark mode. */
+function useSiteTheme(): "light" | "dark" {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const read = () => setDark(root.classList.contains("dark"));
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => watch.disconnect();
+  }, []);
+  return dark ? "dark" : "light";
+}
+
 const Toaster = ({ ...props }: ToasterProps) => {
+  const theme = useSiteTheme();
   return (
     <Sonner
+      theme={theme}
       className="toaster group"
       toastOptions={{
         classNames: {

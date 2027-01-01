@@ -1,6 +1,8 @@
 // Consentimiento de cookies de medición (Google Analytics, modo de consentimiento v2).
 export const CONSENT_KEY = "dd_consent";
 export const CONSENT_EVENT = "dd-open-cookie-settings";
+/** Se lanza cuando el visitante responde al aviso de cookies. */
+export const CONSENT_SAVED_EVENT = "dd-consent-saved";
 export type Consent = "granted" | "denied";
 
 /** Espacio Económico Europeo, Reino Unido y Suiza: sin medición hasta aceptar. */
@@ -39,6 +41,7 @@ export function saveConsent(c: Consent) {
   }
   const w = window as unknown as { gtag?: (...a: unknown[]) => void };
   w.gtag?.("consent", "update", { analytics_storage: c });
+  window.dispatchEvent(new Event(CONSENT_SAVED_EVENT));
 }
 
 export function openCookieSettings() {
