@@ -1,3 +1,4 @@
+import { RadarPreview } from "@/components/radar/RadarPreview";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Radio, ArrowRight } from "lucide-react";
@@ -84,6 +85,7 @@ function Directos() {
           </ul>
         )}
       </main>
+      <RadarPreview className="mx-auto mb-14 mt-12 max-w-[1400px] px-4" />
       <SiteFooter />
     </>
   );

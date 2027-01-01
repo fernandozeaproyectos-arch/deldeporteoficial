@@ -12,12 +12,12 @@ const STEPS: { id: Step; to: To; label: string; Icon: typeof Radio }[] = [
   { id: "calendario", to: "/calendario", label: "Calendario", Icon: CalendarDays },
 ];
 
-/** Lo que se le ofrece a quien termina de ver cada página: el paso natural siguiente. */
-const NEXT: Record<Step, { to: To; title: string; text: string; Icon: typeof Radio }> = {
-  "en-vivo": { to: "/resultados", title: "Mira los resultados", text: "Los marcadores finales de la jornada, liga por liga.", Icon: ListChecks },
-  resultados: { to: "/posiciones", title: "¿Cómo queda la tabla?", text: "Consulta las posiciones después de estos resultados.", Icon: Trophy },
-  posiciones: { to: "/calendario", title: "Lo que sigue en el calendario", text: "Los próximos partidos, en tu hora local.", Icon: CalendarDays },
-  calendario: { to: "/analytics", title: "Anticípate con Analytics", text: "Rachas, radar y comparador para los próximos partidos.", Icon: ChartNoAxesCombined },
+/** Lo que se le ofrece a quien termina de ver cada página: el paso natural siguiente, como pregunta. */
+const NEXT: Record<Step, { to: To; title: string; text: string; cta: string; Icon: typeof Radio }> = {
+  "en-vivo": { to: "/resultados", title: "¿Cómo terminaron los partidos?", text: "Los marcadores finales de la jornada, liga por liga.", cta: "Ver resultados", Icon: ListChecks },
+  resultados: { to: "/posiciones", title: "¿Cómo queda la tabla?", text: "Consulta las posiciones después de estos resultados.", cta: "Ver posiciones", Icon: Trophy },
+  posiciones: { to: "/calendario", title: "¿Qué partidos vienen?", text: "Los próximos partidos, en tu hora local.", cta: "Ver calendario", Icon: CalendarDays },
+  calendario: { to: "/analytics", title: "¿Quién llega mejor?", text: "Rachas, radar y comparador para los próximos partidos.", cta: "Abrir Analytics", Icon: ChartNoAxesCombined },
 };
 
 /** Pages that understand ?liga=: the reader's league travels with them. */
@@ -50,18 +50,20 @@ export function NextStep({ current, liga }: { current: Step; liga?: number | nul
       <Link
         to={next.to}
         search={keep(next.to) as never}
-        className="group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary sm:p-5"
+        className="group relative isolate flex min-h-44 items-center overflow-hidden rounded-3xl border border-[#2C353F] bg-[#0E1217] p-6 text-white shadow-elegant sm:min-h-52 sm:p-10"
       >
-        <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary-text">
-          <next.Icon className="size-6" aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold uppercase tracking-widest text-muted-foreground">{tr("Sigue con")}</span>
-          <span className="mt-0.5 block font-display text-2xl leading-tight tracking-wide sm:text-3xl">{tr(next.title)}</span>
-          <span className="mt-0.5 block text-sm text-muted-foreground">{tr(next.text)}</span>
-        </span>
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform group-hover:translate-x-1">
-          <ArrowRight className="size-5" aria-hidden="true" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-40 [background-image:linear-gradient(#2C353F_1px,transparent_1px),linear-gradient(90deg,#2C353F_1px,transparent_1px)] [background-size:32px_32px] [mask-image:linear-gradient(90deg,#000,transparent_75%)]" />
+        {/* Glow and a giant outline of the next step's icon: the card reads as a doorway, not a link. */}
+        <span aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 -z-10 size-72 rounded-full bg-[#098926]/35 blur-3xl transition-opacity group-hover:opacity-80" />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-28 right-10 -z-10 size-64 rounded-full bg-[#DE9300]/15 blur-3xl" />
+        <next.Icon aria-hidden="true" strokeWidth={1} className="pointer-events-none absolute -right-6 top-1/2 -z-10 size-56 -translate-y-1/2 text-white/[0.07] transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6 motion-reduce:transition-none sm:size-72" />
+        <span className="relative min-w-0 max-w-2xl">
+          <span className="block font-display text-4xl leading-[0.95] tracking-wide sm:text-6xl">{tr(next.title)}</span>
+          <span className="mt-3 block text-sm text-white/75 sm:text-base">{tr(next.text)}</span>
+          <span className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#098926] px-5 text-sm font-bold text-white shadow-lg shadow-[#098926]/30 transition-colors group-hover:bg-[#0aa52e]">
+            {tr(next.cta)}
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+          </span>
         </span>
       </Link>
     </nav>

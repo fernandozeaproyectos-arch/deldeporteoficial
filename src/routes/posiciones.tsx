@@ -1,3 +1,4 @@
+import { RadarPreview } from "@/components/radar/RadarPreview";
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
 import { locale, tr } from "@/lib/i18n/core";
 import { createFileRoute } from "@tanstack/react-router";
@@ -152,6 +153,7 @@ function StandingsPage() {
         })}
         <NextStep current="posiciones" liga={sel} />
       </div>
+      <RadarPreview className="mx-auto mb-14 mt-12 max-w-[1400px] px-4" />
       <SiteFooter />
     </div>
   );

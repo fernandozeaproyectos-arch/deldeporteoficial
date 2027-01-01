@@ -1,3 +1,4 @@
+import { RadarPreview } from "@/components/radar/RadarPreview";
 import { PromesaBadge } from "@/components/PromesaBadge";
 import { profileText } from "@/lib/correspondent-texts";
 import { useLocalStories } from "@/hooks/useLocalStories";
@@ -355,6 +356,7 @@ export function BureauPage({ data, p, s }: { data: Directory; p?: Person; s?: Se
         s={s}
         cards={(stories) => <Cards stories={stories} demo={data.demo} home={!!p && !s} />}
       />
+      <RadarPreview className="mx-auto mb-14 mt-12 max-w-[1400px] px-4" />
       <SiteFooter />
     </>
   );

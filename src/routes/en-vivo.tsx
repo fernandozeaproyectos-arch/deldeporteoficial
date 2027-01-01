@@ -1,3 +1,4 @@
+import { RadarPreview } from "@/components/radar/RadarPreview";
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
 import { tr } from "@/lib/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -83,6 +84,7 @@ function LivePage() {
         </section>
         <NextStep current="en-vivo" />
       </div>
+      <RadarPreview className="mx-auto mb-14 mt-12 max-w-[1400px] px-4" />
       <SiteFooter />
     </div>
   );

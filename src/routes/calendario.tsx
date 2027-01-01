@@ -1,3 +1,4 @@
+import { RadarPreview } from "@/components/radar/RadarPreview";
 import { pageLinks, pageUrl } from "@/lib/i18n/seo";
 import { tr } from "@/lib/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -64,6 +65,7 @@ function CalendarPage() {
         </div>
         <NextStep current="calendario" liga={leagueId} />
       </div>
+      <RadarPreview className="mx-auto mb-14 mt-12 max-w-[1400px] px-4" />
       <SiteFooter />
     </div>
   );
