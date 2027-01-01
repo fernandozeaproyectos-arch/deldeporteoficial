@@ -2,7 +2,7 @@ import { useLocalStories } from "@/hooks/useLocalStories";
 import { tr } from "@/lib/i18n/core";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, ChevronRight, MessageCircle, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast, Video, ChartNoAxesCombined } from "lucide-react";
+import { ChevronDown, ChevronRight, MessageCircle, Search, X, LayoutDashboard, LogOut, User, Radio, ListChecks, CalendarDays, Trophy, Mic, CirclePlay, Images, Podcast, Video, ChartNoAxesCombined, Clapperboard } from "lucide-react";
 import { liveNow } from "@/lib/live-now.functions";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -401,6 +401,7 @@ function UtilityNav({ availability }: { availability?: { galeria: boolean; video
       title: tr("Equipo"),
       items: [
         { to: "/corresponsales", label: tr("Corresponsales"), Icon: Mic, signal: coverage ? tr("Cobertura en directo") : "", live: coverage },
+        { to: "/exclusivas", label: tr("Exclusivas"), Icon: Clapperboard, signal: "" },
         { to: "/directos", label: tr("Directos"), Icon: Video, signal: liveCorrespondent ? tr("Corresponsal en directo") : "", live: liveCorrespondent },
         { to: "/galerias", label: tr("Galerías"), Icon: Images, signal: "", hidden: !availability?.galeria },
         { to: "/videos", label: tr("Videos"), Icon: CirclePlay, signal: newVideo ? tr("Video publicado en las últimas 24 horas") : "", hidden: !availability?.video },

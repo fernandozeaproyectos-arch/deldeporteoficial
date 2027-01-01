@@ -21,6 +21,7 @@ import { Route as CorresponsalesRouteImport } from './routes/corresponsales'
 import { Route as DirectosRouteImport } from './routes/directos'
 import { Route as EnVivoRouteImport } from './routes/en-vivo'
 import { Route as EstandaresEditorialesRouteImport } from './routes/estandares-editoriales'
+import { Route as ExclusivasRouteImport } from './routes/exclusivas'
 import { Route as GaleriasRouteImport } from './routes/galerias'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MediaKitRouteImport } from './routes/media-kit'
@@ -104,6 +105,7 @@ import { Route as ApiPublicArticlesIndexRouteImport } from './routes/api/public/
 import { Route as ApiPublicArticlesSlugRouteImport } from './routes/api/public/articles.$slug'
 import { Route as ApiPublicBureauPhotoFileRouteImport } from './routes/api/public/bureau-photo/$file'
 import { Route as ApiPublicChatMessagesRouteImport } from './routes/api/public/chat.messages'
+import { Route as ApiPublicClipIdRouteImport } from './routes/api/public/clip/$id'
 import { Route as ApiPublicDispatchPhotoRouteImport } from './routes/api/public/dispatch/$photo'
 import { Route as ApiPublicFootballFixturesRouteImport } from './routes/api/public/football.fixtures'
 import { Route as ApiPublicFootballStandingsRouteImport } from './routes/api/public/football.standings'
@@ -191,6 +193,11 @@ const EnVivoRoute = EnVivoRouteImport.update({
 const EstandaresEditorialesRoute = EstandaresEditorialesRouteImport.update({
   id: '/estandares-editoriales',
   path: '/estandares-editoriales',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExclusivasRoute = ExclusivasRouteImport.update({
+  id: '/exclusivas',
+  path: '/exclusivas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GaleriasRoute = GaleriasRouteImport.update({
@@ -627,6 +634,11 @@ const ApiPublicChatMessagesRoute = ApiPublicChatMessagesRouteImport.update({
   path: '/api/public/chat/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicClipIdRoute = ApiPublicClipIdRouteImport.update({
+  id: '/api/public/clip/$id',
+  path: '/api/public/clip/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicDispatchPhotoRoute = ApiPublicDispatchPhotoRouteImport.update({
   id: '/api/public/dispatch/$photo',
   path: '/api/public/dispatch/$photo',
@@ -802,6 +814,7 @@ export interface FileRoutesByFullPath {
   '/directos': typeof DirectosRoute
   '/en-vivo': typeof EnVivoRoute
   '/estandares-editoriales': typeof EstandaresEditorialesRoute
+  '/exclusivas': typeof ExclusivasRoute
   '/galerias': typeof GaleriasRoute
   '/mcp': typeof McpRoute
   '/media-kit': typeof MediaKitRoute
@@ -884,6 +897,7 @@ export interface FileRoutesByFullPath {
   '/api/public/articles/$slug': typeof ApiPublicArticlesSlugRoute
   '/api/public/bureau-photo/$file': typeof ApiPublicBureauPhotoFileRoute
   '/api/public/chat/messages': typeof ApiPublicChatMessagesRoute
+  '/api/public/clip/$id': typeof ApiPublicClipIdRoute
   '/api/public/dispatch/$photo': typeof ApiPublicDispatchPhotoRoute
   '/api/public/football/fixtures': typeof ApiPublicFootballFixturesRoute
   '/api/public/football/standings': typeof ApiPublicFootballStandingsRoute
@@ -926,6 +940,7 @@ export interface FileRoutesByTo {
   '/directos': typeof DirectosRoute
   '/en-vivo': typeof EnVivoRoute
   '/estandares-editoriales': typeof EstandaresEditorialesRoute
+  '/exclusivas': typeof ExclusivasRoute
   '/galerias': typeof GaleriasRoute
   '/mcp': typeof McpRoute
   '/media-kit': typeof MediaKitRoute
@@ -1007,6 +1022,7 @@ export interface FileRoutesByTo {
   '/api/public/articles/$slug': typeof ApiPublicArticlesSlugRoute
   '/api/public/bureau-photo/$file': typeof ApiPublicBureauPhotoFileRoute
   '/api/public/chat/messages': typeof ApiPublicChatMessagesRoute
+  '/api/public/clip/$id': typeof ApiPublicClipIdRoute
   '/api/public/dispatch/$photo': typeof ApiPublicDispatchPhotoRoute
   '/api/public/football/fixtures': typeof ApiPublicFootballFixturesRoute
   '/api/public/football/standings': typeof ApiPublicFootballStandingsRoute
@@ -1052,6 +1068,7 @@ export interface FileRoutesById {
   '/directos': typeof DirectosRoute
   '/en-vivo': typeof EnVivoRoute
   '/estandares-editoriales': typeof EstandaresEditorialesRoute
+  '/exclusivas': typeof ExclusivasRoute
   '/galerias': typeof GaleriasRoute
   '/mcp': typeof McpRoute
   '/media-kit': typeof MediaKitRoute
@@ -1134,6 +1151,7 @@ export interface FileRoutesById {
   '/api/public/articles/$slug': typeof ApiPublicArticlesSlugRoute
   '/api/public/bureau-photo/$file': typeof ApiPublicBureauPhotoFileRoute
   '/api/public/chat/messages': typeof ApiPublicChatMessagesRoute
+  '/api/public/clip/$id': typeof ApiPublicClipIdRoute
   '/api/public/dispatch/$photo': typeof ApiPublicDispatchPhotoRoute
   '/api/public/football/fixtures': typeof ApiPublicFootballFixturesRoute
   '/api/public/football/standings': typeof ApiPublicFootballStandingsRoute
@@ -1179,6 +1197,7 @@ export interface FileRouteTypes {
     | '/directos'
     | '/en-vivo'
     | '/estandares-editoriales'
+    | '/exclusivas'
     | '/galerias'
     | '/mcp'
     | '/media-kit'
@@ -1261,6 +1280,7 @@ export interface FileRouteTypes {
     | '/api/public/articles/$slug'
     | '/api/public/bureau-photo/$file'
     | '/api/public/chat/messages'
+    | '/api/public/clip/$id'
     | '/api/public/dispatch/$photo'
     | '/api/public/football/fixtures'
     | '/api/public/football/standings'
@@ -1303,6 +1323,7 @@ export interface FileRouteTypes {
     | '/directos'
     | '/en-vivo'
     | '/estandares-editoriales'
+    | '/exclusivas'
     | '/galerias'
     | '/mcp'
     | '/media-kit'
@@ -1384,6 +1405,7 @@ export interface FileRouteTypes {
     | '/api/public/articles/$slug'
     | '/api/public/bureau-photo/$file'
     | '/api/public/chat/messages'
+    | '/api/public/clip/$id'
     | '/api/public/dispatch/$photo'
     | '/api/public/football/fixtures'
     | '/api/public/football/standings'
@@ -1428,6 +1450,7 @@ export interface FileRouteTypes {
     | '/directos'
     | '/en-vivo'
     | '/estandares-editoriales'
+    | '/exclusivas'
     | '/galerias'
     | '/mcp'
     | '/media-kit'
@@ -1510,6 +1533,7 @@ export interface FileRouteTypes {
     | '/api/public/articles/$slug'
     | '/api/public/bureau-photo/$file'
     | '/api/public/chat/messages'
+    | '/api/public/clip/$id'
     | '/api/public/dispatch/$photo'
     | '/api/public/football/fixtures'
     | '/api/public/football/standings'
@@ -1555,6 +1579,7 @@ export interface RootRouteChildren {
   DirectosRoute: typeof DirectosRoute
   EnVivoRoute: typeof EnVivoRoute
   EstandaresEditorialesRoute: typeof EstandaresEditorialesRoute
+  ExclusivasRoute: typeof ExclusivasRoute
   GaleriasRoute: typeof GaleriasRoute
   McpRoute: typeof McpRoute
   MediaKitRoute: typeof MediaKitRoute
@@ -1617,6 +1642,7 @@ export interface RootRouteChildren {
   ApiPublicArticlesSlugRoute: typeof ApiPublicArticlesSlugRoute
   ApiPublicBureauPhotoFileRoute: typeof ApiPublicBureauPhotoFileRoute
   ApiPublicChatMessagesRoute: typeof ApiPublicChatMessagesRoute
+  ApiPublicClipIdRoute: typeof ApiPublicClipIdRoute
   ApiPublicDispatchPhotoRoute: typeof ApiPublicDispatchPhotoRoute
   ApiPublicFootballFixturesRoute: typeof ApiPublicFootballFixturesRoute
   ApiPublicFootballStandingsRoute: typeof ApiPublicFootballStandingsRoute
@@ -1732,6 +1758,13 @@ declare module '@tanstack/react-router' {
       path: '/estandares-editoriales'
       fullPath: '/estandares-editoriales'
       preLoaderRoute: typeof EstandaresEditorialesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exclusivas': {
+      id: '/exclusivas'
+      path: '/exclusivas'
+      fullPath: '/exclusivas'
+      preLoaderRoute: typeof ExclusivasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/galerias': {
@@ -2315,6 +2348,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicChatMessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/clip/$id': {
+      id: '/api/public/clip/$id'
+      path: '/api/public/clip/$id'
+      fullPath: '/api/public/clip/$id'
+      preLoaderRoute: typeof ApiPublicClipIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/dispatch/$photo': {
       id: '/api/public/dispatch/$photo'
       path: '/api/public/dispatch/$photo'
@@ -2605,6 +2645,7 @@ const rootRouteChildren: RootRouteChildren = {
   DirectosRoute: DirectosRoute,
   EnVivoRoute: EnVivoRoute,
   EstandaresEditorialesRoute: EstandaresEditorialesRoute,
+  ExclusivasRoute: ExclusivasRoute,
   GaleriasRoute: GaleriasRoute,
   McpRoute: McpRoute,
   MediaKitRoute: MediaKitRoute,
@@ -2668,6 +2709,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicArticlesSlugRoute: ApiPublicArticlesSlugRoute,
   ApiPublicBureauPhotoFileRoute: ApiPublicBureauPhotoFileRoute,
   ApiPublicChatMessagesRoute: ApiPublicChatMessagesRoute,
+  ApiPublicClipIdRoute: ApiPublicClipIdRoute,
   ApiPublicDispatchPhotoRoute: ApiPublicDispatchPhotoRoute,
   ApiPublicFootballFixturesRoute: ApiPublicFootballFixturesRoute,
   ApiPublicFootballStandingsRoute: ApiPublicFootballStandingsRoute,
