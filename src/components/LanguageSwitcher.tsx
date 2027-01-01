@@ -24,8 +24,31 @@ const target = (here: string, code: Lang, versions?: StoryVersions) =>
   lp(versions ? "/noticia/" + (versions.slugs[code] ?? versions.slugs.es) : here, code);
 
 /** Enlaces reales: funcionan sin JavaScript y los buscadores pueden seguirlos. */
-export function LanguageOptions({ stacked = false }: { stacked?: boolean }) {
+export function LanguageOptions({ stacked = false, compact = false }: { stacked?: boolean; compact?: boolean }) {
   const here = useHere(), versions = useVersions(), now = lang(), id = useId();
+  if (compact) return (
+    <div data-language-options className="min-w-0">
+      <p id={id} className="sr-only">{tr("Idioma")}</p>
+      <ul aria-labelledby={id} className="inline-flex rounded-full border border-border p-0.5">
+        {LANG_CODES.map((code) => (
+          <li key={code}>
+            <a
+              href={target(here, code, versions)}
+              lang={LANGS[code].tag}
+              hrefLang={LANGS[code].tag}
+              title={LANGS[code].label}
+              aria-label={LANGS[code].label}
+              aria-current={code === now ? "true" : undefined}
+              onClick={() => save("localStorage", KEY, code)}
+              className={`flex h-8 min-w-9 items-center justify-center rounded-full px-2.5 text-xs font-extrabold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring ${code === now ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {LANGS[code].short}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
   return (
     <div data-language-options className="min-w-0">
       <p id={id} className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Idioma")}</p>

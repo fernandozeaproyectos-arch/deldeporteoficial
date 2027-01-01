@@ -10,9 +10,9 @@ import type { ReactNode } from "react";
 import logo from "@/assets/deldeporte-logo-horizontal.png.asset.json";
 
 const heading = "mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground";
-const item = "inline-flex min-h-11 items-center py-1 hover:text-primary md:min-h-0 lg:py-0.5";
+const item = "inline-flex min-h-11 items-center py-1 hover:text-primary md:min-h-0 md:py-0.5";
 const icon =
-  "inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary";
+  "inline-flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary";
 
 function TikTokIcon() {
   return (
@@ -25,12 +25,12 @@ function TikTokIcon() {
 export function SiteFooter() {
   return (
     <footer className="mt-8 border-t border-border bg-card pb-20 md:mt-12 lg:pb-0">
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-3 px-4 py-4 md:gap-y-6 md:py-6 lg:py-5 md:grid-cols-[1.3fr_1.4fr_1fr] lg:gap-x-10">
-        <div className="col-span-2 min-w-0 md:col-span-1">
-          <img src={logo.url} alt="DelDeporte.com" className="h-9 md:h-11 w-auto max-w-full object-contain dark:hidden" />
-          <img src="/deldeporte-logo-oscuro.webp" alt="DelDeporte.com" className="logo-dark h-9 md:h-11 w-auto max-w-full object-contain hidden dark:block" />
-          <p className="mt-1 text-xs text-muted-foreground md:mt-2 md:text-sm">{tr("Información deportiva y cobertura internacional.")}</p>
-          <ul className="mt-2 flex flex-wrap gap-1.5 md:mt-3">
+      <div className="mx-auto grid max-w-7xl gap-x-10 gap-y-4 px-4 py-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,2fr)_minmax(0,1.3fr)] md:py-6">
+        <div className="min-w-0">
+          <img src={logo.url} alt="DelDeporte.com" className="h-8 md:h-9 w-auto max-w-full object-contain dark:hidden" />
+          <img src="/deldeporte-logo-oscuro.webp" alt="DelDeporte.com" className="logo-dark h-8 md:h-9 w-auto max-w-full object-contain hidden dark:block" />
+          <p className="mt-1 text-xs text-muted-foreground">{tr("Información deportiva y cobertura internacional.")}</p>
+          <ul className="mt-3 flex flex-wrap gap-1.5">
             <li>
               <a className={icon} href="mailto:contacto@deldeporte.com" aria-label={tr("Correo: contacto@deldeporte.com")} title={tr("contacto@deldeporte.com")}>
                 <Mail className="h-4 w-4" aria-hidden="true" />
@@ -52,10 +52,12 @@ export function SiteFooter() {
               </a>
             </li>
           </ul>
-          <div className="mt-4"><LanguageOptions /></div>
-          <div className="mt-4"><ThemeOptions /></div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <LanguageOptions compact />
+            <ThemeOptions compact />
+          </div>
         </div>
-        <div className="col-span-2 divide-y divide-border border-y border-border md:hidden">
+        <div className="divide-y divide-border border-y border-border md:hidden">
           <FooterDisclosure title={tr("Deportes")}><SportsLinks /></FooterDisclosure>
           <FooterDisclosure title={tr("El medio")}><MediaLinks /></FooterDisclosure>
         </div>
@@ -69,7 +71,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-7xl flex-col gap-x-6 gap-y-1 px-4 py-3 text-xs text-muted-foreground lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-7xl flex-col gap-x-6 gap-y-1 px-4 py-2.5 text-xs text-muted-foreground lg:flex-row lg:items-center lg:justify-between">
           <span>{tr("© {0} DelDeporte.com — Todos los derechos reservados. DelDeporte Media · Razón social responsable de la línea editorial.", [new Date().getFullYear()])}</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-0 lg:shrink-0">
             <Link to="/politica-de-privacidad" className="py-1 transition-colors hover:text-foreground">{tr("Política de Privacidad")}</Link>
@@ -102,7 +104,7 @@ function FooterDisclosure({ title, children }: { title: string; children: ReactN
 
 function SportsLinks() {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 text-sm">
+    <ul className="grid grid-cols-2 gap-x-4 text-sm lg:grid-cols-3">
       {PUBLIC_CATEGORIES.filter((c) => c.slug !== "otros-deportes").map((c) => (
         <li key={c.slug}>
           <Link to="/categoria/$slug" params={{ slug: c.slug }} className={item}>{tr(c.name)}</Link>
@@ -121,7 +123,7 @@ function SportsLinks() {
 
 function MediaLinks() {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 text-sm md:block">
+    <ul className="grid grid-cols-2 gap-x-4 text-sm">
       <li><Link to="/quienes-somos" className={item}>{tr("Quiénes somos")}</Link></li>
       <li><Link to="/revista" className={item}>{tr("Revista digital")}</Link></li>
       <li><Link to="/mediakit" className={item}>{tr("Media Kit")}</Link></li>

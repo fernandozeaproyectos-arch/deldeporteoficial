@@ -11,8 +11,21 @@ const OPTIONS = [
 ] as const satisfies readonly { value: Theme; label: string; Icon: typeof Sun }[];
 
 /** Real radio buttons: arrows, screen readers and touch work without extra code. */
-export function ThemeOptions({ onPick, stacked = false }: { onPick?: () => void; stacked?: boolean }) {
+export function ThemeOptions({ onPick, stacked = false, compact = false }: { onPick?: () => void; stacked?: boolean; compact?: boolean }) {
   const theme = useTheme(), name = useId();
+  if (compact) return (
+    <fieldset data-theme-options className="min-w-0">
+      <legend className="sr-only">{tr("Apariencia")}</legend>
+      <div className="inline-flex rounded-full border border-border p-0.5">
+        {OPTIONS.map(({ value, label, Icon }) => (
+          <label key={value} title={tr(label)} className={`relative flex h-8 w-9 cursor-pointer items-center justify-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring ${theme === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+            <input type="radio" name={name} value={value} checked={theme === value} onChange={() => setTheme(value)} aria-label={tr(label)} className="absolute inset-0 cursor-pointer opacity-0" />
+            <Icon className="size-4" aria-hidden="true" />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
   return (
     <fieldset data-theme-options className="min-w-0">
       <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Apariencia")}</legend>
