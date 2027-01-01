@@ -21,9 +21,12 @@ function send() {
   if (events.length) radarTrack({ data: { surface: place, events } }).catch(() => {});
 }
 /** Anonymous sums only, and none at all for readers who ask not to be measured. */
+const shown = new Set<string>();
 function note(item: string, click: boolean, surface: Surface) {
   const n = navigator as Navigator & { globalPrivacyControl?: boolean };
   if (n.globalPrivacyControl || n.doNotTrack === "1") return;
+  // The carousel draws each card twice to loop: a view counts once per page.
+  if (!click) { if (shown.has(surface + item)) return; shown.add(surface + item); }
   if (place !== surface) send();
   place = surface;
   queue.set(item + click, { item, click });
@@ -79,21 +82,22 @@ function state(v: Card): string | null {
 }
 
 /** A card about somebody else's video. The whole of it opens the original on YouTube. */
-export function RadarCard({ video: v, surface, compact = false }: { video: Card; surface: Surface; compact?: boolean }) {
+export function RadarCard({ video: v, surface, compact = false, tile = false, hidden = false }: { video: Card; surface: Surface; compact?: boolean; tile?: boolean; hidden?: boolean }) {
   const [broken, setBroken] = useState(false);
   const status = state(v);
   const label = [tr(competitionName(v.competition) ?? CATEGORY_MAP[v.sport]?.short), tr(RADAR_TOPICS[v.topic])].filter(Boolean).join(" · ");
   return (
-    <Seen item={v.id} surface={surface} className={compact ? "w-44 shrink-0 snap-start sm:w-auto" : "min-w-0"}>
+    <Seen item={v.id} surface={surface} className={tile ? "w-64 shrink-0 sm:w-72" : compact ? "w-44 shrink-0 snap-start sm:w-auto" : "min-w-0"}>
       <a
         data-radar-card={v.kind}
+        {...(hidden ? { tabIndex: -1, "aria-hidden": true } : {})}
         href={watchUrl(v.id)}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={tr("{0}. {1}. Ver en YouTube, se abre en otra pestaña", [v.title, v.channel])}
-        className={`group flex h-full overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${compact ? "flex-col" : "sm:flex-col"}`}
+        className={`group flex h-full overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${compact || tile ? "flex-col" : "sm:flex-col"}`}
       >
-        <span className={`flex shrink-0 items-center justify-center overflow-hidden bg-[#0E1217] ${compact ? "aspect-square w-full" : "w-[40%] sm:aspect-video sm:w-full"}`}>
+        <span className={`flex shrink-0 items-center justify-center overflow-hidden bg-[#0E1217] ${compact ? "aspect-square w-full" : tile ? "aspect-video w-full" : "w-[40%] sm:aspect-video sm:w-full"}`}>
           {broken ? <Clapperboard className="size-8 text-white/60" aria-hidden="true" /> : (
             <img src={v.thumb} alt="" width={320} height={180} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="aspect-video w-full object-contain" />
           )}
@@ -108,7 +112,7 @@ export function RadarCard({ video: v, surface, compact = false }: { video: Card;
           <span className="mt-1.5 text-xs text-muted-foreground"><span className="font-semibold text-foreground">{v.channel}</span> · <time dateTime={v.publishedAt}>{date(v.publishedAt)}</time></span>
           {v.restricted && <span className="mt-1 text-[11px] text-muted-foreground">{tr("Puede no estar disponible en tu país.")}</span>}
           <span className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 text-xs">
-            {!compact && <span className="hidden font-semibold text-primary sm:inline" title={tr("Etiqueta asignada por DelDeporte")}>{label}</span>}
+            {!compact && !tile && <span className="hidden font-semibold text-primary sm:inline" title={tr("Etiqueta asignada por DelDeporte")}>{label}</span>}
             <span className="inline-flex items-center gap-1 font-bold underline-offset-4 group-hover:underline">{tr("Ver en YouTube ")}<ArrowUpRight className="size-3.5" aria-hidden="true" /></span>
           </span>
         </span>
@@ -122,6 +126,36 @@ export const RadarGrid = ({ videos, surface }: { videos: Card[]; surface: Surfac
     {videos.map((v) => <RadarCard key={v.id} video={v} surface={surface} />)}
   </div>
 );
+/**
+ * A slow, endless line of videos. It stops while the reader points at it, touches it or moves through it
+ * with the keyboard, and for readers who ask for less motion it is a plain row they scroll themselves.
+ */
+export function RadarCarousel({ videos, surface }: { videos: Card[]; surface: Surface }) {
+  const [held, setHeld] = useState(false);
+  const resume = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hold = () => { clearTimeout(resume.current); setHeld(true); };
+  const release = (after = 0) => { clearTimeout(resume.current); resume.current = setTimeout(() => setHeld(false), after); };
+  useEffect(() => () => clearTimeout(resume.current), []);
+  return (
+    <div
+      className="radar-marquee group/marquee relative -mx-4 mt-5 overflow-hidden px-4 motion-reduce:overflow-x-auto"
+      role="region"
+      aria-label={tr("Videos del Radar Deportivo")}
+      onMouseEnter={hold}
+      onMouseLeave={() => release()}
+      onFocus={hold}
+      onBlur={() => release()}
+      onTouchStart={hold}
+      onTouchEnd={() => release(4000)}
+      data-held={held || undefined}
+    >
+      <div className="radar-marquee__track flex w-max gap-4" style={{ animationDuration: `${videos.length * 8}s` }}>
+        {videos.map((v) => <RadarCard key={v.id} video={v} surface={surface} tile />)}
+        {videos.map((v) => <RadarCard key={"again-" + v.id} video={v} surface={surface} tile hidden />)}
+      </div>
+    </div>
+  );
+}
 /** Shorts keep their own upright, narrow cards; the picture is shown whole. */
 export const RadarShorts = ({ videos, surface }: { videos: Card[]; surface: Surface }) => (
   <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-4 lg:grid-cols-6" role="group" aria-label={tr("Shorts")}>

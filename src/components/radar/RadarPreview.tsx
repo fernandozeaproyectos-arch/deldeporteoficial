@@ -3,10 +3,10 @@ import { tr } from "@/lib/i18n/core";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { radarFeed } from "@/lib/radar.functions";
-import { RadarGrid, RadarLegend, SectionTitle } from "./Radar";
+import { RadarCarousel, RadarLegend, SectionTitle } from "./Radar";
 
-const SIZE = 4;
-/** Four videos for other sections. An article about a country or competition prefers its own label. */
+const SIZE = 12;
+/** Twelve videos for other sections, in a slow carousel. An article about a country or competition prefers its own label. */
 export const radarPreviewQuery = (sport?: "futbol", region?: string | null) =>
   queryOptions({
     queryKey: ["radar", "adelanto", sport ?? "", region ?? ""],
@@ -32,7 +32,7 @@ export function RadarPreview({ sport, region, className = "" }: { sport?: "futbo
         <a href={lp("/radar-deportivo" + (sport ? "?deporte=" + sport : ""))} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary px-5 text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground">{tr("Ver más videos ")}<ArrowUpRight className="size-4" aria-hidden="true" />
         </a>
       </div>
-      <RadarGrid videos={items} surface="videos" />
+      <RadarCarousel videos={items} surface="videos" />
       <RadarLegend short />
     </section>
   );

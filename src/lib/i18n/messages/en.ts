@@ -1853,6 +1853,7 @@ export default {
   "Los próximos partidos, en tu hora local.": "Upcoming matches, in your local time.",
   "Anticípate con Analytics": "Get ahead with Analytics",
   "Rachas, radar y comparador para los próximos partidos.": "Streaks, radar and comparison for upcoming matches.",
+  "Videos del Radar Deportivo": "Radar Deportivo videos",
   "Deportes de Analytics": "Analytics sports",
   "Dif.": "Diff.",
   "Dif./partido": "Diff./game",

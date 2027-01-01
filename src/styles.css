@@ -347,3 +347,14 @@
   .analytics-pitch *, .analytics-blocks > section:not(:first-child) { animation: none; }
   .analytics-goal { opacity: 0; }
 }
+
+/* Radar Deportivo: slow endless line of videos (the track holds the list twice). */
+@keyframes radar-marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 0.5rem)); } }
+.radar-marquee { mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+.radar-marquee__track { animation: radar-marquee linear infinite; }
+.radar-marquee[data-held] .radar-marquee__track, .radar-marquee:hover .radar-marquee__track, .radar-marquee:focus-within .radar-marquee__track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .radar-marquee { mask-image: none; }
+  .radar-marquee__track { animation: none; }
+  .radar-marquee__track > :nth-child(n + 13) { display: none; }
+}
