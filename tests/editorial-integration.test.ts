@@ -41,6 +41,7 @@ test("cron rejects missing private credential",async()=>{
   expect(await authorizedRssRequest(new Request("https://example.invalid"))).toBe(false);
 });
 for(const name of ["SiteHeader","SiteFooter","LiveChat","LeagueSelector"]) mock.module("@/components/"+name,()=>({[name]:()=>null}));
+mock.module("@/components/radar/RadarPreview",()=>({RadarPreview:()=>null,radarPreviewQuery:()=>({queryKey:["radar"],queryFn:async()=>[]})}));
 mock.module("@/components/FootballFixtures",()=>({
   fixturesQuery:(mode:string)=>({queryKey:["football-fixtures",mode]}),FootballFixtures:()=>null,LiveBoard:()=>null,useBoard:()=>null,
 }));
