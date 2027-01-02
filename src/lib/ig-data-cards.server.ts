@@ -101,6 +101,9 @@ async function relegationCard(league: number): Promise<ListPayload | null> {
       hl: r.rank > table.length - spots,
     })),
   );
+  const inDanger = [...last].sort((a, b) => popularity(b.team) - popularity(a.team))[0];
+  const dv = inDanger ? await visualFor(inDanger.team) : { star: null, stadium: null };
+  const { photoCredits: creditsOf } = await import("@/lib/football-photos.server");
   return {
     kind: "lista",
     mode: "descenso",
@@ -111,8 +114,8 @@ async function relegationCard(league: number): Promise<ListPayload | null> {
     rows,
     star: null,
     photo: null,
-    stadium: null,
-    credits: "",
+    stadium: dv.stadium?.url ?? null,
+    credits: creditsOf([dv.stadium]),
     note: withOdds ? "% de descenso: simulación de la temporada de deldeporte.com/analytics" : "En rojo, zona de descenso · deldeporte.com/posiciones",
   };
 }
@@ -142,6 +145,7 @@ async function scorersCard(league: number): Promise<ListPayload | null> {
   );
   const { playerVisual, photoCredits } = await import("@/lib/football-photos.server");
   const star = await playerVisual(list[0]!.name, list[0]!.team).catch(() => null);
+  const club = await visualFor(list[0]!.team);
   return {
     kind: "lista",
     mode: "goleadores",
@@ -152,8 +156,8 @@ async function scorersCard(league: number): Promise<ListPayload | null> {
     rows,
     star: star ? { name: star.name, photo: star.url } : null,
     photo: null,
-    stadium: null,
-    credits: photoCredits([star]),
+    stadium: club.stadium?.url ?? null,
+    credits: photoCredits([star, club.stadium]),
     note: "Goles en liga · datos ESPN · deldeporte.com",
   };
 }
@@ -197,8 +201,8 @@ async function resultsCard(league: number, now: number): Promise<ListPayload | n
     rows,
     star: v.star ? { name: v.star.name, photo: v.star.url } : null,
     photo: null,
-    stadium: null,
-    credits: photoCredits([v.star]),
+    stadium: v.stadium?.url ?? null,
+    credits: photoCredits([v.star, v.stadium]),
     note: "Resultados: deldeporte.com/resultados",
   };
 }
