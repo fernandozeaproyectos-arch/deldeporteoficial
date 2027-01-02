@@ -32,13 +32,33 @@ async function previas(dry: boolean) {
   }
 }
 
+// Sin ninguna noticia de las prioridades, sale una pieza de datos (resultados, título,
+// descenso o goleadores de las ligas prioritarias). src/lib/ig-data-cards.server.ts
+async function dataCard(dry: boolean) {
+  try {
+    const { planDataCard } = await import("@/lib/ig-data-cards.server");
+    const plan = await planDataCard();
+    if (!plan.candidate || dry) return { plan: { due: plan.due, why: plan.why }, published: null };
+    const { getIgAccessToken } = await import("@/lib/ig-token.server");
+    const token = await getIgAccessToken();
+    if (!token) return { plan: { due: plan.due, why: plan.why }, published: null };
+    const { publishCard } = await import("@/lib/ig-cards.server");
+    const published = await publishCard(token, plan.candidate);
+    return { plan: { due: plan.due, why: plan.why }, published };
+  } catch (e) {
+    return { plan: null, published: null, error: (e as Error).message.slice(0, 200) };
+  }
+}
+
 async function run(limit: number, dry: boolean) {
   const previa = await previas(dry);
   const card = { ...(await analyticsCard(dry)), previa };
   if (card.published) return { ok: true, dry, card, decisions: [], posts: [] };
   const { runAutoInstagram } = await import("@/lib/ig-auto.server");
   const r = await runAutoInstagram({ limit, dry });
-  return { ...r, card, posts: r.decisions.filter((d) => d.decision === "publicar") };
+  const posts = r.decisions.filter((d) => d.decision === "publicar");
+  const data = posts.length ? null : await dataCard(dry);
+  return { ...r, card, data, posts };
 }
 
 export const Route = createFileRoute("/api/public/hooks/publish-instagram")({

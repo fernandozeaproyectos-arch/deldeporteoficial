@@ -320,5 +320,25 @@ export const previewAutoInstagram = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await requireAction(context, "instagram");
     const { runAutoInstagram } = await import("@/lib/ig-auto.server");
-    return runAutoInstagram({ limit: 1, dry: true });
+    const r = await runAutoInstagram({ limit: 1, dry: true });
+    // Sin noticia de las prioridades, sale una pieza de datos: se muestra cuál.
+    let data: { due: boolean; why: string; post: string; story: string; caption: string } | null = null;
+    if (!r.decisions.some((d) => d.decision === "publicar")) {
+      try {
+        const { planDataCard } = await import("@/lib/ig-data-cards.server");
+        const { embedImages } = await import("@/lib/ig-cards.server");
+        const { cardSvg, cardCaption } = await import("@/lib/ig-cards");
+        const { ISOTIPO_JPEG_B64 } = await import("@/lib/ig-logo");
+        const now = await planDataCard();
+        const plan = now.candidate ? now : await planDataCard(Date.now(), true);
+        if (plan.candidate) {
+          const p = await embedImages(plan.candidate.payload);
+          const logo = `data:image/jpeg;base64,${ISOTIPO_JPEG_B64}`;
+          data = { due: now.due, why: now.due ? now.why : `${plan.why} (ahora no toca: ${now.why})`, post: cardSvg(p, "post", logo), story: cardSvg(p, "story", logo), caption: cardCaption(p) };
+        }
+      } catch {
+        data = null;
+      }
+    }
+    return { ...r, data };
   });

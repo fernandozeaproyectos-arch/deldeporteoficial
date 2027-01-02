@@ -176,6 +176,35 @@ async function lookup(name: string): Promise<TeamVisual> {
   };
 }
 
+/** Foto libre de un jugador concreto con la camiseta de su club (caché de 24 h). */
+const playerCache = new Map<string, { at: number; value: Promise<FreePhoto | null> }>();
+export function playerVisual(player: string, club: string): Promise<FreePhoto | null> {
+  const key = plain(`${player}|${club}`);
+  const hit = playerCache.get(key);
+  if (hit && Date.now() - hit.at < TTL) return hit.value;
+  const value = (async () => {
+    const clubNames = nameVariants(club).map((v) => plain(v).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim());
+    const label = player.replace(/["\\]/g, "");
+    const rows = await sparql(
+      `SELECT ?img ?links WHERE {
+        VALUES ?name { "${label}"@en "${label}"@es }
+        ?p rdfs:label ?name; wdt:P106 wd:Q937857; wdt:P18 ?img; wikibase:sitelinks ?links.
+      } ORDER BY DESC(?links) LIMIT 3`,
+    ).catch(() => [] as any[]);
+    const last = plain(player).split(" ").pop() ?? "";
+    const files = [...rows.map((r) => fileOf(r.img.value)), ...(await commonsSearch(`"${label}" ${nameVariants(club)[1] ?? club}`).catch(() => [] as string[]))];
+    const meta = await licensed([...new Set(files)]).catch(() => new Map<string, Meta>());
+    for (const f of files) {
+      const m = meta.get(f);
+      if (m && photoFitsClub(m.about, clubNames) && m.about.includes(last))
+        return { name: player, url: commonsThumb(f, 1200), page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, "_"))}`, credit: m.credit };
+    }
+    return null;
+  })().catch(() => null);
+  playerCache.set(key, { at: Date.now(), value });
+  return value;
+}
+
 /** Jugador estrella y estadio de un club (caché de 24 h; sin red o sin licencia, nulos). */
 export function teamVisual(name: string): Promise<TeamVisual> {
   const key = plain(name);

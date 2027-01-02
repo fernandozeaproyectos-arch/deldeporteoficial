@@ -83,7 +83,7 @@ export async function teamLogo(
   return matchTeam(name, list)?.logo ?? null;
 }
 
-const leagueName = (id: number) => ANALYTICS_LEAGUES.find((l) => l.id === id)?.name ?? "Fútbol";
+export const leagueName = (id: number) => ANALYTICS_LEAGUES.find((l) => l.id === id)?.name ?? "Fútbol";
 
 /** Estado de cada liga: activa o de vacaciones. */
 export async function leagueStatus(now = Date.now()) {
@@ -138,7 +138,7 @@ function side(name: string, analysis: any, key: "a" | "b", crest: string | null)
   };
 }
 
-async function analysisFor(league: number, teamA?: number, teamB?: number) {
+export async function analysisFor(league: number, teamA?: number, teamB?: number) {
   return (await getFootballAnalytics({ league, window: 10, venue: "all", teamA, teamB })) as any;
 }
 
@@ -385,7 +385,7 @@ export async function planCard(now = Date.now(), force = false): Promise<CardPla
     created_at: string;
   }[];
   const today = recent.filter(
-    (r) => r.status === "published" && Date.parse(r.created_at) > now - DAY,
+    (r) => r.kind !== "lista" && r.status === "published" && Date.parse(r.created_at) > now - DAY,
   );
   if (!force && today.length >= MAX_CARDS_PER_DAY)
     return {
@@ -442,7 +442,11 @@ export const cardImageUrl = (id: string, format: "post" | "story" | "wide") =>
 export async function publishCard(token: string, c: CardCandidate) {
   const caption = cardCaption(c.payload);
   const teams =
-    c.payload.kind === "duelo" ? [c.payload.a.name, c.payload.b.name] : [c.payload.team.name];
+    c.payload.kind === "duelo"
+      ? [c.payload.a.name, c.payload.b.name]
+      : c.payload.kind === "lista"
+        ? c.payload.rows.slice(0, 5).flatMap((r) => [r.name, r.name2 ?? ""]).filter(Boolean)
+        : [c.payload.team.name];
   const { data: row, error } = await db
     .from("ig_card_posts")
     .upsert(
@@ -538,6 +542,11 @@ export async function embedImages(p: CardPayload): Promise<CardPayload> {
       b: { ...p.b, star: sb, crest: await png(p.b.crest) },
       credits: keepCredits(p.credits, [p.a.star && !sa ? p.a.star.name : "", p.b.star && !sb ? p.b.star.name : "", p.stadium && !stadium ? "estadio" : ""]),
     };
+  }
+  if (p.kind === "lista") {
+    const st = await star(p.star, 820, 1100);
+    const rows = await Promise.all(p.rows.map(async (r) => ({ ...r, crest: await png(r.crest), crest2: await png(r.crest2) })));
+    return { ...p, photo, stadium, league, rows, star: st, credits: keepCredits(p.credits, [p.star && !st ? p.star.name : "", p.stadium && !stadium ? "estadio" : ""]) };
   }
   const st = await star(p.team.star);
   return {

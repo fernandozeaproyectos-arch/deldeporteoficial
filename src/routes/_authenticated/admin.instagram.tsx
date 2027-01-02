@@ -295,6 +295,19 @@ function AutoSelection() {
           {data && data.decisions.length === 0 && (
             <li className="px-4 py-3 text-muted-foreground">No hay noticias con imagen en las últimas 12 horas.</li>
           )}
+          {data?.data && (
+            <li className="space-y-2 bg-amber-50 px-4 py-3 dark:bg-amber-950/30">
+              <div className="text-sm font-semibold">
+                Sin noticias de las prioridades: {data.data.due ? "sale esta pieza de datos" : "pieza de datos de ejemplo"}
+              </div>
+              <div className="text-xs text-muted-foreground">{data.data.why}</div>
+              <div className="grid max-w-xl grid-cols-2 gap-2">
+                <div className="overflow-hidden rounded border [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: data.data.post }} />
+                <div className="overflow-hidden rounded border [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: data.data.story }} />
+              </div>
+              <pre className="whitespace-pre-wrap rounded bg-muted p-3 text-xs">{data.data.caption}</pre>
+            </li>
+          )}
           {data?.decisions.map((d) => (
             <li key={d.slug} className={"px-4 py-3 " + (d.decision === "publicar" ? "bg-emerald-50 dark:bg-emerald-950/30" : "")}>
               <div className="flex items-start justify-between gap-3">

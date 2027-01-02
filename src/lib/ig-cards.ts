@@ -53,7 +53,35 @@ export type TeamPayload = {
   stadium?: string | null;
   credits?: string;
 };
-export type CardPayload = DuelPayload | TeamPayload;
+/** Fila de una pieza de lista (posiciones, goleadores, resultados). */
+export type ListRow = {
+  rank?: number;
+  crest?: string | null;
+  name: string;
+  /** Resultados: escudo y nombre del visitante. */
+  crest2?: string | null;
+  name2?: string;
+  v1: string;
+  v2?: string;
+  /** Resalta la fila (líder, el que más cambia…). */
+  hl?: boolean;
+};
+export type ListPayload = {
+  kind: "lista";
+  mode: "titulo" | "descenso" | "goleadores" | "resultados";
+  league: { id: number; name: string; logo?: string | null };
+  title: string;
+  subtitle: string;
+  cols: [string, string?];
+  rows: ListRow[];
+  /** Protagonista a sangre (líder, pichichi…), foto libre. */
+  star?: { name: string; photo: string | null } | null;
+  photo: string | null;
+  stadium?: string | null;
+  credits?: string;
+  note: string;
+};
+export type CardPayload = DuelPayload | TeamPayload | ListPayload;
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -461,7 +489,77 @@ ${brand(w, 40, logo)}
 </svg>`;
 }
 
+type ListL = { top: number; title: number; rows: number; rowH: number; foot: number; cta?: number };
+
+/** Escudo pequeño sobre placa blanca redonda (se lee sobre cualquier fondo). */
+function miniCrest(cx: number, cy: number, r: number, href?: string | null, name = "") {
+  const plate = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff"/>`;
+  if (href) return `${plate}<image href="${href}" xlink:href="${href}" x="${cx - r * 0.72}" y="${cy - r * 0.72}" width="${r * 1.44}" height="${r * 1.44}" preserveAspectRatio="xMidYMid meet"/>`;
+  return `${plate}${txt(cx, cy + r * 0.3, shortName(name).slice(0, 3), Math.round(r * 0.75), INK2, 'text-anchor="middle"')}`;
+}
+
+/** Lista de 5: protagonista a sangre a la izquierda y la tabla en placas a la derecha. */
+function listCard(w: number, h: number, p: ListPayload, logo: string, L: ListL) {
+  const out = [stage(w, h, p.stadium ?? p.photo, 0.35)];
+  const results = p.mode === "resultados";
+  // Con protagonista, la tabla ocupa la derecha; sin él, va centrada a lo ancho.
+  const panelX = p.star?.photo ? (results ? 300 : 380) : PAD + 40;
+  if (p.star?.photo) out.push(heroPhoto(0, L.title - 40, panelX + 200, h - (L.title - 40), p.star.photo, "right"));
+  const T = p.title.toUpperCase();
+  out.push(
+    txt(w / 2, L.title, T, fitSize(T, w - 2 * PAD, 82), "#ffffff", 'text-anchor="middle" filter="url(#sh)"'),
+    leagueBadge(w / 2 - 190, L.title + 30, 44, p.league.logo),
+    txt(w / 2 - 134, L.title + 64, p.subtitle.toUpperCase(), fitSize(p.subtitle.toUpperCase(), 520, 30), GOLD, 'letter-spacing="3"'),
+  );
+  const x0 = panelX;
+  const x1 = p.star?.photo ? w - PAD : w - PAD - 40;
+  const rw = x1 - x0;
+  if (!results) {
+    out.push(
+      txt(x0 + rw - 250, L.rows - 18, p.cols[0].toUpperCase(), 20, "#ffffff", 'text-anchor="middle" letter-spacing="2" opacity="0.8"'),
+      p.cols[1] ? txt(x0 + rw - 90, L.rows - 18, p.cols[1].toUpperCase(), 20, "#ffffff", 'text-anchor="middle" letter-spacing="2" opacity="0.8"') : "",
+    );
+  }
+  p.rows.slice(0, 5).forEach((r, i) => {
+    const y = L.rows + i * L.rowH;
+    const bh = L.rowH - 16;
+    const cy = y + bh / 2;
+    const hot = p.mode === "descenso" ? "#b3261e" : GREEN;
+    out.push(`<rect x="${x0}" y="${y}" width="${rw}" height="${bh}" rx="14" fill="${r.hl ? hot : INK2}" fill-opacity="${r.hl ? 0.95 : 0.82}" stroke="${r.hl ? GOLD : "#ffffff"}" stroke-opacity="${r.hl ? 0.9 : 0.18}" stroke-width="2"/>`);
+    if (results) {
+      const cx = x0 + rw / 2;
+      out.push(
+        miniCrest(x0 + 60, cy, bh * 0.36, r.crest, r.name),
+        miniCrest(x1 - 60, cy, bh * 0.36, r.crest2, r.name2),
+        txt(cx, cy + 22, r.v1, 64, "#ffffff", 'text-anchor="middle"'),
+        txt(x0 + 112, cy + 10, shortName(r.name).toUpperCase(), 22, "#ffffff", 'opacity="0.85"'),
+        txt(x1 - 112, cy + 10, shortName(r.name2 ?? "").toUpperCase(), 22, "#ffffff", 'text-anchor="end" opacity="0.85"'),
+      );
+      return;
+    }
+    const N = r.name.toUpperCase();
+    out.push(
+      r.rank != null ? `<rect x="${x0 + 16}" y="${cy - 26}" width="52" height="52" rx="10" fill="${INK}" fill-opacity="0.6"/>${txt(x0 + 42, cy + 12, String(r.rank), 32, "#ffffff", 'text-anchor="middle"')}` : "",
+      miniCrest(x0 + 112, cy, 30, r.crest, r.name),
+      txt(x0 + 158, cy + 12, N, fitSize(N, rw - 158 - 330, 32), "#ffffff"),
+      txt(x0 + rw - 250, cy + 14, r.v1, 40, r.hl && p.mode !== "descenso" ? GOLD : "#ffffff", 'text-anchor="middle"'),
+      r.v2 ? txt(x0 + rw - 90, cy + 14, r.v2, 40, r.hl && p.mode !== "descenso" ? GOLD : "#ffffff", 'text-anchor="middle"') : "",
+    );
+  });
+  if (L.cta) out.push(`<rect x="190" y="${L.cta}" width="700" height="58" rx="29" fill="${GOLD}"/>`, txt(w / 2, L.cta + 39, "MÁS DATOS EN DELDEPORTE.COM", 26, INK, 'text-anchor="middle" letter-spacing="1"'));
+  out.push(credits(w, L.foot, [p.note, p.credits].filter(Boolean).join(" · ")), logoOnly(PAD, L.top, logo));
+  return `${open(w, h)}${out.join("\n")}\n</svg>`;
+}
+
+export function listPostSvg(p: ListPayload, logo: string) {
+  return listCard(POST.w, POST.h, p, logo, { top: 40, title: 230, rows: 400, rowH: 178, foot: 1330 });
+}
+export function listStorySvg(p: ListPayload, logo: string) {
+  return listCard(STORY.w, STORY.h, p, logo, { top: 260, title: 480, rows: 650, rowH: 180, foot: 1666, cta: 1560 });
+}
+
 export function cardSvg(p: CardPayload, format: "post" | "story" | "wide", logo: string) {
+  if (p.kind === "lista") return format === "story" ? listStorySvg(p, logo) : listPostSvg(p, logo);
   if (p.kind === "duelo")
     return format === "wide"
       ? duelWideSvg(p, logo)
@@ -562,6 +660,32 @@ export function pickByDay<T>(list: T[], seed: string, top = 3): T | null {
 // ── Textos del post ──────────────────────────────────────────────────────────
 const tag = (s: string) => "#" + plain(s).replace(/[^a-z0-9]/g, "");
 export function cardCaption(p: CardPayload) {
+  if (p.kind === "lista") {
+    const icon = { titulo: "🏆", descenso: "🚨", goleadores: "⚽", resultados: "📋" }[p.mode];
+    const ask = {
+      titulo: "¿Quién se lleva la liga? Comenta 👇",
+      descenso: "¿Quién se salva? Comenta 👇",
+      goleadores: "¿Quién termina como máximo goleador? Comenta 👇",
+      resultados: "¿Qué resultado te sorprendió más? Comenta 👇",
+    }[p.mode];
+    const lines = p.rows.slice(0, 5).map((r) =>
+      p.mode === "resultados"
+        ? `• ${r.name} ${r.v1} ${r.name2}`
+        : `${r.rank ?? "•"}. ${r.name} · ${r.v1} ${p.cols[0].toLowerCase()}${r.v2 ? ` · ${r.v2} ${p.cols[1]?.toLowerCase()}` : ""}`,
+    );
+    const teams = p.mode === "goleadores" ? [] : p.rows.slice(0, 2).map((r) => tag(r.name));
+    return [
+      `${icon} ${p.title} | ${p.league.name}`,
+      ``,
+      ...lines,
+      ``,
+      ask,
+      `${p.note}`,
+      `Más datos en deldeporte.com (enlace en la bio)`,
+      ``,
+      [tag(p.league.name), ...teams, "#futbol", "#DelDeporte"].join(" "),
+    ].join("\n");
+  }
   if (p.kind === "duelo") {
     const k = kickoffTimes(p.kickoff);
     const w = k
