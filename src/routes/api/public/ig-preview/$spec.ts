@@ -7,7 +7,7 @@ import { ISOTIPO_JPEG_B64 } from "@/lib/ig-logo";
 // Vista previa de una pieza de Analytics con sus fotos reales, sin publicar ni guardar nada:
 // /api/public/ig-preview/<tipo>-<liga>.<post|story>.svg
 // tipo: duelo (el mejor partido de la liga en las próximas horas), ficha, titulo, descenso, goleadores, resultados.
-// Solo datos públicos de Analytics. Se guarda en caché una hora para no repetir consultas.
+// Solo datos públicos de Analytics. Se guarda en caché diez minutos para no repetir consultas.
 const MODES = ["duelo", "ficha", "titulo", "descenso", "goleadores", "resultados"] as const;
 const LEAGUES = new Set([140, 39, 262, 2, 135, 78, 61]);
 
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/api/public/ig-preview/$spec")({
           if (!payload) return new Response("sin datos para esta pieza ahora", { status: 404 });
           const svg = cardSvg(await embedImages(payload), m[3] as "post" | "story", `data:image/jpeg;base64,${ISOTIPO_JPEG_B64}`);
           return new Response(svg, {
-            headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=3600" },
+            headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=600" },
           });
         } catch (e) {
           return new Response(`pieza falló: ${(e as Error).message}`, { status: 500 });

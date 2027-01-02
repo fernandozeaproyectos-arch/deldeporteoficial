@@ -29,7 +29,7 @@ async function sparql(query: string): Promise<any[]> {
 export function nameVariants(name: string) {
   const base = name.replace(/\s+/g, " ").trim();
   const bare = base.replace(/^(FC|CF|CD|SD|UD|RC|RCD|AC|AS|SS|SSC|US|OGC|RB|VfB|VfL|SC|SV|Club)\s+/i, "").replace(/\s+(FC|CF|SC|AFC)$/i, "");
-  const out = new Set([base, bare, `${bare} FC`, `FC ${bare}`, `${bare} CF`, `Club ${bare}`, `${bare} Club de Fútbol`]);
+  const out = new Set([base, bare, `${bare} FC`, `${bare} F.C.`, `${bare} A.F.C.`, `FC ${bare}`, `${bare} CF`, `Club ${bare}`, `${bare} Club de Fútbol`]);
   // Casos de API-Football con nombre distinto al de Wikidata.
   const special: Record<string, string[]> = {
     "guadalajara chivas": ["C.D. Guadalajara", "Club Deportivo Guadalajara"],
@@ -60,6 +60,9 @@ export function photoFitsClub(about: string, clubNames: string[]) {
 }
 
 /** Autor y licencia de cada archivo de Commons (solo licencias libres). */
+/** Lado corto mínimo de una foto para usarla a sangre. */
+export const MIN_SIDE = 1000;
+
 async function licensed(files: string[]) {
   const meta = new Map<string, Meta>();
   if (!files.length) return meta;
@@ -70,7 +73,7 @@ async function licensed(files: string[]) {
         format: "json",
         formatversion: "2",
         prop: "imageinfo",
-        iiprop: "extmetadata",
+        iiprop: "extmetadata|size",
         iiextmetadatafilter: "LicenseShortName|Artist|DateTimeOriginal|Categories|ImageDescription|ObjectName",
         titles: files.map((f) => "File:" + f).join("|"),
       }),
@@ -79,6 +82,10 @@ async function licensed(files: string[]) {
   if (!r.ok) return meta;
   for (const p of ((await r.json()) as any).query?.pages ?? []) {
     const m = p.imageinfo?.[0]?.extmetadata;
+    // Calidad mínima: nada por debajo de 1000 px en el lado corto (se vería pixelado a sangre).
+    const iw = Number(p.imageinfo?.[0]?.width ?? 0);
+    const ih = Number(p.imageinfo?.[0]?.height ?? 0);
+    if (iw && ih && Math.min(iw, ih) < MIN_SIDE) continue;
     const license = stripTags(m?.LicenseShortName?.value);
     if (!m || !license || /fair use|non-free/i.test(license)) continue;
     const author = stripTags(m.Artist?.value).slice(0, 50) || "Wikimedia Commons";
@@ -101,7 +108,11 @@ async function commonsSearch(q: string): Promise<string[]> {
   return (((await r.json()) as any).query?.search ?? []).map((x: any) => String(x.title).slice(5)).filter((t: string) => /\.(jpe?g|png|webp)$/i.test(t));
 }
 
-async function lookup(name: string): Promise<TeamVisual> {
+/** País de cada liga (Wikidata), para no confundir clubes homónimos (el Arsenal de Londres y el de Lesoto). */
+const LEAGUE_COUNTRY: Record<number, string> = { 39: "Q145", 140: "Q29", 135: "Q38", 78: "Q183", 61: "Q142", 262: "Q96", 253: "Q30" };
+
+async function lookup(name: string, league?: number): Promise<TeamVisual> {
+  const country = league ? LEAGUE_COUNTRY[league] : undefined;
   const values = nameVariants(name)
     .flatMap((v) => [`"${v.replace(/["\\]/g, "")}"@en`, `"${v.replace(/["\\]/g, "")}"@es`])
     .join(" ");
@@ -110,6 +121,7 @@ async function lookup(name: string): Promise<TeamVisual> {
     `SELECT ?club ?links ?venue ?venueLabel ?vimg WHERE {
       VALUES ?name { ${values} }
       ?club rdfs:label|skos:altLabel ?name; wdt:P31 wd:Q476028; wikibase:sitelinks ?links.
+      ${country ? `?club wdt:P17 wd:${country}.` : ""}
       OPTIONAL { ?club wdt:P115 ?venue. ?venue wdt:P18 ?vimg. }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
     } ORDER BY DESC(?links) LIMIT 5`,
@@ -170,10 +182,37 @@ async function lookup(name: string): Promise<TeamVisual> {
       }
     }
   }
+  // El estadio, mejor lleno de aficionados en día de partido que vacío o visto desde fuera.
+  const venueName = String(venueRow?.venueLabel?.value ?? "");
+  const full = venueName ? await crowdedVenue(venueName).catch(() => null) : null;
   return {
     star,
-    stadium: venueFile ? photo(venueFile, String(venueRow.venueLabel?.value ?? ""), 1600) : null,
+    stadium: full ?? (venueFile ? photo(venueFile, venueName, 1600) : null),
   };
+}
+
+/** Palabras de un archivo de Commons que indican estadio con público en un partido. */
+export const CROWD_RX = /\b(crowd|fans|supporters|match|matchday|vs\.?|v\.|derby|game|afici[oó]n|hinchas|partido|full|sold out|tifo)\b/i;
+
+/** Foto libre del estadio con público: busca en Commons y exige el nombre del estadio y señales de partido. */
+async function crowdedVenue(venue: string): Promise<FreePhoto | null> {
+  const files = await commonsSearch(`"${venue}" crowd OR fans OR match OR derby`).catch(() => [] as string[]);
+  if (!files.length) return null;
+  const meta = await licensed(files).catch(() => new Map<string, Meta>());
+  const key = plain(venue).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3);
+  for (const f of files) {
+    const m = meta.get(f);
+    if (!m) continue;
+    const about = plain(`${f} ${m.about}`);
+    if (!key.some((w) => about.includes(w)) || !CROWD_RX.test(`${f} ${m.about}`)) continue;
+    return {
+      name: venue,
+      url: commonsThumb(f, 1600),
+      page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, "_"))}`,
+      credit: m.credit,
+    };
+  }
+  return null;
 }
 
 /** Foto libre de un jugador concreto con la camiseta de su club (caché de 24 h). */
@@ -206,11 +245,16 @@ export function playerVisual(player: string, club: string): Promise<FreePhoto | 
 }
 
 /** Jugador estrella y estadio de un club (caché de 24 h; sin red o sin licencia, nulos). */
-export function teamVisual(name: string): Promise<TeamVisual> {
-  const key = plain(name);
+export function teamVisual(name: string, league?: number): Promise<TeamVisual> {
+  const key = `${plain(name)}|${league ?? ""}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.value;
-  const value = lookup(name).catch((e) => { if (process.env.DEBUG_PHOTOS) console.error(e); return { star: null, stadium: null }; });
+  // Un fallo de red (Wikimedia lento) no se guarda: la próxima pieza lo vuelve a intentar.
+  const value = lookup(name, league).catch((e) => {
+    if (process.env.DEBUG_PHOTOS) console.error(e);
+    cache.delete(key);
+    return { star: null, stadium: null };
+  });
   cache.set(key, { at: Date.now(), value });
   return value;
 }

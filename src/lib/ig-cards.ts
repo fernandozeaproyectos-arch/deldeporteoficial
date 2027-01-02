@@ -81,6 +81,8 @@ export type ListPayload = {
   stadium?: string | null;
   credits?: string;
   note: string;
+  /** Escudo grande de arriba cuando no hay foto de jugador: el del club cuyo estadio va de fondo. */
+  heroCrest?: string | null;
 };
 export type CardPayload = DuelPayload | TeamPayload | ListPayload;
 
@@ -334,10 +336,12 @@ function stadiumArt(w: number, h: number) {
   return out.join("\n");
 }
 
-function stage(w: number, h: number, pic: string | null, fadeFrom = 0.5) {
+function stage(w: number, h: number, pic: string | null, fadeFrom = 0.5, behindPlayers = false) {
+  // Con jugadores encima, el estadio va desenfocado y más oscuro: da ambiente sin competir con ellos.
   const bg = pic
-    ? `<image href="${pic}" xlink:href="${pic}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>
-<rect width="${w}" height="${h}" fill="${INK}" fill-opacity="0.5"/>`
+    ? `<filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${behindPlayers ? 7 : 1.2}"/></filter>
+<image href="${pic}" xlink:href="${pic}" x="-20" y="-20" width="${w + 40}" height="${h + 40}" preserveAspectRatio="xMidYMid slice" filter="url(#soft)"/>
+<rect width="${w}" height="${h}" fill="${INK}" fill-opacity="${behindPlayers ? 0.62 : 0.45}"/>`
     : stadiumArt(w, h);
   return `<defs>
   <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
@@ -424,8 +428,22 @@ ${txt(cx, y + fs * 1.08, N, fs, "#ffffff", 'text-anchor="middle" letter-spacing=
 /** Cifra grande y su etiqueta, centradas. */
 function stat(cx: number, y: number, v: string, label: string, size: number, maxW: number) {
   const L = label.toUpperCase();
+  // Etiquetas largas en dos líneas (corte en «:» o en el espacio más cercano al centro); el
+  // espaciado entre letras se descuenta del ancho para que nunca invada la cifra de al lado.
+  let lines = [L];
+  if (L.length > 22) {
+    const colon = L.indexOf(": ");
+    let cut = colon > 0 ? colon : -1;
+    if (cut < 0) {
+      const mid = L.length / 2;
+      for (let i = 0; i < L.length; i++) if (L[i] === " " && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
+    }
+    if (cut > 0) lines = [L.slice(0, cut).trim(), L.slice(cut + 1).trim()];
+  }
+  const ls = Math.max(...lines.map((l) => l.length));
+  const fs = Math.min(fitSize(lines.reduce((a, b) => (a.length >= b.length ? a : b)), maxW - ls * 2, Math.round(size * 0.24)), Math.round(size * 0.24));
   return `${txt(cx, y, v, fitSize(v, maxW, size), "#ffffff", 'text-anchor="middle" filter="url(#sh)"')}
-${txt(cx, y + size * 0.42, L, fitSize(L, maxW, Math.round(size * 0.24)), GOLD, 'text-anchor="middle" letter-spacing="2"')}`;
+${lines.map((l, i) => txt(cx, y + size * 0.42 + i * fs * 1.25, l, fs, GOLD, 'text-anchor="middle" letter-spacing="2"')).join("\n")}`;
 }
 
 /** Logotipo DelDeporte para fondo oscuro, sin placa (el `logo` recibido queda por compatibilidad). */
@@ -443,7 +461,7 @@ function teamCard(w: number, h: number, t: TeamPayload, logo: string, L: TeamL) 
   const s = L.cta ? 1.15 : 1;
   const [f1] = t.facts;
   const out = [
-    stage(w, h, t.stadium ?? t.photo, 0.55),
+    stage(w, h, t.stadium ?? t.photo, 0.55, !!t.team.star?.photo),
     watermark(w, 560, t.league.logo, L.top),
     star ? heroPhoto(0, 0, w, L.hero, star) : `<g filter="url(#sh)">${crest(w / 2, L.hero * 0.5, 170, t.team)}</g>`,
     grid(w, L.crest, h),
@@ -521,7 +539,7 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
   const s = L.r / 80;
   const half = w / 2;
   const [y0, y1] = L.hero;
-  const out = [stage(w, h, d.stadium ?? d.photo, 0.55), watermark(w, 560, d.league.logo, L.top)];
+  const out = [stage(w, h, d.stadium ?? d.photo, 0.55, !!(d.a.star?.photo || d.b.star?.photo)), watermark(w, 560, d.league.logo, L.top)];
   if (d.a.star?.photo) out.push(heroPhoto(0, y0, half + 50, y1 - y0, d.a.star.photo, "right"));
   if (d.b.star?.photo) out.push(heroPhoto(half - 50, y0, half + 50, y1 - y0, d.b.star.photo, "left"));
   // Sin foto del jugador queda el estadio de fondo; el escudo va siempre junto al nombre del club.
@@ -574,7 +592,7 @@ export function duelWideSvg(d: DuelPayload, logo: string) {
   const k = kickoffTimes(d.kickoff, 0);
   const A = d.a.name.toUpperCase();
   const B = d.b.name.toUpperCase();
-  return `${open(w, h)}${stage(w, h, d.stadium ?? d.photo, 0.45)}
+  return `${open(w, h)}${stage(w, h, d.stadium ?? d.photo, 0.45, !!(d.a.star?.photo || d.b.star?.photo))}
 ${d.a.star?.photo ? heroPhoto(0, 0, w / 2 + 90, h - 110, d.a.star.photo, "right") : ""}${d.b.star?.photo ? heroPhoto(w / 2 - 90, 0, w / 2 + 90, h - 110, d.b.star.photo, "left") : ""}
 ${leagueBadge(64, 150, 50, d.league.logo)}
 ${crest(170, h - 262, 60, d.a)}${crest(w - 170, h - 262, 60, d.b)}
@@ -613,8 +631,8 @@ function watermark(w: number, size: number, href?: string | null, top = 0) {
 function listCard(w: number, h: number, p: ListPayload, logo: string, L: ListL) {
   const results = p.mode === "resultados";
   const lead = p.rows[0];
-  const leadCrest = lead?.crest ?? null;
-  const out = [stage(w, h, p.stadium ?? p.photo, 0.45)];
+  const leadCrest = p.heroCrest ?? lead?.crest ?? null;
+  const out = [stage(w, h, p.stadium ?? p.photo, 0.45, !!p.star?.photo)];
   out.push(watermark(w, 560, p.league.logo, L.top));
   if (p.star?.photo) out.push(heroPhoto(0, 0, w, L.hero, p.star.photo));
   else if (leadCrest) out.push(miniCrest(w / 2, L.hero * 0.42, L.hero * 0.26, leadCrest, lead?.name));

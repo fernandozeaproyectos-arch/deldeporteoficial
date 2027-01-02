@@ -47,9 +47,9 @@ export function playerDay(now = Date.now()) {
   return Math.floor(now / 86_400_000) % 2 === 0;
 }
 
-async function visualFor(team: string) {
+async function visualFor(team: string, league?: number) {
   const { teamVisual } = await import("@/lib/football-photos.server");
-  return teamVisual(team).catch(() => ({ star: null, stadium: null }));
+  return teamVisual(team, league).catch(() => ({ star: null, stadium: null }));
 }
 
 async function titleCard(league: number): Promise<ListPayload | null> {
@@ -69,7 +69,7 @@ async function titleCard(league: number): Promise<ListPayload | null> {
       hl: i === 0,
     })),
   );
-  const found = await visualFor(top[0]!.team);
+  const found = await visualFor(top[0]!.team, league);
   // Alterna el fondo para que el feed no repita: días pares el jugador figura del líder, impares su estadio.
   const v = playerDay() || !found.stadium ? found : { ...found, star: null };
   const { photoCredits } = await import("@/lib/football-photos.server");
@@ -109,7 +109,7 @@ async function relegationCard(league: number): Promise<ListPayload | null> {
     })),
   );
   const inDanger = [...last].sort((a, b) => popularity(b.team) - popularity(a.team))[0];
-  const dv = inDanger ? await visualFor(inDanger.team) : { star: null, stadium: null };
+  const dv = inDanger ? await visualFor(inDanger.team, league) : { star: null, stadium: null };
   const { photoCredits: creditsOf } = await import("@/lib/football-photos.server");
   return {
     kind: "lista",
@@ -122,6 +122,7 @@ async function relegationCard(league: number): Promise<ListPayload | null> {
     star: null,
     photo: null,
     stadium: dv.stadium?.url ?? null,
+    heroCrest: dv.stadium && inDanger ? rows.find((r) => r.name === inDanger.team)?.crest ?? null : null,
     credits: creditsOf([dv.stadium]),
     note: withOdds ? "% de descenso: simulación de la temporada de deldeporte.com/analytics" : "En rojo, zona de descenso · deldeporte.com/posiciones",
   };
@@ -152,7 +153,7 @@ async function scorersCard(league: number): Promise<ListPayload | null> {
   );
   const { playerVisual, photoCredits } = await import("@/lib/football-photos.server");
   const star = await playerVisual(list[0]!.name, list[0]!.team).catch(() => null);
-  const club = await visualFor(list[0]!.team);
+  const club = await visualFor(list[0]!.team, league);
   return {
     kind: "lista",
     mode: "goleadores",
@@ -196,7 +197,7 @@ async function resultsCard(league: number, now: number): Promise<ListPayload | n
     .map((g) => (g.home_score > g.away_score ? g.home_team_name : g.away_score > g.home_score ? g.away_team_name : null))
     .filter(Boolean)
     .sort((a, b) => popularity(b!) - popularity(a!))[0];
-  const v = winner ? await visualFor(winner) : { star: null, stadium: null };
+  const v = winner ? await visualFor(winner, league) : { star: null, stadium: null };
   const { photoCredits } = await import("@/lib/football-photos.server");
   return {
     kind: "lista",

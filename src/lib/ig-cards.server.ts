@@ -223,7 +223,7 @@ export async function duelCandidate(
         : null;
     // Jugador estrella de cada equipo y estadio del local (fotos libres con autor y licencia).
     const { teamVisual, photoCredits } = await import("@/lib/football-photos.server");
-    const [va, vb] = await Promise.all([teamVisual(f.home_team_name), teamVisual(f.away_team_name)]);
+    const [va, vb] = await Promise.all([teamVisual(f.home_team_name, f.league_id), teamVisual(f.away_team_name, f.league_id)]);
     a.star = va.star ? { name: va.star.name, photo: va.star.url } : null;
     b.star = vb.star ? { name: vb.star.name, photo: vb.star.url } : null;
     const payload: DuelPayload = {
@@ -325,7 +325,7 @@ export async function teamCandidate(
     if (!best) continue;
     const n1 = (n: number) => n.toFixed(1).replace(".", ",");
     const { teamVisual, photoCredits } = await import("@/lib/football-photos.server");
-    const found = await teamVisual(t.name);
+    const found = await teamVisual(t.name, t.league);
     // La ficha alterna con la pieza de título: el día que esa lleva jugador, esta lleva estadio (si lo hay).
     const { playerDay } = await import("@/lib/ig-data-cards.server");
     const visual = !playerDay() || !found.stadium ? found : { ...found, star: null };
@@ -549,7 +549,8 @@ export async function embedImages(p: CardPayload): Promise<CardPayload> {
   if (p.kind === "lista") {
     const st = await star(p.star, 820, 1100);
     const rows = await Promise.all(p.rows.map(async (r) => ({ ...r, crest: await png(r.crest), crest2: await png(r.crest2) })));
-    return { ...p, photo, stadium, league, rows, star: st, credits: keepCredits(p.credits, [p.star && !st ? p.star.name : "", p.stadium && !stadium ? "estadio" : ""]) };
+    const heroCrest = p.heroCrest ? await png(p.heroCrest, 400) : null;
+    return { ...p, photo, stadium, league, rows, heroCrest, star: st, credits: keepCredits(p.credits, [p.star && !st ? p.star.name : "", p.stadium && !stadium ? "estadio" : ""]) };
   }
   const st = await star(p.team.star);
   return {

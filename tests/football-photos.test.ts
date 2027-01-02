@@ -18,3 +18,10 @@ test("foto del jugador con su club: vale", () => {
   expect(photoFitsClub(plain("Jude Bellingham Real Madrid 2024.jpg Real Madrid CF players"), names("Real Madrid"))).toBe(true);
   expect(photoFitsClub(plain("Lamine Yamal FC Barcelona vs Girona 2025"), names("Barcelona"))).toBe(true);
 });
+
+test("el estadio preferido es con público en día de partido", async () => {
+  const { CROWD_RX } = await import("../src/lib/football-photos.server");
+  expect(CROWD_RX.test("Emirates Stadium crowd Arsenal vs Chelsea.jpg")).toBe(true);
+  expect(CROWD_RX.test("Anfield matchday 2024.jpg")).toBe(true);
+  expect(CROWD_RX.test("Emirates Stadium exterior 2010.jpg")).toBe(false);
+});
