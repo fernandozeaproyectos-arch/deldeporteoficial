@@ -1,3 +1,4 @@
+import { clubKey, photoUrl, type LibraryPhoto } from "./photo-library";
 // Fotos libres para las piezas de Analytics de fútbol: el jugador estrella y el
 // estadio de cada club, desde Wikidata y Wikimedia Commons, siempre con autor y
 // licencia. Si no hay licencia libre confirmada, no hay foto.
@@ -291,6 +292,8 @@ export function playerVisual(player: string, club: string): Promise<FreePhoto | 
   const hit = playerCache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.value;
   const value = (async () => {
+    const mine = (await libraryPhotos(club)).find((p) => p.kind === "jugador" && plain(p.subject) === plain(player));
+    if (mine) return fromLibrary(mine, 1200);
     const clubNames = nameVariants(club).map((v) => plain(v).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim());
     const label = player.replace(/["\\]/g, "");
     const rows = await sparql(
@@ -330,18 +333,56 @@ export function playerVisual(player: string, club: string): Promise<FreePhoto | 
 }
 
 /** Jugador estrella y estadio de un club (caché de 24 h; sin red o sin licencia, nulos). */
+/** Fotos de la fototeca de la redacción (fotos con derechos). Mandan sobre Wikimedia. */
+async function libraryPhotos(club: string): Promise<LibraryPhoto[]> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await (supabaseAdmin as any).from("photo_library").select("id,kind,subject,club,path,credit,rights,created_at").eq("active", true).limit(500);
+    const key = clubKey(club);
+    return ((data ?? []) as LibraryPhoto[]).filter((p) => clubKey(p.club) === key);
+  } catch {
+    return [];
+  }
+}
+
+const fromLibrary = (p: LibraryPhoto, _width: number): FreePhoto => ({
+  name: p.subject,
+  url: photoUrl(p.path),
+  page: photoUrl(p.path),
+  credit: p.credit,
+});
+
+/** Tras subir o retirar una foto de la fototeca, las piezas la toman al momento. */
+export function forgetPhotos() {
+  cache.clear();
+  playerCache.clear();
+}
+
 export function teamVisual(name: string, league?: number): Promise<TeamVisual> {
   const key = `${plain(name)}|${league ?? ""}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.value;
   // Un fallo de red (Wikimedia lento) no se guarda: la próxima pieza lo vuelve a intentar.
-  const value = lookup(name, league).catch((e) => {
+  const value = withLibrary(name, lookup(name, league)).catch((e) => {
     if (process.env.DEBUG_PHOTOS) console.error(e);
     cache.delete(key);
     return { star: null, stadium: null };
   });
   cache.set(key, { at: Date.now(), value });
   return value;
+}
+
+/** La fototeca manda: la foto más reciente de jugador y de estadio del club; Wikimedia completa lo que falte. */
+async function withLibrary(club: string, auto: Promise<TeamVisual>): Promise<TeamVisual> {
+  const own = await libraryPhotos(club);
+  const player = own.find((p) => p.kind === "jugador");
+  const stadium = own.find((p) => p.kind === "estadio");
+  if (player && stadium) return { star: fromLibrary(player, 1200), stadium: fromLibrary(stadium, 1600) };
+  const found = await auto;
+  return {
+    star: player ? fromLibrary(player, 1200) : found.star,
+    stadium: stadium ? fromLibrary(stadium, 1600) : found.stadium,
+  };
 }
 
 /** Diagnóstico de la búsqueda de fotos de un club (sin caché). Solo datos públicos. */

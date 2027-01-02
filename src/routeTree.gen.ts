@@ -84,6 +84,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminArticulosRouteImport } from './routes/_authenticated/admin.articulos'
 import { Route as AuthenticatedAdminChatRouteImport } from './routes/_authenticated/admin.chat'
 import { Route as AuthenticatedAdminCorresponsalesRouteImport } from './routes/_authenticated/admin.corresponsales'
+import { Route as AuthenticatedAdminFototecaRouteImport } from './routes/_authenticated/admin.fototeca'
 import { Route as AuthenticatedAdminInstagramRouteImport } from './routes/_authenticated/admin.instagram'
 import { Route as AuthenticatedAdminPromesaRouteImport } from './routes/_authenticated/admin.promesa'
 import { Route as AuthenticatedAdminRadarRouteImport } from './routes/_authenticated/admin.radar'
@@ -522,6 +523,12 @@ const AuthenticatedAdminCorresponsalesRoute =
     path: '/corresponsales',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminFototecaRoute =
+  AuthenticatedAdminFototecaRouteImport.update({
+    id: '/fototeca',
+    path: '/fototeca',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminInstagramRoute =
   AuthenticatedAdminInstagramRouteImport.update({
     id: '/instagram',
@@ -895,6 +902,7 @@ export interface FileRoutesByFullPath {
   '/admin/articulos': typeof AuthenticatedAdminArticulosRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
+  '/admin/fototeca': typeof AuthenticatedAdminFototecaRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/admin/promesa': typeof AuthenticatedAdminPromesaRoute
   '/admin/radar': typeof AuthenticatedAdminRadarRoute
@@ -1023,6 +1031,7 @@ export interface FileRoutesByTo {
   '/admin/articulos': typeof AuthenticatedAdminArticulosRoute
   '/admin/chat': typeof AuthenticatedAdminChatRoute
   '/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
+  '/admin/fototeca': typeof AuthenticatedAdminFototecaRoute
   '/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/admin/promesa': typeof AuthenticatedAdminPromesaRoute
   '/admin/radar': typeof AuthenticatedAdminRadarRoute
@@ -1155,6 +1164,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/articulos': typeof AuthenticatedAdminArticulosRoute
   '/_authenticated/admin/chat': typeof AuthenticatedAdminChatRoute
   '/_authenticated/admin/corresponsales': typeof AuthenticatedAdminCorresponsalesRoute
+  '/_authenticated/admin/fototeca': typeof AuthenticatedAdminFototecaRoute
   '/_authenticated/admin/instagram': typeof AuthenticatedAdminInstagramRoute
   '/_authenticated/admin/promesa': typeof AuthenticatedAdminPromesaRoute
   '/_authenticated/admin/radar': typeof AuthenticatedAdminRadarRoute
@@ -1287,6 +1297,7 @@ export interface FileRouteTypes {
     | '/admin/articulos'
     | '/admin/chat'
     | '/admin/corresponsales'
+    | '/admin/fototeca'
     | '/admin/instagram'
     | '/admin/promesa'
     | '/admin/radar'
@@ -1415,6 +1426,7 @@ export interface FileRouteTypes {
     | '/admin/articulos'
     | '/admin/chat'
     | '/admin/corresponsales'
+    | '/admin/fototeca'
     | '/admin/instagram'
     | '/admin/promesa'
     | '/admin/radar'
@@ -1546,6 +1558,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/articulos'
     | '/_authenticated/admin/chat'
     | '/_authenticated/admin/corresponsales'
+    | '/_authenticated/admin/fototeca'
     | '/_authenticated/admin/instagram'
     | '/_authenticated/admin/promesa'
     | '/_authenticated/admin/radar'
@@ -2241,6 +2254,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCorresponsalesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/fototeca': {
+      id: '/_authenticated/admin/fototeca'
+      path: '/fototeca'
+      fullPath: '/admin/fototeca'
+      preLoaderRoute: typeof AuthenticatedAdminFototecaRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/instagram': {
       id: '/_authenticated/admin/instagram'
       path: '/instagram'
@@ -2626,6 +2646,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminArticulosRoute: typeof AuthenticatedAdminArticulosRoute
   AuthenticatedAdminChatRoute: typeof AuthenticatedAdminChatRoute
   AuthenticatedAdminCorresponsalesRoute: typeof AuthenticatedAdminCorresponsalesRoute
+  AuthenticatedAdminFototecaRoute: typeof AuthenticatedAdminFototecaRoute
   AuthenticatedAdminInstagramRoute: typeof AuthenticatedAdminInstagramRoute
   AuthenticatedAdminPromesaRoute: typeof AuthenticatedAdminPromesaRoute
   AuthenticatedAdminRadarRoute: typeof AuthenticatedAdminRadarRoute
@@ -2642,6 +2663,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminArticulosRoute: AuthenticatedAdminArticulosRoute,
   AuthenticatedAdminChatRoute: AuthenticatedAdminChatRoute,
   AuthenticatedAdminCorresponsalesRoute: AuthenticatedAdminCorresponsalesRoute,
+  AuthenticatedAdminFototecaRoute: AuthenticatedAdminFototecaRoute,
   AuthenticatedAdminInstagramRoute: AuthenticatedAdminInstagramRoute,
   AuthenticatedAdminPromesaRoute: AuthenticatedAdminPromesaRoute,
   AuthenticatedAdminRadarRoute: AuthenticatedAdminRadarRoute,
