@@ -414,6 +414,28 @@ export function teamStorySvg(t: TeamPayload, logo: string) {
   return teamCard(STORY.w, STORY.h, t, logo, { hero: 1380, crest: 1100, r: 82, plate: 1206, stat: 1430, foot: 1666, top: 260, cta: 1566 });
 }
 
+/**
+ * Horario en las 5 ciudades como una franja de 5 columnas: la ciudad en dorado arriba y la hora grande
+ * en blanco debajo, separadas por líneas finas. Se lee de un vistazo en el móvil.
+ */
+function timeStrip(w: number, y: number, s: number, times: { label: string; time: string }[]) {
+  const x0 = PAD;
+  const cw = (w - 2 * PAD) / times.length;
+  const top = y - 30 * s;
+  const hgt = 86 * s;
+  const out = [`<rect x="${x0}" y="${top}" width="${w - 2 * PAD}" height="${hgt}" rx="${14 * s}" fill="${INK}" fill-opacity="0.72" stroke="${GOLD}" stroke-opacity="0.45" stroke-width="2"/>`];
+  times.forEach((t, i) => {
+    const cx = x0 + cw * (i + 0.5);
+    const [hm, shift] = t.time.split(" ");
+    if (i) out.push(`<line x1="${x0 + cw * i}" y1="${top + 14 * s}" x2="${x0 + cw * i}" y2="${top + hgt - 14 * s}" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>`);
+    out.push(
+      txt(cx, y, t.label === "ESP" ? "MADRID" : t.label, Math.round(19 * s), GOLD, 'text-anchor="middle" letter-spacing="2"'),
+      txt(cx, y + 42 * s, hm + (shift ? ` ${shift}` : ""), Math.round((shift ? 32 : 40) * s), "#ffffff", 'text-anchor="middle"'),
+    );
+  });
+  return out.join("");
+}
+
 type DuelL = { hero: [number, number]; box: number; crest: number; r: number; name: number; times: number; rows: number; step: number; foot: number; top: number; cta?: number };
 
 /** Cara a cara: las dos estrellas, escudos con VS, la hora y tres cifras clave. */
@@ -444,17 +466,14 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
   );
   if (k) out.push(txt(half, L.crest + 62 * s, k.day === "HOY" ? "HOY" : k.day, Math.round(30 * s), "#ffffff", 'text-anchor="middle" letter-spacing="3"'));
   // El nombre va centrado bajo su escudo: no puede pasar del borde ni del «VS».
-  const nameW = 2 * (60 + L.r) + 60;
+  const nameW = 2 * (60 + L.r) + 10;
   const A = d.a.name.toUpperCase();
   const B = d.b.name.toUpperCase();
   out.push(
     txt(PAD + 60 + L.r, L.name, A, fitSize(A, nameW, Math.round(34 * s)), "#ffffff", 'text-anchor="middle"'),
     txt(w - PAD - 60 - L.r, L.name, B, fitSize(B, nameW, Math.round(34 * s)), "#ffffff", 'text-anchor="middle"'),
   );
-  if (k) {
-    const line = k.times.map((t) => `${t.label} ${t.time}`).join("   ·   ");
-    out.push(txt(half, L.times, line, fitSize(line, w - 2 * PAD - 40, Math.round(24 * s)), GOLD, 'text-anchor="middle" letter-spacing="1"'));
-  }
+  if (k) out.push(timeStrip(w, L.times, s, k.times));
   const rows: [string, string, string, boolean | null][] = [
     ["Power DelDeporte", n1(d.a.power), n1(d.b.power), d.a.power === d.b.power ? null : d.a.power > d.b.power],
     ["Goles por partido", n1(d.a.gf), n1(d.b.gf), d.a.gf === d.b.gf ? null : d.a.gf > d.b.gf],
@@ -475,11 +494,11 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
 }
 
 export function duelPostSvg(d: DuelPayload, logo: string) {
-  return duelCard(POST.w, POST.h, d, logo, { hero: [0, 940], box: 840, crest: 962, r: 80, name: 1090, times: 1136, rows: 1196, step: 46, foot: 1330, top: 22 });
+  return duelCard(POST.w, POST.h, d, logo, { hero: [0, 940], box: 840, crest: 962, r: 80, name: 1086, times: 1134, rows: 1226, step: 38, foot: 1334, top: 22 });
 }
 
 export function duelStorySvg(d: DuelPayload, logo: string) {
-  return duelCard(STORY.w, STORY.h, d, logo, { hero: [0, 1200], box: 1060, crest: 1192, r: 90, name: 1336, times: 1386, rows: 1452, step: 56, foot: 1666, top: 260, cta: 1598 });
+  return duelCard(STORY.w, STORY.h, d, logo, { hero: [0, 1200], box: 1060, crest: 1192, r: 90, name: 1326, times: 1374, rows: 1478, step: 44, foot: 1666, top: 260, cta: 1588 });
 }
 
 export const WIDE = { w: 1200, h: 675 } as const;
