@@ -224,8 +224,10 @@ export async function duelCandidate(
     // Jugador estrella de cada equipo y estadio del local (fotos libres con autor y licencia).
     const { teamVisual, photoCredits } = await import("@/lib/football-photos.server");
     const [va, vb] = await Promise.all([teamVisual(f.home_team_name, f.league_id), teamVisual(f.away_team_name, f.league_id)]);
-    a.star = va.star ? { name: va.star.name, photo: va.star.url } : null;
-    b.star = vb.star ? { name: vb.star.name, photo: vb.star.url } : null;
+    // Jugadores solo si hay figura de los DOS equipos: con uno solo la pieza queda coja.
+    const both = !!(va.star && vb.star);
+    a.star = both ? { name: va.star!.name, photo: va.star!.url } : null;
+    b.star = both ? { name: vb.star!.name, photo: vb.star!.url } : null;
     const payload: DuelPayload = {
       kind: "duelo",
       league: { id: f.league_id, name: leagueName(f.league_id), logo: leagueLogoUrl(f.league_id) },
@@ -236,7 +238,7 @@ export async function duelCandidate(
       sample: Math.min(an.a.summary.sample, an.b.summary.sample),
       photo: await photoFor([f.home_team_name, f.away_team_name]),
       stadium: va.stadium?.url ?? null,
-      credits: photoCredits([va.star, vb.star, va.stadium]),
+      credits: photoCredits(both ? [va.star, vb.star, va.stadium] : [va.stadium]),
     };
     return {
       key: `duelo:${f.fixture_id}`,

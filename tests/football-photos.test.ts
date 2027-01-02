@@ -25,3 +25,11 @@ test("el estadio preferido es con público en día de partido", async () => {
   expect(CROWD_RX.test("Anfield matchday 2024.jpg")).toBe(true);
   expect(CROWD_RX.test("Emirates Stadium exterior 2010.jpg")).toBe(false);
 });
+
+test("solo retratos del jugador, no panorámicas de grada", async () => {
+  const { isPortrait, aboutPlayer } = await import("../src/lib/football-photos.server");
+  expect(isPortrait({ w: 3000, h: 2000 })).toBe(false);
+  expect(isPortrait({ w: 2000, h: 3000 })).toBe(true);
+  expect(aboutPlayer({ cats: "erling haaland manchester city f c players in 2024" }, "Erling Haaland")).toBe(true);
+  expect(aboutPlayer({ cats: "etihad stadium crowds" }, "Erling Haaland")).toBe(false);
+});

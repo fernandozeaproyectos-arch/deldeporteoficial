@@ -47,7 +47,7 @@ export function nameVariants(name: string) {
   return [...out].filter((v) => v.length > 2);
 }
 
-type Meta = { credit: string; date: string; about: string };
+type Meta = { credit: string; date: string; about: string; w: number; h: number; cats: string };
 
 /** Fotos de selección nacional o de torneos de selecciones: nunca valen para un club. */
 const NATIONAL_RX =
@@ -60,6 +60,20 @@ export function photoFitsClub(about: string, clubNames: string[]) {
 }
 
 /** Autor y licencia de cada archivo de Commons (solo licencias libres). */
+/**
+ * Retrato del jugador, no una foto de grada: encuadre vertical o casi cuadrado. Las panorámicas
+ * de partido dejan al jugador diminuto y se descartan.
+ */
+export function isPortrait(m: { w: number; h: number }) {
+  return !m.w || !m.h || m.h >= m.w * 0.8;
+}
+
+/** La foto es DEL jugador: su nombre completo figura como categoría (el tema de la foto en Commons). */
+export function aboutPlayer(m: { cats: string }, label: string) {
+  const name = plain(label).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  return !!name && m.cats.includes(name);
+}
+
 /** Lado corto mínimo de una foto para usarla a sangre. */
 export const MIN_SIDE = 1000;
 
@@ -92,7 +106,7 @@ async function licensed(files: string[]) {
     const date = (stripTags(m.DateTimeOriginal?.value).match(/\d{4}-\d{2}(-\d{2})?/) ?? [""])[0];
     const title = String(p.title).slice(5);
     const about = plain([title, stripTags(m.Categories?.value), stripTags(m.ImageDescription?.value), stripTags(m.ObjectName?.value)].join(" "));
-    meta.set(title, { credit: `${author} · ${license}`, date, about });
+    meta.set(title, { credit: `${author} · ${license}`, date, about, w: iw, h: ih, cats: plain(stripTags(m.Categories?.value)) });
   }
   return meta;
 }
@@ -162,7 +176,7 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   for (const p of players) {
     const file = fileOf(p.img.value);
     const m = meta.get(file);
-    if (m && photoFitsClub(m.about, clubNames)) {
+    if (m && photoFitsClub(m.about, clubNames) && isPortrait(m)) {
       star = photo(file, String(p.playerLabel?.value ?? ""), 1200);
       break;
     }
@@ -175,7 +189,7 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
     const found = await licensed(files).catch(() => new Map<string, Meta>());
     for (const f of files) {
       const m = found.get(f);
-      if (m && photoFitsClub(m.about, clubNames) && plain(m.about).includes(plain(label).split(" ").pop() ?? "")) {
+      if (m && photoFitsClub(m.about, clubNames) && isPortrait(m) && aboutPlayer(m, label)) {
         meta.set(f, m);
         star = photo(f, label, 1200);
         break;
@@ -235,7 +249,7 @@ export function playerVisual(player: string, club: string): Promise<FreePhoto | 
     const meta = await licensed([...new Set(files)]).catch(() => new Map<string, Meta>());
     for (const f of files) {
       const m = meta.get(f);
-      if (m && photoFitsClub(m.about, clubNames) && m.about.includes(last))
+      if (m && photoFitsClub(m.about, clubNames) && m.about.includes(last) && isPortrait(m) && aboutPlayer(m, player))
         return { name: player, url: commonsThumb(f, 1200), page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, "_"))}`, credit: m.credit };
     }
     return null;
