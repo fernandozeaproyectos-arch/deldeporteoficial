@@ -127,10 +127,10 @@ async function licensed(files: string[]) {
 }
 
 /** Archivos de imagen de Commons que responden a una búsqueda (máx. 6). */
-async function commonsSearch(q: string): Promise<string[]> {
+async function commonsSearch(q: string, limit = 6): Promise<string[]> {
   const r = await fetch(
     "https://commons.wikimedia.org/w/api.php?" +
-      new URLSearchParams({ action: "query", format: "json", formatversion: "2", list: "search", srnamespace: "6", srlimit: "6", srsearch: `${q} filetype:bitmap` }),
+      new URLSearchParams({ action: "query", format: "json", formatversion: "2", list: "search", srnamespace: "6", srlimit: String(limit), srsearch: `${q} filetype:bitmap` }),
     { headers: { "user-agent": HEADERS["user-agent"] }, signal: AbortSignal.timeout(10_000) },
   );
   if (!r.ok) { note(`Commons (búsqueda «${q}») respondió ${r.status}`); return []; }
@@ -149,7 +149,8 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   const clubs = await sparql(
     `SELECT ?club ?links ?venue ?venueLabel ?vimg WHERE {
       VALUES ?name { ${values} }
-      ?club rdfs:label|skos:altLabel ?name; wdt:P31 wd:Q476028; wikibase:sitelinks ?links.
+      VALUES ?type { wd:Q476028 wd:Q103229495 wd:Q15944511 }
+      ?club rdfs:label|skos:altLabel ?name; wdt:P31 ?type; wikibase:sitelinks ?links.
       ${country ? `?club wdt:P17 wd:${country}.` : ""}
       OPTIONAL { ?club wdt:P115 ?venue. ?venue wdt:P18 ?vimg. }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
@@ -171,7 +172,8 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
       FILTER NOT EXISTS { ?player wdt:P570 ?died }
       FILTER NOT EXISTS {
         ?player p:P54 ?st2. ?st2 ps:P54 ?other; pq:P580 ?s2.
-        ?other wdt:P31 wd:Q476028.
+        VALUES ?otype { wd:Q476028 wd:Q103229495 wd:Q15944511 }
+        ?other wdt:P31 ?otype.
         FILTER(?other != wd:${qid} && ?s2 > ?start)
       }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
@@ -208,8 +210,15 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   for (const p of players.slice(0, 4)) {
     if (star) break;
     const label = String(p.playerLabel?.value ?? "");
-    const q = `"${label}" ${nameVariants(name)[1] ?? name}`;
-    const files = await commonsSearch(q).catch((e) => { note(`Commons búsqueda «${q}» falló: ${(e as Error).message}`); return [] as string[]; });
+    // Primero dentro de la categoría del propio jugador (fotos suyas) que nombren al club; si no, búsqueda abierta.
+    const clubWord = nameVariants(name)[1] ?? name;
+    let q = `incategory:"${label}" "${clubWord}"`;
+    let files = await commonsSearch(q, 12).catch((e) => { note(`Commons búsqueda «${q}» falló: ${(e as Error).message}`); return [] as string[]; });
+    if (!files.length) {
+      note(`Commons búsqueda «${q}»: 0 archivos`);
+      q = `"${label}" "${clubWord}"`;
+      files = await commonsSearch(q, 12).catch(() => [] as string[]);
+    }
     note(`Commons búsqueda «${q}»: ${files.length} archivos`);
     const found = await licensed(files).catch(() => new Map<string, Meta>());
     for (const f of files) {
@@ -277,7 +286,10 @@ export function playerVisual(player: string, club: string): Promise<FreePhoto | 
       } ORDER BY DESC(?links) LIMIT 3`,
     ).catch(() => [] as any[]);
     const last = plain(player).split(" ").pop() ?? "";
-    const files = [...rows.map((r) => fileOf(r.img.value)), ...(await commonsSearch(`"${label}" ${nameVariants(club)[1] ?? club}`).catch(() => [] as string[]))];
+    const clubWord = nameVariants(club)[1] ?? club;
+    const inCat = await commonsSearch(`incategory:"${label}" "${clubWord}"`, 12).catch(() => [] as string[]);
+    const open = inCat.length ? [] : await commonsSearch(`"${label}" "${clubWord}"`, 12).catch(() => [] as string[]);
+    const files = [...rows.map((r) => fileOf(r.img.value)), ...inCat, ...open];
     const meta = await licensed([...new Set(files)]).catch(() => new Map<string, Meta>());
     for (const f of files) {
       const m = meta.get(f);
