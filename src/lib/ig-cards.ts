@@ -1,3 +1,4 @@
+import { LOGO_DARK_PNG_B64, LOGO_DARK_RATIO } from "./ig-logo-dark";
 // Piezas de Analytics para Instagram (post 4:5 e historia 9:16), sin IA:
 // «Duelo» los días de partido y «Ficha del equipo» los demás días. Todo sale de
 // datos reales de la sección Analytics; si falta un dato, la pieza no se publica.
@@ -233,8 +234,7 @@ function crest(cx: number, cy: number, r: number, s: CardSide) {
 /** Logotipo de la competición sobre placa blanca (se lee sobre cualquier foto). */
 function leagueBadge(x: number, y: number, size: number, logo?: string | null) {
   if (!logo) return `<rect x="${x}" y="${y}" width="10" height="${size}" fill="${GOLD}"/>`;
-  const pad = size * 0.14;
-  return `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${size * 0.2}" fill="#ffffff"/><image href="${logo}" xlink:href="${logo}" x="${x + pad}" y="${y + pad}" width="${size - 2 * pad}" height="${size - 2 * pad}" preserveAspectRatio="xMidYMid meet"/>`;
+  return `<circle cx="${x + size / 2}" cy="${y + size / 2}" r="${size * 0.75}" fill="url(#halo)"/><image href="${logo}" xlink:href="${logo}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" filter="url(#sh)"/>`;
 }
 
 /** Fila con la hora en los cinco husos. */
@@ -308,10 +308,8 @@ ${bg}
 }
 
 /** Marca arriba: se dibuja al final para que ninguna foto la tape. */
-function brand(w: number, headerY: number, logo: string) {
-  return `<rect x="${PAD - 4}" y="${headerY - 4}" width="100" height="88" rx="12" fill="#ffffff"/>
-<image href="${logo}" xlink:href="${logo}" x="${PAD}" y="${headerY}" width="92" height="80" preserveAspectRatio="xMidYMid meet"/>
-${txt(w - PAD, headerY + 52, "DELDEPORTE.COM", 28, "#ffffff", 'text-anchor="end" letter-spacing="4" filter="url(#sh)"')}`;
+function brand(_w: number, headerY: number, logo: string) {
+  return logoOnly(PAD, headerY, logo, 72);
 }
 
 let maskSeq = 0;
@@ -368,9 +366,11 @@ function stat(cx: number, y: number, v: string, label: string, size: number, max
 ${txt(cx, y + size * 0.42, L, fitSize(L, maxW, Math.round(size * 0.24)), GOLD, 'text-anchor="middle" letter-spacing="2"')}`;
 }
 
-function logoOnly(x: number, y: number, logo: string, size = 92) {
-  return `<rect x="${x - 4}" y="${y - 4}" width="${size + 8}" height="${size * 0.87 + 8}" rx="12" fill="#ffffff"/>
-<image href="${logo}" xlink:href="${logo}" x="${x}" y="${y}" width="${size}" height="${size * 0.87}" preserveAspectRatio="xMidYMid meet"/>`;
+/** Logotipo DelDeporte para fondo oscuro, sin placa (el `logo` recibido queda por compatibilidad). */
+function logoOnly(x: number, y: number, _logo?: string, height = 72) {
+  const href = `data:image/png;base64,${LOGO_DARK_PNG_B64}`;
+  const w = Math.round(height * LOGO_DARK_RATIO);
+  return `<image href="${href}" xlink:href="${href}" x="${x}" y="${y}" width="${w}" height="${height}" preserveAspectRatio="xMinYMid meet" filter="url(#sh)"/>`;
 }
 
 type TeamL = { hero: number; crest: number; r: number; plate: number; stat: number; foot: number; top: number; cta?: number };
@@ -378,14 +378,14 @@ type TeamL = { hero: number; crest: number; r: number; plate: number; stat: numb
 /** Ficha: la estrella a sangre, escudo, nombre en placa y dos cifras. Nada más. */
 function teamCard(w: number, h: number, t: TeamPayload, logo: string, L: TeamL) {
   const star = t.team.star?.photo ?? null;
-  const s = L.r / 56;
+  const s = L.cta ? 1.15 : 1;
   const [f1] = t.facts;
   const out = [
     stage(w, h, t.stadium ?? t.photo, 0.55),
     watermark(w * 0.7, L.hero * 0.4, L.hero * 0.85, t.league.logo),
     star ? heroPhoto(0, 0, w, L.hero, star) : `<g filter="url(#sh)">${crest(w / 2, L.hero * 0.5, 170, t.team)}</g>`,
     grid(w, L.crest, h),
-    crest(w / 2, L.crest, L.r, t.team),
+    star ? crest(w / 2, L.crest, L.r, t.team) : "",
     namePlate(w / 2, L.plate, t.team.name, Math.round(50 * s), w - 2 * PAD),
     stat(w * 0.28, L.stat, t.big, t.bigLabel, Math.round(118 * s), w * 0.42),
     f1 ? stat(w * 0.72, L.stat, f1[0], f1[1], Math.round(118 * s), w * 0.42) : "",
