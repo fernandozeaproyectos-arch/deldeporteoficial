@@ -24,6 +24,8 @@ export type CardSide = {
   win: number;
   over: number;
   form: string[];
+  /** Jugador estrella del club, foto libre (Wikimedia Commons). */
+  star?: { name: string; photo: string | null } | null;
 };
 export type DuelPayload = {
   kind: "duelo";
@@ -34,6 +36,10 @@ export type DuelPayload = {
   h2h: string | null;
   sample: number;
   photo: string | null;
+  /** Estadio del local, a sangre de fondo. */
+  stadium?: string | null;
+  /** Autores y licencias de las fotos libres. */
+  credits?: string;
 };
 export type TeamPayload = {
   kind: "ficha";
@@ -44,6 +50,8 @@ export type TeamPayload = {
   facts: [string, string][];
   note: string;
   photo: string | null;
+  stadium?: string | null;
+  credits?: string;
 };
 export type CardPayload = DuelPayload | TeamPayload;
 
@@ -186,46 +194,6 @@ export function kickoffLabel(iso: string | null, now = Date.now()) {
 // ── Plantillas ───────────────────────────────────────────────────────────────
 const PAD = 48;
 
-/**
- * Fondo: la foto ocupa la parte de arriba a sangre (sin oscurecerla de más) y se funde con el verde
- * de la marca. Sin foto, un brillo verde. Define también el halo de los escudos.
- */
-function background(
-  w: number,
-  h: number,
-  photo: string | null,
-  logo: string,
-  headerY: number,
-  photoH = h,
-) {
-  const pic = photo
-    ? `<image href="${photo}" xlink:href="${photo}" x="0" y="0" width="${w}" height="${photoH}" preserveAspectRatio="xMidYMid slice"/>
-<rect width="${w}" height="${photoH}" fill="url(#fade)"/>`
-    : `<rect width="${w}" height="${h}" fill="url(#glow)"/>`;
-  return `<defs>
-  <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="${INK}" stop-opacity="0.75"/>
-    <stop offset="0.28" stop-color="${INK}" stop-opacity="0.3"/>
-    <stop offset="0.6" stop-color="${INK}" stop-opacity="0.35"/>
-    <stop offset="0.92" stop-color="${INK}" stop-opacity="1"/>
-    <stop offset="1" stop-color="${INK}" stop-opacity="1"/>
-  </linearGradient>
-  <radialGradient id="glow" cx="0.5" cy="0.32" r="0.75">
-    <stop offset="0" stop-color="${GREEN}" stop-opacity="0.45"/>
-    <stop offset="1" stop-color="${GREEN}" stop-opacity="0"/>
-  </radialGradient>
-  <radialGradient id="halo">
-    <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.28"/>
-    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-  </radialGradient>
-</defs>
-<rect width="${w}" height="${h}" fill="${INK}"/>
-${pic}
-<rect x="${PAD - 4}" y="${headerY - 4}" width="100" height="88" rx="12" fill="#ffffff"/>
-<image href="${logo}" xlink:href="${logo}" x="${PAD}" y="${headerY}" width="92" height="80" preserveAspectRatio="xMidYMid meet"/>
-${txt(w - PAD, headerY + 52, "DELDEPORTE.COM", 28, "#ffffff", 'text-anchor="end" letter-spacing="4"')}`;
-}
-
 /** Escudo protagonista: halo, aro dorado, sombra y placa blanca. */
 function crest(cx: number, cy: number, r: number, s: CardSide) {
   const frame = `<circle cx="${cx}" cy="${cy}" r="${r * 1.45}" fill="url(#halo)"/>
@@ -269,193 +237,208 @@ function form(x: number, y: number, f: string[], anchor: "start" | "end", s = 1)
     .join("");
 }
 
-type Row = {
-  label: string;
-  a: number;
-  b: number;
-  fmt: (n: number) => string;
-  better: "high" | "low" | "none";
-};
-function bar(w: number, y: number, r: Row, half = 340, s = 1) {
-  const cx = w / 2;
-  const max = Math.max(r.a, r.b, 0.0001);
-  const wa = Math.max(16, (r.a / max) * half);
-  const wb = Math.max(16, (r.b / max) * half);
-  const h = 26 * s;
-  const aBest = r.better === "high" ? r.a > r.b : r.better === "low" ? r.a < r.b : false;
-  const bBest = r.better === "high" ? r.b > r.a : r.better === "low" ? r.b < r.a : false;
-  const fill = (best: boolean) =>
-    best ? `fill="${GOLD}"` : `fill="#ffffff" fill-opacity="${r.better === "none" ? 0.6 : 0.35}"`;
-  return `${txt(cx, y, r.label.toUpperCase(), Math.round(23 * s), "#ffffff", 'text-anchor="middle" letter-spacing="3" opacity="0.85"')}
-  <rect x="${cx - 8 - wa}" y="${y + 18 * s}" width="${wa}" height="${h}" rx="${h / 2}" ${fill(aBest)}/>
-  <rect x="${cx + 8}" y="${y + 18 * s}" width="${wb}" height="${h}" rx="${h / 2}" ${fill(bBest)}/>
-  ${txt(cx - 8 - half - 18, y + 18 * s + h * 0.85, r.fmt(r.a), Math.round(38 * s), aBest ? GOLD : "#ffffff", 'text-anchor="end"')}
-  ${txt(cx + 8 + half + 18, y + 18 * s + h * 0.85, r.fmt(r.b), Math.round(38 * s), bBest ? GOLD : "#ffffff")}`;
-}
-
 const n1 = (n: number) => n.toFixed(1).replace(".", ",");
 const pct = (n: number) => `${Math.round(n)}%`;
-
-type DuelLayout = {
-  head: number;
-  time: number;
-  crest: number;
-  r: number;
-  name: number;
-  form: number;
-  bars: number;
-  step: number;
-  half: number;
-  s: number;
-};
-function duelBody(w: number, d: DuelPayload, L: DuelLayout) {
-  const parts: string[] = [];
-  const k = kickoffTimes(d.kickoff);
-  const head = `${d.league.name} · CARA A CARA${k ? ` · ${k.day}` : ""}`.toUpperCase();
-  const bs = Math.round(64 * L.s);
-  const hx = PAD + (d.league.logo ? bs + 20 : 26);
-  parts.push(
-    leagueBadge(PAD, L.head - bs * 0.74, bs, d.league.logo),
-    txt(hx, L.head, head, fitSize(head, w - hx - PAD, Math.round(30 * L.s)), GOLD, 'letter-spacing="3"'),
-  );
-  if (k) parts.push(timeRow(PAD, L.time, w - 2 * PAD, d.kickoff, Math.round(32 * L.s)));
-  const cxA = PAD + L.r + 24;
-  const cxB = w - PAD - L.r - 24;
-  parts.push(
-    crest(cxA, L.crest, L.r, d.a),
-    crest(cxB, L.crest, L.r, d.b),
-    txt(w / 2, L.crest + 32 * L.s, "VS", Math.round((L.r > 160 ? 88 : 100) * L.s), GOLD, 'text-anchor="middle"'),
-  );
-  const nameW = w / 2 - PAD - 24;
-  const A = d.a.name.toUpperCase();
-  const B = d.b.name.toUpperCase();
-  parts.push(
-    txt(PAD, L.name, A, fitSize(A, nameW, Math.round(54 * L.s)), "#ffffff"),
-    txt(w - PAD, L.name, B, fitSize(B, nameW, Math.round(54 * L.s)), "#ffffff", 'text-anchor="end"'),
-    form(PAD + 17 * L.s, L.form, d.a.form, "start", L.s),
-    form(w - PAD - 17 * L.s, L.form, d.b.form, "end", L.s),
-  );
-  const rows: Row[] = [
-    { label: "Power DelDeporte", a: d.a.power, b: d.b.power, fmt: n1, better: "high" },
-    { label: "Goles a favor por partido", a: d.a.gf, b: d.b.gf, fmt: n1, better: "high" },
-    { label: "Goles en contra por partido", a: d.a.ga, b: d.b.ga, fmt: n1, better: "low" },
-    { label: "Victorias", a: d.a.win, b: d.b.win, fmt: pct, better: "high" },
-    { label: "Partidos con más de 2,5 goles", a: d.a.over, b: d.b.over, fmt: pct, better: "none" },
-  ];
-  let y = L.bars;
-  for (const r of rows) {
-    parts.push(bar(w, y, r, L.half, L.s));
-    y += L.step;
-  }
-  return { svg: parts.join("\n"), y };
-}
 
 const open = (w: number, h: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
 
-export function duelPostSvg(d: DuelPayload, logo: string) {
-  const { w, h } = POST;
-  const body = duelBody(w, d, {
-    head: 178,
-    time: 290,
-    crest: 492,
-    r: 145,
-    name: 722,
-    form: 772,
-    bars: 834,
-    step: 86,
-    half: 340,
-    s: 1,
-  });
-  return `${open(w, h)}${background(w, h, d.photo, logo, 40, 720)}
-${body.svg}
-${d.h2h ? txt(w / 2, h - 80, d.h2h, fitSize(d.h2h, w - 2 * PAD, 28), "#ffffff", 'text-anchor="middle"') : ""}
-${txt(w / 2, h - 34, `Últimos ${d.sample} partidos en esta competición · deldeporte.com`, 22, GOLD, 'text-anchor="middle"')}
-</svg>`;
+/**
+ * Fondo inmersivo: el estadio a sangre (o la foto de la noticia) bajo un velo verde oscuro
+ * que se cierra hacia abajo, donde van los datos.
+ */
+function stage(w: number, h: number, pic: string | null, fadeFrom = 0.5) {
+  const bg = pic
+    ? `<image href="${pic}" xlink:href="${pic}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>
+<rect width="${w}" height="${h}" fill="${INK}" fill-opacity="0.5"/>`
+    : `<rect width="${w}" height="${h}" fill="url(#glow)"/>`;
+  return `<defs>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${INK}" stop-opacity="0.55"/>
+    <stop offset="0.18" stop-color="${INK}" stop-opacity="0"/>
+    <stop offset="${fadeFrom}" stop-color="${INK}" stop-opacity="0.15"/>
+    <stop offset="${Math.min(0.95, fadeFrom + 0.2)}" stop-color="${INK}" stop-opacity="0.95"/>
+    <stop offset="1" stop-color="${INK}" stop-opacity="1"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.32" r="0.75">
+    <stop offset="0" stop-color="${GREEN}" stop-opacity="0.45"/>
+    <stop offset="1" stop-color="${GREEN}" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="halo">
+    <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.28"/>
+    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="toL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.35" stop-color="#fff" stop-opacity="1"/></linearGradient>
+  <linearGradient id="toR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.35" stop-color="#fff" stop-opacity="1"/></linearGradient>
+  <linearGradient id="toB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.12" stop-color="#fff" stop-opacity="1"/><stop offset="0.62" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="cutL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.16" stop-color="#fff" stop-opacity="1"/></linearGradient>
+  <linearGradient id="cutR" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.16" stop-color="#fff" stop-opacity="1"/></linearGradient>
+  <linearGradient id="down" x1="0" y1="0" x2="0" y2="1"><stop offset="0.6" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.55"/></filter>
+</defs>
+<rect width="${w}" height="${h}" fill="${INK}"/>
+${bg}
+<rect width="${w}" height="${h}" fill="url(#floor)"/>`;
 }
 
-/** Historia: el texto queda dentro de la zona segura (250 px libres arriba y abajo para la interfaz). */
-export function duelStorySvg(d: DuelPayload, logo: string) {
-  const { w, h } = STORY;
-  const body = duelBody(w, d, {
-    head: 422,
-    time: 535,
-    crest: 760,
-    r: 168,
-    name: 1010,
-    form: 1064,
-    bars: 1128,
-    step: 86,
-    half: 325,
-    s: 1.15,
-  });
-  return `${open(w, h)}${background(w, h, d.photo, logo, 252, 1010)}
-${body.svg}
-${txt(w / 2, 1552, `Últimos ${d.sample} partidos en esta competición`, 22, "#ffffff", 'text-anchor="middle" opacity="0.8"')}
-${d.h2h ? txt(w / 2, 1594, d.h2h, fitSize(d.h2h, w - 2 * PAD, 30), "#ffffff", 'text-anchor="middle"') : ""}
-<rect x="150" y="1610" width="780" height="76" rx="38" fill="${GOLD}"/>
-${txt(w / 2, 1660, "ANÁLISIS COMPLETO EN DELDEPORTE.COM", 28, INK, 'text-anchor="middle"')}
-</svg>`;
+/** Marca arriba: se dibuja al final para que ninguna foto la tape. */
+function brand(w: number, headerY: number, logo: string) {
+  return `<rect x="${PAD - 4}" y="${headerY - 4}" width="100" height="88" rx="12" fill="#ffffff"/>
+<image href="${logo}" xlink:href="${logo}" x="${PAD}" y="${headerY}" width="92" height="80" preserveAspectRatio="xMidYMid meet"/>
+${txt(w - PAD, headerY + 52, "DELDEPORTE.COM", 28, "#ffffff", 'text-anchor="end" letter-spacing="4" filter="url(#sh)"')}`;
 }
 
-type TeamLayout = {
-  crest: number;
-  r: number;
-  big: number;
-  facts: number;
-  factH: number;
-  s: number;
-};
-function teamBody(w: number, t: TeamPayload, L: TeamLayout) {
-  const parts: string[] = [];
-  const cx = PAD + L.r + 12;
-  const x = cx + L.r + 44;
-  const tw = w - x - PAD;
-  const head = `${t.league.name} · DATO DEL DÍA`.toUpperCase();
-  const bs = Math.round(54 * L.s);
-  const hx = x + (t.league.logo ? bs + 16 : 22);
-  const N = t.team.name.toUpperCase();
-  parts.push(
-    crest(cx, L.crest, L.r, t.team),
-    leagueBadge(x, L.crest - L.r * 0.62 - bs * 0.74, bs, t.league.logo),
-    txt(hx, L.crest - L.r * 0.62, head, fitSize(head, w - hx - PAD, Math.round(26 * L.s)), GOLD, 'letter-spacing="3"'),
-    txt(x, L.crest + 22 * L.s, N, fitSize(N, tw, Math.round(64 * L.s)), "#ffffff"),
-    txt(x, L.crest + L.r * 0.66 + 8 * L.s, "RACHA", Math.round(22 * L.s), "#ffffff", 'letter-spacing="3" opacity="0.8"'),
-    form(x + 130 * L.s, L.crest + L.r * 0.66, t.team.form, "start", L.s),
+let maskSeq = 0;
+/** Foto del jugador a sangre en una caja, fundida hacia un lado y hacia abajo. */
+function starPhoto(x: number, y: number, w: number, h: number, photo: string, fade: "left" | "right") {
+  const id = `m${++maskSeq}`;
+  return `<mask id="${id}a" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${fade === "left" ? "toL" : "toR"})"/></mask>
+<mask id="${id}b" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#toB)"/></mask>
+<g mask="url(#${id}b)"><g mask="url(#${id}a)"><image href="${photo}" xlink:href="${photo}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMin slice"/></g></g>`;
+}
+
+/** Pie con autores y licencias de las fotos (obligatorio en las licencias libres). */
+function credits(w: number, y: number, c?: string) {
+  if (!c) return "";
+  const t = c.length > 160 ? c.slice(0, 157) + "…" : c;
+  return `<text x="${PAD}" y="${y}" font-family="${F}" font-size="${Math.max(12, Math.min(16, Math.floor((w - 2 * PAD) / (t.length * 0.55))))}" fill="#ffffff" opacity="0.6">${esc(t)}</text>`;
+}
+
+
+// ── Piezas con la foto de protagonista y poco texto ─────────────────────────
+/** Foto a sangre que se funde hacia abajo con el fondo (sin corte visible). */
+function heroPhoto(x: number, y: number, w: number, h: number, photo: string, fade?: "left" | "right") {
+  const id = `h${++maskSeq}`;
+  const side = fade
+    ? `<mask id="${id}a" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${fade === "left" ? "cutL" : "cutR"})"/></mask>`
+    : "";
+  const img = `<image href="${photo}" xlink:href="${photo}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMin slice"/>`;
+  return `<mask id="${id}b" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#down)"/></mask>
+${side}<g mask="url(#${id}b)">${fade ? `<g mask="url(#${id}a)">${img}</g>` : img}</g>`;
+}
+
+/** Retícula fina dorada en la zona de datos: textura de marca, no compite con el texto. */
+function grid(w: number, y0: number, y1: number) {
+  const lines: string[] = [];
+  for (let x = PAD; x <= w - PAD; x += 82) lines.push(`M${x} ${y0}V${y1}`);
+  for (let y = y0 + 40; y <= y1; y += 82) lines.push(`M0 ${y}H${w}`);
+  return `<path d="${lines.join("")}" stroke="${GOLD}" stroke-opacity="0.09" stroke-width="1.5" fill="none"/>`;
+}
+
+/** Nombre sobre una placa verde DelDeporte (como una etiqueta de transmisión). */
+function namePlate(cx: number, y: number, name: string, size: number, maxW: number) {
+  const N = name.toUpperCase();
+  const fs = fitSize(N, maxW - 60, size);
+  const tw = Math.min(maxW, N.length * fs * 0.66 + 64);
+  return `<rect x="${cx - tw / 2}" y="${y}" width="${tw}" height="${fs * 1.5}" rx="6" fill="${GREEN}"/>
+<rect x="${cx - tw / 2}" y="${y + fs * 1.5 - 6}" width="${tw}" height="6" fill="${GOLD}"/>
+${txt(cx, y + fs * 1.08, N, fs, "#ffffff", 'text-anchor="middle" letter-spacing="1"')}`;
+}
+
+/** Cifra grande y su etiqueta, centradas. */
+function stat(cx: number, y: number, v: string, label: string, size: number, maxW: number) {
+  const L = label.toUpperCase();
+  return `${txt(cx, y, v, fitSize(v, maxW, size), "#ffffff", 'text-anchor="middle" filter="url(#sh)"')}
+${txt(cx, y + size * 0.42, L, fitSize(L, maxW, Math.round(size * 0.24)), GOLD, 'text-anchor="middle" letter-spacing="2"')}`;
+}
+
+function logoOnly(x: number, y: number, logo: string, size = 92) {
+  return `<rect x="${x - 4}" y="${y - 4}" width="${size + 8}" height="${size * 0.87 + 8}" rx="12" fill="#ffffff"/>
+<image href="${logo}" xlink:href="${logo}" x="${x}" y="${y}" width="${size}" height="${size * 0.87}" preserveAspectRatio="xMidYMid meet"/>`;
+}
+
+type TeamL = { hero: number; crest: number; r: number; plate: number; stat: number; foot: number; top: number; cta?: number };
+
+/** Ficha: la estrella a sangre, escudo, nombre en placa y dos cifras. Nada más. */
+function teamCard(w: number, h: number, t: TeamPayload, logo: string, L: TeamL) {
+  const star = t.team.star?.photo ?? null;
+  const s = L.r / 56;
+  const [f1] = t.facts;
+  const out = [
+    stage(w, h, t.stadium ?? t.photo, 0.55),
+    star ? heroPhoto(0, 0, w, L.hero, star) : `<g filter="url(#sh)">${crest(w / 2, L.hero * 0.5, 170, t.team)}</g>`,
+    grid(w, L.crest, h),
+    `<g filter="url(#sh)">${crest(w / 2, L.crest, L.r, t.team)}</g>`,
+    namePlate(w / 2, L.plate, t.team.name, Math.round(50 * s), w - 2 * PAD),
+    stat(w * 0.28, L.stat, t.big, t.bigLabel, Math.round(118 * s), w * 0.42),
+    f1 ? stat(w * 0.72, L.stat, f1[0], f1[1], Math.round(118 * s), w * 0.42) : "",
+    `<line x1="${w / 2}" y1="${L.stat - 90 * s}" x2="${w / 2}" y2="${L.stat + 50 * s}" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2"/>`,
+  ];
+  if (L.cta) out.push(`<rect x="190" y="${L.cta}" width="700" height="58" rx="29" fill="${GOLD}"/>`, txt(w / 2, L.cta + 39, "MÁS DATOS EN DELDEPORTE.COM", 26, INK, 'text-anchor="middle" letter-spacing="1"'));
+  out.push(
+    credits(w, L.foot, [t.credits, L.cta ? "" : "deldeporte.com/analytics"].filter(Boolean).join(" · ")),
+    logoOnly(PAD, L.top, logo),
+    leagueBadge(w - PAD - 74, L.top + 4, 74, t.league.logo),
   );
-  parts.push(txt(PAD, L.big, t.big, fitSize(t.big, w - 2 * PAD, Math.round(240 * L.s)), GOLD, 'letter-spacing="-3"'));
-  const Lb = t.bigLabel.toUpperCase();
-  parts.push(txt(PAD, L.big + 72 * L.s, Lb, fitSize(Lb, w - 2 * PAD, Math.round(38 * L.s)), "#ffffff", 'letter-spacing="2"'));
-  const colW = (w - 2 * PAD + 20) / Math.max(1, t.facts.length);
-  t.facts.forEach(([v, l], i) => {
-    const fx = PAD + i * colW;
-    parts.push(
-      `<rect x="${fx}" y="${L.facts}" width="${colW - 20}" height="${L.factH}" rx="16" fill="#ffffff" fill-opacity="0.08" stroke="${GREEN}" stroke-opacity="0.7"/>`,
-      txt(fx + 26, L.facts + L.factH * 0.5, v, fitSize(v, colW - 70, Math.round(64 * L.s)), "#ffffff"),
-      txt(fx + 26, L.facts + L.factH * 0.8, l.toUpperCase(), fitSize(l.toUpperCase(), colW - 66, Math.round(20 * L.s)), GOLD, 'letter-spacing="1"'),
-    );
-  });
-  return { svg: parts.join("\n"), y: L.facts + L.factH };
+  return `${open(w, h)}${out.join("\n")}\n</svg>`;
 }
 
 export function teamPostSvg(t: TeamPayload, logo: string) {
-  const { w, h } = POST;
-  const body = teamBody(w, t, { crest: 545, r: 150, big: 925, facts: 1040, factH: 175, s: 1 });
-  return `${open(w, h)}${background(w, h, t.photo, logo, 40, 760)}
-${body.svg}
-${txt(PAD, h - 44, t.note, fitSize(t.note, w - 2 * PAD, 22), "#ffffff", 'opacity="0.8"')}
-</svg>`;
+  return teamCard(POST.w, POST.h, t, logo, { hero: 1080, crest: 930, r: 56, plate: 1005, stat: 1215, foot: 1326, top: 40 });
 }
 
+/** Historia: todo el texto entre los 250 px de arriba y de abajo que tapa la interfaz. */
 export function teamStorySvg(t: TeamPayload, logo: string) {
-  const { w, h } = STORY;
-  const body = teamBody(w, t, { crest: 870, r: 182, big: 1262, facts: 1385, factH: 178, s: 1.12 });
-  return `${open(w, h)}${background(w, h, t.photo, logo, 252, 1100)}
-${body.svg}
-${txt(PAD, body.y + 36, t.note, fitSize(t.note, w - 2 * PAD, 22), "#ffffff", 'opacity="0.8"')}
-<rect x="150" y="1612" width="780" height="76" rx="38" fill="${GOLD}"/>
-${txt(w / 2, 1662, "MÁS DATOS EN DELDEPORTE.COM", 30, INK, 'text-anchor="middle"')}
-</svg>`;
+  return teamCard(STORY.w, STORY.h, t, logo, { hero: 1400, crest: 1120, r: 66, plate: 1206, stat: 1430, foot: 1666, top: 260, cta: 1566 });
+}
+
+type DuelL = { hero: [number, number]; box: number; crest: number; r: number; name: number; times: number; rows: number; step: number; foot: number; top: number; cta?: number };
+
+/** Cara a cara: las dos estrellas, escudos con VS, la hora y tres cifras clave. */
+function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) {
+  const k = kickoffTimes(d.kickoff);
+  const s = L.r / 80;
+  const half = w / 2;
+  const [y0, y1] = L.hero;
+  const out = [stage(w, h, d.stadium ?? d.photo, 0.55)];
+  if (d.a.star?.photo) out.push(heroPhoto(0, y0, half + 50, y1 - y0, d.a.star.photo, "right"));
+  if (d.b.star?.photo) out.push(heroPhoto(half - 50, y0, half + 50, y1 - y0, d.b.star.photo, "left"));
+  const bs = 66;
+  out.push(
+    grid(w, L.box, h),
+    // Marco con un hueco arriba para el logotipo de la competición.
+    `<path d="M${half - bs} ${L.box}H${PAD + 20}Q${PAD} ${L.box} ${PAD} ${L.box + 20}V${L.rows + L.step * 2 + 30 * s}M${half + bs} ${L.box}H${w - PAD - 20}Q${w - PAD} ${L.box} ${w - PAD} ${L.box + 20}V${L.rows + L.step * 2 + 30 * s}" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2" fill="none"/>`,
+    leagueBadge(half - bs / 2 - 4, L.box - bs / 2, bs, d.league.logo),
+    `<g filter="url(#sh)">${crest(PAD + 60 + L.r, L.crest, L.r, d.a)}${crest(w - PAD - 60 - L.r, L.crest, L.r, d.b)}</g>`,
+    txt(half, L.crest + 10 * s, "VS", Math.round(96 * s), GOLD, 'text-anchor="middle" filter="url(#sh)"'),
+  );
+  if (k) out.push(txt(half, L.crest + 62 * s, k.day === "HOY" ? "HOY" : k.day, Math.round(30 * s), "#ffffff", 'text-anchor="middle" letter-spacing="3"'));
+  const nameW = half - PAD - 40;
+  const A = d.a.name.toUpperCase();
+  const B = d.b.name.toUpperCase();
+  out.push(
+    txt(PAD + 60 + L.r, L.name, A, fitSize(A, nameW, Math.round(34 * s)), "#ffffff", 'text-anchor="middle"'),
+    txt(w - PAD - 60 - L.r, L.name, B, fitSize(B, nameW, Math.round(34 * s)), "#ffffff", 'text-anchor="middle"'),
+  );
+  if (k) {
+    const line = k.times.map((t) => `${t.label} ${t.time}`).join("   ·   ");
+    out.push(txt(half, L.times, line, fitSize(line, w - 2 * PAD - 40, Math.round(24 * s)), GOLD, 'text-anchor="middle" letter-spacing="1"'));
+  }
+  const rows: [string, string, string, boolean | null][] = [
+    ["Power DelDeporte", n1(d.a.power), n1(d.b.power), d.a.power === d.b.power ? null : d.a.power > d.b.power],
+    ["Goles por partido", n1(d.a.gf), n1(d.b.gf), d.a.gf === d.b.gf ? null : d.a.gf > d.b.gf],
+    ["Victorias", pct(d.a.win), pct(d.b.win), d.a.win === d.b.win ? null : d.a.win > d.b.win],
+  ];
+  rows.forEach(([label, a, b, aBest], i) => {
+    const y = L.rows + i * L.step;
+    out.push(
+      txt(half - 250 * s, y, a, Math.round(34 * s), aBest === true ? GOLD : "#ffffff", 'text-anchor="middle"'),
+      txt(half, y - 6 * s, label.toUpperCase(), Math.round(20 * s), "#ffffff", 'text-anchor="middle" letter-spacing="3" opacity="0.8"'),
+      txt(half + 250 * s, y, b, Math.round(34 * s), aBest === false ? GOLD : "#ffffff", 'text-anchor="middle"'),
+    );
+  });
+  if (L.cta) out.push(`<rect x="190" y="${L.cta}" width="700" height="58" rx="29" fill="${GOLD}"/>`, txt(half, L.cta + 39, "ANÁLISIS COMPLETO EN DELDEPORTE.COM", 24, INK, 'text-anchor="middle" letter-spacing="1"'));
+  const foot = [d.credits, L.cta ? "" : "deldeporte.com/analytics"].filter(Boolean).join(" · ");
+  out.push(credits(w, L.foot, foot), logoOnly(PAD, L.top, logo));
+  return `${open(w, h)}${out.join("\n")}\n</svg>`;
+}
+
+export function duelPostSvg(d: DuelPayload, logo: string) {
+  return duelCard(POST.w, POST.h, d, logo, { hero: [0, 940], box: 840, crest: 962, r: 80, name: 1090, times: 1136, rows: 1196, step: 46, foot: 1330, top: 40 });
+}
+
+export function duelStorySvg(d: DuelPayload, logo: string) {
+  return duelCard(STORY.w, STORY.h, d, logo, { hero: [0, 1200], box: 1060, crest: 1192, r: 90, name: 1336, times: 1386, rows: 1452, step: 56, foot: 1666, top: 260, cta: 1598 });
 }
 
 export const WIDE = { w: 1200, h: 675 } as const;
@@ -463,17 +446,18 @@ export const WIDE = { w: 1200, h: 675 } as const;
 export function duelWideSvg(d: DuelPayload, logo: string) {
   const { w, h } = WIDE;
   const k = kickoffTimes(d.kickoff, 0);
-  const head = `${d.league.name} · PREVIA EN DATOS${k ? ` · ${k.day}` : ""}`.toUpperCase();
   const A = d.a.name.toUpperCase();
   const B = d.b.name.toUpperCase();
-  return `${open(w, h)}${background(w, h, d.photo, logo, 40)}
-${leagueBadge(64, h - 405, 54, d.league.logo)}
-${txt(d.league.logo ? 134 : 88, h - 368, head, fitSize(head, w - 200, 26), GOLD, 'letter-spacing="3"')}
+  return `${open(w, h)}${stage(w, h, d.stadium ?? d.photo, 0.45)}
+${d.a.star?.photo ? heroPhoto(0, 0, w / 2 + 90, h - 110, d.a.star.photo, "right") : ""}${d.b.star?.photo ? heroPhoto(w / 2 - 90, 0, w / 2 + 90, h - 110, d.b.star.photo, "left") : ""}
+${leagueBadge(64, 150, 50, d.league.logo)}
 ${crest(170, h - 262, 60, d.a)}${crest(w - 170, h - 262, 60, d.b)}
-${txt(w / 2, h - 240, "VS", 72, GOLD, 'text-anchor="middle"')}
+${txt(w / 2, h - 240, "VS", 72, GOLD, 'text-anchor="middle" filter="url(#sh)"')}
+${k ? txt(w / 2, h - 196, k.day, 26, "#ffffff", 'text-anchor="middle" letter-spacing="3" filter="url(#sh)"') : ""}
 ${txt(64, h - 160, A, fitSize(A, 470, 42), "#ffffff")}
 ${txt(w - 64, h - 160, B, fitSize(B, 470, 42), "#ffffff", 'text-anchor="end"')}
 ${timeRow(64, h - 50, w - 128, d.kickoff, 24)}
+${brand(w, 40, logo)}
 </svg>`;
 }
 

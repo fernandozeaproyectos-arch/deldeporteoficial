@@ -221,6 +221,11 @@ export async function duelCandidate(
       h && h.sample
         ? `Últimos ${h.sample} duelos: ${f.home_team_name} ${h.wins} · ${f.away_team_name} ${h.losses}${h.draws ? ` · ${h.draws} empates` : ""}`
         : null;
+    // Jugador estrella de cada equipo y estadio del local (fotos libres con autor y licencia).
+    const { teamVisual, photoCredits } = await import("@/lib/football-photos.server");
+    const [va, vb] = await Promise.all([teamVisual(f.home_team_name), teamVisual(f.away_team_name)]);
+    a.star = va.star ? { name: va.star.name, photo: va.star.url } : null;
+    b.star = vb.star ? { name: vb.star.name, photo: vb.star.url } : null;
     const payload: DuelPayload = {
       kind: "duelo",
       league: { id: f.league_id, name: leagueName(f.league_id), logo: leagueLogoUrl(f.league_id) },
@@ -230,6 +235,8 @@ export async function duelCandidate(
       h2h,
       sample: Math.min(an.a.summary.sample, an.b.summary.sample),
       photo: await photoFor([f.home_team_name, f.away_team_name]),
+      stadium: va.stadium?.url ?? null,
+      credits: photoCredits([va.star, vb.star, va.stadium]),
     };
     return {
       key: `duelo:${f.fixture_id}`,
@@ -317,10 +324,12 @@ export async function teamCandidate(
     const best = pickByDay(facts, `${day}:${t.name}`, 3);
     if (!best) continue;
     const n1 = (n: number) => n.toFixed(1).replace(".", ",");
+    const { teamVisual, photoCredits } = await import("@/lib/football-photos.server");
+    const visual = await teamVisual(t.name);
     const payload: TeamPayload = {
       kind: "ficha",
       league: { id: t.league, name: lname, logo: leagueLogoUrl(t.league) },
-      team: me,
+      team: { ...me, star: visual.star ? { name: visual.star.name, photo: visual.star.url } : null },
       big: best.big,
       bigLabel: best.label,
       facts: [
@@ -333,6 +342,8 @@ export async function teamCandidate(
           ? `Simulación de ${Number(base.outlook.runs).toLocaleString("es-ES")} temporadas con datos al ${String(base.outlook.asOf).split("-").reverse().join("/")} · deldeporte.com`
           : `Últimos ${s.sample} partidos de liga · Datos: deldeporte.com/analytics`,
       photo: await photoFor([t.name.replace(/^(FC|CF|Club)\s+/i, "")]),
+      stadium: visual.stadium?.url ?? null,
+      credits: photoCredits([visual.star, visual.stadium]),
     };
     return {
       key: `ficha:${t.league}:${t.id}:${day}`,
@@ -469,6 +480,21 @@ export async function publishCard(token: string, c: CardCandidate) {
   }
 }
 
+/** Quita del pie los créditos de las fotos que no se pudieron descargar. */
+function keepCredits(credits: string | undefined, missing: string[]) {
+  if (!credits) return credits;
+  const gone = missing.filter(Boolean);
+  if (!gone.length) return credits;
+  const parts = credits.replace(/^Fotos: /, "").replace(/ \/ Wikimedia Commons$/, "").split(" · ").reduce<string[]>((acc, x) => {
+    // Cada crédito es «Nombre — Autor · Licencia»: se vuelven a unir las piezas partidas.
+    if (x.includes(" — ") || !acc.length) acc.push(x);
+    else acc[acc.length - 1] += " · " + x;
+    return acc;
+  }, []);
+  const keep = parts.filter((c, i) => !gone.some((g) => (g === "estadio" ? i === parts.length - 1 && !parts[i]!.startsWith("★") : c.startsWith(g + " — "))));
+  return keep.length ? "Fotos: " + keep.join(" · ") + " / Wikimedia Commons" : "";
+}
+
 /** Convierte las fotos y escudos en data URLs para que el CDN pueda rasterizar el SVG. */
 export async function embedImages(p: CardPayload): Promise<CardPayload> {
   const { fetchAsDataUrl } = await import("@/lib/ig-cover.server");
@@ -492,13 +518,34 @@ export async function embedImages(p: CardPayload): Promise<CardPayload> {
     }
   };
   const league = { ...p.league, logo: await png(p.league.logo ?? leagueLogoUrl(p.league.id)) };
-  if (p.kind === "duelo")
+  const stadium = p.stadium ? await fetchAsDataUrl(p.stadium, "cover", 1080, 1920).catch(() => null) : null;
+  // La foto del jugador conserva la parte de arriba (la cara) al recortar.
+  const star = async (st?: { name: string; photo: string | null } | null, w = 760, h = 820) => {
+    if (!st?.photo) return null;
+    if (st.photo.startsWith("data:")) return st;
+    const photo = await fetchAsDataUrl(st.photo, "cover", w, h, 0.25).catch(() => null);
+    return photo ? { ...st, photo } : null;
+  };
+  // Sin foto del jugador, el crédito no debe nombrarlo.
+  if (p.kind === "duelo") {
+    const [sa, sb] = await Promise.all([star(p.a.star, 600, 640), star(p.b.star, 600, 640)]);
     return {
       ...p,
       photo,
+      stadium,
       league,
-      a: { ...p.a, crest: await png(p.a.crest) },
-      b: { ...p.b, crest: await png(p.b.crest) },
+      a: { ...p.a, star: sa, crest: await png(p.a.crest) },
+      b: { ...p.b, star: sb, crest: await png(p.b.crest) },
+      credits: keepCredits(p.credits, [p.a.star && !sa ? p.a.star.name : "", p.b.star && !sb ? p.b.star.name : "", p.stadium && !stadium ? "estadio" : ""]),
     };
-  return { ...p, photo, league, team: { ...p.team, crest: await png(p.team.crest) } };
+  }
+  const st = await star(p.team.star);
+  return {
+    ...p,
+    photo,
+    stadium,
+    league,
+    team: { ...p.team, star: st, crest: await png(p.team.crest) },
+    credits: keepCredits(p.credits, [p.team.star && !st ? p.team.star.name : "", p.stadium && !stadium ? "estadio" : ""]),
+  };
 }
