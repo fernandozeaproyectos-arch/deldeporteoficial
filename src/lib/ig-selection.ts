@@ -100,6 +100,19 @@ export const POPULARITY: Group[] = [
       "monterrey",
       "clasico nacional",
       "clasico joven",
+      "toluca",
+      "leon",
+      "pachuca",
+      "santos laguna",
+      "atlas",
+      "tijuana",
+      "xolos",
+      "necaxa",
+      "puebla",
+      "mazatlan",
+      "juarez",
+      "queretaro",
+      "san luis",
       "santiago gimenez",
       "raul jimenez",
       "edson alvarez",
@@ -140,6 +153,63 @@ export const POPULARITY: Group[] = [
       "napoli",
       "aston villa",
       "tottenham",
+    ),
+  },
+  {
+    // Las cinco grandes ligas de Europa: cualquier club de LaLiga, Premier, Serie A, Bundesliga o Ligue 1.
+    label: "Cinco grandes ligas",
+    points: 5,
+    names: w(
+      "laliga",
+      "la liga",
+      "liga espanola",
+      "premier league",
+      "serie a",
+      "calcio",
+      "bundesliga",
+      "ligue 1",
+      "sevilla",
+      "betis",
+      "real sociedad",
+      "athletic",
+      "athletic club",
+      "valencia",
+      "girona",
+      "osasuna",
+      "celta",
+      "mallorca",
+      "rayo vallecano",
+      "getafe",
+      "espanyol",
+      "alaves",
+      "newcastle",
+      "west ham",
+      "brighton",
+      "everton",
+      "nottingham forest",
+      "fulham",
+      "brentford",
+      "crystal palace",
+      "wolves",
+      "bournemouth",
+      "lazio",
+      "fiorentina",
+      "bologna",
+      "torino",
+      "genoa",
+      "leipzig",
+      "stuttgart",
+      "eintracht",
+      "frankfurt",
+      "wolfsburg",
+      "gladbach",
+      "monaco",
+      "marsella",
+      "marseille",
+      "lyon",
+      "lille",
+      "niza",
+      "lens",
     ),
   },
   {
@@ -229,8 +299,12 @@ export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
   const rumor = RUMOR_RX.test(text);
   const original = !!row.is_original;
   const verified = /(^|·\s*)(verificado|fuente unica)\b/i.test(String(row.source ?? ""));
+  const priority = POPULARITY.some((g) => g.names.some((rx) => rx.test(p))) ||
+    (nflPhase(now).phase !== "fuera" && NFL_RX.test(p));
   let blocked: string | null = null;
-  if (hours > IG_WINDOW_HOURS) blocked = `Publicada hace más de ${IG_WINDOW_HOURS} h`;
+  if (!priority && row.content_origin !== "correspondent")
+    blocked = "Fuera de las prioridades (ni equipo, figura, liga top, México ni NFL)";
+  else if (hours > IG_WINDOW_HOURS) blocked = `Publicada hace más de ${IG_WINDOW_HOURS} h`;
   else if (type === "opinion" || type === "columna") blocked = "Es opinión";
   else if (!original && !verified) blocked = "Importada sin verificar";
   else if (rumor && !sourceName(row.source)) blocked = "Rumor sin medio que lo firme";
@@ -245,7 +319,7 @@ export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
 export function igTier(row: Pick<IgCandidate, "title" | "excerpt">, now = Date.now()): number {
   if (nflPhase(now).phase === "fuera") return 0;
   const p = plain(`${row.title ?? ""} ${row.excerpt ?? ""}`);
-  if (NFL_RX.test(p)) return 1;
+  if (NFL_RX.test(p) && !POPULARITY.slice(0, 4).some((g) => g.names.some((rx) => rx.test(p)))) return 1;
   return POPULARITY.some((g) => g.names.some((rx) => rx.test(p))) ? 2 : 0;
 }
 

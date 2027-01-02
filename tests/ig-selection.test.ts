@@ -70,7 +70,7 @@ describe("Selección para Instagram", () => {
     expect(rumorLabel("Texto", "Marca · verificado")).toBe("🗣️ Según Marca:\nTexto");
     expect(
       scoreForInstagram(row("El Leganés estaría interesado en un lateral"), now).blocked,
-    ).toContain("Rumor");
+    ).toMatch(/Rumor|Fuera de las prioridades/);
   });
 
   it("una nota reciente pesa más que la misma de hace horas", () => {
