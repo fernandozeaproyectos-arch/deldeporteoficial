@@ -47,9 +47,21 @@ export function nameVariants(name: string) {
   return [...out].filter((v) => v.length > 2);
 }
 
+type Meta = { credit: string; date: string; about: string };
+
+/** Fotos de selección nacional o de torneos de selecciones: nunca valen para un club. */
+const NATIONAL_RX =
+  /\b(national (football )?team|seleccion|selecao|selection nationale|nationalmannschaft|nazionale|equipe de france|world cup|copa (mundial|del mundo|america)|mundial \d{4}|fifa \d{4}|uefa euro|euro 20\d\d|nations league|olympic|juegos olimpicos|(spain|portugal|france|england|germany|brazil|argentina|italy|netherlands|belgium|croatia|uruguay|mexico|colombia|norway|morocco) (vs|v|-) )/;
+
+/** La foto es del jugador con este club: el club aparece en el nombre, las categorías o la descripción. */
+export function photoFitsClub(about: string, clubNames: string[]) {
+  if (NATIONAL_RX.test(about)) return false;
+  return clubNames.some((n) => n.length > 3 && about.includes(n));
+}
+
 /** Autor y licencia de cada archivo de Commons (solo licencias libres). */
 async function licensed(files: string[]) {
-  const meta = new Map<string, { credit: string; date: string }>();
+  const meta = new Map<string, Meta>();
   if (!files.length) return meta;
   const r = await fetch(
     "https://commons.wikimedia.org/w/api.php?" +
@@ -59,6 +71,7 @@ async function licensed(files: string[]) {
         formatversion: "2",
         prop: "imageinfo",
         iiprop: "extmetadata",
+        iiextmetadatafilter: "LicenseShortName|Artist|DateTimeOriginal|Categories|ImageDescription|ObjectName",
         titles: files.map((f) => "File:" + f).join("|"),
       }),
     { headers: { "user-agent": HEADERS["user-agent"] }, signal: AbortSignal.timeout(10_000) },
@@ -70,9 +83,22 @@ async function licensed(files: string[]) {
     if (!m || !license || /fair use|non-free/i.test(license)) continue;
     const author = stripTags(m.Artist?.value).slice(0, 50) || "Wikimedia Commons";
     const date = (stripTags(m.DateTimeOriginal?.value).match(/\d{4}-\d{2}(-\d{2})?/) ?? [""])[0];
-    meta.set(String(p.title).slice(5), { credit: `${author} · ${license}`, date });
+    const title = String(p.title).slice(5);
+    const about = plain([title, stripTags(m.Categories?.value), stripTags(m.ImageDescription?.value), stripTags(m.ObjectName?.value)].join(" "));
+    meta.set(title, { credit: `${author} · ${license}`, date, about });
   }
   return meta;
+}
+
+/** Archivos de imagen de Commons que responden a una búsqueda (máx. 6). */
+async function commonsSearch(q: string): Promise<string[]> {
+  const r = await fetch(
+    "https://commons.wikimedia.org/w/api.php?" +
+      new URLSearchParams({ action: "query", format: "json", formatversion: "2", list: "search", srnamespace: "6", srlimit: "6", srsearch: `${q} filetype:bitmap` }),
+    { headers: { "user-agent": HEADERS["user-agent"] }, signal: AbortSignal.timeout(10_000) },
+  );
+  if (!r.ok) return [];
+  return (((await r.json()) as any).query?.search ?? []).map((x: any) => String(x.title).slice(5)).filter((t: string) => /\.(jpe?g|png|webp)$/i.test(t));
 }
 
 async function lookup(name: string): Promise<TeamVisual> {
@@ -109,28 +135,43 @@ async function lookup(name: string): Promise<TeamVisual> {
       SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
     } ORDER BY DESC(?links) LIMIT 6`,
   );
-  // Solo una foto hecha desde que llegó al club (o con el club en el nombre del archivo):
-  // así no sale con la camiseta de su equipo anterior.
-  const token = plain(name).replace(/\b(fc|cf|club|cd|deportivo)\b/g, "").trim().split(/\s+/)[0] ?? "";
+  // Solo una foto con la camiseta de ESTE club: el club tiene que aparecer en el archivo
+  // (nombre, categorías o descripción) y no puede ser de una selección nacional.
+  const clubNames = nameVariants(name).map((v) => plain(v).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim());
   const venueFile = venueRow ? fileOf(venueRow.vimg.value) : "";
-  const meta = await licensed([...players.map((p) => fileOf(p.img.value)), venueFile].filter(Boolean)).catch(
-    () => new Map<string, { credit: string; date: string }>(),
-  );
+  const meta = await licensed([...players.map((p) => fileOf(p.img.value)), venueFile].filter(Boolean)).catch(() => new Map<string, Meta>());
   const photo = (file: string, label: string, width: number): FreePhoto | null => {
     const m = file ? meta.get(file) : undefined;
     return m
       ? { name: label, url: commonsThumb(file, width), page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replace(/ /g, "_"))}`, credit: m.credit }
       : null;
   };
-  const star = players.find((p) => {
+  let star: FreePhoto | null = null;
+  for (const p of players) {
     const file = fileOf(p.img.value);
     const m = meta.get(file);
-    if (!m) return false;
-    const since = String(p.start?.value ?? "").slice(0, 7);
-    return (token.length > 3 && plain(file).includes(token)) || (!!m.date && !!since && m.date.slice(0, 7) >= since);
-  });
+    if (m && photoFitsClub(m.about, clubNames)) {
+      star = photo(file, String(p.playerLabel?.value ?? ""), 1200);
+      break;
+    }
+  }
+  // Si la foto principal de Wikidata no es con el club, se busca en Commons una del jugador con el club.
+  for (const p of players.slice(0, 4)) {
+    if (star) break;
+    const label = String(p.playerLabel?.value ?? "");
+    const files = await commonsSearch(`"${label}" ${nameVariants(name)[1] ?? name}`).catch(() => [] as string[]);
+    const found = await licensed(files).catch(() => new Map<string, Meta>());
+    for (const f of files) {
+      const m = found.get(f);
+      if (m && photoFitsClub(m.about, clubNames) && plain(m.about).includes(plain(label).split(" ").pop() ?? "")) {
+        meta.set(f, m);
+        star = photo(f, label, 1200);
+        break;
+      }
+    }
+  }
   return {
-    star: star ? photo(fileOf(star.img.value), String(star.playerLabel?.value ?? ""), 1200) : null,
+    star,
     stadium: venueFile ? photo(venueFile, String(venueRow.venueLabel?.value ?? ""), 1600) : null,
   };
 }

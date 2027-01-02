@@ -1,0 +1,20 @@
+import { expect, test } from "bun:test";
+import { photoFitsClub, nameVariants } from "../src/lib/football-photos.server";
+import { plain } from "../src/lib/ig-selection";
+
+const names = (n: string) => nameVariants(n).map((v) => plain(v).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim());
+
+test("foto con la camiseta de la selección: no vale para el club", () => {
+  expect(photoFitsClub(plain("Kylian Mbappé France national football team 2026 Real Madrid"), names("Real Madrid"))).toBe(false);
+  expect(photoFitsClub(plain("Cristiano Ronaldo Portugal vs Spain 2018 FIFA World Cup"), names("Real Madrid"))).toBe(false);
+  expect(photoFitsClub(plain("Vinicius Junior Seleção Brasileira"), names("Real Madrid"))).toBe(false);
+});
+
+test("foto sin el club en el archivo: no vale", () => {
+  expect(photoFitsClub(plain("Jude Bellingham 2023.jpg Footballers from Birmingham"), names("Real Madrid"))).toBe(false);
+});
+
+test("foto del jugador con su club: vale", () => {
+  expect(photoFitsClub(plain("Jude Bellingham Real Madrid 2024.jpg Real Madrid CF players"), names("Real Madrid"))).toBe(true);
+  expect(photoFitsClub(plain("Lamine Yamal FC Barcelona vs Girona 2025"), names("Barcelona"))).toBe(true);
+});
