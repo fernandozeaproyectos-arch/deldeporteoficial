@@ -803,6 +803,9 @@ function Uploader({
         </Panel>
 
         <Panel title="Texto y hashtags">
+          <p className="text-xs text-muted-foreground">
+            Cada reel de Instagram menciona a <b>@elkelbys</b> y le envía la invitación de colaboración automáticamente.
+          </p>
           <Field label="Hashtags para todos los vídeos">
             <input value={tags} onChange={(e) => setTags(e.target.value)} className="inp" />
           </Field>

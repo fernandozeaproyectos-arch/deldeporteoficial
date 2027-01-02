@@ -180,6 +180,21 @@ export function cleanHandles(list?: string[]) {
     .slice(0, 3);
 }
 
+/** Corresponsal que firma los vídeos de la carga masiva: se menciona y se invita como colaborador. */
+export const STUDIO_CREDIT = "elkelbys";
+
+/**
+ * Reels de la carga masiva: el texto menciona a @elkelbys y su cuenta recibe la invitación
+ * de colaboración (Instagram admite hasta 3 colaboradores). Historias y otras redes no cambian.
+ */
+export function withStudioCredit<T extends { collaborators?: string[] }>(kind: Kind, caption: string, options: T) {
+  if (kind !== "reel") return { caption, options };
+  const tag = `@${STUDIO_CREDIT}`;
+  const text = new RegExp(`@${STUDIO_CREDIT}\\b`, "i").test(caption) ? caption : `${caption.trimEnd()}\n\n🎥 ${tag}`;
+  const list = cleanHandles([STUDIO_CREDIT, ...(options.collaborators ?? []).filter((h) => h.replace(/^@+/, "").toLowerCase() !== STUDIO_CREDIT)]);
+  return { caption: text, options: { ...options, collaborators: list } };
+}
+
 /** Métricas que Instagram admite por tipo de publicación (pedir una no válida rompe la petición). */
 export function igMediaMetrics(productType?: string | null) {
   if (productType === "REELS")

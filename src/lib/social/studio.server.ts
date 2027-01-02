@@ -2,7 +2,7 @@
 // Social Media Studio: lotes de vídeos programados automáticamente en la cola
 // social_posts (la misma que publica el proceso de cada minuto). Solo servidor.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { KINDS, validateDraft, type Draft, type MediaRef } from "./core";
+import { KINDS, validateDraft, withStudioCredit, type Draft, type MediaRef } from "./core";
 import { insertInto, reorder, slots, type Plan } from "./studio";
 
 const db = supabaseAdmin as any;
@@ -93,12 +93,12 @@ export async function scheduleBatch(input: {
   // Cada vídeo debe ser válido para cada red antes de guardar nada.
   for (const [i, it] of input.items.entries())
     for (const t of input.targets.filter((t) => wanted(t, it))) {
-      const caption = it.captions?.[KINDS[t.kind].platform] ?? it.caption;
+      const credited = withStudioCredit(t.kind, it.captions?.[KINDS[t.kind].platform] ?? it.caption, t.options);
       const errors = validateDraft({
         kind: t.kind,
-        caption,
+        caption: credited.caption,
         media: [it.media],
-        options: t.options,
+        options: credited.options,
       });
       if (errors.length)
         throw Error(`Vídeo ${i + 1} (${KINDS[t.kind].label}): ${errors.join(". ")}`);
@@ -169,12 +169,14 @@ export async function scheduleBatch(input: {
 
   const rows = input.items.flatMap((it, i) => {
     const group = crypto.randomUUID();
-    return input.targets.filter((t) => wanted(t, it)).map((t) => ({
+    return input.targets.filter((t) => wanted(t, it)).map((t) => {
+      const credited = withStudioCredit(t.kind, it.captions?.[KINDS[t.kind].platform] ?? it.caption, t.options);
+      return {
       platform: KINDS[t.kind].platform,
       kind: t.kind,
-      caption: it.captions?.[KINDS[t.kind].platform] ?? it.caption,
+      caption: credited.caption,
       media: [it.media],
-      options: t.options,
+      options: credited.options,
       status: "scheduled",
       scheduled_at: new Date(dates[i]).toISOString(),
       bureau: input.bureau,
@@ -185,7 +187,8 @@ export async function scheduleBatch(input: {
       file_hash: it.hash ?? null,
       duration_s: it.duration ?? null,
       ...(input.immediate ? { priority: true } : {}),
-    }));
+      };
+    });
   });
   const ids: string[] = [];
   for (let i = 0; i < rows.length; i += 200) {
@@ -317,7 +320,7 @@ export async function bulkEdit(input: {
   const { withHashtags } = await import("./studio");
   const r = await db
     .from("social_posts")
-    .select("id,platform,caption,group_id")
+    .select("id,platform,kind,caption,group_id")
     .in("group_id", input.groupIds)
     .eq("status", "scheduled")
     .limit(2000);
@@ -328,6 +331,8 @@ export async function bulkEdit(input: {
     const patch: Record<string, unknown> = {};
     let caption = input.caption ?? p.caption;
     if (input.appendHashtags?.length) caption = withHashtags(caption, input.appendHashtags);
+    // Al editar, la mención a @elkelbys se conserva en los reels.
+    caption = withStudioCredit(p.kind, caption, {}).caption;
     if (caption !== p.caption) patch.caption = caption.slice(0, 2200);
     if (input.scheduledAt && input.groupIds.length === 1)
       patch.scheduled_at = new Date(input.scheduledAt).toISOString();
@@ -393,7 +398,8 @@ export async function editGroup(input: {
     const patch: Record<string, unknown> = {};
     if (input.title !== undefined) patch.title = input.title.trim().slice(0, 200) || null;
     const c = input.captions?.[p.platform as "instagram" | "tiktok"];
-    if (c !== undefined && c !== p.caption) patch.caption = c.slice(0, p.platform === "tiktok" ? 2200 : 2200);
+    const credited = c === undefined ? undefined : withStudioCredit(p.kind, c, {}).caption;
+    if (credited !== undefined && credited !== p.caption) patch.caption = credited.slice(0, 2200);
     if (input.video) {
       if (p.kind === "story" && !wanted({ kind: "story" }, { duration: input.video.duration ?? null })) {
         const w = await db.from("social_posts").update({ status: "cancelled", updated_at: now }).eq("id", p.id);
