@@ -208,7 +208,9 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   for (const p of players.slice(0, 4)) {
     if (star) break;
     const label = String(p.playerLabel?.value ?? "");
-    const files = await commonsSearch(`"${label}" ${nameVariants(name)[1] ?? name}`).catch(() => [] as string[]);
+    const q = `"${label}" ${nameVariants(name)[1] ?? name}`;
+    const files = await commonsSearch(q).catch((e) => { note(`Commons búsqueda «${q}» falló: ${(e as Error).message}`); return [] as string[]; });
+    note(`Commons búsqueda «${q}»: ${files.length} archivos`);
     const found = await licensed(files).catch(() => new Map<string, Meta>());
     for (const f of files) {
       const m = found.get(f);
@@ -238,7 +240,9 @@ export const CROWD_RX = /\b(crowd|fans|supporters|match|matchday|vs\.?|v\.|derby
 
 /** Foto libre del estadio con público: busca en Commons y exige el nombre del estadio y señales de partido. */
 async function crowdedVenue(venue: string): Promise<FreePhoto | null> {
-  const files = await commonsSearch(`"${venue}" crowd OR fans OR match OR derby`).catch(() => [] as string[]);
+  const q = `"${venue}" crowd OR fans OR match OR derby`;
+  const files = await commonsSearch(q).catch((e) => { note(`Commons búsqueda «${q}» falló: ${(e as Error).message}`); return [] as string[]; });
+  note(`Commons búsqueda «${q}»: ${files.join(" | ") || "nada"}`);
   if (!files.length) return null;
   const meta = await licensed(files).catch(() => new Map<string, Meta>());
   const key = plain(venue).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3);
@@ -327,6 +331,18 @@ export async function traceTeamVisual(name: string, league?: number) {
 }
 
 /** Diagnóstico de la foto de un jugador concreto (sin caché). */
+/** Diagnóstico: búsqueda libre en Commons con licencia, tamaño y categorías de cada archivo. */
+export async function traceSearch(q: string) {
+  TRACE = [];
+  try {
+    const files = await commonsSearch(q).catch((e) => { note(`falló: ${(e as Error).message}`); return [] as string[]; });
+    const meta = await licensed(files).catch(() => new Map<string, Meta>());
+    return { files: files.map((f) => ({ f, ...(meta.get(f) ?? { descartada: true }) })), trace: TRACE };
+  } finally {
+    TRACE = null;
+  }
+}
+
 export async function tracePlayerVisual(player: string, club: string) {
   TRACE = [];
   try {
