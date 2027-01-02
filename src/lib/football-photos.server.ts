@@ -74,6 +74,17 @@ export function aboutPlayer(m: { cats: string }, label: string) {
   return !!name && m.cats.includes(name);
 }
 
+/** Gesto que no queremos en una figura: lesión, caída, tristeza, protesta, expulsión. */
+export const MOOD_BAD_RX = /\b(injur\w*|lesion\w*|lesionad\w*|fall\w*|fallen|caid[oa]|sad|dejected|disappoint\w*|crying|llora\w*|tears|red card|tarjeta roja|protest\w*|argu\w*|sent off|expuls\w*|defeat|derrota|lament\w*|stretcher|camilla|crowd|fans|supporters|aficion\w*|stands|grada)\b/;
+/** Gesto que sí queremos: celebración, gol, fuerza, alegría, trofeo, retrato. */
+export const MOOD_GOOD_RX = /\b(celebrat\w*|celebra\w*|festej\w*|goal|gol|scor\w*|trophy|trofeo|champion\w*|campeon\w*|smil\w*|sonri\w*|portrait|retrato|headshot|joy|alegr\w*|victory|victoria|captain|capitan)\b/;
+
+/** Puntuación del gesto: fuera lo negativo; arriba la celebración y el retrato. */
+export function moodScore(about: string) {
+  if (MOOD_BAD_RX.test(about)) return -1;
+  return MOOD_GOOD_RX.test(about) ? 2 : 1;
+}
+
 /** Lado corto mínimo de una foto para usarla a sangre. */
 export const MIN_SIDE = 1000;
 
@@ -172,15 +183,17 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
       ? { name: label, url: commonsThumb(file, width), page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replace(/ /g, "_"))}`, credit: m.credit }
       : null;
   };
+  // La figura de más peso con una foto de poder o alegría: retrato con la camiseta del club, nunca caído,
+  // lesionado ni una foto de grada. Entre los tres primeros de la plantilla gana el mejor gesto.
   let star: FreePhoto | null = null;
-  for (const p of players) {
-    const file = fileOf(p.img.value);
-    const m = meta.get(file);
-    if (m && photoFitsClub(m.about, clubNames) && isPortrait(m)) {
-      star = photo(file, String(p.playerLabel?.value ?? ""), 1200);
-      break;
-    }
-  }
+  const fitting = players
+    .map((p, i) => ({ p, i, file: fileOf(p.img.value) }))
+    .filter(({ file }) => {
+      const m = meta.get(file);
+      return !!m && photoFitsClub(m.about, clubNames) && isPortrait(m) && moodScore(m.about) > 0;
+    })
+    .sort((a, b) => moodScore(meta.get(b.file)!.about) - moodScore(meta.get(a.file)!.about) || a.i - b.i);
+  if (fitting[0]) star = photo(fitting[0].file, String(fitting[0].p.playerLabel?.value ?? ""), 1200);
   // Si la foto principal de Wikidata no es con el club, se busca en Commons una del jugador con el club.
   for (const p of players.slice(0, 4)) {
     if (star) break;
@@ -189,7 +202,7 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
     const found = await licensed(files).catch(() => new Map<string, Meta>());
     for (const f of files) {
       const m = found.get(f);
-      if (m && photoFitsClub(m.about, clubNames) && isPortrait(m) && aboutPlayer(m, label)) {
+      if (m && photoFitsClub(m.about, clubNames) && isPortrait(m) && aboutPlayer(m, label) && moodScore(m.about) > 0) {
         meta.set(f, m);
         star = photo(f, label, 1200);
         break;
@@ -247,10 +260,20 @@ export function playerVisual(player: string, club: string): Promise<FreePhoto | 
     const last = plain(player).split(" ").pop() ?? "";
     const files = [...rows.map((r) => fileOf(r.img.value)), ...(await commonsSearch(`"${label}" ${nameVariants(club)[1] ?? club}`).catch(() => [] as string[]))];
     const meta = await licensed([...new Set(files)]).catch(() => new Map<string, Meta>());
+    const out = (f: string, m: Meta) => ({ name: player, url: commonsThumb(f, 1200), page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, "_"))}`, credit: m.credit });
+    // 1) Retrato con la camiseta del club y buen gesto.
     for (const f of files) {
       const m = meta.get(f);
-      if (m && photoFitsClub(m.about, clubNames) && m.about.includes(last) && isPortrait(m) && aboutPlayer(m, player))
-        return { name: player, url: commonsThumb(f, 1200), page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, "_"))}`, credit: m.credit };
+      if (m && photoFitsClub(m.about, clubNames) && m.about.includes(last) && isPortrait(m) && moodScore(m.about) > 0 && (aboutPlayer(m, player) || rows.some((r) => fileOf(r.img.value) === f)))
+        return out(f, m);
+    }
+    // 2) El líder de un ranking siempre lleva su foto: retrato principal de Wikidata reciente (últimos 2 años)
+    //    que no sea con su selección nacional.
+    const year = new Date().getUTCFullYear();
+    for (const r of rows) {
+      const f = fileOf(r.img.value);
+      const m = meta.get(f);
+      if (m && isPortrait(m) && moodScore(m.about) > 0 && !NATIONAL_RX.test(m.about) && Number(m.date.slice(0, 4)) >= year - 2) return out(f, m);
     }
     return null;
   })().catch(() => null);

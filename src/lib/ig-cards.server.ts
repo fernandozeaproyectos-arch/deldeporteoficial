@@ -327,10 +327,7 @@ export async function teamCandidate(
     if (!best) continue;
     const n1 = (n: number) => n.toFixed(1).replace(".", ",");
     const { teamVisual, photoCredits } = await import("@/lib/football-photos.server");
-    const found = await teamVisual(t.name, t.league);
-    // La ficha alterna con la pieza de título: el día que esa lleva jugador, esta lleva estadio (si lo hay).
-    const { playerDay } = await import("@/lib/ig-data-cards.server");
-    const visual = !playerDay() || !found.stadium ? found : { ...found, star: null };
+    const visual = await teamVisual(t.name, t.league);
     const payload: TeamPayload = {
       kind: "ficha",
       league: { id: t.league, name: lname, logo: leagueLogoUrl(t.league) },

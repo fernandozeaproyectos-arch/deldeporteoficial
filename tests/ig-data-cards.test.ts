@@ -40,10 +40,3 @@ test("ligas prioritarias y límites", async () => {
   expect(src).toContain("MAX_DATA_PER_DAY = 3");
 });
 
-test("el fondo alterna entre jugador y estadio día a día", async () => {
-  const { playerDay } = await import("../src/lib/ig-data-cards.server");
-  const day = 86_400_000;
-  expect(playerDay(0)).toBe(true);
-  expect(playerDay(day)).toBe(false);
-  expect(playerDay(2 * day + 5)).toBe(true);
-});

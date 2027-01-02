@@ -42,11 +42,6 @@ async function outlookRows(league: number) {
   }
 }
 
-/** Días pares (UTC): fondo de jugador; impares: estadio. Así las piezas que se repiten alternan. */
-export function playerDay(now = Date.now()) {
-  return Math.floor(now / 86_400_000) % 2 === 0;
-}
-
 async function visualFor(team: string, league?: number) {
   const { teamVisual } = await import("@/lib/football-photos.server");
   return teamVisual(team, league).catch(() => ({ star: null, stadium: null }));
@@ -69,9 +64,7 @@ async function titleCard(league: number): Promise<ListPayload | null> {
       hl: i === 0,
     })),
   );
-  const found = await visualFor(top[0]!.team, league);
-  // Alterna el fondo para que el feed no repita: días pares el jugador figura del líder, impares su estadio.
-  const v = playerDay() || !found.stadium ? found : { ...found, star: null };
+  const v = await visualFor(top[0]!.team, league);
   const { photoCredits } = await import("@/lib/football-photos.server");
   return {
     kind: "lista",

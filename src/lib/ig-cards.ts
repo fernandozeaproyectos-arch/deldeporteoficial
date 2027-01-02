@@ -340,7 +340,7 @@ function stage(w: number, h: number, pic: string | null, fadeFrom = 0.5, behindP
   // Con jugadores encima, el estadio va desenfocado y más oscuro: da ambiente sin competir con ellos.
   const bg = pic
     ? `<filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${behindPlayers ? 7 : 1.2}"/></filter>
-<image href="${pic}" xlink:href="${pic}" x="-20" y="-20" width="${w + 40}" height="${h + 40}" preserveAspectRatio="xMidYMid slice" filter="url(#soft)"/>
+<image href="${pic}" xlink:href="${pic}" x="${-w * 0.1}" y="${-h * 0.12}" width="${w * 1.2}" height="${h * 1.2}" preserveAspectRatio="xMidYMax slice" filter="url(#soft)"/>
 <rect width="${w}" height="${h}" fill="${INK}" fill-opacity="${behindPlayers ? 0.62 : 0.45}"/>`
     : stadiumArt(w, h);
   return `<defs>
