@@ -36,3 +36,14 @@ test("instagram automático: solo prioridades (fútbol top, México, figuras o N
   expect(s("Los Chiefs preparan los playoffs de la NFL").blocked).toBeNull();
   expect(s("Toluca presenta a su nuevo refuerzo").blocked).toBeNull();
 });
+
+test("instagram automático: el Barça de baloncesto y el Espanyol no cuentan como el Barça", () => {
+  const now = Date.UTC(2027, 0, 2, 12);
+  const at = new Date(now - 3600e3).toISOString();
+  const s = (title: string, excerpt = "") => scoreForInstagram({ id: "1", slug: "x", title, excerpt, published_at: at, source: "Marca · verificado: Marca" }, now);
+  expect(s("Galbiati, un aprendiz de uno de los mejores entrenadores de la historia de la NBA para el Barça").blocked).toContain("Fuera de las prioridades");
+  const esp = s("Roberto Fernández, delantero del Espanyol: «Me educaron para ser un currante»", "El delantero del RCD Espanyol de Barcelona habla de su llegada.");
+  expect(esp.reasons.join()).not.toContain("Equipo prioritario");
+  expect(esp.blocked).toBeNull(); // LaLiga: cinco grandes ligas
+  expect(s("El Barça gana 3-0 y es líder de LaLiga").reasons.join()).toContain("Equipo prioritario");
+});

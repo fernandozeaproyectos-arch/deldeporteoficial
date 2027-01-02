@@ -264,14 +264,37 @@ export function sourceName(source: string | null | undefined) {
     .slice(0, 40);
 }
 
+/** Otros deportes que comparten nombre con los clubes de fútbol (Barça o Madrid de baloncesto). */
+export const OTHER_SPORT_RX =
+  /\b(nba|baloncesto|basquet|basket|euroliga|euroleague|acb|liga endesa|balonmano|handball|futsal|futbol sala|hockey|voleibol)\b/;
+
+/**
+ * Texto para buscar prioridades: quita los usos de «Barcelona» como ciudad
+ * (el Espanyol es «de Barcelona») para que no cuenten como el Barça.
+ */
+export function priorityText(text: string) {
+  return plain(text)
+    .replace(/\b(rcd )?espanyol de barcelona\b/g, "espanyol")
+    .replace(/\b(en|desde|hacia|ciudad de|area de|puerto de) barcelona\b/g, " ");
+}
+
+/** La nota es de alguna prioridad: fútbol de los grupos marcados, o la NFL en su recta final. */
+export function isPriority(text: string, now = Date.now()) {
+  const p = priorityText(text);
+  if (nflPhase(now).phase !== "fuera" && NFL_RX.test(p)) return true;
+  if (OTHER_SPORT_RX.test(p)) return false;
+  return POPULARITY.some((g) => g.names.some((rx) => rx.test(p)));
+}
+
 export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
   const text = `${row.title ?? ""} ${row.excerpt ?? ""}`;
-  const p = plain(text);
+  const p = priorityText(text);
+  const otherSport = OTHER_SPORT_RX.test(p);
   const type = String(row.article_type ?? "");
   const reasons: string[] = [];
   let score = 0;
 
-  for (const g of POPULARITY) {
+  for (const g of otherSport ? [] : POPULARITY) {
     if (g.names.some((rx) => rx.test(p))) {
       score += g.points;
       reasons.push(`${g.label} +${g.points}`);
@@ -299,8 +322,7 @@ export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
   const rumor = RUMOR_RX.test(text);
   const original = !!row.is_original;
   const verified = /(^|·\s*)(verificado|fuente unica)\b/i.test(String(row.source ?? ""));
-  const priority = POPULARITY.some((g) => g.names.some((rx) => rx.test(p))) ||
-    (nflPhase(now).phase !== "fuera" && NFL_RX.test(p));
+  const priority = isPriority(text, now);
   let blocked: string | null = null;
   if (!priority && row.content_origin !== "correspondent")
     blocked = "Fuera de las prioridades (ni equipo, figura, liga top, México ni NFL)";
@@ -318,7 +340,8 @@ export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
  */
 export function igTier(row: Pick<IgCandidate, "title" | "excerpt">, now = Date.now()): number {
   if (nflPhase(now).phase === "fuera") return 0;
-  const p = plain(`${row.title ?? ""} ${row.excerpt ?? ""}`);
+  const p = priorityText(`${row.title ?? ""} ${row.excerpt ?? ""}`);
+  if (OTHER_SPORT_RX.test(p) && !NFL_RX.test(p)) return 0;
   if (NFL_RX.test(p) && !POPULARITY.slice(0, 4).some((g) => g.names.some((rx) => rx.test(p)))) return 1;
   return POPULARITY.some((g) => g.names.some((rx) => rx.test(p))) ? 2 : 0;
 }
