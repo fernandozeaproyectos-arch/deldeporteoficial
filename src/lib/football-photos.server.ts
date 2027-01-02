@@ -16,12 +16,16 @@ const fileOf = (uri: string) => decodeURIComponent(String(uri).split("Special:Fi
 export const commonsThumb = (file: string, width: number) =>
   `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, "_"))}?width=${width}`;
 
+/** Diagnóstico: si está activo, cada paso de la búsqueda de fotos deja una línea (ruta de vista previa). */
+let TRACE: string[] | null = null;
+const note = (m: string) => { if (TRACE) TRACE.push(m); };
+
 async function sparql(query: string): Promise<any[]> {
   const r = await fetch("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(query), {
     headers: HEADERS,
     signal: AbortSignal.timeout(12_000),
   });
-  if (!r.ok) throw new Error(`Wikidata ${r.status}`);
+  if (!r.ok) { note(`Wikidata respondió ${r.status}`); throw new Error(`Wikidata ${r.status}`); }
   return ((await r.json()) as any).results?.bindings ?? [];
 }
 
@@ -104,7 +108,7 @@ async function licensed(files: string[]) {
       }),
     { headers: { "user-agent": HEADERS["user-agent"] }, signal: AbortSignal.timeout(10_000) },
   );
-  if (!r.ok) return meta;
+  if (!r.ok) { note(`Commons (licencias) respondió ${r.status}`); return meta; }
   for (const p of ((await r.json()) as any).query?.pages ?? []) {
     const m = p.imageinfo?.[0]?.extmetadata;
     // Calidad mínima: nada por debajo de 1000 px en el lado corto (se vería pixelado a sangre).
@@ -129,7 +133,7 @@ async function commonsSearch(q: string): Promise<string[]> {
       new URLSearchParams({ action: "query", format: "json", formatversion: "2", list: "search", srnamespace: "6", srlimit: "6", srsearch: `${q} filetype:bitmap` }),
     { headers: { "user-agent": HEADERS["user-agent"] }, signal: AbortSignal.timeout(10_000) },
   );
-  if (!r.ok) return [];
+  if (!r.ok) { note(`Commons (búsqueda «${q}») respondió ${r.status}`); return []; }
   return (((await r.json()) as any).query?.search ?? []).map((x: any) => String(x.title).slice(5)).filter((t: string) => /\.(jpe?g|png|webp)$/i.test(t));
 }
 
@@ -152,6 +156,7 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
     } ORDER BY DESC(?links) LIMIT 5`,
   );
   const top = clubs[0];
+  note(`Clubes: ${clubs.map((c) => `${String(c.club.value).split("/").pop()} (${c.links.value}) ${c.venueLabel?.value ?? ""}`).join(" | ") || "ninguno"}`);
   if (!top) return { star: null, stadium: null };
   const qid = String(top.club.value).split("/").pop()!;
   const venueRow = clubs.find((c) => c.club.value === top.club.value && c.vimg);
@@ -185,6 +190,11 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   };
   // La figura de más peso con una foto de poder o alegría: retrato con la camiseta del club, nunca caído,
   // lesionado ni una foto de grada. Entre los tres primeros de la plantilla gana el mejor gesto.
+  for (const p of players) {
+    const f = fileOf(p.img.value);
+    const m = meta.get(f);
+    note(`Jugador ${p.playerLabel?.value}: ${f} → ${!m ? "sin licencia/datos o < 1000 px" : `club ${photoFitsClub(m.about, clubNames) ? "sí" : "no"} · retrato ${isPortrait(m) ? "sí" : "no"} (${m.w}×${m.h}) · gesto ${moodScore(m.about)}`}`);
+  }
   let star: FreePhoto | null = null;
   const fitting = players
     .map((p, i) => ({ p, i, file: fileOf(p.img.value) }))
@@ -202,6 +212,10 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
     const found = await licensed(files).catch(() => new Map<string, Meta>());
     for (const f of files) {
       const m = found.get(f);
+      note(`  Commons ${label}: ${f} → ${!m ? "sin licencia/datos o < 1000 px" : `club ${photoFitsClub(m.about, clubNames) ? "sí" : "no"} · retrato ${isPortrait(m) ? "sí" : "no"} · tema ${aboutPlayer(m, label) ? "sí" : "no"} · gesto ${moodScore(m.about)}`}`);
+    }
+    for (const f of files) {
+      const m = found.get(f);
       if (m && photoFitsClub(m.about, clubNames) && isPortrait(m) && aboutPlayer(m, label) && moodScore(m.about) > 0) {
         meta.set(f, m);
         star = photo(f, label, 1200);
@@ -212,6 +226,7 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   // El estadio, mejor lleno de aficionados en día de partido que vacío o visto desde fuera.
   const venueName = String(venueRow?.venueLabel?.value ?? "");
   const full = venueName ? await crowdedVenue(venueName).catch(() => null) : null;
+  note(`Estadio: ${venueName || "sin estadio"} · con público: ${full ? full.page : "no encontrado"} · Wikidata: ${venueFile || "-"}`);
   return {
     star,
     stadium: full ?? (venueFile ? photo(venueFile, venueName, 1600) : null),
@@ -260,6 +275,10 @@ export function playerVisual(player: string, club: string): Promise<FreePhoto | 
     const last = plain(player).split(" ").pop() ?? "";
     const files = [...rows.map((r) => fileOf(r.img.value)), ...(await commonsSearch(`"${label}" ${nameVariants(club)[1] ?? club}`).catch(() => [] as string[]))];
     const meta = await licensed([...new Set(files)]).catch(() => new Map<string, Meta>());
+    for (const f of files) {
+      const m = meta.get(f);
+      note(`Goleador ${player}: ${f} → ${!m ? "sin licencia/datos o < 1000 px" : `club ${photoFitsClub(m.about, clubNames) ? "sí" : "no"} · retrato ${isPortrait(m) ? "sí" : "no"} (${m.w}×${m.h}) · tema ${aboutPlayer(m, player) ? "sí" : "no"} · gesto ${moodScore(m.about)} · fecha ${m.date || "-"}`}`);
+    }
     const out = (f: string, m: Meta) => ({ name: player, url: commonsThumb(f, 1200), page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, "_"))}`, credit: m.credit });
     // 1) Retrato con la camiseta del club y buen gesto.
     for (const f of files) {
@@ -294,6 +313,29 @@ export function teamVisual(name: string, league?: number): Promise<TeamVisual> {
   });
   cache.set(key, { at: Date.now(), value });
   return value;
+}
+
+/** Diagnóstico de la búsqueda de fotos de un club (sin caché). Solo datos públicos. */
+export async function traceTeamVisual(name: string, league?: number) {
+  TRACE = [];
+  try {
+    const result = await lookup(name, league).catch((e) => { note(`Error: ${(e as Error).message}`); return { star: null, stadium: null }; });
+    return { result, trace: TRACE };
+  } finally {
+    TRACE = null;
+  }
+}
+
+/** Diagnóstico de la foto de un jugador concreto (sin caché). */
+export async function tracePlayerVisual(player: string, club: string) {
+  TRACE = [];
+  try {
+    playerCache.delete(plain(`${player}|${club}`));
+    const result = await playerVisual(player, club);
+    return { result, trace: TRACE };
+  } finally {
+    TRACE = null;
+  }
 }
 
 /** Línea de créditos para el pie de la pieza. */

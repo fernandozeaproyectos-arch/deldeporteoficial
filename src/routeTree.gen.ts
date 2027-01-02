@@ -96,6 +96,7 @@ import { Route as ApiAppDirectoRouteImport } from './routes/api/app/directo'
 import { Route as ApiPublicIndexRouteImport } from './routes/api/public.index'
 import { Route as ApiPublicArticleImageRouteImport } from './routes/api/public/article-image'
 import { Route as ApiPublicCorrespondentsRouteImport } from './routes/api/public/correspondents'
+import { Route as ApiPublicIgPhotoCheckRouteImport } from './routes/api/public/ig-photo-check'
 import { Route as ApiSocialFacebookCallbackRouteImport } from './routes/api/social/facebook-callback'
 import { Route as ApiSocialInstagramCallbackRouteImport } from './routes/api/social/instagram-callback'
 import { Route as ApiSocialRestreamCallbackRouteImport } from './routes/api/social/restream-callback'
@@ -586,6 +587,11 @@ const ApiPublicCorrespondentsRoute = ApiPublicCorrespondentsRouteImport.update({
   path: '/api/public/correspondents',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicIgPhotoCheckRoute = ApiPublicIgPhotoCheckRouteImport.update({
+  id: '/api/public/ig-photo-check',
+  path: '/api/public/ig-photo-check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSocialFacebookCallbackRoute =
   ApiSocialFacebookCallbackRouteImport.update({
     id: '/api/social/facebook-callback',
@@ -900,6 +906,7 @@ export interface FileRoutesByFullPath {
   '/api/app/directo': typeof ApiAppDirectoRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/api/public/correspondents': typeof ApiPublicCorrespondentsRoute
+  '/api/public/ig-photo-check': typeof ApiPublicIgPhotoCheckRoute
   '/api/social/facebook-callback': typeof ApiSocialFacebookCallbackRoute
   '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
   '/api/social/restream-callback': typeof ApiSocialRestreamCallbackRoute
@@ -1027,6 +1034,7 @@ export interface FileRoutesByTo {
   '/api/app/directo': typeof ApiAppDirectoRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/api/public/correspondents': typeof ApiPublicCorrespondentsRoute
+  '/api/public/ig-photo-check': typeof ApiPublicIgPhotoCheckRoute
   '/api/social/facebook-callback': typeof ApiSocialFacebookCallbackRoute
   '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
   '/api/social/restream-callback': typeof ApiSocialRestreamCallbackRoute
@@ -1158,6 +1166,7 @@ export interface FileRoutesById {
   '/api/app/directo': typeof ApiAppDirectoRoute
   '/api/public/article-image': typeof ApiPublicArticleImageRoute
   '/api/public/correspondents': typeof ApiPublicCorrespondentsRoute
+  '/api/public/ig-photo-check': typeof ApiPublicIgPhotoCheckRoute
   '/api/social/facebook-callback': typeof ApiSocialFacebookCallbackRoute
   '/api/social/instagram-callback': typeof ApiSocialInstagramCallbackRoute
   '/api/social/restream-callback': typeof ApiSocialRestreamCallbackRoute
@@ -1289,6 +1298,7 @@ export interface FileRouteTypes {
     | '/api/app/directo'
     | '/api/public/article-image'
     | '/api/public/correspondents'
+    | '/api/public/ig-photo-check'
     | '/api/social/facebook-callback'
     | '/api/social/instagram-callback'
     | '/api/social/restream-callback'
@@ -1416,6 +1426,7 @@ export interface FileRouteTypes {
     | '/api/app/directo'
     | '/api/public/article-image'
     | '/api/public/correspondents'
+    | '/api/public/ig-photo-check'
     | '/api/social/facebook-callback'
     | '/api/social/instagram-callback'
     | '/api/social/restream-callback'
@@ -1546,6 +1557,7 @@ export interface FileRouteTypes {
     | '/api/app/directo'
     | '/api/public/article-image'
     | '/api/public/correspondents'
+    | '/api/public/ig-photo-check'
     | '/api/social/facebook-callback'
     | '/api/social/instagram-callback'
     | '/api/social/restream-callback'
@@ -1659,6 +1671,7 @@ export interface RootRouteChildren {
   ApiAppDirectoRoute: typeof ApiAppDirectoRoute
   ApiPublicArticleImageRoute: typeof ApiPublicArticleImageRoute
   ApiPublicCorrespondentsRoute: typeof ApiPublicCorrespondentsRoute
+  ApiPublicIgPhotoCheckRoute: typeof ApiPublicIgPhotoCheckRoute
   ApiSocialFacebookCallbackRoute: typeof ApiSocialFacebookCallbackRoute
   ApiSocialInstagramCallbackRoute: typeof ApiSocialInstagramCallbackRoute
   ApiSocialRestreamCallbackRoute: typeof ApiSocialRestreamCallbackRoute
@@ -2312,6 +2325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCorrespondentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ig-photo-check': {
+      id: '/api/public/ig-photo-check'
+      path: '/api/public/ig-photo-check'
+      fullPath: '/api/public/ig-photo-check'
+      preLoaderRoute: typeof ApiPublicIgPhotoCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/social/facebook-callback': {
       id: '/api/social/facebook-callback'
       path: '/api/social/facebook-callback'
@@ -2742,6 +2762,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAppDirectoRoute: ApiAppDirectoRoute,
   ApiPublicArticleImageRoute: ApiPublicArticleImageRoute,
   ApiPublicCorrespondentsRoute: ApiPublicCorrespondentsRoute,
+  ApiPublicIgPhotoCheckRoute: ApiPublicIgPhotoCheckRoute,
   ApiSocialFacebookCallbackRoute: ApiSocialFacebookCallbackRoute,
   ApiSocialInstagramCallbackRoute: ApiSocialInstagramCallbackRoute,
   ApiSocialRestreamCallbackRoute: ApiSocialRestreamCallbackRoute,
