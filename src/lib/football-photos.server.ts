@@ -204,7 +204,9 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
     .map((p, i) => ({ p, i, file: fileOf(p.img.value) }))
     .filter(({ file }) => {
       const m = meta.get(file);
-      return !!m && photoFitsClub(m.about, clubNames) && isPortrait(m) && moodScore(m.about) > 0;
+      const since = String(players.find((p) => fileOf(p.img.value) === file)?.start?.value ?? "").slice(0, 10);
+      const inSpell = !since || !m?.date || m.date >= since.slice(0, m.date.length);
+      return !!m && inSpell && photoFitsClub(m.about, clubNames) && isPortrait(m) && moodScore(m.about) > 0;
     })
     .sort((a, b) => moodScore(meta.get(b.file)!.about) - moodScore(meta.get(a.file)!.about) || a.i - b.i);
   if (fitting[0]) star = photo(fitting[0].file, String(fitting[0].p.playerLabel?.value ?? ""), 1200);
@@ -225,7 +227,11 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
     }
     for (const f of files) {
       const m = found.get(f);
-      if (m && photoFitsClub(m.about, clubNames) && isPortrait(m) && moodScore(m.about) > 0) {
+      // Con la camiseta ACTUAL: la foto tiene que ser de después de su llegada al club
+      // (descarta fotos de partidos contra este club con la camiseta de otro).
+      const since = String(p.start?.value ?? "").slice(0, 10);
+      const inSpell = !!m?.date && (!since || m.date >= since.slice(0, m.date.length));
+      if (m && inSpell && photoFitsClub(m.about, clubNames) && isPortrait(m) && moodScore(m.about) > 0) {
         meta.set(f, m);
         star = photo(f, label, 1200);
         break;
@@ -234,7 +240,7 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   }
   // El estadio, mejor lleno de aficionados en día de partido que vacío o visto desde fuera.
   const venueName = String(venueRow?.venueLabel?.value ?? "");
-  const full = venueName ? await crowdedVenue(venueName).catch(() => null) : null;
+  const full = venueName ? await crowdedVenue(venueName, name).catch(() => null) : null;
   note(`Estadio: ${venueName || "sin estadio"} · con público: ${full ? full.page : "no encontrado"} · Wikidata: ${venueFile || "-"}`);
   return {
     star,
@@ -246,7 +252,7 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
 export const CROWD_RX = /\b(crowd|fans|supporters|match|matchday|vs\.?|v\.|derby|game|afici[oó]n|hinchas|partido|full|sold out|tifo)\b/i;
 
 /** Foto libre del estadio con público: busca en Commons y exige el nombre del estadio y señales de partido. */
-async function crowdedVenue(venue: string): Promise<FreePhoto | null> {
+async function crowdedVenue(venue: string, club: string): Promise<FreePhoto | null> {
   // Fotos cuyo título nombra al estadio; de ellas, una panorámica del interior en día de partido.
   const name = venue.replace(/"/g, "");
   const files = [
@@ -260,7 +266,8 @@ async function crowdedVenue(venue: string): Promise<FreePhoto | null> {
   const meta = await licensed(files).catch(() => new Map<string, Meta>());
   const best = files
     .map((f) => ({ f, m: meta.get(f) }))
-    .filter((x): x is { f: string; m: Meta } => !!x.m && stadiumShot(`${x.f} ${x.m.about}`, x.m))
+    // Tiene que nombrar al club (evita estadios homónimos de otras ciudades, como otro «Metropolitano»).
+    .filter((x): x is { f: string; m: Meta } => !!x.m && stadiumShot(`${x.f} ${x.m.about}`, x.m) && photoFitsClub(plain(`${x.f} ${x.m.about}`), clubWords(club)))
     .sort((a, b) => stadiumScore(`${b.f} ${b.m.about}`) - stadiumScore(`${a.f} ${a.m.about}`) || b.m.w - a.m.w)[0];
   note(`Estadio elegido: ${best ? best.f : "ninguno"}`);
   if (!best) return null;
@@ -271,6 +278,8 @@ async function crowdedVenue(venue: string): Promise<FreePhoto | null> {
     credit: best.m.credit,
   };
 }
+
+const clubWords = (club: string) => nameVariants(club).map((v) => plain(v).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim());
 
 /** Lo que NO es una foto de grada: exteriores, obras, techos, vistas aéreas, estatuas, otros deportes. */
 export const NOT_STANDS_RX = /\b(exterior\w*|outside|facade|fachada|construction|obras|crane|roof|aerial|from the air|statue|estatua|museum|museo|shop|tienda|entrance|gate|station|cricket|rugby|concert|concierto|test match|t20)\b/i;
