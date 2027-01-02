@@ -222,15 +222,12 @@ export function kickoffLabel(iso: string | null, now = Date.now()) {
 // ── Plantillas ───────────────────────────────────────────────────────────────
 const PAD = 48;
 
-/** Escudo protagonista: halo, aro dorado, sombra y placa blanca. */
+/** Escudo protagonista sin placa: halo claro detrás y sombra para que se lea sobre el degradado. */
 function crest(cx: number, cy: number, r: number, s: CardSide) {
-  const frame = `<circle cx="${cx}" cy="${cy}" r="${r * 1.45}" fill="url(#halo)"/>
-<circle cx="${cx}" cy="${cy + r * 0.07}" r="${r + 10}" fill="#000000" fill-opacity="0.35"/>
-<circle cx="${cx}" cy="${cy}" r="${r + 9}" fill="${GOLD}"/>
-<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff"/>`;
+  const glow = `<circle cx="${cx}" cy="${cy}" r="${r * 1.35}" fill="url(#halo)"/>`;
   if (s.crest)
-    return `${frame}<image href="${s.crest}" xlink:href="${s.crest}" x="${cx - r * 0.74}" y="${cy - r * 0.74}" width="${r * 1.48}" height="${r * 1.48}" preserveAspectRatio="xMidYMid meet"/>`;
-  return `${frame}${txt(cx, cy + r * 0.22, s.short, Math.round(r * (s.short.length > 3 ? 0.5 : 0.6)), INK2, 'text-anchor="middle"')}`;
+    return `${glow}<image href="${s.crest}" xlink:href="${s.crest}" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid meet" filter="url(#sh)"/>`;
+  return `${glow}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${GOLD}" stroke-width="6"/>${txt(cx, cy + r * 0.22, s.short, Math.round(r * (s.short.length > 3 ? 0.5 : 0.6)), "#ffffff", 'text-anchor="middle"')}`;
 }
 
 /** Logotipo de la competición sobre placa blanca (se lee sobre cualquier foto). */
@@ -293,7 +290,8 @@ function stage(w: number, h: number, pic: string | null, fadeFrom = 0.5) {
     <stop offset="1" stop-color="${GREEN}" stop-opacity="0"/>
   </radialGradient>
   <radialGradient id="halo">
-    <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.28"/>
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.34"/>
+    <stop offset="0.6" stop-color="#ffffff" stop-opacity="0.12"/>
     <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
   </radialGradient>
   <linearGradient id="toL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.35" stop-color="#fff" stop-opacity="1"/></linearGradient>
@@ -384,9 +382,10 @@ function teamCard(w: number, h: number, t: TeamPayload, logo: string, L: TeamL) 
   const [f1] = t.facts;
   const out = [
     stage(w, h, t.stadium ?? t.photo, 0.55),
+    watermark(w * 0.7, L.hero * 0.4, L.hero * 0.85, t.league.logo),
     star ? heroPhoto(0, 0, w, L.hero, star) : `<g filter="url(#sh)">${crest(w / 2, L.hero * 0.5, 170, t.team)}</g>`,
     grid(w, L.crest, h),
-    `<g filter="url(#sh)">${crest(w / 2, L.crest, L.r, t.team)}</g>`,
+    crest(w / 2, L.crest, L.r, t.team),
     namePlate(w / 2, L.plate, t.team.name, Math.round(50 * s), w - 2 * PAD),
     stat(w * 0.28, L.stat, t.big, t.bigLabel, Math.round(118 * s), w * 0.42),
     f1 ? stat(w * 0.72, L.stat, f1[0], f1[1], Math.round(118 * s), w * 0.42) : "",
@@ -402,12 +401,12 @@ function teamCard(w: number, h: number, t: TeamPayload, logo: string, L: TeamL) 
 }
 
 export function teamPostSvg(t: TeamPayload, logo: string) {
-  return teamCard(POST.w, POST.h, t, logo, { hero: 1080, crest: 930, r: 56, plate: 1005, stat: 1215, foot: 1326, top: 40 });
+  return teamCard(POST.w, POST.h, t, logo, { hero: 1060, crest: 905, r: 74, plate: 1000, stat: 1215, foot: 1326, top: 40 });
 }
 
 /** Historia: todo el texto entre los 250 px de arriba y de abajo que tapa la interfaz. */
 export function teamStorySvg(t: TeamPayload, logo: string) {
-  return teamCard(STORY.w, STORY.h, t, logo, { hero: 1400, crest: 1120, r: 66, plate: 1206, stat: 1430, foot: 1666, top: 260, cta: 1566 });
+  return teamCard(STORY.w, STORY.h, t, logo, { hero: 1380, crest: 1100, r: 82, plate: 1206, stat: 1430, foot: 1666, top: 260, cta: 1566 });
 }
 
 type DuelL = { hero: [number, number]; box: number; crest: number; r: number; name: number; times: number; rows: number; step: number; foot: number; top: number; cta?: number };
@@ -418,7 +417,7 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
   const s = L.r / 80;
   const half = w / 2;
   const [y0, y1] = L.hero;
-  const out = [stage(w, h, d.stadium ?? d.photo, 0.55)];
+  const out = [stage(w, h, d.stadium ?? d.photo, 0.55), watermark(w / 2, (L.hero[1] + L.hero[0]) * 0.45, (L.hero[1] - L.hero[0]) * 0.8, d.league.logo)];
   if (d.a.star?.photo) out.push(heroPhoto(0, y0, half + 50, y1 - y0, d.a.star.photo, "right"));
   if (d.b.star?.photo) out.push(heroPhoto(half - 50, y0, half + 50, y1 - y0, d.b.star.photo, "left"));
   const bs = 66;
@@ -427,7 +426,8 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
     // Marco con un hueco arriba para el logotipo de la competición.
     `<path d="M${half - bs} ${L.box}H${PAD + 20}Q${PAD} ${L.box} ${PAD} ${L.box + 20}V${L.rows + L.step * 2 + 30 * s}M${half + bs} ${L.box}H${w - PAD - 20}Q${w - PAD} ${L.box} ${w - PAD} ${L.box + 20}V${L.rows + L.step * 2 + 30 * s}" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2" fill="none"/>`,
     leagueBadge(half - bs / 2 - 4, L.box - bs / 2, bs, d.league.logo),
-    `<g filter="url(#sh)">${crest(PAD + 60 + L.r, L.crest, L.r, d.a)}${crest(w - PAD - 60 - L.r, L.crest, L.r, d.b)}</g>`,
+    crest(PAD + 60 + L.r, L.crest, L.r, d.a),
+    crest(w - PAD - 60 - L.r, L.crest, L.r, d.b),
     txt(half, L.crest + 10 * s, "VS", Math.round(96 * s), GOLD, 'text-anchor="middle" filter="url(#sh)"'),
   );
   if (k) out.push(txt(half, L.crest + 62 * s, k.day === "HOY" ? "HOY" : k.day, Math.round(30 * s), "#ffffff", 'text-anchor="middle" letter-spacing="3"'));
@@ -489,73 +489,89 @@ ${brand(w, 40, logo)}
 </svg>`;
 }
 
-type ListL = { top: number; title: number; rows: number; rowH: number; foot: number; cta?: number };
+type ListL = { top: number; hero: number; title: number; rows: number; rowH: number; foot: number; cta?: number };
 
-/** Escudo pequeño sobre placa blanca redonda (se lee sobre cualquier fondo). */
+/** Escudo pequeño sin placa: halo suave y sombra (se lee sobre el fondo oscuro). */
 function miniCrest(cx: number, cy: number, r: number, href?: string | null, name = "") {
-  const plate = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff"/>`;
-  if (href) return `${plate}<image href="${href}" xlink:href="${href}" x="${cx - r * 0.72}" y="${cy - r * 0.72}" width="${r * 1.44}" height="${r * 1.44}" preserveAspectRatio="xMidYMid meet"/>`;
-  return `${plate}${txt(cx, cy + r * 0.3, shortName(name).slice(0, 3), Math.round(r * 0.75), INK2, 'text-anchor="middle"')}`;
+  const glow = `<circle cx="${cx}" cy="${cy}" r="${r * 1.25}" fill="url(#halo)"/>`;
+  if (href) return `${glow}<image href="${href}" xlink:href="${href}" x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid meet" filter="url(#sh)"/>`;
+  return `${glow}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${GOLD}" stroke-width="3"/>${txt(cx, cy + r * 0.3, shortName(name).slice(0, 3), Math.round(r * 0.7), "#ffffff", 'text-anchor="middle"')}`;
 }
 
-/** Lista de 5: protagonista a sangre a la izquierda y la tabla en placas a la derecha. */
+/** Escudo gigante translúcido de fondo (marca de agua del protagonista). */
+function watermark(cx: number, cy: number, size: number, href?: string | null) {
+  if (!href) return "";
+  return `<image href="${href}" xlink:href="${href}" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" opacity="0.16"/>`;
+}
+
+/**
+ * Lista de 5 al estilo de las cuentas grandes: el protagonista a sangre arriba (o su escudo enorme),
+ * el titular grande encima de la foto y la tabla limpia, con escudos grandes y cifras grandes.
+ */
 function listCard(w: number, h: number, p: ListPayload, logo: string, L: ListL) {
-  const out = [stage(w, h, p.stadium ?? p.photo, 0.35)];
   const results = p.mode === "resultados";
-  // Con protagonista, la tabla ocupa la derecha; sin él, va centrada a lo ancho.
-  const panelX = p.star?.photo ? (results ? 300 : 380) : PAD + 40;
-  if (p.star?.photo) out.push(heroPhoto(0, L.title - 40, panelX + 200, h - (L.title - 40), p.star.photo, "right"));
+  const lead = p.rows[0];
+  const leadCrest = lead?.crest ?? null;
+  const out = [stage(w, h, p.stadium ?? p.photo, 0.45)];
+  out.push(watermark(w * 0.72, L.hero * 0.42, L.hero * 0.9, p.league.logo));
+  if (p.star?.photo) out.push(heroPhoto(0, 0, w, L.hero, p.star.photo));
+  else if (leadCrest) out.push(miniCrest(w / 2, L.hero * 0.42, L.hero * 0.26, leadCrest, lead?.name));
   const T = p.title.toUpperCase();
   out.push(
-    txt(w / 2, L.title, T, fitSize(T, w - 2 * PAD, 82), "#ffffff", 'text-anchor="middle" filter="url(#sh)"'),
-    leagueBadge(w / 2 - 190, L.title + 30, 44, p.league.logo),
-    txt(w / 2 - 134, L.title + 64, p.subtitle.toUpperCase(), fitSize(p.subtitle.toUpperCase(), 520, 30), GOLD, 'letter-spacing="3"'),
+    txt(w / 2, L.title, T, fitSize(T, w - 2 * PAD, 88), "#ffffff", 'text-anchor="middle" filter="url(#sh)"'),
+    leagueBadge(w / 2 - 200, L.title + 26, 46, p.league.logo),
+    txt(w / 2 - 142, L.title + 62, p.subtitle.toUpperCase(), fitSize(p.subtitle.toUpperCase(), 540, 30), GOLD, 'letter-spacing="3" filter="url(#sh)"'),
   );
-  const x0 = panelX;
-  const x1 = p.star?.photo ? w - PAD : w - PAD - 40;
-  const rw = x1 - x0;
+  const x0 = PAD;
+  const x1 = w - PAD;
+  const c1 = x1 - 250;
+  const c2 = x1 - 80;
   if (!results) {
     out.push(
-      txt(x0 + rw - 250, L.rows - 18, p.cols[0].toUpperCase(), 20, "#ffffff", 'text-anchor="middle" letter-spacing="2" opacity="0.8"'),
-      p.cols[1] ? txt(x0 + rw - 90, L.rows - 18, p.cols[1].toUpperCase(), 20, "#ffffff", 'text-anchor="middle" letter-spacing="2" opacity="0.8"') : "",
+      txt(c1, L.rows - 14, p.cols[0].toUpperCase(), 22, "#ffffff", 'text-anchor="middle" letter-spacing="2" opacity="0.8"'),
+      p.cols[1] ? txt(c2, L.rows - 14, p.cols[1].toUpperCase(), 22, "#ffffff", 'text-anchor="middle" letter-spacing="2" opacity="0.8"') : "",
     );
   }
+  const hot = p.mode === "descenso" ? "#d93025" : GREEN;
   p.rows.slice(0, 5).forEach((r, i) => {
     const y = L.rows + i * L.rowH;
-    const bh = L.rowH - 16;
-    const cy = y + bh / 2;
-    const hot = p.mode === "descenso" ? "#b3261e" : GREEN;
-    out.push(`<rect x="${x0}" y="${y}" width="${rw}" height="${bh}" rx="14" fill="${r.hl ? hot : INK2}" fill-opacity="${r.hl ? 0.95 : 0.82}" stroke="${r.hl ? GOLD : "#ffffff"}" stroke-opacity="${r.hl ? 0.9 : 0.18}" stroke-width="2"/>`);
+    const cy = y + L.rowH / 2;
+    const cr = L.rowH * 0.36;
+    out.push(`<rect x="0" y="${y}" width="${w}" height="${L.rowH}" fill="${INK}" fill-opacity="${i % 2 ? 0.55 : 0.7}"/>`);
+    if (r.hl) out.push(`<rect x="0" y="${y}" width="14" height="${L.rowH}" fill="${hot}"/><rect x="0" y="${y}" width="${w}" height="${L.rowH}" fill="${hot}" fill-opacity="0.22"/>`);
+    out.push(`<line x1="${x0}" y1="${y + L.rowH}" x2="${x1}" y2="${y + L.rowH}" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2"/>`);
     if (results) {
-      const cx = x0 + rw / 2;
+      const A = shortName(r.name).toUpperCase();
+      const B = shortName(r.name2 ?? "").toUpperCase();
       out.push(
-        miniCrest(x0 + 60, cy, bh * 0.36, r.crest, r.name),
-        miniCrest(x1 - 60, cy, bh * 0.36, r.crest2, r.name2),
-        txt(cx, cy + 22, r.v1, 64, "#ffffff", 'text-anchor="middle"'),
-        txt(x0 + 112, cy + 10, shortName(r.name).toUpperCase(), 22, "#ffffff", 'opacity="0.85"'),
-        txt(x1 - 112, cy + 10, shortName(r.name2 ?? "").toUpperCase(), 22, "#ffffff", 'text-anchor="end" opacity="0.85"'),
+        miniCrest(x0 + cr + 6, cy, cr, r.crest, r.name),
+        txt(x0 + 2 * cr + 26, cy + 12, A, fitSize(A, 250, 34), "#ffffff"),
+        txt(w / 2, cy + 22, r.v1, 66, GOLD, 'text-anchor="middle"'),
+        txt(x1 - 2 * cr - 26, cy + 12, B, fitSize(B, 250, 34), "#ffffff", 'text-anchor="end"'),
+        miniCrest(x1 - cr - 6, cy, cr, r.crest2, r.name2),
       );
       return;
     }
     const N = r.name.toUpperCase();
+    const nx = x0 + 96 + 2 * cr;
     out.push(
-      r.rank != null ? `<rect x="${x0 + 16}" y="${cy - 26}" width="52" height="52" rx="10" fill="${INK}" fill-opacity="0.6"/>${txt(x0 + 42, cy + 12, String(r.rank), 32, "#ffffff", 'text-anchor="middle"')}` : "",
-      miniCrest(x0 + 112, cy, 30, r.crest, r.name),
-      txt(x0 + 158, cy + 12, N, fitSize(N, rw - 158 - 330, 32), "#ffffff"),
-      txt(x0 + rw - 250, cy + 14, r.v1, 40, r.hl && p.mode !== "descenso" ? GOLD : "#ffffff", 'text-anchor="middle"'),
-      r.v2 ? txt(x0 + rw - 90, cy + 14, r.v2, 40, r.hl && p.mode !== "descenso" ? GOLD : "#ffffff", 'text-anchor="middle"') : "",
+      r.rank != null ? txt(x0 + 52, cy + 14, `${r.rank}.`, 36, "#ffffff", 'text-anchor="end"') : "",
+      miniCrest(x0 + 80 + cr, cy, cr, r.crest, r.name),
+      txt(nx, cy + 14, N, fitSize(N, c1 - 70 - nx, 42), "#ffffff", 'filter="url(#sh)"'),
+      txt(c1, cy + 16, r.v1, 46, r.hl && p.mode !== "descenso" ? GOLD : "#ffffff", 'text-anchor="middle"'),
+      r.v2 ? txt(c2, cy + 16, r.v2, 46, r.hl && p.mode !== "descenso" ? GOLD : "#ffffff", 'text-anchor="middle"') : "",
     );
   });
-  if (L.cta) out.push(`<rect x="190" y="${L.cta}" width="700" height="58" rx="29" fill="${GOLD}"/>`, txt(w / 2, L.cta + 39, "MÁS DATOS EN DELDEPORTE.COM", 26, INK, 'text-anchor="middle" letter-spacing="1"'));
+  if (L.cta) out.push(`<rect x="190" y="${L.cta}" width="700" height="56" rx="28" fill="${GOLD}"/>`, txt(w / 2, L.cta + 38, "MÁS DATOS EN DELDEPORTE.COM", 26, INK, 'text-anchor="middle" letter-spacing="1"'));
   out.push(credits(w, L.foot, [p.note, p.credits].filter(Boolean).join(" · ")), logoOnly(PAD, L.top, logo));
   return `${open(w, h)}${out.join("\n")}\n</svg>`;
 }
 
 export function listPostSvg(p: ListPayload, logo: string) {
-  return listCard(POST.w, POST.h, p, logo, { top: 40, title: 230, rows: 400, rowH: 178, foot: 1330 });
+  return listCard(POST.w, POST.h, p, logo, { top: 40, hero: 860, title: 660, rows: 806, rowH: 98, foot: 1334 });
 }
 export function listStorySvg(p: ListPayload, logo: string) {
-  return listCard(STORY.w, STORY.h, p, logo, { top: 260, title: 480, rows: 650, rowH: 180, foot: 1666, cta: 1560 });
+  return listCard(STORY.w, STORY.h, p, logo, { top: 260, hero: 1150, title: 920, rows: 1066, rowH: 100, foot: 1666, cta: 1586 });
 }
 
 export function cardSvg(p: CardPayload, format: "post" | "story" | "wide", logo: string) {

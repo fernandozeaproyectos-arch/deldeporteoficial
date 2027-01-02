@@ -18,7 +18,7 @@ test("pieza de lista: post 4:5, historia 9:16 con el texto en la zona segura", (
 
 test("descenso en rojo, no en verde", () => {
   const svg = cardSvg({ ...base, mode: "descenso" }, "post", "x");
-  expect(svg).toContain("#b3261e");
+  expect(svg).toContain("#d93025");
 });
 
 test("texto del post: las cinco filas, pregunta y sin lenguaje de apuestas", () => {

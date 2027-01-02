@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
 import {
   rumorLabel,
   sameStory,
@@ -139,4 +139,24 @@ describe("NFL en la recta final (Instagram)", () => {
     expect(scoreForInstagram(nfl, at).reasons).toContain("NFL recta final +3");
     expect(igTier(nfl, Date.parse("2026-10-01T12:00:00Z"))).toBe(0);
   });
+});
+
+import { test as test2, expect as expect2 } from "bun:test";
+import { scoreForInstagram as scoreX, isBigBreaking } from "../src/lib/ig-selection";
+const rowX = (title: string, extra: Record<string, unknown> = {}) => ({
+  id: "x", slug: "x", title, excerpt: "", image_url: "x", source: "Marca · verificado", article_type: "news",
+  is_original: false, content_origin: null, published_at: new Date().toISOString(), ...extra,
+}) as any;
+
+test2("notas de servicio de la web no van a redes aunque sean del Madrid", () => {
+  expect2(scoreX(rowX("Real Madrid vs Betis: horario y dónde ver el partido")).blocked).toMatch(/servicio/);
+  expect2(scoreX(rowX("Alineaciones probables del Barcelona ante el Girona")).blocked).toMatch(/servicio/);
+  expect2(scoreX(rowX("El Real Madrid gana 3-0 al Betis con doblete de Mbappé")).blocked).toBeNull();
+});
+
+test2("fuera de prioridades solo pasa la última hora grande contada por 3 medios", () => {
+  const t = "Oficial: muere leyenda del fútbol uruguayo a los 80 años";
+  expect2(scoreX(rowX(t), Date.now(), 1).blocked).toMatch(/Fuera de las prioridades/);
+  expect2(scoreX(rowX(t), Date.now(), 3).blocked).toBeNull();
+  expect2(isBigBreaking(rowX("La increíble historia de las botas de un jugador"), 5)).toBe(false);
 });

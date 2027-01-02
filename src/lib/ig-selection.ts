@@ -286,7 +286,27 @@ export function isPriority(text: string, now = Date.now()) {
   return POPULARITY.some((g) => g.names.some((rx) => rx.test(p)));
 }
 
-export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
+/**
+ * Notas de servicio para la web (horarios, dónde ver, alineaciones, previas, minuto a minuto…):
+ * sirven al lector de la web pero no son para redes. En redes ya salen las piezas de Analytics.
+ */
+export const SERVICE_RX =
+  /\b(donde ver|a que hora|horario|horarios|como ver|por donde ver|que canal|canal de tv|tv y streaming|en vivo|en directo|minuto a minuto|alineacion(es)? (probable|probables|confirmada|confirmadas)|once (probable|inicial)|previa|convocatoria|convocados|lista de convocados|resumen y goles|goles y resumen|video del gol|tabla de posiciones|como queda la tabla|calendario|quiniela|pronostico|pronosticos|cuotas|historial|curiosidades|lo que (debes|tienes que|hay que) saber|quien es|cuanto gana|cuantos titulos|datos y estadisticas|estadisticas del partido|fecha y hora)\b/;
+
+/** Palabras de noticia grande (última hora de verdad). */
+export const BREAKING_RX =
+  /\b(ultima hora|urgente|oficial|muere|murio|fallece|fallecio|luto|se retira|anuncia su retiro|destituido|destitucion|despedido|cesado|dimite|dimision|nuevo entrenador|nuevo tecnico|hospitalizado|detenido|escandalo|sancionado|suspendido|bombazo|rompe el record|record historico|campeon|campeones)\b/;
+
+/**
+ * Última hora fuera de las prioridades: palabras de noticia grande (o nota marcada como «breaking»)
+ * y al menos 3 medios distintos contándola a la vez. Así solo pasan las noticias que de verdad explotan.
+ */
+export function isBigBreaking(row: Pick<IgCandidate, "title" | "excerpt" | "article_type">, coverage: number) {
+  const p = plain(`${row.title ?? ""} ${row.excerpt ?? ""}`);
+  return coverage >= 3 && (String(row.article_type ?? "") === "breaking" || BREAKING_RX.test(p));
+}
+
+export function scoreForInstagram(row: IgCandidate, now = Date.now(), coverage = 1): IgScore {
   const text = `${row.title ?? ""} ${row.excerpt ?? ""}`;
   const p = priorityText(text);
   const otherSport = OTHER_SPORT_RX.test(p);
@@ -323,9 +343,14 @@ export function scoreForInstagram(row: IgCandidate, now = Date.now()): IgScore {
   const original = !!row.is_original;
   const verified = /(^|·\s*)(verificado|fuente unica)\b/i.test(String(row.source ?? ""));
   const priority = isPriority(text, now);
+  const breaking = isBigBreaking(row, coverage);
+  if (breaking && !priority) ((score += 6), reasons.push(`Última hora en ${coverage} medios +6`));
+  const titleP = plain(String(row.title ?? ""));
   let blocked: string | null = null;
-  if (!priority && row.content_origin !== "correspondent")
-    blocked = "Fuera de las prioridades (ni equipo, figura, liga top, México ni NFL)";
+  if (!priority && !breaking && row.content_origin !== "correspondent")
+    blocked = "Fuera de las prioridades (ni equipo, figura, liga top, México ni NFL) y no es última hora grande";
+  else if (SERVICE_RX.test(titleP) && !breaking && row.content_origin !== "correspondent")
+    blocked = "Información de servicio para la web (horarios, dónde ver, previas…): no va a redes";
   else if (hours > IG_WINDOW_HOURS) blocked = `Publicada hace más de ${IG_WINDOW_HOURS} h`;
   else if (type === "opinion" || type === "columna") blocked = "Es opinión";
   else if (!original && !verified) blocked = "Importada sin verificar";

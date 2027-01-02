@@ -505,12 +505,12 @@ export async function embedImages(p: CardPayload): Promise<CardPayload> {
   const photo = p.photo
     ? await fetchAsDataUrl(p.photo, "cover", 1080, 1920).catch(() => null)
     : null;
-  const png = async (u?: string | null) => {
+  const png = async (u?: string | null, size = 200) => {
     if (!u) return null;
     if (u.startsWith("data:")) return u;
     try {
       const res = await fetch(
-        `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=200&h=200&fit=contain&output=png`,
+        `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=${size}&h=${size}&fit=contain&output=png`,
         {
           signal: AbortSignal.timeout(15_000),
         },
@@ -521,7 +521,7 @@ export async function embedImages(p: CardPayload): Promise<CardPayload> {
       return null;
     }
   };
-  const league = { ...p.league, logo: await png(p.league.logo ?? leagueLogoUrl(p.league.id)) };
+  const league = { ...p.league, logo: await png(p.league.logo ?? leagueLogoUrl(p.league.id), 600) };
   const stadium = p.stadium ? await fetchAsDataUrl(p.stadium, "cover", 1080, 1920).catch(() => null) : null;
   // La foto del jugador conserva la parte de arriba (la cara) al recortar.
   const star = async (st?: { name: string; photo: string | null } | null, w = 760, h = 820) => {

@@ -13,6 +13,7 @@ import {
   sameStory,
   scoreForInstagram,
   igTier,
+  plain,
   type IgCandidate,
 } from "@/lib/ig-selection";
 
@@ -79,8 +80,15 @@ export async function runAutoInstagram({ limit, dry }: { limit: number; dry: boo
   if (!dry && !token)
     return { ok: false, error: "Falta el token de Instagram", decisions: [] as IgDecision[] };
 
+  // Cuántos medios distintos cuentan la misma noticia (para la última hora fuera de prioridades).
+  const coverage = (r: IgCandidate) =>
+    new Set(
+      list
+        .filter((o) => sameStory(String(o.title), String(r.title)))
+        .map((o) => plain(String(o.source ?? "").split("·")[0] ?? "") || String(o.id)),
+    ).size;
   const ranked = list
-    .map((r) => ({ row: r, s: scoreForInstagram(r), tier: igTier(r) }))
+    .map((r) => ({ row: r, s: scoreForInstagram(r, Date.now(), coverage(r)), tier: igTier(r) }))
     .sort((a, b) => b.tier - a.tier || b.s.score - a.s.score);
 
   const decisions: IgDecision[] = [];
