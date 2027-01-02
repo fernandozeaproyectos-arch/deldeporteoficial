@@ -125,6 +125,7 @@ import { Route as ApiPublicHooksSyncLiveFootballRouteImport } from './routes/api
 import { Route as ApiPublicHooksSyncRadarRouteImport } from './routes/api/public/hooks/sync-radar'
 import { Route as ApiPublicIgCardIdRouteImport } from './routes/api/public/ig-card/$id'
 import { Route as ApiPublicIgCoverSlugRouteImport } from './routes/api/public/ig-cover/$slug'
+import { Route as ApiPublicIgPreviewSpecRouteImport } from './routes/api/public/ig-preview/$spec'
 import { Route as ApiPublicIgStorySlugRouteImport } from './routes/api/public/ig-story/$slug'
 import { Route as ApiPublicLiveCorrespondentsRouteImport } from './routes/api/public/live/correspondents'
 import { Route as ApiPublicLiveF1RouteImport } from './routes/api/public/live/f1'
@@ -749,6 +750,11 @@ const ApiPublicIgCoverSlugRoute = ApiPublicIgCoverSlugRouteImport.update({
   path: '/api/public/ig-cover/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicIgPreviewSpecRoute = ApiPublicIgPreviewSpecRouteImport.update({
+  id: '/api/public/ig-preview/$spec',
+  path: '/api/public/ig-preview/$spec',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicIgStorySlugRoute = ApiPublicIgStorySlugRouteImport.update({
   id: '/api/public/ig-story/$slug',
   path: '/api/public/ig-story/$slug',
@@ -924,6 +930,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/sync-radar': typeof ApiPublicHooksSyncRadarRoute
   '/api/public/ig-card/$id': typeof ApiPublicIgCardIdRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
+  '/api/public/ig-preview/$spec': typeof ApiPublicIgPreviewSpecRoute
   '/api/public/ig-story/$slug': typeof ApiPublicIgStorySlugRoute
   '/api/public/live/correspondents': typeof ApiPublicLiveCorrespondentsRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
@@ -1050,6 +1057,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/sync-radar': typeof ApiPublicHooksSyncRadarRoute
   '/api/public/ig-card/$id': typeof ApiPublicIgCardIdRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
+  '/api/public/ig-preview/$spec': typeof ApiPublicIgPreviewSpecRoute
   '/api/public/ig-story/$slug': typeof ApiPublicIgStorySlugRoute
   '/api/public/live/correspondents': typeof ApiPublicLiveCorrespondentsRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
@@ -1180,6 +1188,7 @@ export interface FileRoutesById {
   '/api/public/hooks/sync-radar': typeof ApiPublicHooksSyncRadarRoute
   '/api/public/ig-card/$id': typeof ApiPublicIgCardIdRoute
   '/api/public/ig-cover/$slug': typeof ApiPublicIgCoverSlugRoute
+  '/api/public/ig-preview/$spec': typeof ApiPublicIgPreviewSpecRoute
   '/api/public/ig-story/$slug': typeof ApiPublicIgStorySlugRoute
   '/api/public/live/correspondents': typeof ApiPublicLiveCorrespondentsRoute
   '/api/public/live/f1': typeof ApiPublicLiveF1Route
@@ -1310,6 +1319,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/sync-radar'
     | '/api/public/ig-card/$id'
     | '/api/public/ig-cover/$slug'
+    | '/api/public/ig-preview/$spec'
     | '/api/public/ig-story/$slug'
     | '/api/public/live/correspondents'
     | '/api/public/live/f1'
@@ -1436,6 +1446,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/sync-radar'
     | '/api/public/ig-card/$id'
     | '/api/public/ig-cover/$slug'
+    | '/api/public/ig-preview/$spec'
     | '/api/public/ig-story/$slug'
     | '/api/public/live/correspondents'
     | '/api/public/live/f1'
@@ -1565,6 +1576,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/sync-radar'
     | '/api/public/ig-card/$id'
     | '/api/public/ig-cover/$slug'
+    | '/api/public/ig-preview/$spec'
     | '/api/public/ig-story/$slug'
     | '/api/public/live/correspondents'
     | '/api/public/live/f1'
@@ -1675,6 +1687,7 @@ export interface RootRouteChildren {
   ApiPublicHooksSyncRadarRoute: typeof ApiPublicHooksSyncRadarRoute
   ApiPublicIgCardIdRoute: typeof ApiPublicIgCardIdRoute
   ApiPublicIgCoverSlugRoute: typeof ApiPublicIgCoverSlugRoute
+  ApiPublicIgPreviewSpecRoute: typeof ApiPublicIgPreviewSpecRoute
   ApiPublicIgStorySlugRoute: typeof ApiPublicIgStorySlugRoute
   ApiPublicLiveCorrespondentsRoute: typeof ApiPublicLiveCorrespondentsRoute
   ApiPublicLiveF1Route: typeof ApiPublicLiveF1Route
@@ -2502,6 +2515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIgCoverSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ig-preview/$spec': {
+      id: '/api/public/ig-preview/$spec'
+      path: '/api/public/ig-preview/$spec'
+      fullPath: '/api/public/ig-preview/$spec'
+      preLoaderRoute: typeof ApiPublicIgPreviewSpecRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/ig-story/$slug': {
       id: '/api/public/ig-story/$slug'
       path: '/api/public/ig-story/$slug'
@@ -2750,6 +2770,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksSyncRadarRoute: ApiPublicHooksSyncRadarRoute,
   ApiPublicIgCardIdRoute: ApiPublicIgCardIdRoute,
   ApiPublicIgCoverSlugRoute: ApiPublicIgCoverSlugRoute,
+  ApiPublicIgPreviewSpecRoute: ApiPublicIgPreviewSpecRoute,
   ApiPublicIgStorySlugRoute: ApiPublicIgStorySlugRoute,
   ApiPublicLiveCorrespondentsRoute: ApiPublicLiveCorrespondentsRoute,
   ApiPublicLiveF1Route: ApiPublicLiveF1Route,

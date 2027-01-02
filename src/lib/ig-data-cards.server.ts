@@ -264,4 +264,13 @@ export async function planDataCard(now = Date.now(), force = false): Promise<Dat
   return { due: false, why: "Sin datos suficientes en las ligas prioritarias para una pieza nueva", candidate: null };
 }
 
+/** Una pieza de datos concreta (para la vista previa pública): solo lectura, no publica ni guarda nada. */
+export async function dataPayload(mode: "titulo" | "descenso" | "goleadores" | "resultados", league: number, now = Date.now()) {
+  if (!(DATA_LEAGUES as readonly number[]).includes(league)) return null;
+  return mode === "resultados" ? resultsCard(league, now)
+    : mode === "titulo" ? titleCard(league)
+    : mode === "descenso" ? relegationCard(league)
+    : scorersCard(league);
+}
+
 export const __test = { pct };

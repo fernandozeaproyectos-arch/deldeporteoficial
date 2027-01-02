@@ -522,23 +522,17 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
   const half = w / 2;
   const [y0, y1] = L.hero;
   const out = [stage(w, h, d.stadium ?? d.photo, 0.55), watermark(w, 560, d.league.logo, L.top)];
-  const bigA = !d.a.star?.photo;
-  const bigB = !d.b.star?.photo;
-  if (!bigA) out.push(heroPhoto(0, y0, half + 50, y1 - y0, d.a.star!.photo!, "right"));
-  if (!bigB) out.push(heroPhoto(half - 50, y0, half + 50, y1 - y0, d.b.star!.photo!, "left"));
-  // Sin foto del jugador, el escudo del club es el protagonista de su mitad.
-  const bigR = Math.min(half * 0.36, (L.box - y0) * 0.3);
-  const bigY = y0 + (L.box - y0) * 0.52;
-  if (bigA) out.push(crest(half / 2 + 10, bigY, bigR, d.a));
-  if (bigB) out.push(crest(half + half / 2 - 10, bigY, bigR, d.b));
+  if (d.a.star?.photo) out.push(heroPhoto(0, y0, half + 50, y1 - y0, d.a.star.photo, "right"));
+  if (d.b.star?.photo) out.push(heroPhoto(half - 50, y0, half + 50, y1 - y0, d.b.star.photo, "left"));
+  // Sin foto del jugador queda el estadio de fondo; el escudo va siempre junto al nombre del club.
   const bs = 66;
   out.push(
     grid(w, L.box, h),
     // Marco con un hueco arriba para el logotipo de la competición.
     `<path d="M${half - bs} ${L.box}H${PAD + 20}Q${PAD} ${L.box} ${PAD} ${L.box + 20}V${L.rows + L.step * 2 + 30 * s}M${half + bs} ${L.box}H${w - PAD - 20}Q${w - PAD} ${L.box} ${w - PAD} ${L.box + 20}V${L.rows + L.step * 2 + 30 * s}" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2" fill="none"/>`,
     leagueBadge(half - bs / 2 - 4, L.box - bs / 2, bs, d.league.logo),
-    bigA ? "" : crest(PAD + 60 + L.r, L.crest, L.r, d.a),
-    bigB ? "" : crest(w - PAD - 60 - L.r, L.crest, L.r, d.b),
+    crest(PAD + 60 + L.r, L.crest, L.r, d.a),
+    crest(w - PAD - 60 - L.r, L.crest, L.r, d.b),
     txt(half, L.crest + 10 * s, "VS", Math.round(96 * s), GOLD, 'text-anchor="middle" filter="url(#sh)"'),
   );
   if (k) out.push(txt(half, L.crest + 62 * s, k.day === "HOY" ? "HOY" : k.day, Math.round(30 * s), "#ffffff", 'text-anchor="middle" letter-spacing="3"'));
