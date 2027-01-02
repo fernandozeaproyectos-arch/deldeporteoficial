@@ -15,7 +15,7 @@ export const Route = createFileRoute("/api/public/ig-preview/$spec")({
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const m = /^([a-z]+)-(\d{1,4})\.(post|story)\.svg$/.exec(String(params.spec));
+        const m = /^([a-z]+)-(\d{1,4})\.(post|story|wide)\.svg$/.exec(String(params.spec));
         const mode = m?.[1] as (typeof MODES)[number] | undefined;
         const league = Number(m?.[2]);
         if (!m || !mode || !MODES.includes(mode) || !LEAGUES.has(league)) return new Response("no encontrada", { status: 404 });
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/api/public/ig-preview/$spec")({
           else if (mode === "ficha") payload = (await teamCandidate(now, new Set([league]), new Set()))?.payload ?? null;
           else payload = await dataPayload(mode, league, now);
           if (!payload) return new Response("sin datos para esta pieza ahora", { status: 404 });
-          const svg = cardSvg(await embedImages(payload), m[3] as "post" | "story", `data:image/jpeg;base64,${ISOTIPO_JPEG_B64}`);
+          const svg = cardSvg(await embedImages(payload), m[3] as "post" | "story" | "wide", `data:image/jpeg;base64,${ISOTIPO_JPEG_B64}`);
           return new Response(svg, {
             headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=600" },
           });

@@ -16,6 +16,7 @@ import {
 import {
   DUEL_MIN_SCORE,
   cardImageUrl,
+  duelVisuals,
   leagueStatus,
   photoFor,
   teamLogo,
@@ -195,6 +196,10 @@ export async function runPrevias({ dry, now = Date.now() }: { dry: boolean; now?
     let image: string | null = null;
     if (a && b) {
       const h = center.analysis!.h2hRecord;
+      // Mismo fondo inmersivo que en redes: figuras y estadio del local con público.
+      const v = await duelVisuals(f.home_team_name, f.away_team_name, f.league_id);
+      a.star = v.aStar;
+      b.star = v.bStar;
       const payload: DuelPayload = {
         kind: "duelo",
         league: { ...center.match.league, logo: leagueLogoUrl(f.league_id) },
@@ -206,6 +211,8 @@ export async function runPrevias({ dry, now = Date.now() }: { dry: boolean; now?
           : null,
         sample: Math.min(center.analysis!.a!.summary.sample, center.analysis!.b!.summary.sample),
         photo: await photoFor([f.home_team_name, f.away_team_name]),
+        stadium: v.stadium,
+        credits: v.credits,
       };
       const { data: card } = await db
         .from("ig_card_posts")

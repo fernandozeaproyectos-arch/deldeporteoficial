@@ -221,13 +221,9 @@ export async function duelCandidate(
       h && h.sample
         ? `Últimos ${h.sample} duelos: ${f.home_team_name} ${h.wins} · ${f.away_team_name} ${h.losses}${h.draws ? ` · ${h.draws} empates` : ""}`
         : null;
-    // Jugador estrella de cada equipo y estadio del local (fotos libres con autor y licencia).
-    const { teamVisual, photoCredits } = await import("@/lib/football-photos.server");
-    const [va, vb] = await Promise.all([teamVisual(f.home_team_name, f.league_id), teamVisual(f.away_team_name, f.league_id)]);
-    // Jugadores solo si hay figura de los DOS equipos: con uno solo la pieza queda coja.
-    const both = !!(va.star && vb.star);
-    a.star = both ? { name: va.star!.name, photo: va.star!.url } : null;
-    b.star = both ? { name: vb.star!.name, photo: vb.star!.url } : null;
+    const v = await duelVisuals(f.home_team_name, f.away_team_name, f.league_id);
+    a.star = v.aStar;
+    b.star = v.bStar;
     const payload: DuelPayload = {
       kind: "duelo",
       league: { id: f.league_id, name: leagueName(f.league_id), logo: leagueLogoUrl(f.league_id) },
@@ -237,8 +233,8 @@ export async function duelCandidate(
       h2h,
       sample: Math.min(an.a.summary.sample, an.b.summary.sample),
       photo: await photoFor([f.home_team_name, f.away_team_name]),
-      stadium: va.stadium?.url ?? null,
-      credits: photoCredits(both ? [va.star, vb.star, va.stadium] : [va.stadium]),
+      stadium: v.stadium,
+      credits: v.credits,
     };
     return {
       key: `duelo:${f.fixture_id}`,
@@ -433,6 +429,22 @@ export async function planCard(now = Date.now(), force = false): Promise<CardPla
 
 const raster = (url: string, w: number, h: number) =>
   `https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${w}&h=${h}&fit=cover&output=jpg&q=92`;
+/**
+ * Fondo inmersivo de un partido (redes y web): figura de cada equipo si las hay de los DOS
+ * (con una sola la pieza queda coja) y el estadio del local, lleno, detrás.
+ */
+export async function duelVisuals(home: string, away: string, league: number) {
+  const { teamVisual, photoCredits } = await import("@/lib/football-photos.server");
+  const [va, vb] = await Promise.all([teamVisual(home, league), teamVisual(away, league)]);
+  const both = !!(va.star && vb.star);
+  return {
+    aStar: both ? { name: va.star!.name, photo: va.star!.url } : null,
+    bStar: both ? { name: vb.star!.name, photo: vb.star!.url } : null,
+    stadium: va.stadium?.url ?? null,
+    credits: photoCredits(both ? [va.star, vb.star, va.stadium] : [va.stadium]),
+  };
+}
+
 export const cardImageUrl = (id: string, format: "post" | "story" | "wide") =>
   format === "wide"
     ? raster(`${ORIGIN}/api/public/ig-card/${id}.wide.svg`, 1200, 675)
