@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { COVER_PATH } from "./cover-delivery";
 import { requireAction } from "./editorial-access";
-import type { LibraryPhoto } from "./photo-library";
+import { PRIORITY_TEAMS, type ClubCoverage, type LibraryPhoto } from "./photo-library";
 
 const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin as any;
 const FIELDS = "id,kind,subject,club,path,credit,rights,created_at";
@@ -48,4 +48,24 @@ export const photoLibraryRemove = createServerFn({ method: "POST" })
     if (error) throw new Error("No se pudo retirar la foto");
     (await import("./football-photos.server")).forgetPhotos();
     return null;
+  });
+
+/** Qué figura y qué estadio usan hoy las piezas de los clubes prioritarios (de cuatro en cuatro). */
+export const photoLibraryCoverage = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((v: unknown) => z.object({ from: z.number().int().min(0).max(200) }).strict().parse(v))
+  .handler(async ({ context, data }) => {
+    await requireAction(context, "publish");
+    const { teamVisual } = await import("./football-photos.server");
+    const chunk = PRIORITY_TEAMS.slice(data.from, data.from + 4);
+    const found = await Promise.all(chunk.map((t) => teamVisual(t.club, t.league).catch(() => ({ star: null, stadium: null }))));
+    const rows: ClubCoverage[] = chunk.map((t, j) => {
+      const v = found[j]!;
+      return {
+        club: t.club,
+        star: v.star ? { name: v.star.name, page: v.star.page, own: !!v.star.own } : null,
+        stadium: v.stadium ? { name: v.stadium.name, page: v.stadium.page, own: !!v.stadium.own } : null,
+      };
+    });
+    return { rows, next: data.from + 4 < PRIORITY_TEAMS.length ? data.from + 4 : null };
   });

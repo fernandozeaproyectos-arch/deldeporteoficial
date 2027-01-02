@@ -7,7 +7,7 @@ import { plain } from "./ig-selection";
 const HEADERS = { "user-agent": "DelDeporte/1.0 (https://deldeporte.com)", accept: "application/sparql-results+json" };
 const TTL = 24 * 3600_000;
 
-export type FreePhoto = { name: string; url: string; page: string; credit: string };
+export type FreePhoto = { name: string; url: string; page: string; credit: string; own?: boolean };
 export type TeamVisual = { star: FreePhoto | null; stadium: FreePhoto | null };
 
 const cache = new Map<string, { at: number; value: Promise<TeamVisual> }>();
@@ -244,7 +244,7 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   note(`Estadio: ${venueName || "sin estadio"} · con público: ${full ? full.page : "no encontrado"} · Wikidata: ${venueFile || "-"}`);
   return {
     star,
-    stadium: full ?? (venueFile ? photo(venueFile, venueName, 1600) : null),
+    stadium: full ?? (venueFile && officialVenueOk(venueFile, meta.get(venueFile)) ? photo(venueFile, venueName, 1600) : null),
   };
 }
 
@@ -287,6 +287,15 @@ export const NOT_STANDS_RX = /\b(exterior\w*|outside|facade|fachada|construction
 /** Panorámica (horizontal), amplia, del interior y sin señales de exterior. */
 export function stadiumShot(about: string, m: { w: number; h: number }) {
   return m.w >= 1600 && m.w >= m.h * 1.2 && !NOT_STANDS_RX.test(about);
+}
+
+/** La foto oficial del estadio (Wikidata) también se filtra: nada de calles, exteriores u obras. */
+function officialVenueOk(file: string, m: Meta | undefined) {
+  if (!m) return false;
+  const about = `${file} ${m.about}`;
+  const ok = !NOT_STANDS_RX.test(about) && !/\b(street|road|calle|avenue|woodlands|houses|terrace)\b/i.test(about);
+  note(`Foto oficial del estadio ${file}: ${ok ? "válida" : "descartada (exterior o calle)"}`);
+  return ok;
 }
 
 /** Día de partido con público arriba; interior con gradas después. */
@@ -355,6 +364,7 @@ async function libraryPhotos(club: string): Promise<LibraryPhoto[]> {
 }
 
 const fromLibrary = (p: LibraryPhoto, _width: number): FreePhoto => ({
+  own: true,
   name: p.subject,
   url: photoUrl(p.path),
   page: photoUrl(p.path),

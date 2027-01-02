@@ -5,7 +5,8 @@ import { ImagePlus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { normalizeCoverFile } from "@/lib/cover-normalize";
 import { PHOTO_RIGHTS, PRIORITY_CLUBS, photoUrl, type PhotoKind, type PhotoRights } from "@/lib/photo-library";
-import { photoLibraryList, photoLibraryRemove, photoLibrarySave } from "@/lib/photo-library.functions";
+import { photoLibraryCoverage, photoLibraryList, photoLibraryRemove, photoLibrarySave } from "@/lib/photo-library.functions";
+import type { ClubCoverage } from "@/lib/photo-library";
 
 export const Route = createFileRoute("/_authenticated/admin/fototeca")({ component: Fototeca });
 
@@ -28,6 +29,31 @@ function Fototeca() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
   const [filter, setFilter] = useState("");
+  const [coverage, setCoverage] = useState<ClubCoverage[] | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  async function check() {
+    setChecking(true);
+    try {
+      setCoverage([]);
+      let from: number | null = 0;
+      while (from !== null) {
+        const page: { rows: ClubCoverage[]; next: number | null } = await photoLibraryCoverage({ data: { from } });
+        setCoverage((old) => [...(old ?? []), ...page.rows]);
+        from = page.next;
+      }
+    } catch (error) {
+      setMessage({ text: (error as Error).message || "No se pudo revisar", bad: true });
+    } finally {
+      setChecking(false);
+    }
+  }
+  const startFor = (c: string, k: PhotoKind, name = "") => {
+    setClub(c);
+    setKind(k);
+    setSubject(name);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const pick = (f: File | undefined) => {
     if (!f || !f.type.startsWith("image/")) return;
@@ -144,6 +170,49 @@ function Fototeca() {
           {message && <p role="status" className={`text-sm font-medium ${message.bad ? "text-destructive" : "text-primary"}`}>{message.text}</p>}
         </div>
       </form>
+
+      <section className="space-y-3 rounded-lg border bg-background p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-black">Qué falta</h2>
+            <p className="text-sm text-muted-foreground">Figura y estadio que usan hoy las piezas de cada club prioritario. Tarda alrededor de un minuto.</p>
+          </div>
+          <button type="button" className={button} onClick={check} disabled={checking}>{checking ? "Revisando…" : coverage ? "Volver a revisar" : "Revisar clubes prioritarios"}</button>
+        </div>
+        {coverage && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-muted-foreground">
+                <tr><th className="py-2 pr-3">Club</th><th className="py-2 pr-3">Figura</th><th className="py-2">Estadio</th></tr>
+              </thead>
+              <tbody>
+                {[...coverage].sort((a, b) => Number(!!a.star && !!a.stadium) - Number(!!b.star && !!b.stadium)).map((c) => (
+                  <tr key={c.club} className="border-t align-top">
+                    <td className="py-2 pr-3 font-bold">{c.club}</td>
+                    {(["star", "stadium"] as const).map((k) => {
+                      const v = c[k];
+                      const kindOf: PhotoKind = k === "star" ? "jugador" : "estadio";
+                      return (
+                        <td key={k} className="py-2 pr-3">
+                          {v ? (
+                            <span>
+                              <a href={v.page} target="_blank" rel="noreferrer" className="underline">{v.name}</a>{" "}
+                              <span className="text-xs text-muted-foreground">{v.own ? "· fototeca" : "· Wikimedia"}</span>{" "}
+                              {!v.own && <button type="button" className="text-xs font-semibold text-primary hover:underline" onClick={() => startFor(c.club, kindOf)}>Subir una mejor</button>}
+                            </span>
+                          ) : (
+                            <button type="button" className="font-semibold text-destructive hover:underline" onClick={() => startFor(c.club, kindOf)}>Falta · subir</button>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -19,14 +19,27 @@ export type LibraryPhoto = {
   created_at: string;
 };
 
-/** Clubes prioritarios tal como los nombran los datos de partidos (sugerencias del formulario). */
-export const PRIORITY_CLUBS = [
-  "Real Madrid", "Barcelona", "Atletico Madrid", "Sevilla", "Athletic Club", "Real Betis", "Villarreal",
-  "Manchester City", "Liverpool", "Arsenal", "Manchester United", "Chelsea", "Tottenham", "Newcastle",
-  "Bayern München", "Borussia Dortmund", "Inter", "AC Milan", "Juventus", "Napoli", "Paris Saint Germain",
-  "Club America", "Guadalajara Chivas", "Cruz Azul", "Pumas UNAM", "Tigres UANL", "Monterrey",
-  "Inter Miami", "Al-Nassr",
-] as const;
+/** Clubes prioritarios tal como los nombran los datos de partidos, con su liga (sugerencias y revisión). */
+export const PRIORITY_TEAMS: { club: string; league: number }[] = [
+  { club: "Real Madrid", league: 140 }, { club: "Barcelona", league: 140 }, { club: "Atletico Madrid", league: 140 },
+  { club: "Sevilla", league: 140 }, { club: "Athletic Club", league: 140 }, { club: "Real Betis", league: 140 }, { club: "Villarreal", league: 140 },
+  { club: "Manchester City", league: 39 }, { club: "Liverpool", league: 39 }, { club: "Arsenal", league: 39 },
+  { club: "Manchester United", league: 39 }, { club: "Chelsea", league: 39 }, { club: "Tottenham", league: 39 }, { club: "Newcastle", league: 39 },
+  { club: "Bayern München", league: 78 }, { club: "Borussia Dortmund", league: 78 },
+  { club: "Inter", league: 135 }, { club: "AC Milan", league: 135 }, { club: "Juventus", league: 135 }, { club: "Napoli", league: 135 },
+  { club: "Paris Saint Germain", league: 61 },
+  { club: "Club America", league: 262 }, { club: "Guadalajara Chivas", league: 262 }, { club: "Cruz Azul", league: 262 },
+  { club: "Pumas UNAM", league: 262 }, { club: "Tigres UANL", league: 262 }, { club: "Monterrey", league: 262 },
+  { club: "Inter Miami", league: 253 },
+];
+export const PRIORITY_CLUBS = PRIORITY_TEAMS.map((t) => t.club);
+
+/** Estado de fotos de un club para la revisión de la fototeca. */
+export type ClubCoverage = {
+  club: string;
+  star: { name: string; page: string; own: boolean } | null;
+  stadium: { name: string; page: string; own: boolean } | null;
+};
 
 export const photoUrl = (path: string) => `https://deldeporte.com/api/public/article-image?path=${encodeURIComponent(path)}`;
 
