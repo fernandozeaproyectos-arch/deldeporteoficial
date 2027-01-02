@@ -278,11 +278,67 @@ const open = (w: number, h: number) =>
  * Fondo inmersivo: el estadio a sangre (o la foto de la noticia) bajo un velo verde oscuro
  * que se cierra hacia abajo, donde van los datos.
  */
+/**
+ * Estadio nocturno ilustrado (arte propio, sin licencias) para cuando no hay foto libre:
+ * gradas en silueta, cuatro torres de focos con haces de luz y el césped en perspectiva.
+ */
+function stadiumArt(w: number, h: number) {
+  const hz = h * 0.4; // línea de las gradas
+  const out = [
+    `<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020a06"/><stop offset="1" stop-color="#0b2a1a"/></linearGradient>
+  <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f7a45"/><stop offset="1" stop-color="#0c3b22"/></linearGradient>
+  <radialGradient id="lamp"><stop offset="0" stop-color="#fffbe6" stop-opacity="1"/><stop offset="0.25" stop-color="#fff1b8" stop-opacity="0.55"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></radialGradient>
+  <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6cc" stop-opacity="0.22"/><stop offset="1" stop-color="#fff6cc" stop-opacity="0"/></linearGradient>
+</defs>`,
+    `<rect width="${w}" height="${h}" fill="url(#sky)"/>`,
+    `<rect width="${w}" height="${h}" fill="url(#glow)"/>`,
+  ];
+  // Césped en perspectiva con franjas de corte.
+  const gy = hz + h * 0.05;
+  out.push(`<polygon points="${-w * 0.2},${h} ${w * 1.2},${h} ${w * 0.86},${gy} ${w * 0.14},${gy}" fill="url(#grass)"/>`);
+  for (let i = 0; i < 8; i += 2) {
+    const t0 = i / 8;
+    const t1 = (i + 1) / 8;
+    const xa = (t: number, bottom: boolean) => (bottom ? -w * 0.2 + t * w * 1.4 : w * 0.14 + t * w * 0.72);
+    out.push(`<polygon points="${xa(t0, true)},${h} ${xa(t1, true)},${h} ${xa(t1, false)},${gy} ${xa(t0, false)},${gy}" fill="#ffffff" fill-opacity="0.045"/>`);
+  }
+  // Líneas del campo: banda, medio campo y círculo central en perspectiva.
+  const line = 'fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="4"';
+  const my = gy + (h - gy) * 0.42;
+  out.push(
+    `<polygon points="${w * 0.02},${h} ${w * 0.98},${h} ${w * 0.8},${gy + 10} ${w * 0.2},${gy + 10}" ${line}/>`,
+    `<line x1="${w * 0.08}" y1="${my}" x2="${w * 0.92}" y2="${my}" ${line}/>`,
+    `<ellipse cx="${w / 2}" cy="${my}" rx="${w * 0.17}" ry="${(h - gy) * 0.09}" ${line}/>`,
+  );
+  // Gradas: dos anillos en silueta con filas de luces tenues.
+  out.push(
+    `<path d="M0 ${hz - h * 0.1} Q ${w / 2} ${hz - h * 0.2} ${w} ${hz - h * 0.1} L ${w} ${gy} L 0 ${gy} Z" fill="#06160d"/>`,
+    `<path d="M0 ${hz - h * 0.02} Q ${w / 2} ${hz - h * 0.09} ${w} ${hz - h * 0.02} L ${w} ${gy} L 0 ${gy} Z" fill="#0a2015"/>`,
+  );
+  for (let r = 0; r < 3; r++) {
+    const y = hz - h * (0.075 - r * 0.02);
+    out.push(`<path d="M0 ${y} Q ${w / 2} ${y - h * 0.07} ${w} ${y}" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="3" stroke-dasharray="3 9"/>`);
+  }
+  // Torres de focos con halo y haz hacia el césped.
+  const towers = [w * 0.06, w * 0.3, w * 0.7, w * 0.94];
+  towers.forEach((x, i) => {
+    const top = hz - h * (i === 0 || i === 3 ? 0.27 : 0.3);
+    out.push(
+      `<polygon points="${x - 26},${top} ${x + 26},${top} ${w / 2 + (x - w / 2) * 0.35 + 160},${h} ${w / 2 + (x - w / 2) * 0.35 - 160},${h}" fill="url(#beam)"/>`,
+      `<line x1="${x}" y1="${top}" x2="${x}" y2="${hz - h * 0.08}" stroke="#041009" stroke-width="8"/>`,
+      `<rect x="${x - 30}" y="${top - 14}" width="60" height="26" rx="4" fill="#fffbe6"/>`,
+      `<circle cx="${x}" cy="${top}" r="${w * 0.14}" fill="url(#lamp)"/>`,
+    );
+  });
+  return out.join("\n");
+}
+
 function stage(w: number, h: number, pic: string | null, fadeFrom = 0.5) {
   const bg = pic
     ? `<image href="${pic}" xlink:href="${pic}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>
 <rect width="${w}" height="${h}" fill="${INK}" fill-opacity="0.5"/>`
-    : `<rect width="${w}" height="${h}" fill="url(#glow)"/>`;
+    : stadiumArt(w, h);
   return `<defs>
   <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="${INK}" stop-opacity="0.55"/>
@@ -415,25 +471,46 @@ export function teamStorySvg(t: TeamPayload, logo: string) {
 }
 
 /**
- * Horario en las 5 ciudades como una franja de 5 columnas: la ciudad en dorado arriba y la hora grande
- * en blanco debajo, separadas por líneas finas. Se lee de un vistazo en el móvil.
+ * Horario en las 5 ciudades como cápsulas discretas en una sola fila: ciudad pequeña en dorado y hora
+ * en blanco al lado. Información de servicio: se lee bien pero no compite con los datos.
  */
 function timeStrip(w: number, y: number, s: number, times: { label: string; time: string }[]) {
-  const x0 = PAD;
-  const cw = (w - 2 * PAD) / times.length;
-  const top = y - 30 * s;
-  const hgt = 86 * s;
-  const out = [`<rect x="${x0}" y="${top}" width="${w - 2 * PAD}" height="${hgt}" rx="${14 * s}" fill="${INK}" fill-opacity="0.72" stroke="${GOLD}" stroke-opacity="0.45" stroke-width="2"/>`];
+  const gap = 10 * s;
+  const cw = (w - 2 * PAD - gap * (times.length - 1)) / times.length;
+  const hgt = 40 * s;
+  const out: string[] = [];
   times.forEach((t, i) => {
-    const cx = x0 + cw * (i + 0.5);
-    const [hm, shift] = t.time.split(" ");
-    if (i) out.push(`<line x1="${x0 + cw * i}" y1="${top + 14 * s}" x2="${x0 + cw * i}" y2="${top + hgt - 14 * s}" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>`);
+    const x = PAD + i * (cw + gap);
+    const cx = x + cw / 2;
+    const label = t.label === "ESP" ? "MADRID" : t.label;
     out.push(
-      txt(cx, y, t.label === "ESP" ? "MADRID" : t.label, Math.round(19 * s), GOLD, 'text-anchor="middle" letter-spacing="2"'),
-      txt(cx, y + 42 * s, hm + (shift ? ` ${shift}` : ""), Math.round((shift ? 32 : 40) * s), "#ffffff", 'text-anchor="middle"'),
+      `<rect x="${x}" y="${y - hgt / 2}" width="${cw}" height="${hgt}" rx="${hgt / 2}" fill="#ffffff" fill-opacity="0.08"/>`,
+      `<text x="${cx}" y="${y + 7 * s}" font-family="${F}" text-anchor="middle"><tspan font-size="${Math.round(14 * s)}" font-weight="800" fill="${GOLD}" letter-spacing="1">${esc(label)}</tspan><tspan dx="${8 * s}" font-size="${Math.round(21 * s)}" font-weight="700" fill="#ffffff" fill-opacity="0.9">${esc(t.time)}</tspan></text>`,
     );
   });
   return out.join("");
+}
+
+/**
+ * Datos de Analytics como barras enfrentadas: cifra grande a cada lado, etiqueta en medio y una barra
+ * partida en proporción; el mejor de cada dato en dorado. Se distingue a simple vista del horario.
+ */
+function statBars(w: number, y: number, s: number, label: string, a: string, b: string, va: number, vb: number, aBest: boolean | null) {
+  const x0 = PAD + 130 * s;
+  const x1 = w - PAD - 130 * s;
+  const total = va + vb || 1;
+  const split = x0 + (x1 - x0) * (va / total);
+  const bh = 12 * s;
+  const by = y - bh / 2 - 12 * s;
+  const ca = aBest === true ? GOLD : "#ffffff";
+  const cb = aBest === false ? GOLD : "#ffffff";
+  return [
+    txt(w / 2, by - 12 * s, label.toUpperCase(), Math.round(17 * s), "#ffffff", 'text-anchor="middle" letter-spacing="3" opacity="0.75"'),
+    `<rect x="${x0}" y="${by}" width="${Math.max(0, split - x0 - 3)}" height="${bh}" rx="${bh / 2}" fill="${ca}" fill-opacity="${aBest === true ? 1 : 0.35}"/>`,
+    `<rect x="${split + 3}" y="${by}" width="${Math.max(0, x1 - split - 3)}" height="${bh}" rx="${bh / 2}" fill="${cb}" fill-opacity="${aBest === false ? 1 : 0.35}"/>`,
+    txt(PAD + 4, y, a, Math.round(44 * s), ca),
+    txt(w - PAD - 4, y, b, Math.round(44 * s), cb, 'text-anchor="end"'),
+  ].join("");
 }
 
 type DuelL = { hero: [number, number]; box: number; crest: number; r: number; name: number; times: number; rows: number; step: number; foot: number; top: number; cta?: number };
@@ -474,18 +551,13 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
     txt(w - PAD - 60 - L.r, L.name, B, fitSize(B, nameW, Math.round(34 * s)), "#ffffff", 'text-anchor="middle"'),
   );
   if (k) out.push(timeStrip(w, L.times, s, k.times));
-  const rows: [string, string, string, boolean | null][] = [
-    ["Power DelDeporte", n1(d.a.power), n1(d.b.power), d.a.power === d.b.power ? null : d.a.power > d.b.power],
-    ["Goles por partido", n1(d.a.gf), n1(d.b.gf), d.a.gf === d.b.gf ? null : d.a.gf > d.b.gf],
-    ["Victorias", pct(d.a.win), pct(d.b.win), d.a.win === d.b.win ? null : d.a.win > d.b.win],
+  const rows: [string, string, string, number, number][] = [
+    ["Power DelDeporte", n1(d.a.power), n1(d.b.power), d.a.power, d.b.power],
+    ["Goles por partido", n1(d.a.gf), n1(d.b.gf), d.a.gf, d.b.gf],
+    ["Victorias", pct(d.a.win), pct(d.b.win), d.a.win, d.b.win],
   ];
-  rows.forEach(([label, a, b, aBest], i) => {
-    const y = L.rows + i * L.step;
-    out.push(
-      txt(half - 250 * s, y, a, Math.round(34 * s), aBest === true ? GOLD : "#ffffff", 'text-anchor="middle"'),
-      txt(half, y - 6 * s, label.toUpperCase(), Math.round(20 * s), "#ffffff", 'text-anchor="middle" letter-spacing="3" opacity="0.8"'),
-      txt(half + 250 * s, y, b, Math.round(34 * s), aBest === false ? GOLD : "#ffffff", 'text-anchor="middle"'),
-    );
+  rows.forEach(([label, a, b, va, vb], i) => {
+    out.push(statBars(w, L.rows + i * L.step, s, label, a, b, va, vb, va === vb ? null : va > vb));
   });
   if (L.cta) out.push(`<rect x="190" y="${L.cta}" width="700" height="58" rx="29" fill="${GOLD}"/>`, txt(half, L.cta + 39, "ANÁLISIS COMPLETO EN DELDEPORTE.COM", 24, INK, 'text-anchor="middle" letter-spacing="1"'));
   const foot = [d.credits, L.cta ? "" : "deldeporte.com/analytics"].filter(Boolean).join(" · ");
@@ -494,11 +566,11 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
 }
 
 export function duelPostSvg(d: DuelPayload, logo: string) {
-  return duelCard(POST.w, POST.h, d, logo, { hero: [0, 940], box: 840, crest: 962, r: 80, name: 1086, times: 1134, rows: 1226, step: 38, foot: 1334, top: 22 });
+  return duelCard(POST.w, POST.h, d, logo, { hero: [0, 900], box: 800, crest: 910, r: 76, name: 1016, times: 1062, rows: 1156, step: 70, foot: 1336, top: 22 });
 }
 
 export function duelStorySvg(d: DuelPayload, logo: string) {
-  return duelCard(STORY.w, STORY.h, d, logo, { hero: [0, 1200], box: 1060, crest: 1192, r: 90, name: 1326, times: 1374, rows: 1478, step: 44, foot: 1666, top: 260, cta: 1588 });
+  return duelCard(STORY.w, STORY.h, d, logo, { hero: [0, 1100], box: 980, crest: 1092, r: 84, name: 1206, times: 1258, rows: 1366, step: 82, foot: 1666, top: 260, cta: 1578 });
 }
 
 export const WIDE = { w: 1200, h: 675 } as const;
