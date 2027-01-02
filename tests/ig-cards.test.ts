@@ -139,7 +139,8 @@ test("post 4:5 e historia 9:16 con zonas libres", () => {
 });
 
 test("sin lenguaje de apuestas", () => {
-  const all = cardCaption(duel) + cardSvg(duel, "post", "x");
+  // Las imágenes incrustadas (base64) pueden contener cualquier combinación de letras: no son texto.
+  const all = cardCaption(duel) + cardSvg(duel, "post", "x").replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g, "");
   expect(all).not.toMatch(/apuesta|cuota|pron[oó]stico|bet/i);
 });
 

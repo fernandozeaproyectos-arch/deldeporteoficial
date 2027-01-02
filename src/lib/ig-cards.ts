@@ -222,6 +222,8 @@ export function kickoffLabel(iso: string | null, now = Date.now()) {
 
 // ── Plantillas ───────────────────────────────────────────────────────────────
 const PAD = 48;
+/** Margen mínimo del logotipo DelDeporte: lo más esquinado posible sin tocar el borde. */
+const CORNER = 22;
 
 /** Escudo protagonista sin placa: halo claro detrás y sombra para que se lea sobre el degradado. */
 function crest(cx: number, cy: number, r: number, s: CardSide) {
@@ -309,7 +311,7 @@ ${bg}
 
 /** Marca arriba: se dibuja al final para que ninguna foto la tape. */
 function brand(_w: number, headerY: number, logo: string) {
-  return logoOnly(PAD, headerY, logo, 72);
+  return logoOnly(CORNER, headerY, logo, 56);
 }
 
 let maskSeq = 0;
@@ -382,7 +384,7 @@ function teamCard(w: number, h: number, t: TeamPayload, logo: string, L: TeamL) 
   const [f1] = t.facts;
   const out = [
     stage(w, h, t.stadium ?? t.photo, 0.55),
-    watermark(w * 0.7, L.hero * 0.4, L.hero * 0.85, t.league.logo),
+    watermark(w, 560, t.league.logo, L.top),
     star ? heroPhoto(0, 0, w, L.hero, star) : `<g filter="url(#sh)">${crest(w / 2, L.hero * 0.5, 170, t.team)}</g>`,
     grid(w, L.crest, h),
     star ? crest(w / 2, L.crest, L.r, t.team) : "",
@@ -394,14 +396,13 @@ function teamCard(w: number, h: number, t: TeamPayload, logo: string, L: TeamL) 
   if (L.cta) out.push(`<rect x="190" y="${L.cta}" width="700" height="58" rx="29" fill="${GOLD}"/>`, txt(w / 2, L.cta + 39, "MÁS DATOS EN DELDEPORTE.COM", 26, INK, 'text-anchor="middle" letter-spacing="1"'));
   out.push(
     credits(w, L.foot, [t.credits, L.cta ? "" : "deldeporte.com/analytics"].filter(Boolean).join(" · ")),
-    logoOnly(PAD, L.top, logo),
-    leagueBadge(w - PAD - 74, L.top + 4, 74, t.league.logo),
+    logoOnly(CORNER, L.top, logo, 56),
   );
   return `${open(w, h)}${out.join("\n")}\n</svg>`;
 }
 
 export function teamPostSvg(t: TeamPayload, logo: string) {
-  return teamCard(POST.w, POST.h, t, logo, { hero: 1060, crest: 905, r: 74, plate: 1000, stat: 1215, foot: 1326, top: 40 });
+  return teamCard(POST.w, POST.h, t, logo, { hero: 1060, crest: 905, r: 74, plate: 1000, stat: 1215, foot: 1326, top: 22 });
 }
 
 /** Historia: todo el texto entre los 250 px de arriba y de abajo que tapa la interfaz. */
@@ -417,7 +418,7 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
   const s = L.r / 80;
   const half = w / 2;
   const [y0, y1] = L.hero;
-  const out = [stage(w, h, d.stadium ?? d.photo, 0.55), watermark(w / 2, (L.hero[1] + L.hero[0]) * 0.45, (L.hero[1] - L.hero[0]) * 0.8, d.league.logo)];
+  const out = [stage(w, h, d.stadium ?? d.photo, 0.55), watermark(w, 560, d.league.logo, L.top)];
   if (d.a.star?.photo) out.push(heroPhoto(0, y0, half + 50, y1 - y0, d.a.star.photo, "right"));
   if (d.b.star?.photo) out.push(heroPhoto(half - 50, y0, half + 50, y1 - y0, d.b.star.photo, "left"));
   const bs = 66;
@@ -457,12 +458,12 @@ function duelCard(w: number, h: number, d: DuelPayload, logo: string, L: DuelL) 
   });
   if (L.cta) out.push(`<rect x="190" y="${L.cta}" width="700" height="58" rx="29" fill="${GOLD}"/>`, txt(half, L.cta + 39, "ANÁLISIS COMPLETO EN DELDEPORTE.COM", 24, INK, 'text-anchor="middle" letter-spacing="1"'));
   const foot = [d.credits, L.cta ? "" : "deldeporte.com/analytics"].filter(Boolean).join(" · ");
-  out.push(credits(w, L.foot, foot), logoOnly(PAD, L.top, logo));
+  out.push(credits(w, L.foot, foot), logoOnly(CORNER, L.top, logo, 56));
   return `${open(w, h)}${out.join("\n")}\n</svg>`;
 }
 
 export function duelPostSvg(d: DuelPayload, logo: string) {
-  return duelCard(POST.w, POST.h, d, logo, { hero: [0, 940], box: 840, crest: 962, r: 80, name: 1090, times: 1136, rows: 1196, step: 46, foot: 1330, top: 40 });
+  return duelCard(POST.w, POST.h, d, logo, { hero: [0, 940], box: 840, crest: 962, r: 80, name: 1090, times: 1136, rows: 1196, step: 46, foot: 1330, top: 22 });
 }
 
 export function duelStorySvg(d: DuelPayload, logo: string) {
@@ -485,7 +486,7 @@ ${k ? txt(w / 2, h - 196, k.day, 26, "#ffffff", 'text-anchor="middle" letter-spa
 ${txt(64, h - 160, A, fitSize(A, 470, 42), "#ffffff")}
 ${txt(w - 64, h - 160, B, fitSize(B, 470, 42), "#ffffff", 'text-anchor="end"')}
 ${timeRow(64, h - 50, w - 128, d.kickoff, 24)}
-${brand(w, 40, logo)}
+${brand(w, 22, logo)}
 </svg>`;
 }
 
@@ -499,9 +500,13 @@ function miniCrest(cx: number, cy: number, r: number, href?: string | null, name
 }
 
 /** Escudo gigante translúcido de fondo (marca de agua del protagonista). */
-function watermark(cx: number, cy: number, size: number, href?: string | null) {
+/**
+ * Logotipo de la competición como marca de agua, esquinado arriba a la derecha y cortado por el borde,
+ * para no quitarle protagonismo al jugador o al escudo del centro.
+ */
+function watermark(w: number, size: number, href?: string | null, top = 0) {
   if (!href) return "";
-  return `<image href="${href}" xlink:href="${href}" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" opacity="0.16"/>`;
+  return `<image href="${href}" xlink:href="${href}" x="${w - size * 0.66}" y="${top - size * 0.3}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" opacity="0.2"/>`;
 }
 
 /**
@@ -513,7 +518,7 @@ function listCard(w: number, h: number, p: ListPayload, logo: string, L: ListL) 
   const lead = p.rows[0];
   const leadCrest = lead?.crest ?? null;
   const out = [stage(w, h, p.stadium ?? p.photo, 0.45)];
-  out.push(watermark(w * 0.72, L.hero * 0.42, L.hero * 0.9, p.league.logo));
+  out.push(watermark(w, 560, p.league.logo, L.top));
   if (p.star?.photo) out.push(heroPhoto(0, 0, w, L.hero, p.star.photo));
   else if (leadCrest) out.push(miniCrest(w / 2, L.hero * 0.42, L.hero * 0.26, leadCrest, lead?.name));
   const T = p.title.toUpperCase();
@@ -563,7 +568,7 @@ function listCard(w: number, h: number, p: ListPayload, logo: string, L: ListL) 
     );
   });
   if (L.cta) out.push(`<rect x="190" y="${L.cta}" width="700" height="56" rx="28" fill="${GOLD}"/>`, txt(w / 2, L.cta + 38, "MÁS DATOS EN DELDEPORTE.COM", 26, INK, 'text-anchor="middle" letter-spacing="1"'));
-  out.push(credits(w, L.foot, [p.note, p.credits].filter(Boolean).join(" · ")), logoOnly(PAD, L.top, logo));
+  out.push(credits(w, L.foot, [p.note, p.credits].filter(Boolean).join(" · ")), logoOnly(CORNER, L.top, logo, 56));
   return `${open(w, h)}${out.join("\n")}\n</svg>`;
 }
 
