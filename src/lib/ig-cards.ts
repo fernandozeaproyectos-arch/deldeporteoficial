@@ -704,7 +704,7 @@ export function cardCaption(p: CardPayload) {
     const lines = p.rows.slice(0, 5).map((r) =>
       p.mode === "resultados"
         ? `• ${r.name} ${r.v1} ${r.name2}`
-        : `${r.rank ?? "•"}. ${r.name} · ${r.v1} ${p.cols[0].toLowerCase()}${r.v2 ? ` · ${r.v2} ${p.cols[1]?.toLowerCase()}` : ""}`,
+        : `${r.rank ?? "•"}. ${r.name} · ${r.v1} ${p.cols[0].toLowerCase()}${r.v2 ? ` · ${r.v2} ${(p.cols[1] ?? "").toLowerCase().replace(/^%\s*/, r.v2.endsWith("%") ? "de " : "% ")}` : ""}`,
     );
     const teams = p.mode === "goleadores" ? [] : p.rows.slice(0, 2).map((r) => tag(r.name));
     return [
