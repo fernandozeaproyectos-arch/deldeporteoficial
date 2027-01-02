@@ -164,8 +164,9 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   // Jugador de la plantilla actual con más artículos en Wikipedia y foto. Se descarta a quien
   // ya figura en otro club después (Wikidata a veces no cierra la etapa anterior).
   const players = await sparql(
-    `SELECT ?player ?playerLabel ?img ?links ?start WHERE {
+    `SELECT ?player ?playerLabel ?img ?links ?start ?cat WHERE {
       ?player p:P54 ?st. ?st ps:P54 wd:${qid}; pq:P580 ?start.
+      OPTIONAL { ?player wdt:P373 ?cat }
       FILTER NOT EXISTS { ?st pq:P582 ?end }
       FILTER(YEAR(?start) >= ${new Date().getUTCFullYear() - 6})
       ?player wdt:P106 wd:Q937857; wdt:P18 ?img; wikibase:sitelinks ?links.
@@ -210,15 +211,11 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
   for (const p of players.slice(0, 4)) {
     if (star) break;
     const label = String(p.playerLabel?.value ?? "");
-    // Primero dentro de la categoría del propio jugador (fotos suyas) que nombren al club; si no, búsqueda abierta.
-    const clubWord = nameVariants(name)[1] ?? name;
-    let q = `incategory:"${label}" "${clubWord}"`;
-    let files = await commonsSearch(q, 12).catch((e) => { note(`Commons búsqueda «${q}» falló: ${(e as Error).message}`); return [] as string[]; });
-    if (!files.length) {
-      note(`Commons búsqueda «${q}»: 0 archivos`);
-      q = `"${label}" "${clubWord}"`;
-      files = await commonsSearch(q, 12).catch(() => [] as string[]);
-    }
+    // En la galería oficial del jugador en Commons (su categoría de Wikidata): se queda la foto que sea
+    // con la camiseta del club, en retrato y con buen gesto.
+    const cat = String(p.cat?.value ?? label);
+    const q = `incategory:"${cat.replace(/"/g, "")}"`;
+    const files = await commonsSearch(q, 40).catch((e) => { note(`Commons búsqueda «${q}» falló: ${(e as Error).message}`); return [] as string[]; });
     note(`Commons búsqueda «${q}»: ${files.length} archivos`);
     const found = await licensed(files).catch(() => new Map<string, Meta>());
     for (const f of files) {
@@ -227,7 +224,7 @@ async function lookup(name: string, league?: number): Promise<TeamVisual> {
     }
     for (const f of files) {
       const m = found.get(f);
-      if (m && photoFitsClub(m.about, clubNames) && isPortrait(m) && aboutPlayer(m, label) && moodScore(m.about) > 0) {
+      if (m && photoFitsClub(m.about, clubNames) && isPortrait(m) && moodScore(m.about) > 0) {
         meta.set(f, m);
         star = photo(f, label, 1200);
         break;
@@ -249,25 +246,42 @@ export const CROWD_RX = /\b(crowd|fans|supporters|match|matchday|vs\.?|v\.|derby
 
 /** Foto libre del estadio con público: busca en Commons y exige el nombre del estadio y señales de partido. */
 async function crowdedVenue(venue: string): Promise<FreePhoto | null> {
-  const q = `"${venue}" crowd OR fans OR match OR derby`;
-  const files = await commonsSearch(q).catch((e) => { note(`Commons búsqueda «${q}» falló: ${(e as Error).message}`); return [] as string[]; });
-  note(`Commons búsqueda «${q}»: ${files.join(" | ") || "nada"}`);
+  // Fotos cuyo título nombra al estadio; de ellas, una panorámica del interior en día de partido.
+  const name = venue.replace(/"/g, "");
+  const files = [
+    ...new Set([
+      ...(await commonsSearch(`intitle:"${name}"`, 40).catch(() => [] as string[])),
+      ...(await commonsSearch(`"${name}" match`, 20).catch(() => [] as string[])),
+    ]),
+  ];
+  note(`Commons estadio «${name}»: ${files.length} archivos`);
   if (!files.length) return null;
   const meta = await licensed(files).catch(() => new Map<string, Meta>());
-  const key = plain(venue).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3);
-  for (const f of files) {
-    const m = meta.get(f);
-    if (!m) continue;
-    const about = plain(`${f} ${m.about}`);
-    if (!key.some((w) => about.includes(w)) || !CROWD_RX.test(`${f} ${m.about}`)) continue;
-    return {
-      name: venue,
-      url: commonsThumb(f, 1600),
-      page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f.replace(/ /g, "_"))}`,
-      credit: m.credit,
-    };
-  }
-  return null;
+  const best = files
+    .map((f) => ({ f, m: meta.get(f) }))
+    .filter((x): x is { f: string; m: Meta } => !!x.m && stadiumShot(`${x.f} ${x.m.about}`, x.m))
+    .sort((a, b) => stadiumScore(`${b.f} ${b.m.about}`) - stadiumScore(`${a.f} ${a.m.about}`) || b.m.w - a.m.w)[0];
+  note(`Estadio elegido: ${best ? best.f : "ninguno"}`);
+  if (!best) return null;
+  return {
+    name: venue,
+    url: commonsThumb(best.f, 1600),
+    page: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(best.f.replace(/ /g, "_"))}`,
+    credit: best.m.credit,
+  };
+}
+
+/** Lo que NO es una foto de grada: exteriores, obras, techos, vistas aéreas, estatuas, otros deportes. */
+export const NOT_STANDS_RX = /\b(exterior\w*|outside|facade|fachada|construction|obras|crane|roof|aerial|from the air|statue|estatua|museum|museo|shop|tienda|entrance|gate|station|cricket|rugby|concert|concierto|test match|t20)\b/i;
+
+/** Panorámica (horizontal), amplia, del interior y sin señales de exterior. */
+export function stadiumShot(about: string, m: { w: number; h: number }) {
+  return m.w >= 1600 && m.w >= m.h * 1.2 && !NOT_STANDS_RX.test(about);
+}
+
+/** Día de partido con público arriba; interior con gradas después. */
+export function stadiumScore(about: string) {
+  return (CROWD_RX.test(about) ? 2 : 0) + (/\b(interior|inside|stand|grada|pitch|cesped|tribuna|view)\b/i.test(about) ? 1 : 0);
 }
 
 /** Foto libre de un jugador concreto con la camiseta de su club (caché de 24 h). */
@@ -280,16 +294,15 @@ export function playerVisual(player: string, club: string): Promise<FreePhoto | 
     const clubNames = nameVariants(club).map((v) => plain(v).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim());
     const label = player.replace(/["\\]/g, "");
     const rows = await sparql(
-      `SELECT ?img ?links WHERE {
+      `SELECT ?img ?links ?cat WHERE {
         VALUES ?name { "${label}"@en "${label}"@es }
         ?p rdfs:label ?name; wdt:P106 wd:Q937857; wdt:P18 ?img; wikibase:sitelinks ?links.
+        OPTIONAL { ?p wdt:P373 ?cat }
       } ORDER BY DESC(?links) LIMIT 3`,
     ).catch(() => [] as any[]);
-    const last = plain(player).split(" ").pop() ?? "";
-    const clubWord = nameVariants(club)[1] ?? club;
-    const inCat = await commonsSearch(`incategory:"${label}" "${clubWord}"`, 12).catch(() => [] as string[]);
-    const open = inCat.length ? [] : await commonsSearch(`"${label}" "${clubWord}"`, 12).catch(() => [] as string[]);
-    const files = [...rows.map((r) => fileOf(r.img.value)), ...inCat, ...open];
+    const cat = String(rows[0]?.cat?.value ?? label).replace(/"/g, "");
+    const inCat = await commonsSearch(`incategory:"${cat}"`, 40).catch(() => [] as string[]);
+    const files = [...rows.map((r) => fileOf(r.img.value)), ...inCat];
     const meta = await licensed([...new Set(files)]).catch(() => new Map<string, Meta>());
     for (const f of files) {
       const m = meta.get(f);
@@ -299,7 +312,7 @@ export function playerVisual(player: string, club: string): Promise<FreePhoto | 
     // 1) Retrato con la camiseta del club y buen gesto.
     for (const f of files) {
       const m = meta.get(f);
-      if (m && photoFitsClub(m.about, clubNames) && m.about.includes(last) && isPortrait(m) && moodScore(m.about) > 0 && (aboutPlayer(m, player) || rows.some((r) => fileOf(r.img.value) === f)))
+      if (m && photoFitsClub(m.about, clubNames) && isPortrait(m) && moodScore(m.about) > 0)
         return out(f, m);
     }
     // 2) El líder de un ranking siempre lleva su foto: retrato principal de Wikidata reciente (últimos 2 años)

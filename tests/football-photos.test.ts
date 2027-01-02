@@ -33,3 +33,12 @@ test("solo retratos del jugador, no panorámicas de grada", async () => {
   expect(aboutPlayer({ cats: "erling haaland manchester city f c players in 2024" }, "Erling Haaland")).toBe(true);
   expect(aboutPlayer({ cats: "etihad stadium crowds" }, "Erling Haaland")).toBe(false);
 });
+
+test("estadio: panorámica interior en día de partido, nunca exteriores ni obras", async () => {
+  const { stadiumShot, stadiumScore } = await import("../src/lib/football-photos.server");
+  expect(stadiumShot("emirates stadium 2009 (arsenal vs stoke)", { w: 3968, h: 2232 })).toBe(true);
+  expect(stadiumShot("outside arsenal's emirates stadium", { w: 4989, h: 3721 })).toBe(false);
+  expect(stadiumShot("emirates stadium construction site", { w: 2048, h: 1536 })).toBe(false);
+  expect(stadiumShot("camp nou interior", { w: 1500, h: 1125 })).toBe(false);
+  expect(stadiumScore("arsenal vs stoke")).toBeGreaterThan(stadiumScore("east stand club level"));
+});
